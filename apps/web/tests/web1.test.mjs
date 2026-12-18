@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { setTimeout } from "node:timers/promises";
@@ -121,7 +121,7 @@ before(async () => {
   galleryServer = createServer(async (request, response) => {
     const url = new URL(request.url, "http://localhost");
     const asset = bundle.outputFiles.find(
-      ({ path }) => `/${path.split("/").at(-1)}` === url.pathname,
+      ({ path }) => `/${basename(path)}` === url.pathname,
     );
     if (asset) {
       response.setHeader(
@@ -289,7 +289,14 @@ test("entry preferences, labels, keyboard focus and disabled credentials", async
   });
 });
 
-test("responsive entry and gallery in both languages and themes with automated contrast checks", async () => {
+test("responsive entry and gallery in both languages and themes with automated contrast checks", async (context) => {
+  for (const asset of ["/gallery.js", "/gallery.css"]) {
+    const response = await fetch(`${gallery}${asset}`);
+    assert.equal(response.status, 200, asset);
+    await response.body.cancel();
+    context.diagnostic(`${asset} returned HTTP ${response.status}`);
+  }
+
   for (const [device, options] of [
     ["desktop", desktop],
     ["iphone-13", phone],

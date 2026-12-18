@@ -94,7 +94,12 @@ async function confirmationCode(page, english) {
   return page.getByTestId("fixture-code").innerText();
 }
 
-async function login(page, handle = "ada", english = true, secret = password) {
+async function beginPasswordLogin(
+  page,
+  handle = "ada",
+  english = true,
+  secret = password,
+) {
   await page
     .getByLabel(english ? "Email address" : "Endereço de e-mail")
     .fill(`${handle}@cubecore.example`);
@@ -103,6 +108,10 @@ async function login(page, handle = "ada", english = true, secret = password) {
     .fill(secret);
   await button(page, english ? "Sign in" : "Entrar").click();
   await heading(page, english ? "Check your email" : "Confira seu e-mail");
+}
+
+async function login(page, handle = "ada", english = true, secret = password) {
+  await beginPasswordLogin(page, handle, english, secret);
   const code = await confirmationCode(page, english);
   await page
     .getByLabel(english ? "Verification code" : "Código de verificação")
@@ -247,10 +256,7 @@ test("AUTH-02 / AUTH-03: challenge gates, attempts, resend, mail outage and time
   await withPage(mobile, async (page) => {
     await page.clock.setFixedTime(new Date("2026-12-18T16:00:00Z"));
     await open(page, "/", "en", "dark");
-    await page.getByLabel("Email address").fill("ada@cubecore.example");
-    await page.getByLabel("Password", { exact: true }).fill(password);
-    await button(page, "Sign in").click();
-    await heading(page, "Check your email");
+    await beginPasswordLogin(page);
     assert.equal(await button(page, "Continue with Google").count(), 0);
     assert.equal(await page.locator(".web2-account-bar").count(), 0);
     await capture(page, "challenge-mobile-dark-en");
@@ -286,6 +292,77 @@ test("AUTH-02 / AUTH-03: challenge gates, attempts, resend, mail outage and time
     await page.getByText("0:01", { exact: true }).waitFor();
     await input.fill(freshCode);
     await button(page, "Confirm and sign in").click();
+    await heading(page, "Ada Cuber");
+  });
+});
+
+test("AUTH-03 review: a failed resend keeps an unexpired challenge locked", async () => {
+  await withPage(mobile, async (page) => {
+    await page.clock.setFixedTime(new Date("2026-12-18T16:00:00Z"));
+    await open(page);
+    await beginPasswordLogin(page);
+    const oldCode = await confirmationCode(page, true);
+    const input = page.getByLabel("Verification code");
+    const confirm = button(page, "Confirm and sign in");
+    const resend = button(page, "Resend code");
+
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      await input.fill("000000");
+      await confirm.click();
+      await page
+        .getByText(
+          attempt === 5 ? /Too many attempts/ : /This code doesn’t match/,
+        )
+        .waitFor();
+    }
+    assert.ok(await confirm.isDisabled());
+
+    await button(page, "60 s").click();
+    await page.getByText("4:00", { exact: true }).waitFor();
+    await page.getByLabel("Next request scenario").selectOption("service");
+    await resend.click();
+    await page
+      .getByText("Service temporarily unavailable", { exact: true })
+      .waitFor();
+    assert.equal(await confirmationCode(page, true), oldCode);
+    assert.ok(
+      await confirm.isDisabled(),
+      "The still-active code must stay locked after a failed resend.",
+    );
+    await page.getByText(/Too many attempts/).waitFor();
+
+    await resend.click();
+    await page.getByText("A new code was sent.").waitFor();
+    const replacementCode = await confirmationCode(page, true);
+    assert.notEqual(replacementCode, oldCode);
+    assert.ok(await confirm.isEnabled());
+    await input.fill(replacementCode);
+    await confirm.click();
+    await heading(page, "Ada Cuber");
+  });
+});
+
+test("AUTH-03 review: a keyboard resend returns focus to the empty code field", async () => {
+  await withPage(desktop, async (page) => {
+    await page.clock.setFixedTime(new Date("2026-12-18T16:00:00Z"));
+    await open(page);
+    await beginPasswordLogin(page);
+    const oldCode = await confirmationCode(page, true);
+    const input = page.getByLabel("Verification code");
+    await input.fill(oldCode);
+    await button(page, "60 s").click();
+    await button(page, "Resend code").press("Enter");
+    await page.getByText("A new code was sent.").waitFor();
+    assert.equal(await input.inputValue(), "");
+    assert.ok(
+      await input.evaluate((element) => element === document.activeElement),
+      "The code field must receive keyboard focus after resend.",
+    );
+    const replacementCode = await confirmationCode(page, true);
+    assert.notEqual(replacementCode, oldCode);
+    await page.keyboard.type(replacementCode);
+    assert.equal(await input.inputValue(), replacementCode);
+    await page.keyboard.press("Enter");
     await heading(page, "Ada Cuber");
   });
 });
@@ -507,6 +584,80 @@ test("PROFILE-02 to PROFILE-06: pending, decline, approval, removal and separate
     await heading(page, "This page is unavailable");
     await internalPath(page, "/post/nonexistent");
     await heading(page, "This page is unavailable");
+  });
+});
+
+test("PROFILE-05 review: editing either audience clears the save confirmation", async () => {
+  await withPage(mobile, async (page) => {
+    await open(page);
+    await login(page, "lu");
+    const privacy = page
+      .getByRole("navigation")
+      .getByRole("link", { name: "Privacy" });
+    const profileAudience = page.getByRole("group", {
+      name: "Profile audience",
+    });
+    const statsAudience = page.getByRole("group", {
+      name: "Training statistics audience",
+    });
+    const save = button(page, "Save changes");
+    const confirmation = page.getByText("Privacy settings saved.", {
+      exact: true,
+    });
+
+    await privacy.click();
+    await profileAudience
+      .getByRole("radio", { name: "All signed-in members" })
+      .check();
+    await statsAudience
+      .getByRole("radio", { name: "All signed-in members" })
+      .check();
+    await save.click();
+    await confirmation.waitFor();
+    await statsAudience.getByRole("radio", { name: "Only me" }).check();
+    assert.ok(await save.isEnabled());
+    assert.equal(
+      await confirmation.count(),
+      0,
+      "A statistics edit clears the prior save confirmation.",
+    );
+
+    await accountAction(page);
+    await login(page);
+    await visitMember(page, "Lu Martins");
+    await page.getByText("9.64 s", { exact: true }).waitFor();
+    await page.getByText("204", { exact: true }).waitFor();
+
+    await accountAction(page);
+    await login(page, "lu");
+    await privacy.click();
+    assert.ok(
+      await statsAudience
+        .getByRole("radio", { name: "All signed-in members" })
+        .isChecked(),
+    );
+    await statsAudience.getByRole("radio", { name: "Only me" }).check();
+    await save.click();
+    await confirmation.waitFor();
+    await profileAudience
+      .getByRole("radio", { name: "Approved followers" })
+      .check();
+    assert.ok(await save.isEnabled());
+    assert.equal(
+      await confirmation.count(),
+      0,
+      "A profile edit clears the prior save confirmation.",
+    );
+
+    await accountAction(page);
+    await login(page);
+    await visitMember(page, "Lu Martins");
+    await page.getByText("Public profile", { exact: true }).waitFor();
+    await page
+      .getByText("This member keeps these statistics private.")
+      .waitFor();
+    assert.equal(await page.getByText("9.64 s", { exact: true }).count(), 0);
+    assert.equal(await page.getByText("204", { exact: true }).count(), 0);
   });
 });
 

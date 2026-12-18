@@ -1,13 +1,13 @@
 # WEB2 · Executor report
 
-| Field                    | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Task / executor / status | WEB2 · Web frontend · Ready for fixture-based review                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Base                     | [`f43d68929a7a8e8e00d91dcffa190ec9bde3869a` on main](https://github.com/RenzoGT/cubecore/commit/f43d68929a7a8e8e00d91dcffa190ec9bde3869a)                                                                                                                                                                                                                                                                                                                         |
-| Branch / head            | [`feat/web-auth-profiles`](https://github.com/RenzoGT/cubecore/tree/feat/web-auth-profiles) · The branch link resolves to the published head                                                                                                                                                                                                                                                                                                                      |
+| Field                    | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Task / executor / status | WEB2 · Web frontend · Ready for fixture-based review                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Base                     | [`f43d68929a7a8e8e00d91dcffa190ec9bde3869a` on main](https://github.com/RenzoGT/cubecore/commit/f43d68929a7a8e8e00d91dcffa190ec9bde3869a)                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Branch / head            | [`feat/web-auth-profiles`](https://github.com/RenzoGT/cubecore/tree/feat/web-auth-profiles) · The branch link resolves to the published head                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Implementation           | [`4472d30` authentication](https://github.com/RenzoGT/cubecore/commit/4472d3004a86d19988b0a46a123c2ec1a877aa14), [`7b28ee1` profiles](https://github.com/RenzoGT/cubecore/commit/7b28ee12aa6cf72528eeeaa36bb125cc8ca93238), [`d1f4b98` browser coverage](https://github.com/RenzoGT/cubecore/commit/d1f4b98bbfa7ab01509c95df137069e5708c034c), [`4530818` username feedback](https://github.com/RenzoGT/cubecore/commit/4530818bc8dd17ab8a4857193d8baf0daa363935), [`2d50c1a` runner lint](https://github.com/RenzoGT/cubecore/commit/2d50c1a8d2f51156a8e02e50d54646e94a40ba12) |
-| Contract                 | [`be1-viewer-1`](../../../../docs/harness/contracts.md#web2-viewer-fixtures) · `query Me { me { id handle displayName createdAt } }`                                                                                                                                                                                                                                                                                                                              |
-| Preview                  | [Loopback launch and scenario walkthrough](../../README.md#review-web2)                                                                                                                                                                                                                                                                                                                                                                                           |
+| Contract                 | [`be1-viewer-1`](../../../../docs/harness/contracts.md#web2-viewer-fixtures) · `query Me { me { id handle displayName createdAt } }`                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Preview                  | [Loopback launch and scenario walkthrough](../../README.md#review-web2)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ## Scope and decisions
 
@@ -91,6 +91,29 @@ The evidence uses Chrome and the iPhone 13 profile for touch screenshots.
 | Profiles                  | [Own · desktop dark EN](own-profile-desktop-dark-en.png), [Own · mobile light PT-BR](own-profile-mobile-light-pt.png), [Private and pending · desktop light EN](private-profile-desktop-light-en.png), [Follower requests · desktop light EN](requests-desktop-light-en.png) |
 | Privacy                   | [Mobile light PT-BR](privacy-mobile-light-pt.png), [320 px and 200% text · light](privacy-320-text-200-light-pt.png), [320 px and 200% text · dark](privacy-320-text-200-dark-pt.png)                                                                                        |
 
+## Review corrections
+
+Three focused browser tests reproduced the findings on the submitted head
+`b5fda76` before the fixes. The tests cover the same sequences after the
+corrections. [Coordinator review](https://github.com/RenzoGT/cubecore/blob/345d9dee0f4ee34c4dc557e493d32209e605421d/docs/harness/reviews/web2.md#corrections)
+
+| ID         | Regression test                                                                                                                                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PROFILE-05 | Editing either audience clears the previous save confirmation. Ada can read Lu's statistics while the draft is unsaved. After Lu explicitly saves the change, Ada can still open Lu's public profile and can no longer read the statistics. |
+| AUTH-03    | After five wrong guesses, the resend fails at 60 seconds with four minutes left. The previous code stays locked, including its lock notice and disabled confirmation button. A replacement code re-enables confirmation.                    |
+| AUTH-03    | Enter triggers resend and the enabled, empty field receives focus. The test types the replacement code immediately and signs in with Enter.                                                                                                 |
+
+The original screenshots document the initial delivery. This retest uses
+browser assertions for the privacy state, the locked code and keyboard focus.
+The commands below ran on Linux with Node 24.15.0 and pnpm 9.11.0.
+
+| Retest                                                                                           | Exit | Observed                                                                    |
+| ------------------------------------------------------------------------------------------------ | ---- | --------------------------------------------------------------------------- |
+| `node --test-name-pattern='review:' apps/web/tests/web2.test.mjs "$WEB1_TOOLS"` before the fixes | 1    | 3/3 findings reproduced in Chrome 159.0.8154.112                            |
+| `pnpm install --frozen-lockfile`, `pnpm verify`, `git diff --check`                              | 0    | Frozen install, workspace verification and whitespace checks passed         |
+| WEB1 browser runner                                                                              | 0    | 5/5 groups in Chrome 159.0.8154.112, including the production route guard   |
+| WEB2 browser runner                                                                              | 0    | 11/11 groups each in Chrome 159.0.8154.112, Firefox 146.0.1 and WebKit 26.0 |
+
 ## Integration questions and limits
 
 BE2 must publish the same-origin exchange, challenge, recovery, refresh
@@ -99,12 +122,15 @@ needs the reviewed projections for private summaries, relationship actions,
 statistics audiences and denied resources so it can regenerate operation
 types. Confirm the Google linking and recovery policies against a real
 test provider. Confirm how cross-tab requests coordinate refresh and how
-revocation invalidates authorized media.
+revocation invalidates authorized media. Agree on a bounded lifetime for an
+unverified registration's email and username reservation with BE2. Test that
+lifetime separately from the verification code expiration.
 
 Preview accounts, permissions and mailbox reset on reload. The only post
 is included to exercise resource access. Testing uses browser emulation for
-phone viewports. Physical iOS and Android devices, Windows, macOS and
-manual screen readers still require validation.
+phone viewports. The coordinator tested the submitted head on Windows.
+The corrections were retested on Linux. A Windows retest of the corrections,
+macOS, physical iOS and Android devices, and manual screen readers remain open.
 
 ## Rollback and next gate
 

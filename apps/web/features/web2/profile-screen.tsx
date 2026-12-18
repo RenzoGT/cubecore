@@ -92,16 +92,19 @@ function PrivacyForm({
   value,
   copy,
   save,
+  onEdit,
 }: {
   value: Privacy;
   copy: Web2Copy;
   save: (value: Privacy) => void;
+  onEdit: () => void;
 }) {
   const [draft, setDraft] = useState(value);
   return (
     <form
       className="web2-panel web2-stack"
       aria-labelledby="profile-title"
+      onChange={onEdit}
       onSubmit={(event) => {
         event.preventDefault();
         save(draft);
@@ -496,6 +499,9 @@ export function ProfileScreen({
             value={privacy}
             copy={copy}
             save={(value) => update(actions.savePrivacy(value), "saved")}
+            onEdit={() => {
+              if (feedback === "saved") setFeedback(undefined);
+            }}
           />
         </>
       );

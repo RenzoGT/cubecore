@@ -100,6 +100,7 @@ export function AuthScreen({
   const [phase, setPhase] = useState<Phase>("login");
   const [registration, setRegistration] = useState({ name: "", email: "" });
   const [challenge, setChallenge] = useState<Challenge>();
+  const [codeLocked, setCodeLocked] = useState(false);
   const [issue, setIssue] = useState<Issue>();
   const [feedback, setFeedback] = useState<
     "codeSent" | "resetDone" | "googleCancelled"
@@ -117,6 +118,12 @@ export function AuthScreen({
   useEffect(() => {
     heading.current?.focus();
   }, [phase]);
+
+  useEffect(() => {
+    if (phase === "code" && feedback === "codeSent" && !pending) {
+      codeInput.current?.focus();
+    }
+  }, [phase, feedback, pending]);
 
   useEffect(() => {
     const id = challenge
@@ -139,6 +146,7 @@ export function AuthScreen({
   function enterCode(task: Challenge) {
     setClock(actions.now());
     setChallenge(task);
+    setCodeLocked(false);
     go("code");
   }
 
@@ -158,6 +166,7 @@ export function AuthScreen({
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (phase === "code" && (!remaining || codeLocked)) return;
     const form = new FormData(event.currentTarget);
     const address = readField(form, "email").trim().toLowerCase();
 
@@ -197,7 +206,8 @@ export function AuthScreen({
         }
         case "code": {
           const result = actions.submitCode(readField(form, "code"));
-          if (result) setIssue(result);
+          if (result === "codeLocked") setCodeLocked(true);
+          else if (result) setIssue(result);
           else authenticated();
           break;
         }
@@ -255,7 +265,7 @@ export function AuthScreen({
   }[phase];
 
   const handleError = issue === "handleInvalid" || issue === "handleTaken";
-  const codeError = issue === "codeInvalid" || issue === "codeLocked";
+  const codeError = issue === "codeInvalid";
   const passwordError = issue === "passwordMismatch";
   const generalIssue =
     issue &&
@@ -407,7 +417,13 @@ export function AuthScreen({
                       pattern="[0-9]{6}"
                       maxLength={6}
                       required
-                      error={codeError ? copy[issue] : undefined}
+                      error={
+                        codeLocked
+                          ? copy.codeLocked
+                          : codeError
+                            ? copy.codeInvalid
+                            : undefined
+                      }
                     />
                     {remaining > 0 && (
                       <p className="web2-clock">
@@ -447,9 +463,7 @@ export function AuthScreen({
                 )}
                 <Button
                   type="submit"
-                  disabled={
-                    phase === "code" && (!remaining || issue === "codeLocked")
-                  }
+                  disabled={phase === "code" && (!remaining || codeLocked)}
                 >
                   {pending
                     ? copy.working
@@ -498,14 +512,13 @@ export function AuthScreen({
               onClick={() =>
                 run(() => {
                   const result = actions.resend();
-                  if (typeof result === "string") setIssue(result);
-                  else {
+                  if (typeof result === "string") {
+                    setIssue(result);
+                  } else if (result.issuedAt !== challenge?.issuedAt) {
                     setChallenge(result);
                     setClock(actions.now());
-                    if (codeInput.current) {
-                      codeInput.current.value = "";
-                      codeInput.current.focus();
-                    }
+                    setCodeLocked(false);
+                    if (codeInput.current) codeInput.current.value = "";
                     setFeedback("codeSent");
                   }
                 })

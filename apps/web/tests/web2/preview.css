@@ -210,3 +210,335 @@
     animation: none;
   }
 }
+
+.web2-account {
+  display: grid;
+  gap: var(--space-24);
+  inline-size: min(calc(100% - 2 * var(--gutter)), 66rem);
+  margin: var(--space-16) auto var(--space-32);
+}
+
+.web2-account-bar,
+.web2-app-nav,
+.web2-handle-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.web2-account-bar {
+  justify-content: space-between;
+  border-block-end: 1px solid var(--divider);
+  padding-block-end: var(--space-8);
+}
+
+.web2-app-nav a,
+.web2-link-button {
+  display: inline-flex;
+  gap: var(--space-8);
+  align-items: center;
+  min-block-size: var(--target-min);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-tag);
+  color: var(--ink);
+  font: var(--type-detail);
+  text-decoration: none;
+}
+
+.web2-app-nav a:hover,
+.web2-app-nav a[aria-current="page"],
+.web2-link-button:hover {
+  background: var(--tint);
+  color: var(--link);
+}
+
+.web2-app-nav .cc-icon,
+.web2-panel .cc-icon {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.web2-link-button {
+  border: 1px solid var(--stroke);
+}
+
+.web2-account-menu {
+  position: relative;
+  max-inline-size: 100%;
+}
+
+.web2-account-menu summary {
+  min-block-size: var(--target-min);
+  align-content: center;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-tag);
+  color: var(--secondary);
+  font: var(--type-detail);
+  cursor: pointer;
+}
+
+.web2-account-menu > div {
+  padding: var(--space-12);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.web2-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.75rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--link);
+  font: var(--type-detail);
+  font-weight: 700;
+}
+
+.web2-avatar[data-large] {
+  inline-size: clamp(3.5rem, 10vw, 5.25rem);
+  border: 3px solid var(--surface);
+  background: var(--primary);
+  color: var(--onPrimary);
+  font: var(--type-subtitle);
+}
+
+.web2-profile,
+.web2-panel {
+  min-inline-size: 0;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.web2-cover {
+  position: relative;
+  overflow: hidden;
+  min-block-size: clamp(5.25rem, 14vw, 10rem);
+  border-start-start-radius: calc(var(--radius-card) - 1px);
+  border-start-end-radius: calc(var(--radius-card) - 1px);
+  background-color: var(--tint);
+  background-image: radial-gradient(var(--stroke) 0.65px, transparent 0.65px);
+  background-size: 16px 16px;
+}
+
+.web2-cover::after {
+  position: absolute;
+  inset: 0 var(--space-16) 0 auto;
+  inline-size: clamp(5rem, 16vw, 9rem);
+  background: url("/three-faces.svg") center / 76% no-repeat;
+  content: "";
+}
+
+.web2-profile-body {
+  position: relative;
+  display: grid;
+  gap: var(--space-12);
+  padding: 0 var(--space-16) var(--space-24);
+}
+
+.web2-profile-body > .web2-avatar {
+  margin-block-start: -1.7rem;
+}
+
+.web2-profile-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.web2-profile h1,
+.web2-plain h1 {
+  margin: 0;
+  font: var(--type-title);
+  letter-spacing: var(--tracking-title);
+}
+
+.web2-profile p,
+.web2-plain p,
+.web2-panel p {
+  margin: 0;
+  color: var(--secondary);
+}
+
+.web2-handle-line,
+.web2-member-since,
+.web2-follow span,
+.web2-member small {
+  color: var(--secondary);
+  font: var(--type-detail);
+}
+
+.web2-chip {
+  display: inline-block;
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-tag);
+  background: var(--raised);
+  color: var(--ink);
+  font: var(--type-detail);
+}
+
+.web2-counts,
+.web2-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-16) var(--space-24);
+  margin: 0;
+}
+
+.web2-counts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+
+.web2-counts dt,
+.web2-stats dt {
+  color: var(--secondary);
+  font: var(--type-detail);
+}
+
+.web2-counts dd,
+.web2-stats dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.web2-counts dd {
+  order: -1;
+}
+
+.web2-stats dd {
+  margin-block-start: var(--space-4);
+  font: var(--type-subtitle);
+  font-variant-numeric: tabular-nums;
+}
+
+.web2-profile-columns {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.web2-panel {
+  align-content: start;
+  padding: var(--space-16);
+}
+
+.web2-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  font: var(--type-body);
+  font-weight: 700;
+}
+
+.web2-list {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  list-style: none;
+}
+
+.web2-list:not(.web2-panel) {
+  padding: 0;
+}
+
+.web2-member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  padding-block: var(--space-8);
+}
+
+.web2-member + .web2-member {
+  border-block-start: 1px solid var(--divider);
+}
+
+.web2-member > div:first-of-type {
+  flex: 1 1 7rem;
+  min-inline-size: 0;
+}
+
+.web2-member small {
+  display: block;
+}
+
+.web2-member a,
+.web2-panel > a,
+.web2-plain > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.web2-setting {
+  display: grid;
+  gap: var(--space-8);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-8) 0 var(--space-16);
+  border: 0;
+}
+
+.web2-setting legend {
+  font-weight: 700;
+}
+
+.web2-setting span {
+  color: var(--secondary);
+  font: var(--type-detail);
+}
+
+.web2-setting select {
+  max-inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--type-detail);
+}
+
+.web2-root :is(a, summary, select):focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+
+@media (min-width: 44rem) {
+  .web2-profile-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .web2-profile-body {
+    padding-inline: var(--space-32);
+  }
+
+  .web2-panel {
+    padding: var(--space-24);
+  }
+
+  .web2-account-menu[open] > div {
+    position: absolute;
+    z-index: 2;
+    inset-inline-end: 0;
+    inline-size: max-content;
+    max-inline-size: 18rem;
+  }
+
+  .web2-plain {
+    max-inline-size: 42rem;
+  }
+}

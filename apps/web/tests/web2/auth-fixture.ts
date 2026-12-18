@@ -74,6 +74,10 @@ export class AuthFixture {
     this.scenario = scenario;
   }
 
+  get activeHandle() {
+    return this.active?.viewer.handle;
+  }
+
   listMembers(): Viewer[] {
     return this.active
       ? this.identities

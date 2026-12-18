@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "@repo/ui/button";
 import { Notice } from "@repo/ui/feedback";
 import { Brand } from "../../components/brand";
 import { AuthScreen } from "../../features/web2/auth-screen";
+import { ProfileScreen } from "../../features/web2/profile-screen";
 import { web2Copy } from "../../features/web2/copy";
 import {
   readViewer,
@@ -27,6 +28,7 @@ import {
   demoResetPassword,
   type Scenario,
 } from "./auth-fixture";
+import { ProfileFixture } from "./profile-fixture";
 import "@repo/ui/styles.css";
 import "../../app/globals.css";
 import "./preview.css";
@@ -101,6 +103,7 @@ function Preview() {
     isTheme(requestedTheme) ? requestedTheme : "system",
   );
   const [fixture] = useState(() => new AuthFixture());
+  const [profiles] = useState(() => new ProfileFixture(fixture));
   const [viewer, setViewer] = useState<Viewer | null>(null);
   const [failure, setFailure] = useState<{
     message: "network" | "unavailable";
@@ -136,35 +139,53 @@ function Preview() {
     document.documentElement.dataset.theme = theme;
   }, [locale, theme]);
 
-  function resolveViewer(): ViewerResult {
-    const result = readViewer(fixture.viewerResponse());
-    if (result.kind === "expired" && fixture.renew()) {
-      return readViewer(fixture.viewerResponse());
-    }
-    return result;
-  }
+  const checkViewer = useCallback(
+    (target: string | null, mode: "push" | "replace" = "replace") => {
+      setDestination(target);
+      setFailure(undefined);
+      try {
+        let result: ViewerResult = readViewer(fixture.viewerResponse());
+        if (result.kind === "expired" && fixture.renew()) {
+          result = readViewer(fixture.viewerResponse());
+        }
+        if (result.kind === "ready") {
+          const path = target ?? `/profile/${result.viewer.handle}`;
+          setDestination(path);
+          if (location.pathname !== path || location.search) {
+            const address = new URL(path, location.origin);
+            address.searchParams.set("lang", locale);
+            address.searchParams.set("theme", theme);
+            if (mode === "push") history.pushState(null, "", address);
+            else history.replaceState(null, "", address);
+          }
+          setViewer(result.viewer);
+          return;
+        }
+        if (result.kind === "expired") {
+          setNotice("expired");
+        } else {
+          setFailure({ message: "unavailable", requestId: result.requestId });
+        }
+      } catch {
+        setFailure({ message: "network" });
+      }
+      setViewer(null);
+    },
+    [fixture, locale, theme],
+  );
 
-  function checkViewer(target = destination) {
-    setFailure(undefined);
-    try {
-      const result = resolveViewer();
-      if (result.kind === "ready") {
-        const path = target ?? `/profile/${result.viewer.handle}`;
-        setDestination(path);
-        history.replaceState(null, "", path);
-        setViewer(result.viewer);
-        return;
-      }
-      if (result.kind === "expired") {
-        setNotice("expired");
-      } else {
-        setFailure({ message: "unavailable", requestId: result.requestId });
-      }
-    } catch {
-      setFailure({ message: "network" });
+  useEffect(() => {
+    function restoreHistory() {
+      const target =
+        safeDestination(location.pathname) ??
+        safeDestination(new URLSearchParams(location.search).get("returnTo"));
+      if (viewer) checkViewer(target);
+      else setDestination(target);
     }
-    setViewer(null);
-  }
+
+    addEventListener("popstate", restoreHistory);
+    return () => removeEventListener("popstate", restoreHistory);
+  }, [checkViewer, viewer]);
 
   function endSession(changeAccount: boolean) {
     fixture.logout();
@@ -240,7 +261,7 @@ function Preview() {
                   "normal";
                 setScenario(selected);
                 fixture.arm(selected);
-                if (viewer) checkViewer();
+                if (viewer) checkViewer(destination);
               }}
             >
               {scenarios.map((value) => (
@@ -301,7 +322,9 @@ function Preview() {
                 }
                 live
               />
-              <Button onClick={() => checkViewer()}>{copy.retry}</Button>
+              <Button onClick={() => checkViewer(destination)}>
+                {copy.retry}
+              </Button>
               <Button variant="quiet" onClick={() => endSession(true)}>
                 {copy.backLogin}
               </Button>
@@ -310,22 +333,25 @@ function Preview() {
           </>
         ) : viewer ? (
           <>
-            <section className="web2-failure web2-stack">
-              <h1>{viewer.displayName}</h1>
-              <Button onClick={() => endSession(true)}>
-                {copy.switchAccount}
-              </Button>
-              <Button variant="secondary" onClick={() => endSession(false)}>
-                {copy.signOut}
-              </Button>
-            </section>
+            <ProfileScreen
+              key={`${viewer.id}:${destination}`}
+              viewer={viewer}
+              locale={locale}
+              destination={destination ?? `/profile/${viewer.handle}`}
+              navigate={(path) => {
+                const target = safeDestination(path);
+                if (target) checkViewer(target, "push");
+              }}
+              actions={profiles}
+              logout={endSession}
+            />
             {controls()}
           </>
         ) : (
           <AuthScreen
             locale={locale}
             actions={actions}
-            authenticated={() => checkViewer()}
+            authenticated={() => checkViewer(destination)}
             demoEmail={demoEmail(demoAccount)}
             demoPassword={fixture.passwordFor(demoAccount)}
             signupPassword={demoPassword}

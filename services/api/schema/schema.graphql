@@ -1,0 +1,20 @@
+# CubeCore GraphQL API. The SDL files in this directory are the source of truth.
+# Compose new domains as separate files; gqlgen merges every *.graphql file here.
+
+"""
+An RFC 3339 timestamp in UTC, for example "2026-12-18T14:36:09Z".
+"""
+scalar DateTime
+
+"""
+The field requires an application session. Without one the field resolves to
+an error with extensions.code UNAUTHENTICATED.
+"""
+directive @authenticated on FIELD_DEFINITION
+
+type Query {
+  """
+  The signed-in member. Requires an application session.
+  """
+  me: Viewer! @authenticated
+}

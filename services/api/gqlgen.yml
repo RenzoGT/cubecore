@@ -1,0 +1,30 @@
+# gqlgen configuration. Regenerate with `go generate ./...` from services/api.
+schema:
+  - schema/*.graphql
+
+exec:
+  package: graph
+  layout: single-file
+  filename: internal/transport/graphql/graph/generated.go
+
+model:
+  package: model
+  filename: internal/transport/graphql/model/models_gen.go
+
+resolver:
+  package: graphql
+  layout: follow-schema
+  dir: internal/transport/graphql
+  filename_template: "{name}.resolvers.go"
+
+omit_slice_element_pointers: true
+omit_getters: true
+skip_mod_tidy: true
+
+models:
+  ID:
+    model:
+      - github.com/99designs/gqlgen/graphql.ID
+  DateTime:
+    model:
+      - github.com/99designs/gqlgen/graphql.Time

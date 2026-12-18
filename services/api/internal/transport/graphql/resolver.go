@@ -1,0 +1,10 @@
+// Package graphql adapts the gqlgen executable schema to the service use cases.
+// Resolvers decode input, call one use case and map the result.
+package graphql
+
+import "github.com/RenzoGT/cubecore/services/api/internal/identity"
+
+// Resolver is the root resolver. It holds use cases, never database handles.
+type Resolver struct {
+	Viewers *identity.ViewerService
+}

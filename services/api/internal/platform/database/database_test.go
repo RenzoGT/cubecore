@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
 
+	"github.com/RenzoGT/cubecore/services/api/internal/identity"
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/database"
 	"github.com/RenzoGT/cubecore/services/api/internal/testsupport/pgtest"
 	"github.com/RenzoGT/cubecore/services/api/migrations"
@@ -45,7 +46,7 @@ func checker(t *testing.T, url string, expected int64) database.SchemaChecker {
 		t.Fatalf("OpenPool: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	return database.SchemaChecker{Pool: pool, ExpectedVersion: expected}
+	return database.SchemaChecker{Pool: pool, ExpectedVersion: expected, Required: identity.RequiredSchema}
 }
 
 func check(c database.SchemaChecker) database.Readiness {
@@ -280,7 +281,7 @@ func TestForeignGooseProjectIsRefusedByEveryCommand(t *testing.T) {
 	}
 }
 
-// Review P1/P2: a foreign version 1 is not CubeCore version 1.
+// Review P2: a foreign version 1 is not CubeCore version 1.
 func TestForeignVersionOneDoesNotSatisfyUpOrReadiness(t *testing.T) {
 	url := pgtest.NewDatabase(t)
 	pgtest.ApplyForeignGoose(t, url, `CREATE TABLE other_project (id int);`, `INSERT INTO other_project VALUES (1);`)
@@ -333,6 +334,34 @@ func TestMigrateRefusesSchemaWithOnlyTypesOrFunctions(t *testing.T) {
 			m := newMigrator(t, openSQL(t, url), migrations.FS)
 			if _, err := m.Up(context.Background()); !errors.Is(err, database.ErrUnknownDatabase) {
 				t.Fatalf("Up error = %v, want ErrUnknownDatabase", err)
+			}
+		})
+	}
+}
+
+// Review P2: the version can match while the tables do not.
+func TestReadinessRejectsIncompatibleViewerSchema(t *testing.T) {
+	cases := map[string]string{
+		"members dropped":       `DROP TABLE members`,
+		"column dropped":        `ALTER TABLE members DROP COLUMN display_name`,
+		"column type changed":   `ALTER TABLE members ALTER COLUMN created_at TYPE text`,
+		"replaced by a view":    `ALTER TABLE members RENAME TO members_old; CREATE VIEW members AS SELECT * FROM members_old`,
+		"foreign members table": `DROP TABLE members; CREATE TABLE members (other_id int)`,
+	}
+	for name, ddl := range cases {
+		t.Run(name, func(t *testing.T) {
+			url := pgtest.NewDatabase(t)
+			db := openSQL(t, url)
+			m := newMigrator(t, db, migrations.FS)
+			if _, err := m.Up(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			if got := check(checker(t, url, m.LatestVersion())); !got.Ready() {
+				t.Fatalf("healthy readiness = %+v", got)
+			}
+			pgtest.Exec(t, url, ddl)
+			if got := check(checker(t, url, m.LatestVersion())); got.Ready() || got.Schema != database.StatusIncompatible {
+				t.Fatalf("readiness = %+v, want schema incompatible", got)
 			}
 		})
 	}

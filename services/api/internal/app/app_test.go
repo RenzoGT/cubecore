@@ -389,3 +389,41 @@ func TestGracefulShutdownDrainsInFlightRequests(t *testing.T) {
 		t.Fatal("Serve did not return after drain")
 	}
 }
+
+// Review P2 over HTTP: only a CubeCore-owned, compatible schema is ready.
+func TestReadyzRejectsForeignAndIncompatibleSchemas(t *testing.T) {
+	cases := []struct {
+		name  string
+		setup func(t *testing.T) string
+		want  string
+	}{
+		{"foreign goose version 1", func(t *testing.T) string {
+			url := pgtest.NewDatabase(t)
+			pgtest.ApplyForeignGoose(t, url, `CREATE TABLE other_project (id int);`, ``)
+			return url
+		}, `{"status":"not_ready","checks":{"database":"ok","schema":"missing"}}`},
+		{"foreign members table at version 1", func(t *testing.T) string {
+			url := pgtest.NewDatabase(t)
+			pgtest.ApplyForeignGoose(t, url, `CREATE TABLE members (other_id int);`, ``)
+			return url
+		}, `{"status":"not_ready","checks":{"database":"ok","schema":"missing"}}`},
+		{"current version without members", func(t *testing.T) string {
+			url := migratedDB(t)
+			pgtest.Exec(t, url, `DROP TABLE members`)
+			return url
+		}, `{"status":"not_ready","checks":{"database":"ok","schema":"incompatible"}}`},
+		{"current version with incompatible members", func(t *testing.T) string {
+			url := migratedDB(t)
+			pgtest.Exec(t, url, `ALTER TABLE members DROP COLUMN handle`)
+			return url
+		}, `{"status":"not_ready","checks":{"database":"ok","schema":"incompatible"}}`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			r := get(t, startServer(t, c.setup(t), httpapi.ClosedAuthenticator{}), "/readyz")
+			if r.Status != http.StatusServiceUnavailable || strings.TrimSpace(r.Body) != c.want {
+				t.Fatalf("readyz = %d %s, want 503 %s", r.Status, r.Body, c.want)
+			}
+		})
+	}
+}

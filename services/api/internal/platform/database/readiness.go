@@ -2,18 +2,20 @@ package database
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // Check results. They are safe to return from an unauthenticated probe.
 const (
-	StatusOK          = "ok"
-	StatusUnreachable = "unreachable"
-	StatusMissing     = "missing" // no CubeCore migration history
-	StatusBehind      = "behind"  // pending migrations
-	StatusAhead       = "ahead"   // database migrated by a newer release
-	StatusUnknown     = "unknown" // not evaluated
+	StatusOK           = "ok"
+	StatusUnreachable  = "unreachable"
+	StatusMissing      = "missing"      // no CubeCore migration history
+	StatusBehind       = "behind"       // pending migrations
+	StatusAhead        = "ahead"        // database migrated by a newer release
+	StatusIncompatible = "incompatible" // version matches but required tables or columns differ
+	StatusUnknown      = "unknown"      // not evaluated
 )
 
 // Readiness is the outcome of one readiness check.
@@ -27,14 +29,23 @@ func (r Readiness) Ready() bool {
 	return r.Database == StatusOK && r.Schema == StatusOK
 }
 
-// SchemaChecker verifies connectivity and that the database schema version
-// matches exactly what this binary was built for.
+// TableRequirement is a table the binary reads, with the columns it needs
+// and their types as printed by PostgreSQL's format_type.
+type TableRequirement struct {
+	Name    string
+	Columns map[string]string
+}
+
+// SchemaChecker verifies connectivity, CubeCore ownership, the exact
+// migration version and the shape of every table the binary reads. A version
+// number alone is not trusted: the tables must exist as the code expects.
 type SchemaChecker struct {
 	Pool            *pgxpool.Pool
 	ExpectedVersion int64
+	Required        []TableRequirement
 }
 
-// Check runs two short queries. Callers bound ctx with a deadline.
+// Check runs a few short catalog queries. Callers bound ctx with a deadline.
 func (c SchemaChecker) Check(ctx context.Context) Readiness {
 	var hasHistory bool
 	if err := c.Pool.QueryRow(ctx,
@@ -49,7 +60,53 @@ func (c SchemaChecker) Check(ctx context.Context) Readiness {
 	if err := c.Pool.QueryRow(ctx, `SELECT max(version_id) FROM `+VersionTable).Scan(&version); err != nil {
 		return Readiness{Database: StatusUnreachable, Schema: StatusUnknown}
 	}
-	return Readiness{Database: StatusOK, Schema: compareVersion(version, c.ExpectedVersion)}
+	if status := compareVersion(version, c.ExpectedVersion); status != StatusOK {
+		return Readiness{Database: StatusOK, Schema: status}
+	}
+	for _, table := range c.Required {
+		ok, err := c.tableMatches(ctx, table)
+		if err != nil {
+			return Readiness{Database: StatusUnreachable, Schema: StatusUnknown}
+		}
+		if !ok {
+			return Readiness{Database: StatusOK, Schema: StatusIncompatible}
+		}
+	}
+	return Readiness{Database: StatusOK, Schema: StatusOK}
+}
+
+func (c SchemaChecker) tableMatches(ctx context.Context, want TableRequirement) (bool, error) {
+	rows, err := c.Pool.Query(ctx, `
+		SELECT a.attname, format_type(a.atttypid, a.atttypmod)
+		  FROM pg_catalog.pg_attribute a
+		  JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+		  JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+		 WHERE n.nspname = current_schema()
+		   AND c.relname = $1
+		   AND c.relkind IN ('r', 'p')
+		   AND a.attnum > 0
+		   AND NOT a.attisdropped`, want.Name)
+	if err != nil {
+		return false, fmt.Errorf("inspect %s: %w", want.Name, err)
+	}
+	defer rows.Close()
+	actual := make(map[string]string)
+	for rows.Next() {
+		var name, typ string
+		if err := rows.Scan(&name, &typ); err != nil {
+			return false, err
+		}
+		actual[name] = typ
+	}
+	if err := rows.Err(); err != nil {
+		return false, err
+	}
+	for column, typ := range want.Columns {
+		if actual[column] != typ {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 func compareVersion(current *int64, expected int64) string {

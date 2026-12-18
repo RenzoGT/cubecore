@@ -45,8 +45,12 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger, auth httpa
 	a := &App{cfg: cfg, logger: logger, pool: pool}
 	resolver := &graphql.Resolver{Viewers: identity.NewViewerService(pool)}
 	a.handler = httpapi.NewRouter(httpapi.Options{
-		Logger:         logger,
-		Readiness:      database.SchemaChecker{Pool: pool, ExpectedVersion: expected},
+		Logger: logger,
+		Readiness: database.SchemaChecker{
+			Pool:            pool,
+			ExpectedVersion: expected,
+			Required:        identity.RequiredSchema,
+		},
 		ReadyTimeout:   cfg.ReadyTimeout,
 		RequestTimeout: cfg.RequestTimeout,
 		Authenticator:  auth,

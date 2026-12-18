@@ -1,5 +1,7 @@
 # CubeCore
 
+**Start work from the [delivery harness](docs/harness/README.md).** It tracks the accepted baseline, dependencies, [Opus 5.5 backend tasks](docs/harness/opus.md), [Sol 6.2 client tasks](docs/harness/sol.md) and [review procedure](docs/harness/review.md).
+
 CubeCore is a social hub for speedcubers. The first beta aims to connect a video in the feed to a 3×3 lesson, offline practice and a post shared with a follower. Members choose what to publish. Official WCA results have their own source and attribution.
 
 **Current state** · The workspace runs a Next.js starter and a NestJS starter. The [rounded 3D cube study](docs/design/cube-3d/README.md) runs separately. The [Sprint 0 handoff](docs/engineering/sprint-0.md) separates working tools from planned product features.

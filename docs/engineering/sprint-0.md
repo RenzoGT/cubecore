@@ -1,5 +1,7 @@
 # Sprint 0 · Development handoff
 
+Use the [delivery harness](../harness/README.md) for current assignments, task dependencies and review status. This page records the starting baseline.
+
 18 December 2026 · [Feature contracts](../../specs/README.md) · [Decision log](../adr/README.md) · [Two-week proposal](beta.md)
 
 **Ready to start local development.** The first visible milestone is a member who signs in, practices offline and chooses whether to share a video. A separate member must lose access after the author removes them. Keep one reviewed 3×3 lesson throughout the demonstration.

@@ -1,0 +1,212 @@
+.web2-root {
+  min-block-size: 100dvh;
+}
+
+.web2-root .preferences select {
+  appearance: auto;
+  padding-inline: var(--space-12);
+}
+
+.web2-preview-label {
+  padding: var(--space-8) var(--gutter);
+  background: var(--raised);
+  color: var(--secondary);
+  text-align: center;
+  font: var(--type-detail);
+}
+
+.web2-root main:focus,
+.web2-root h1[tabindex]:focus {
+  outline: none;
+}
+
+.web2-auth .entry-intro {
+  align-content: center;
+  gap: var(--space-24);
+  background-color: var(--tint);
+  background-image: radial-gradient(var(--divider) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.web2-auth .entry-intro small {
+  max-inline-size: 23ch;
+  color: var(--secondary);
+  line-height: 1.35;
+}
+
+.web2-auth .entry-intro p {
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  line-height: 1.08;
+}
+
+.web2-auth .entry-cube {
+  inline-size: min(10rem, 100%);
+}
+
+.web2-auth .entry-login {
+  gap: var(--space-16);
+}
+
+.web2-auth .cc-button,
+.web2-root .cc-button {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.web2-auth-footer {
+  margin: 0;
+  color: var(--secondary);
+  text-align: center;
+  font: var(--type-detail);
+}
+
+.web2-auth-footer .cc-button,
+.web2-root .web2-form-link {
+  padding-inline: var(--space-4);
+  color: var(--link);
+  min-block-size: var(--target-min);
+  font: var(--type-detail);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.web2-root .web2-form-link {
+  justify-self: start;
+  margin: 0;
+}
+
+.web2-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  color: var(--secondary);
+  font: var(--type-detail);
+}
+
+.web2-divider::before,
+.web2-divider::after {
+  flex: 1;
+  block-size: 1px;
+  background: var(--divider);
+  content: "";
+}
+
+.web2-google {
+  margin-inline-end: var(--space-4);
+  color: var(--link);
+  font-weight: 800;
+}
+
+.web2-clock {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-8);
+  margin: 0;
+  color: var(--secondary);
+  font: var(--type-detail);
+}
+
+.web2-clock span,
+.web2-root input.web2-code {
+  font-variant-numeric: tabular-nums;
+}
+
+.web2-root input.web2-code {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+
+.web2-steps {
+  display: flex;
+  gap: var(--space-4);
+  margin-block-end: var(--space-16);
+}
+
+.web2-steps i {
+  inline-size: 28px;
+  block-size: 4px;
+  border-radius: var(--radius-tag);
+  background: var(--divider);
+}
+
+.web2-steps i:first-child,
+.web2-steps i[data-current="true"] {
+  background: var(--brandYellow);
+}
+
+.web2-controls,
+.web2-failure {
+  inline-size: min(calc(100% - 2 * var(--gutter)), 32rem);
+  margin: var(--space-24) auto;
+  padding: var(--space-16);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-control);
+}
+
+.web2-controls summary {
+  align-content: center;
+  min-block-size: var(--target-min);
+  cursor: pointer;
+  font: var(--type-detail);
+}
+
+.web2-controls label {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.web2-controls select {
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding: var(--space-8);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-tag);
+  background-color: var(--surface);
+  color: var(--ink);
+  font: var(--type-detail);
+}
+
+.web2-controls p {
+  margin: 0;
+  font: var(--type-detail);
+}
+
+.web2-controls code {
+  color: var(--link);
+}
+
+.web2-stack {
+  display: grid;
+  gap: var(--space-12);
+  min-inline-size: 0;
+}
+
+.web2-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.web2-enter {
+  animation: web2-in var(--motion-dialog) ease-out both;
+}
+
+@keyframes web2-in {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .web2-enter {
+    animation: none;
+  }
+}

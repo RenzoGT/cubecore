@@ -1,6 +1,6 @@
 # CubeCore web
 
-The WEB1 entry is available at `/` and `/login`. Other application paths
+The CubeCore sign-in entry is available at `/` and `/login`. Other application paths
 redirect to sign-in while live sessions are pending. The sign-in controls
 are disabled and have no credential submission path. Only language and
 appearance preferences write cookies. The default locale is Brazilian
@@ -97,3 +97,17 @@ WEB2_BROWSER=webkit node apps/web/tests/web2.test.mjs "$WEB1_TOOLS"
 
 The [WEB2 executor report](review/WEB2/README.md) maps the observed client
 behavior to the acceptance cases and lists the BE2 integration checks.
+
+## Review WEB2-UI
+
+Start the existing WEB2 preview with the command above. After sign-in, use
+**Home**, **Timer** and **Learn** to review the connected layouts. **Preview
+controls** sit below the product. The new checks exercise the local isolated
+preview and can capture the 16 reference pairs.
+
+```sh
+node apps/web/tests/web2-ui.test.mjs "$WEB1_TOOLS" /tmp/cubecore-web2-ui-captures
+```
+
+See the [WEB2-UI evidence](review/WEB2-UI/README.md) for the view map, test
+results and links to the light, dark and before/after captures.

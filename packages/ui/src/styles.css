@@ -488,9 +488,10 @@
 
 .cc-dialog {
   box-sizing: border-box;
-  inline-size: min(28rem, calc(100% - var(--space-32)));
-  max-block-size: calc(100dvh - var(--space-32));
-  padding: var(--space-24);
+  inline-size: min(28rem, calc(100% - 2 * var(--radius-control)));
+  max-inline-size: none;
+  max-block-size: calc(100dvh - 2 * var(--radius-control));
+  padding: clamp(16px, 5vw, var(--space-24));
   border: 1px solid var(--stroke);
   border-radius: var(--radius-dialog);
   background: var(--surface);
@@ -508,6 +509,9 @@
   font: var(--type-subtitle);
   letter-spacing: var(--tracking-subtitle);
 }
+.cc-dialog h2:focus {
+  outline: none;
+}
 .cc-dialog > p {
   margin: var(--space-8) 0 var(--space-24);
   color: var(--secondary);
@@ -517,6 +521,11 @@
   grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
   gap: var(--space-12);
   margin-block-start: var(--space-24);
+}
+@media (max-width: 26rem) {
+  .cc-dialog-actions .cc-button {
+    padding-inline: 12px;
+  }
 }
 @keyframes cc-dialog-in {
   from {

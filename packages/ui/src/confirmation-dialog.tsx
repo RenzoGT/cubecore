@@ -27,7 +27,7 @@ export function ConfirmationDialog({
 }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
-  const cancelButton = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const [state, setState] = useState<"idle" | "pending" | "error">("idle");
   const pending = state === "pending";
 
@@ -49,7 +49,8 @@ export function ConfirmationDialog({
         onClick={() => {
           setState("idle");
           dialog.current?.showModal();
-          cancelButton.current?.focus();
+          heading.current?.focus({ preventScroll: true });
+          if (dialog.current) dialog.current.scrollTop = 0;
         }}
       >
         {triggerLabel}
@@ -63,13 +64,14 @@ export function ConfirmationDialog({
           if (pending) event.preventDefault();
         }}
       >
-        <h2 id={`${id}-title`}>{title}</h2>
+        <h2 ref={heading} id={`${id}-title`} tabIndex={-1}>
+          {title}
+        </h2>
         <p id={`${id}-description`}>{description}</p>
         {children}
         {state === "error" && <Notice tone="error" title={failureLabel} live />}
         <div className="cc-dialog-actions" aria-busy={pending}>
           <Button
-            ref={cancelButton}
             variant="secondary"
             disabled={pending}
             onClick={() => dialog.current?.close()}

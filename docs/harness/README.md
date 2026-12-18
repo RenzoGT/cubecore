@@ -1,6 +1,6 @@
 # CubeCore delivery harness
 
-**Current checkpoint · [WEB1 and the harness are on main](https://github.com/RenzoGT/cubecore/commit/3920f7dd6ddf82d150d9149d182bd777d09e96ad). BE1 still needs its [database corrections](reviews/be1-web1.md#backend-corrections).** The [WEB2 client packet](prompts/web2.md) starts from the latest `origin/main` using isolated fixtures. Live integration waits for BE2. See the [board](#delivery-board) and [roadmap](roadmap.md).
+**Current checkpoint · WEB1 is on main.** WEB2 needs [privacy and verification corrections](reviews/web2.md). BE1 still needs its [database corrections](reviews/be1-web1.md#backend-corrections). Live integration waits for BE2. See the [board](#delivery-board) and [roadmap](roadmap.md).
 
 ## Start here
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Coordinator | Read the [review procedure](review.md) and confirm each executor's base revision | Own planning, scope, contracts, reviews, evidence, Git integration and release decisions with Renzo. Route implementation and fixes to the executors |
 | Backend | Open [BE1](backend.md#be1--go-service-and-first-contract) | Go, GraphQL schema, PostgreSQL migrations, authorization, durable writes and provider adapters |
-| Web | Open [WEB2](prompts/web2.md) | Next.js, design system, bilingual UI, timer, offline persistence, 3D and client tests |
+| Web | Open [WEB2 corrections](reviews/web2.md#handoff) | Next.js, design system, bilingual UI, timer, offline persistence, 3D and client tests |
 
 Task IDs follow the work. BE identifies backend tasks, WEB identifies client tasks and G identifies integration reviews. Renzo can reassign a role without changing the task, its branch or its acceptance criteria.
 
@@ -23,7 +23,7 @@ The coordinator updates this table after receiving a start, block, review or acc
 | BE1 | Backend | Go service, disposable DB and protected viewer contract | Baseline | Review | [feat/go-bootstrap · bcd5842](reviews/be1-web1.md#backend-corrections) · Fix database ownership and readiness. Viewer contract `be1-viewer-1` reviewed |
 | WEB1 | Web | Themes, accessible app shell and closed sign-in gate | Baseline | Accepted | [feat/web-foundations · a758388](reviews/be1-web1.md#web-retest) · All five browser groups passed on Windows |
 | BE2 | Backend | Local identity, sessions and private relationships | BE1 | Waiting | — |
-| WEB2 | Web | Login, account switching and privacy screens | WEB1, BE1 contract | Ready | [Client work only](prompts/web2.md) · Use isolated fixtures. Verify real sessions and permissions with BE2 before acceptance |
+| WEB2 | Web | Login, account switching and privacy screens | WEB1, BE1 contract | Review | [feat/web-auth-profiles · b5fda76](reviews/web2.md) · Fix stale privacy confirmation, challenge lock and keyboard focus. Live checks require BE2 |
 | WEB3 | Web | Local 3×3 engine, offline shell and pending records | WEB1, training contract agreed | Waiting | — |
 | BE3 | Backend | Account-scoped sync, revisions and replay | BE2 | Waiting | — |
 | G1 | Coordinator | Review integrated login and five offline solves | BE2, WEB2, WEB3, BE3 | Waiting | — |
@@ -37,11 +37,11 @@ A contract can be reviewed before its implementation. The web team may use expli
 
 ## Handoff messages
 
-Use separate checkouts. For WEB2 create `feat/web-auth-profiles` from `origin/main`. Read the current instructions on main. For BE1 continue on the existing backend branch and follow the [correction report](reviews/be1-web1.md#backend-corrections). The original Windows checkout contains local work and stays with the coordinator.
+Use separate checkouts. Read the current instructions on `origin/main` and resume each existing task branch. Keep unrelated local changes untouched.
 
 | Copy this prompt | Task branch | First delivery |
 | --- | --- | --- |
 | [Backend · BE1 corrections](reviews/be1-web1.md#backend-corrections) | `feat/go-bootstrap` | Reject foreign schemas and verify readiness |
-| [Web · WEB2](prompts/web2.md) | `feat/web-auth-profiles` | Login and private profile states with isolated fixtures |
+| [Web · WEB2 corrections](reviews/web2.md#handoff) | `feat/web-auth-profiles` | Cover edits after save and both resend outcomes |
 
 Use the [review template](review.md#executor-report) for every handoff. The coordinator releases the next task as soon as its dependencies are satisfied.

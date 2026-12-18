@@ -6,6 +6,8 @@ import {
   type ReactNode,
 } from "react";
 import { Button } from "@repo/ui/button";
+import { Icon } from "@repo/ui/icon";
+import { Brand } from "../../components/brand";
 import { Notice } from "@repo/ui/feedback";
 import { TextField } from "@repo/ui/text-field";
 import { messages, type Locale } from "../../lib/i18n";
@@ -80,6 +82,7 @@ export function AuthScreen({
   mailbox,
   renderPreviewControls,
   signupPassword,
+  preferences,
 }: {
   locale: Locale;
   actions: AuthActions;
@@ -87,6 +90,7 @@ export function AuthScreen({
   notice?: "expired" | "signedOut";
   demoPassword: string;
   signupPassword: string;
+  preferences: ReactNode;
   demoEmail: string;
   mailbox: () => Mailbox;
   renderPreviewControls: (options: {
@@ -97,6 +101,7 @@ export function AuthScreen({
 }) {
   const copy = web2Copy[locale];
   const entry = messages[locale];
+  const passwordToggle = { show: copy.showPassword, hide: copy.hidePassword };
   const [phase, setPhase] = useState<Phase>("login");
   const [registration, setRegistration] = useState({ name: "", email: "" });
   const [challenge, setChallenge] = useState<Challenge>();
@@ -286,7 +291,31 @@ export function AuthScreen({
 
   return (
     <>
-      <div className="web2-auth entry-main">
+      <header className="entry-header">
+        {phase === "login" ? (
+          <Brand />
+        ) : (
+          <>
+            <Button
+              variant="quiet"
+              aria-label={copy.back}
+              disabled={pending}
+              onClick={() => {
+                if (phase === "code") {
+                  actions.cancelChallenge();
+                  setChallenge(undefined);
+                }
+                go(phase === "handle" ? "signup" : "login");
+              }}
+            >
+              <Icon name="back" />
+            </Button>
+            <Brand />
+          </>
+        )}
+        {preferences}
+      </header>
+      <main className="web2-auth entry-main" id="web2-main" tabIndex={-1}>
         <section
           className="entry-login web2-enter"
           key={phase}
@@ -296,11 +325,17 @@ export function AuthScreen({
             <div className="cube-art entry-art" aria-hidden="true" />
           )}
           <div>
-            {(phase === "signup" || phase === "handle") && (
-              <div className="web2-steps" aria-hidden="true">
-                <i />
-                <i data-current={phase === "handle"} />
-                <i />
+            {phase !== "signup" && phase !== "login" && (
+              <div className="web2-auth-stamp" aria-hidden="true">
+                <Icon
+                  name={
+                    phase === "handle" || phase === "google"
+                      ? "profile"
+                      : phase === "code" || phase === "recoverySent"
+                        ? "mail"
+                        : "lock"
+                  }
+                />
               </div>
             )}
             <h1 id="auth-heading" tabIndex={-1} ref={heading}>
@@ -325,21 +360,6 @@ export function AuthScreen({
           {generalIssue && <Notice tone="error" title={copy[issue]} live />}
           {phase === "code" && (!remaining || issue === "codeExpired") && (
             <Notice tone="error" title={copy.codeExpired} live />
-          )}
-          {phase === "login" && (
-            <>
-              <Button
-                variant="secondary"
-                disabled={pending}
-                onClick={() => go("google")}
-              >
-                <span className="web2-google" aria-hidden="true">
-                  G
-                </span>
-                {copy.google}
-              </Button>
-              <div className="web2-divider">{copy.or}</div>
-            </>
           )}
           {formPhase && (
             <form
@@ -381,6 +401,7 @@ export function AuthScreen({
                     name="password"
                     label={entry.password}
                     type="password"
+                    passwordToggle={passwordToggle}
                     autoComplete={
                       phase === "login" ? "current-password" : "new-password"
                     }
@@ -436,6 +457,7 @@ export function AuthScreen({
                       name="password"
                       label={copy.newPassword}
                       type="password"
+                      passwordToggle={passwordToggle}
                       autoComplete="new-password"
                       required
                       minLength={15}
@@ -444,6 +466,7 @@ export function AuthScreen({
                       name="confirmation"
                       label={copy.confirmPassword}
                       type="password"
+                      passwordToggle={passwordToggle}
                       autoComplete="new-password"
                       required
                       error={passwordError ? copy[issue] : undefined}
@@ -479,6 +502,21 @@ export function AuthScreen({
               </fieldset>
             </form>
           )}
+          {phase === "login" && (
+            <>
+              <div className="web2-divider">{copy.or}</div>
+              <Button
+                variant="secondary"
+                disabled={pending}
+                onClick={() => go("google")}
+              >
+                <span className="web2-google" aria-hidden="true">
+                  G
+                </span>
+                {copy.google}
+              </Button>
+            </>
+          )}
           {phase === "google" && (
             <div className="web2-stack">
               <Button disabled={pending} onClick={() => chooseGoogle(true)}>
@@ -505,7 +543,8 @@ export function AuthScreen({
           )}
           {phase === "code" && (
             <Button
-              variant="secondary"
+              variant="quiet"
+              className="web2-resend"
               disabled={pending || cooldown > 0}
               onClick={() =>
                 run(() => {
@@ -564,7 +603,7 @@ export function AuthScreen({
             </Button>
           )}
         </section>
-      </div>
+      </main>
       {renderPreviewControls({
         mail: mailbox(),
         openReset: () => go(actions.canReset() ? "reset" : "resetInvalid"),

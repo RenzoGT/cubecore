@@ -71,17 +71,28 @@ const paths = {
   moon: <path d="M21 13.2A9 9 0 0 1 10.8 3 9 9 0 1 0 21 13.2Z" />,
   system: <path d="M3 4h18v13H3zm5 16h8m-4-3v3" />,
   play: <path d="m9 5 11 7-11 7z" fill="currentColor" stroke="none" />,
-  globe: <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18m-9-9q-8 9 0 18 8-9 0-18Z" />,
+  globe: (
+    <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18m-9-9q-8 9 0 18 8-9 0-18Z" />
+  ),
   back: <path d="M20 12H4m7-7-7 7 7 7" />,
   right: <path d="m9 6 6 6-6 6" />,
   lock: <path d="M5 10h14v11H5Zm3 0V7a4 4 0 0 1 8 0v3m-4 5v2" />,
   mail: <path d="M3 5h18v14H3ZM3 6l9 7 9-7" />,
   search: <path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6" />,
-  people: <path d="M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 20a7 6 0 0 1 14 0M17 5q5 3 0 6m1 4q4 1 4 5" />,
-  settings: <path d="M3 6h5m4 0h9M3 18h10m4 0h4M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm5 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z" />,
+  people: (
+    <path d="M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 20a7 6 0 0 1 14 0M17 5q5 3 0 6m1 4q4 1 4 5" />
+  ),
+  settings: (
+    <path d="M3 6h5m4 0h9M3 18h10m4 0h4M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm5 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z" />
+  ),
   check: <path d="m5 12 4 4L19 6" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
-  eye: <path d="M2 12q10-15 20 0Q12 27 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />,
+  eyeOff: (
+    <path d="m3 3 18 18M10 10a3 3 0 0 0 4 4M6 6a20 20 0 0 0-4 6q8 12 16 6M10 5q6-2 12 7l-2 3" />
+  ),
+  eye: (
+    <path d="M2 12q10-15 20 0Q12 27 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+  ),
   chevron: <path d="m7 10 5 5 5-5" />,
 } satisfies Record<string, ReactNode>;
 

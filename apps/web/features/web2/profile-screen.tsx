@@ -4,7 +4,9 @@ import {
   useState,
   type MouseEvent,
   type ReactNode,
+  type ReactElement,
 } from "react";
+import { Avatar } from "@repo/ui/avatar";
 import { Button } from "@repo/ui/button";
 import { ConfirmationDialog } from "@repo/ui/confirmation-dialog";
 import { Icon } from "@repo/ui/icon";
@@ -22,12 +24,14 @@ function Link({
   children,
   current,
   className,
+  label,
 }: {
   to: string;
   navigate: Navigate;
   children: ReactNode;
   current?: boolean;
   className?: string;
+  label?: string;
 }) {
   function open(event: MouseEvent<HTMLAnchorElement>) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
@@ -40,6 +44,7 @@ function Link({
       className={className}
       href={to}
       onClick={open}
+      aria-label={label}
       aria-current={current ? "page" : undefined}
     >
       {children}
@@ -47,7 +52,7 @@ function Link({
   );
 }
 
-function Avatar({ member, large }: { member: Summary; large?: boolean }) {
+function MemberAvatar({ member, large }: { member: Summary; large?: boolean }) {
   const letters = member.displayName
     .trim()
     .split(/\s+/u)
@@ -55,13 +60,11 @@ function Avatar({ member, large }: { member: Summary; large?: boolean }) {
     .map((word) => Array.from(word)[0])
     .join("");
   return (
-    <span
-      className="web2-avatar"
-      data-large={large || undefined}
-      aria-hidden="true"
-    >
-      {letters}
-    </span>
+    <Avatar
+      className={large ? "web2-avatar web2-avatar-large" : "web2-avatar"}
+      src={member.avatar}
+      initials={letters}
+    />
   );
 }
 
@@ -76,13 +79,19 @@ function MemberRow({
 }) {
   return (
     <li className="web2-member">
-      <Avatar member={member} />
-      <div>
-        <Link to={`/profile/${member.handle}`} navigate={navigate}>
-          {member.displayName}
-        </Link>
-        <small>@{member.handle}</small>
-      </div>
+      <Link
+        to={`/profile/${member.handle}`}
+        navigate={navigate}
+        className="web2-member-link"
+        label={member.displayName}
+      >
+        <MemberAvatar member={member} />
+        <span>
+          <strong>{member.displayName}</strong>
+          <small>@{member.handle}</small>
+        </span>
+        {!children && <Icon name="right" />}
+      </Link>
       {children && <div className="web2-actions">{children}</div>}
     </li>
   );
@@ -93,13 +102,17 @@ function PrivacyForm({
   copy,
   save,
   onEdit,
+  feedback,
 }: {
   value: Privacy;
   copy: Web2Copy;
   save: (value: Privacy) => void;
   onEdit: () => void;
+  feedback?: ReactElement;
 }) {
   const [draft, setDraft] = useState(value);
+  const dirty =
+    draft.visibility !== value.visibility || draft.stats !== value.stats;
   return (
     <form
       className="web2-panel web2-stack"
@@ -115,26 +128,21 @@ function PrivacyForm({
         aria-describedby="profile-audience-help"
       >
         <legend>{copy.profileAudience}</legend>
-        <label>
-          <input
-            type="radio"
-            name="visibility"
-            value="members"
-            checked={draft.visibility === "members"}
-            onChange={() => setDraft({ ...draft, visibility: "members" })}
-          />
-          {copy.publicOption}
-        </label>
-        <label>
-          <input
-            type="radio"
-            name="visibility"
-            value="followers"
-            checked={draft.visibility === "followers"}
-            onChange={() => setDraft({ ...draft, visibility: "followers" })}
-          />
-          {copy.profilePrivateOption}
-        </label>
+        {(["members", "followers"] as const).map((visibility) => (
+          <label key={visibility}>
+            <Icon name={visibility === "members" ? "globe" : "people"} />
+            {visibility === "members"
+              ? copy.publicOption
+              : copy.profilePrivateOption}
+            <input
+              type="radio"
+              name="visibility"
+              value={visibility}
+              checked={draft.visibility === visibility}
+              onChange={() => setDraft({ ...draft, visibility })}
+            />
+          </label>
+        ))}
         <span id="profile-audience-help">{copy.profileAudienceHelp}</span>
       </fieldset>
       <fieldset
@@ -142,44 +150,39 @@ function PrivacyForm({
         aria-describedby="training-audience-help"
       >
         <legend>{copy.statsAudience}</legend>
-        <label>
-          <input
-            type="radio"
-            name="stats"
-            value="owner"
-            checked={draft.stats === "owner"}
-            onChange={() => setDraft({ ...draft, stats: "owner" })}
-          />
-          {copy.onlyMe}
-        </label>
-        <label>
-          <input
-            type="radio"
-            name="stats"
-            value="followers"
-            checked={draft.stats === "followers"}
-            onChange={() => setDraft({ ...draft, stats: "followers" })}
-          />
-          {copy.followersOption}
-        </label>
-        <label>
-          <input
-            type="radio"
-            name="stats"
-            value="members"
-            checked={draft.stats === "members"}
-            onChange={() => setDraft({ ...draft, stats: "members" })}
-          />
-          {copy.publicOption}
-        </label>
+        {(["members", "followers", "owner"] as const).map((stats) => (
+          <label key={stats}>
+            <Icon
+              name={
+                { members: "globe", followers: "people", owner: "lock" }[
+                  stats
+                ] as "globe" | "people" | "lock"
+              }
+            />
+            {
+              {
+                members: copy.publicOption,
+                followers: copy.followersOption,
+                owner: copy.onlyMe,
+              }[stats]
+            }
+            <input
+              type="radio"
+              name="stats"
+              value={stats}
+              checked={draft.stats === stats}
+              onChange={() => setDraft({ ...draft, stats })}
+            />
+          </label>
+        ))}
         <span id="training-audience-help">{copy.statsAudienceHelp}</span>
       </fieldset>
-      <Button
-        type="submit"
-        disabled={
-          draft.visibility === value.visibility && draft.stats === value.stats
-        }
-      >
+      {feedback || (
+        <p className="web2-save-status" role="status">
+          {dirty ? copy.unsaved : copy.preferencesSaved}
+        </p>
+      )}
+      <Button type="submit" disabled={!dirty}>
         {copy.save}
       </Button>
     </form>
@@ -212,6 +215,7 @@ export function ProfileScreen({
     | "unavailable"
   >();
   const [, refresh] = useState(0);
+  const [query, setQuery] = useState("");
   const ownPath = `/profile/${viewer.handle}`;
   const [, section, identifier] = destination.split("/");
   const own = destination === ownPath;
@@ -221,6 +225,15 @@ export function ProfileScreen({
   const post =
     section === "post" && identifier ? actions.post(identifier) : null;
   const privacy = section === "settings" ? actions.privacy() : null;
+  const incoming =
+    own || section === "requests" ? actions.relationships() : null;
+  const feedbackNotice = feedback && (
+    <Notice
+      tone={feedback === "unavailable" ? "error" : "success"}
+      title={copy[feedback]}
+      live
+    />
+  );
   const number = new Intl.NumberFormat(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -247,27 +260,13 @@ export function ProfileScreen({
           : profile.visibility === "followers"
             ? copy.privateFollow
             : copy.publicFollow;
-    const incoming = own ? actions.relationships() : null;
     content = (
       <>
         <section className="web2-profile" aria-labelledby="profile-title">
-          <div className="web2-cover" aria-hidden="true" />
+          <div className="cube-art web2-cover" aria-hidden="true" />
           <div className="web2-profile-body">
-            <Avatar member={profile} large />
             <div className="web2-profile-heading">
-              <div className="web2-identity">
-                <div className="web2-handle-line">
-                  <span>@{profile.handle}</span>
-                  <span className="web2-chip">
-                    {profile.visibility === "followers"
-                      ? copy.privateProfile
-                      : copy.publicProfile}
-                  </span>
-                </div>
-                <h1 ref={title} id="profile-title" tabIndex={-1}>
-                  {headingText}
-                </h1>
-              </div>
+              <MemberAvatar member={profile} large />
               {own ? (
                 <Link
                   className="web2-link-button"
@@ -298,6 +297,22 @@ export function ProfileScreen({
                 </div>
               )}
             </div>
+            <div className="web2-identity">
+              <h1 ref={title} id="profile-title" tabIndex={-1}>
+                {headingText}
+              </h1>
+              <p className="web2-handle-line">
+                <span>@{profile.handle}</span>
+                <span className="web2-visibility">
+                  <Icon
+                    name={profile.visibility === "followers" ? "lock" : "globe"}
+                  />
+                  {profile.visibility === "followers"
+                    ? copy.privateProfile
+                    : copy.publicProfile}
+                </span>
+              </p>
+            </div>
             {details && (
               <>
                 {details.bio && <p>{copy[details.bio]}</p>}
@@ -323,11 +338,28 @@ export function ProfileScreen({
             )}
           </div>
         </section>
+        {incoming && (
+          <Link
+            className="web2-request-link"
+            to="/requests"
+            navigate={navigate}
+          >
+            <Icon name="people" />
+            {copy.requests}
+            {incoming.pending.length > 0 && (
+              <span className="web2-chip">{incoming.pending.length}</span>
+            )}
+            <Icon name="right" />
+          </Link>
+        )}
         {!details ? (
           <section
-            className="web2-panel web2-stack"
+            className="web2-panel web2-stack web2-restricted"
             aria-labelledby="restricted-title"
           >
+            <span className="web2-auth-stamp">
+              <Icon name="lock" />
+            </span>
             <h2 id="restricted-title">{copy.privateTitle}</h2>
             <p>{copy.privateDetail}</p>
           </section>
@@ -384,7 +416,58 @@ export function ProfileScreen({
             </section>
           </div>
         )}
-        {incoming && (
+      </>
+    );
+  } else {
+    if (section === "members") {
+      headingText = copy.memberDirectory;
+      const search = query
+        .trim()
+        .replace(/^@/, "")
+        .toLocaleLowerCase(locale)
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "");
+      const members = actions
+        .directory()
+        .filter((member) =>
+          `${member.handle} ${member.displayName}`
+            .toLocaleLowerCase(locale)
+            .normalize("NFD")
+            .replace(/\p{M}/gu, "")
+            .includes(search),
+        );
+      content = (
+        <>
+          <label className="web2-search">
+            <Icon name="search" />
+            <input
+              type="search"
+              aria-label={copy.searchMembers}
+              placeholder={copy.searchMembers}
+              value={query}
+              onChange={(event) => setQuery(event.currentTarget.value)}
+            />
+          </label>
+          {members.length ? (
+            <ul className="web2-list">
+              {members.map((member) => (
+                <MemberRow
+                  key={member.handle}
+                  member={member}
+                  navigate={navigate}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p role="status">{copy.noMembers}</p>
+          )}
+        </>
+      );
+    } else if (section === "requests" && incoming) {
+      headingText = copy.followers;
+      content = (
+        <>
+          <p>{copy.requestsIntro}</p>
           <div className="web2-profile-columns">
             <section
               className="web2-panel web2-stack"
@@ -406,9 +489,10 @@ export function ProfileScreen({
                             "approved",
                           )
                         }
+                        className="web2-approve"
                         aria-label={`${copy.approve} · ${member.displayName}`}
                       >
-                        {copy.approve}
+                        <Icon name="check" />
                       </Button>
                       <Button
                         variant="secondary"
@@ -420,7 +504,7 @@ export function ProfileScreen({
                         }
                         aria-label={`${copy.decline} · ${member.displayName}`}
                       >
-                        {copy.decline}
+                        <Icon name="close" />
                       </Button>
                     </MemberRow>
                   ))}
@@ -464,38 +548,15 @@ export function ProfileScreen({
               )}
             </section>
           </div>
-        )}
-      </>
-    );
-  } else {
-    if (section === "members") {
-      headingText = copy.memberDirectory;
-      content = (
-        <>
-          <p>{copy.membersIntro}</p>
-          <ul className="web2-panel web2-list">
-            {actions.directory().map((member) => (
-              <MemberRow
-                key={member.handle}
-                member={member}
-                navigate={navigate}
-              >
-                <span className="web2-chip">
-                  {member.visibility === "followers"
-                    ? copy.privateProfile
-                    : copy.publicProfile}
-                </span>
-              </MemberRow>
-            ))}
-          </ul>
         </>
       );
     } else if (privacy) {
-      headingText = copy.privacy;
+      headingText = copy.privacyTitle;
       content = (
         <>
           <p>{copy.privacyIntro}</p>
           <PrivacyForm
+            feedback={feedbackNotice}
             value={privacy}
             copy={copy}
             save={(value) => update(actions.savePrivacy(value), "saved")}
@@ -555,7 +616,7 @@ export function ProfileScreen({
             {copy.members}
           </Link>
           <Link to="/settings/privacy" navigate={navigate} current={!!privacy}>
-            <Icon name="info" />
+            <Icon name="settings" />
             {copy.privacy}
           </Link>
         </nav>
@@ -573,13 +634,7 @@ export function ProfileScreen({
           </div>
         </details>
       </div>
-      {feedback && (
-        <Notice
-          tone={feedback === "unavailable" ? "error" : "success"}
-          title={copy[feedback]}
-          live
-        />
-      )}
+      {!privacy && feedbackNotice}
       <div className="web2-stack web2-enter">{content}</div>
     </div>
   );

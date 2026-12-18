@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import { Button } from "@repo/ui/button";
 import { Icon } from "@repo/ui/icon";
 import { Notice } from "@repo/ui/feedback";
-import { Brand } from "../../components/brand";
 import { AuthScreen } from "../../features/web2/auth-screen";
 import { ProfileScreen } from "../../features/web2/profile-screen";
 import { web2Copy } from "../../features/web2/copy";
@@ -296,47 +295,47 @@ function Preview() {
     );
   }
 
+  const preferences = (
+    <Preferences
+      locale={locale}
+      theme={theme}
+      setLocale={setLocale}
+      setTheme={setTheme}
+    />
+  );
   return (
     <div className="web2-root">
       <a className="cc-skip" href="#web2-main">
         {copy.skip}
       </a>
-      <header className="entry-header">
-        <Brand />
-        <Preferences
-          locale={locale}
-          theme={theme}
-          setLocale={setLocale}
-          setTheme={setTheme}
-        />
-      </header>
-      <div className="web2-preview-label">{copy.fixture}</div>
-      <main id="web2-main" tabIndex={-1}>
-        {failure ? (
-          <>
-            <section
-              className="web2-failure web2-stack"
-              aria-label={copy[failure.message]}
-            >
-              <Notice
-                tone="error"
-                title={copy[failure.message]}
-                detail={
-                  failure.requestId && `${copy.support} ${failure.requestId}`
-                }
-                live
-              />
-              <Button onClick={() => checkViewer(destination)}>
-                {copy.retry}
-              </Button>
-              <Button variant="quiet" onClick={() => endSession(true)}>
-                {copy.backLogin}
-              </Button>
-            </section>
-            {controls()}
-          </>
-        ) : viewer ? (
-          <>
+      {failure ? (
+        <>
+          <main
+            id="web2-main"
+            tabIndex={-1}
+            className="web2-failure web2-stack"
+            aria-label={copy[failure.message]}
+          >
+            <Notice
+              tone="error"
+              title={copy[failure.message]}
+              detail={
+                failure.requestId && `${copy.support} ${failure.requestId}`
+              }
+              live
+            />
+            <Button onClick={() => checkViewer(destination)}>
+              {copy.retry}
+            </Button>
+            <Button variant="quiet" onClick={() => endSession(true)}>
+              {copy.backLogin}
+            </Button>
+          </main>
+          {controls()}
+        </>
+      ) : viewer ? (
+        <>
+          <main id="web2-main" tabIndex={-1}>
             <ProfileScreen
               key={`${viewer.id}:${destination}`}
               viewer={viewer}
@@ -349,25 +348,28 @@ function Preview() {
               actions={profiles}
               logout={endSession}
             />
-            {controls()}
-          </>
-        ) : (
-          <AuthScreen
-            locale={locale}
-            actions={actions}
-            authenticated={() => checkViewer(destination)}
-            demoEmail={demoEmail(demoAccount)}
-            demoPassword={fixture.passwordFor(demoAccount)}
-            signupPassword={demoPassword}
-            notice={notice}
-            mailbox={() => ({
-              code: fixture.code,
-              hasReset: fixture.hasResetMail,
-            })}
-            renderPreviewControls={controls}
-          />
-        )}
-      </main>
+          </main>
+          {preferences}
+          {controls()}
+        </>
+      ) : (
+        <AuthScreen
+          locale={locale}
+          actions={actions}
+          authenticated={() => checkViewer(destination)}
+          demoEmail={demoEmail(demoAccount)}
+          demoPassword={fixture.passwordFor(demoAccount)}
+          signupPassword={demoPassword}
+          notice={notice}
+          preferences={preferences}
+          mailbox={() => ({
+            code: fixture.code,
+            hasReset: fixture.hasResetMail,
+          })}
+          renderPreviewControls={controls}
+        />
+      )}
+      <p className="web2-preview-label">{copy.fixture}</p>
     </div>
   );
 }

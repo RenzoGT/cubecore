@@ -5,6 +5,7 @@ export type Relationship = "none" | "pending" | "following";
 export type Summary = {
   handle: string;
   displayName: string;
+  avatar?: string;
   visibility: Visibility;
 };
 

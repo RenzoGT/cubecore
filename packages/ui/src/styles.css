@@ -538,3 +538,22 @@
     transform: none;
   }
 }
+
+.cc-field-control {
+  position: relative;
+  min-inline-size: 0;
+}
+.cc-field-control:has(.cc-field-toggle) input {
+  padding-inline-end: calc(var(--target-min) + var(--space-8));
+}
+.cc-field-control .cc-field-toggle {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: var(--space-4);
+  translate: 0 -50%;
+  color: var(--secondary);
+}
+.cc-field-toggle .cc-icon {
+  inline-size: 20px;
+  block-size: 20px;
+}

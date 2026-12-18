@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const host = "127.0.0.1";
 const web = fileURLToPath(new URL("../..", import.meta.url));
+const fixtureArt = new Set(["ada.svg", "lu.svg", "mio.svg", "rafa.svg"]);
 const assets = {
   "/art/cube-banner.svg": "image/svg+xml",
   "/art/cube-turn.webp": "image/webp",
@@ -59,6 +60,14 @@ export async function startPreview(toolsDirectory, port = 0) {
           : "text/css",
       });
       response.end(Buffer.from(output.contents));
+    } else if (
+      pathname.startsWith("/art/") &&
+      fixtureArt.has(pathname.slice(5))
+    ) {
+      const asset = await readFile(
+        join(web, "tests/web2/art", pathname.slice(5)),
+      );
+      response.writeHead(200, { "Content-Type": "image/svg+xml" }).end(asset);
     } else if (Object.hasOwn(assets, pathname)) {
       try {
         const asset = await readFile(join(web, "public", pathname.slice(1)));

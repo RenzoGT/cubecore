@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "@repo/ui/button";
 import { Icon } from "@repo/ui/icon";
@@ -96,6 +103,8 @@ function Preferences({
   );
 }
 
+type Navigation = "push" | "replace" | "pop" | "refresh";
+
 function Preview() {
   const query = new URLSearchParams(location.search);
   const [fallback] = useState(() => query.get("cube") === "static");
@@ -122,6 +131,10 @@ function Preview() {
       previewDestination(location.pathname) ??
       previewDestination(query.get("returnTo")),
   );
+  const historyEntry = useRef(0);
+  const nextHistoryEntry = useRef(0);
+  const scrollPositions = useRef(new Map<number, number>());
+  const [viewport, setViewport] = useState<{ top: number }>();
   const copy = web2Copy[locale];
   const actions = useMemo(
     () => ({
@@ -144,8 +157,25 @@ function Preview() {
     document.documentElement.dataset.theme = theme;
   }, [locale, theme]);
 
+  useLayoutEffect(() => {
+    const restoration = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    history.replaceState({ previewEntry: historyEntry.current }, "");
+    return () => {
+      history.scrollRestoration = restoration;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!viewport) return;
+    document
+      .querySelector<HTMLHeadingElement>("#app-content h1")
+      ?.focus({ preventScroll: true });
+    window.scrollTo(0, viewport.top);
+  }, [viewport]);
+
   const checkViewer = useCallback(
-    (target: string | null, mode: "push" | "replace" = "replace") => {
+    (target: string | null, mode: Navigation = "replace") => {
       setDestination(target);
       setFailure(undefined);
       try {
@@ -156,12 +186,30 @@ function Preview() {
         if (result.kind === "ready") {
           const path = target ?? `/profile/${result.viewer.handle}`;
           setDestination(path);
-          if (location.pathname !== path || location.search) {
-            const address = new URL(path, location.origin);
-            address.searchParams.set("lang", locale);
-            address.searchParams.set("theme", theme);
-            if (mode === "push") history.pushState(null, "", address);
-            else history.replaceState(null, "", address);
+          const address = new URL(path, location.origin);
+          address.searchParams.set("lang", locale);
+          address.searchParams.set("theme", theme);
+          if (mode === "push" && location.pathname !== path) {
+            scrollPositions.current.set(historyEntry.current, window.scrollY);
+            historyEntry.current = ++nextHistoryEntry.current;
+            history.pushState(
+              { previewEntry: historyEntry.current },
+              "",
+              address,
+            );
+          } else {
+            history.replaceState(
+              { previewEntry: historyEntry.current },
+              "",
+              address,
+            );
+          }
+          if (mode !== "refresh") {
+            const top =
+              mode === "pop"
+                ? (scrollPositions.current.get(historyEntry.current) ?? 0)
+                : 0;
+            setViewport({ top });
           }
           setViewer(result.viewer);
           return;
@@ -180,19 +228,29 @@ function Preview() {
   );
 
   useEffect(() => {
-    function restoreHistory() {
+    function restoreHistory(event: PopStateEvent) {
+      scrollPositions.current.set(historyEntry.current, window.scrollY);
+      historyEntry.current =
+        typeof event.state?.previewEntry === "number"
+          ? event.state.previewEntry
+          : ++nextHistoryEntry.current;
       const target =
         previewDestination(location.pathname) ??
         previewDestination(
           new URLSearchParams(location.search).get("returnTo"),
         );
-      if (viewer) checkViewer(target);
+      if (viewer) checkViewer(target, "pop");
       else setDestination(target);
     }
 
     addEventListener("popstate", restoreHistory);
     return () => removeEventListener("popstate", restoreHistory);
   }, [checkViewer, viewer]);
+
+  function navigate(path: string) {
+    const target = previewDestination(path);
+    if (target) checkViewer(target, "push");
+  }
 
   function endSession(changeAccount: boolean) {
     fixture.logout();
@@ -202,7 +260,7 @@ function Preview() {
     setDemoAccount(viewer?.handle === "ada" ? "lu" : "ada");
     setNotice(changeAccount ? undefined : "signedOut");
     setDestination(null);
-    history.replaceState(null, "", "/login");
+    history.replaceState({ previewEntry: historyEntry.current }, "", "/login");
   }
 
   function controls(options?: {
@@ -268,7 +326,7 @@ function Preview() {
                   "normal";
                 setScenario(selected);
                 fixture.arm(selected);
-                if (viewer) checkViewer(destination);
+                if (viewer) checkViewer(destination, "refresh");
               }}
             >
               {scenarios.map((value) => (
@@ -348,10 +406,7 @@ function Preview() {
             feedPost={profiles.feedPost()}
             locale={locale}
             destination={destination ?? `/profile/${viewer.handle}`}
-            navigate={(path) => {
-              const target = previewDestination(path);
-              if (target) checkViewer(target, "push");
-            }}
+            navigate={navigate}
             logout={endSession}
             fallback={fallback}
           >
@@ -360,10 +415,7 @@ function Preview() {
               viewer={viewer}
               locale={locale}
               destination={destination ?? `/profile/${viewer.handle}`}
-              navigate={(path) => {
-                const target = previewDestination(path);
-                if (target) checkViewer(target, "push");
-              }}
+              navigate={navigate}
               actions={profiles}
             />
           </ProductPreview>

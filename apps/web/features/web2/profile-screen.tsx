@@ -1,6 +1,4 @@
 import {
-  useEffect,
-  useRef,
   useState,
   type MouseEvent,
   type ReactNode,
@@ -203,7 +201,6 @@ export function ProfileScreen({
   actions: ProfileActions;
 }) {
   const copy = web2Copy[locale];
-  const title = useRef<HTMLHeadingElement>(null);
   const [feedback, setFeedback] = useState<
     | "saved"
     | "approved"
@@ -238,10 +235,6 @@ export function ProfileScreen({
   });
   let content: ReactNode;
   let headingText = copy.deniedTitle;
-
-  useEffect(() => {
-    title.current?.focus();
-  }, []);
 
   function update(ok: boolean, success: typeof feedback) {
     setFeedback(ok ? success : "unavailable");
@@ -296,7 +289,7 @@ export function ProfileScreen({
               )}
             </div>
             <div className="web2-identity">
-              <h1 ref={title} id="profile-title" tabIndex={-1}>
+              <h1 id="profile-title" tabIndex={-1}>
                 {headingText}
               </h1>
               <p className="web2-handle-line">
@@ -446,12 +439,7 @@ export function ProfileScreen({
               onChange={(event) => setQuery(event.currentTarget.value)}
             />
           </label>
-          <h1
-            className="web2-directory-title"
-            ref={title}
-            id="profile-title"
-            tabIndex={-1}
-          >
+          <h1 className="web2-directory-title" id="profile-title" tabIndex={-1}>
             {headingText}
           </h1>
           {members.length ? (
@@ -601,7 +589,7 @@ export function ProfileScreen({
         aria-labelledby="profile-title"
       >
         {section !== "members" && (
-          <h1 ref={title} id="profile-title" tabIndex={-1}>
+          <h1 id="profile-title" tabIndex={-1}>
             {headingText}
           </h1>
         )}

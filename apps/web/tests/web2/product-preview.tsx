@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AppShell } from "@repo/ui/navigation";
 import { Avatar } from "@repo/ui/avatar";
 import { Button } from "@repo/ui/button";
@@ -433,7 +433,6 @@ export function ProductPreview({
 }) {
   const copy = productCopy[locale];
   const account = web2Copy[locale];
-  const title = useRef<HTMLHeadingElement>(null);
   const [running, setRunning] = useState(false);
   const [attempt, setAttempt] = useState<Attempt>({ id: 1, time: 8.42 });
   const [drafts, setDrafts] = useState<AttemptDraft[]>([]);
@@ -481,10 +480,6 @@ export function ProductPreview({
     learn: { label: copy.learn, href: paths.learn },
     profile: { label: account.own, href: ownPath },
   };
-
-  useEffect(() => {
-    if (product) title.current?.focus({ preventScroll: true });
-  }, [destination, product]);
 
   function toggleTimer() {
     if (running) {
@@ -549,13 +544,11 @@ export function ProductPreview({
             <span />
           )}
           {feed ? (
-            <h1 className="product-visually-hidden" tabIndex={-1} ref={title}>
+            <h1 className="product-visually-hidden" tabIndex={-1}>
               {copy.home}
             </h1>
           ) : product ? (
-            <h1 tabIndex={-1} ref={title}>
-              {heading}
-            </h1>
+            <h1 tabIndex={-1}>{heading}</h1>
           ) : (
             <strong>{heading}</strong>
           )}

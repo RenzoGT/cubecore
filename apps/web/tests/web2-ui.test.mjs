@@ -28,6 +28,7 @@ const themes = ["light", "dark"];
 const studio = new URL("../../../docs/design/studio/", import.meta.url);
 const password = "CubeCore-demo-24";
 let browser;
+let referenceBrowser;
 let preview;
 
 before(async () => {
@@ -37,16 +38,21 @@ before(async () => {
   });
   preview = await startPreview(toolsDirectory);
   console.log(`Chrome ${browser.version()} on ${process.platform}`);
-  if (outputDirectory) await mkdir(outputDirectory, { recursive: true });
+  if (outputDirectory) {
+    await mkdir(outputDirectory, { recursive: true });
+    // Use the default compositor for the gallery's layered cover art.
+    referenceBrowser = await chromium.launch({ channel: "chrome" });
+  }
 });
 
 after(async () => {
+  await referenceBrowser?.close();
   await browser?.close();
   await preview?.close();
 });
 
-async function withPage(options, run) {
-  const context = await browser.newContext(options);
+async function withPage(options, run, engine = browser) {
+  const context = await engine.newContext(options);
   await context.addInitScript({ path: axePath });
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
@@ -135,7 +141,7 @@ async function audit(page) {
   assert.deepEqual(violations, []);
 }
 
-async function snap(page, name) {
+async function snap(page, name, animations = "disabled") {
   await page.evaluate(async () => {
     await document.fonts.ready;
     await Promise.all(
@@ -159,7 +165,7 @@ async function snap(page, name) {
   await page.screenshot({
     path: join(outputDirectory, `${name}.png`),
     scale: "css",
-    animations: "disabled",
+    animations,
   });
 }
 
@@ -323,10 +329,32 @@ test("member search and touch safe areas at 430px", async () => {
 test("rounded Sune renderer, active move, practice return and reduced-motion 2D fallback", async () => {
   const copy = productCopy.en;
   await withPage(mobile, async (page) => {
-    await open(page, "/learn", "en", "light");
+    await open(page, "/learn", "en", "dark");
     await signIn(page, "en");
     const frame = page.locator('iframe[data-renderer="ready"]');
     await frame.waitFor();
+    await frame.scrollIntoViewIfNeeded();
+    const box = await frame.boundingBox();
+    const sample = await page.screenshot({
+      clip: { x: box.x + 8, y: box.y + 40, width: 1, height: 1 },
+      scale: "css",
+    });
+    const pixel = await page.evaluate(async (base64) => {
+      const bytes = Uint8Array.from(window.atob(base64), (value) =>
+        value.charCodeAt(0),
+      );
+      const image = await window.createImageBitmap(
+        new window.Blob([bytes], { type: "image/png" }),
+      );
+      const context = document.createElement("canvas").getContext("2d");
+      context.drawImage(image, 0, 0);
+      return Array.from(context.getImageData(0, 0, 1, 1).data);
+    }, sample.toString("base64"));
+    assert.deepEqual(
+      pixel,
+      [21, 37, 55, 255],
+      "The cube stage keeps its dark surface",
+    );
     const cube = await (await frame.elementHandle()).contentFrame();
     const before = await cube.evaluate(() => window.getCubeFacelets());
     await button(page, copy.next).press("Enter");
@@ -404,24 +432,34 @@ test(
     const pt = web2Copy["pt-BR"];
     const product = productCopy["pt-BR"];
     for (const theme of themes) {
-      await withPage(mobile, async (page) => {
-        await page.goto(new URL("index.html", studio).href);
-        await page.locator("iframe").first().waitFor();
-        for (const key of keys) {
-          const view = key === "handle" ? "signup" : key;
-          await page.goto(
-            new URL(`screen.html?view=${view}&theme=${theme}`, studio).href,
-          );
-          if (key === "handle") {
-            await button(page, "Continuar").click();
-            await page.waitForURL(/view=handle/u);
-          }
-          await page.locator("main").waitFor();
-          if (key === "learn")
-            await page.locator("#moves button").first().waitFor();
-          await snap(page, `reference-${key}-${theme}`);
-        }
-      });
+      await withPage(
+        { ...mobile, reducedMotion: "reduce" },
+        async (page) => {
+          await page.goto(new URL("index.html", studio).href);
+          await page.locator("iframe").first().waitFor();
+        },
+        referenceBrowser,
+      );
+      for (const key of keys) {
+        await withPage(
+          { ...mobile, reducedMotion: "reduce" },
+          async (page) => {
+            const view = key === "handle" ? "signup" : key;
+            await page.goto(
+              new URL(`screen.html?view=${view}&theme=${theme}`, studio).href,
+            );
+            if (key === "handle") {
+              await button(page, "Continuar").click();
+              await page.waitForURL(/view=handle/u);
+            }
+            await page.locator("main").waitFor();
+            if (key === "learn")
+              await page.locator("#moves button").first().waitFor();
+            await snap(page, `reference-${key}-${theme}`, "allow");
+          },
+          key === "learn" ? browser : referenceBrowser,
+        );
+      }
 
       await withPage(mobile, async (page) => {
         await open(page, "/", "pt-BR", theme);

@@ -1,3 +1,8 @@
+:root {
+  color-scheme: light;
+  background: transparent;
+}
+
 html,
 body {
   margin: 0;

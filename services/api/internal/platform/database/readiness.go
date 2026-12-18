@@ -10,7 +10,7 @@ import (
 const (
 	StatusOK          = "ok"
 	StatusUnreachable = "unreachable"
-	StatusMissing     = "missing" // no Goose history: migrations never ran
+	StatusMissing     = "missing" // no CubeCore migration history
 	StatusBehind      = "behind"  // pending migrations
 	StatusAhead       = "ahead"   // database migrated by a newer release
 	StatusUnknown     = "unknown" // not evaluated
@@ -46,7 +46,7 @@ func (c SchemaChecker) Check(ctx context.Context) Readiness {
 		return Readiness{Database: StatusOK, Schema: StatusMissing}
 	}
 	var version *int64
-	if err := c.Pool.QueryRow(ctx, `SELECT max(version_id) FROM goose_db_version`).Scan(&version); err != nil {
+	if err := c.Pool.QueryRow(ctx, `SELECT max(version_id) FROM `+VersionTable).Scan(&version); err != nil {
 		return Readiness{Database: StatusUnreachable, Schema: StatusUnknown}
 	}
 	return Readiness{Database: StatusOK, Schema: compareVersion(version, c.ExpectedVersion)}

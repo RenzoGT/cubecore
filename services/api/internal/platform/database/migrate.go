@@ -12,12 +12,19 @@ import (
 	"github.com/pressly/goose/v3/lock"
 )
 
-// VersionTable is the Goose bookkeeping table in the connection's schema.
-const VersionTable = "goose_db_version"
+// VersionTable is the CubeCore-specific Goose history table. Its name is the
+// ownership marker: a generic goose_db_version table belongs to some other
+// project and never proves that this service owns the schema.
+const VersionTable = "cubecore_api_schema_migrations"
 
-// ErrUnknownDatabase is returned when the target database already holds
-// relations that Goose did not create. Migrations refuse to touch it.
-var ErrUnknownDatabase = errors.New("database: refusing to migrate a non-empty database without Goose history; use a dedicated database for the Go service")
+var (
+	// ErrUnknownDatabase is returned when the schema holds relations but no
+	// CubeCore migration history. The migrator never adopts existing data.
+	ErrUnknownDatabase = errors.New("database: refusing to touch a non-empty schema without CubeCore migration history; use a dedicated database for the Go service")
+	// ErrNoHistory is returned by status and rollback on an empty schema, so
+	// that read-only or destructive commands never bootstrap a history table.
+	ErrNoHistory = errors.New("database: no CubeCore migration history; run up first")
+)
 
 // Migrator applies the embedded Goose migrations.
 type Migrator struct {
@@ -32,7 +39,10 @@ func NewMigrator(db *sql.DB, fsys fs.FS, logger *slog.Logger) (*Migrator, error)
 	if err != nil {
 		return nil, fmt.Errorf("database: create migration lock: %w", err)
 	}
-	opts := []goose.ProviderOption{goose.WithSessionLocker(locker)}
+	opts := []goose.ProviderOption{
+		goose.WithTableName(VersionTable),
+		goose.WithSessionLocker(locker),
+	}
 	if logger != nil {
 		opts = append(opts, goose.WithSlog(logger))
 	}
@@ -50,8 +60,9 @@ func (m *Migrator) LatestVersion() int64 {
 
 // Up applies every pending migration. Each migration runs in its own
 // transaction, so a failure leaves the database at the previous version.
+// Only an empty schema may be bootstrapped.
 func (m *Migrator) Up(ctx context.Context) ([]*goose.MigrationResult, error) {
-	if err := m.checkOwnership(ctx); err != nil {
+	if err := m.checkOwnership(ctx, true); err != nil {
 		return nil, err
 	}
 	return m.provider.Up(ctx)
@@ -59,7 +70,7 @@ func (m *Migrator) Up(ctx context.Context) ([]*goose.MigrationResult, error) {
 
 // Down rolls back the most recent migration.
 func (m *Migrator) Down(ctx context.Context) (*goose.MigrationResult, error) {
-	if err := m.checkOwnership(ctx); err != nil {
+	if err := m.checkOwnership(ctx, false); err != nil {
 		return nil, err
 	}
 	return m.provider.Down(ctx)
@@ -67,14 +78,17 @@ func (m *Migrator) Down(ctx context.Context) (*goose.MigrationResult, error) {
 
 // Status lists every known migration and whether it is applied.
 func (m *Migrator) Status(ctx context.Context) ([]*goose.MigrationStatus, error) {
-	if err := m.checkOwnership(ctx); err != nil {
+	if err := m.checkOwnership(ctx, false); err != nil {
 		return nil, err
 	}
 	return m.provider.Status(ctx)
 }
 
-// checkOwnership accepts an empty schema or one that already has Goose history.
-func (m *Migrator) checkOwnership(ctx context.Context) error {
+// checkOwnership runs before every provider call. It accepts a schema with
+// CubeCore history and, when bootstrap is true, a completely empty schema.
+// Anything else, including another project's Goose history, is refused
+// before Goose can read or write it.
+func (m *Migrator) checkOwnership(ctx context.Context, bootstrap bool) error {
 	var hasHistory bool
 	if err := m.db.QueryRowContext(ctx,
 		`SELECT to_regclass(quote_ident(current_schema()) || '.' || $1) IS NOT NULL`, VersionTable,
@@ -84,16 +98,23 @@ func (m *Migrator) checkOwnership(ctx context.Context) error {
 	if hasHistory {
 		return nil
 	}
-	var relations int
-	if err := m.db.QueryRowContext(ctx,
-		`SELECT count(*) FROM pg_catalog.pg_class c
-		   JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-		  WHERE n.nspname = current_schema()`,
-	).Scan(&relations); err != nil {
+	// Tables, views, sequences, indexes, standalone types and functions all
+	// count: any of them means another owner has used this schema.
+	var objects int
+	if err := m.db.QueryRowContext(ctx, `
+		WITH ns AS (SELECT oid FROM pg_catalog.pg_namespace WHERE nspname = current_schema())
+		SELECT (SELECT count(*) FROM pg_catalog.pg_class c, ns WHERE c.relnamespace = ns.oid)
+		     + (SELECT count(*) FROM pg_catalog.pg_type t, ns
+		         WHERE t.typnamespace = ns.oid AND t.typrelid = 0 AND t.typelem = 0)
+		     + (SELECT count(*) FROM pg_catalog.pg_proc p, ns WHERE p.pronamespace = ns.oid)`,
+	).Scan(&objects); err != nil {
 		return fmt.Errorf("database: inspect schema: %w", err)
 	}
-	if relations > 0 {
+	if objects > 0 {
 		return ErrUnknownDatabase
+	}
+	if !bootstrap {
+		return ErrNoHistory
 	}
 	return nil
 }

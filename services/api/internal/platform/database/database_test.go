@@ -239,3 +239,101 @@ func TestOpenPoolHidesURLOnParseError(t *testing.T) {
 		t.Fatalf("error leaks the password: %q", got)
 	}
 }
+
+// Review P1: another Goose project's history never proves ownership. Every
+// command is refused before Goose runs, and the foreign rows survive.
+func TestForeignGooseProjectIsRefusedByEveryCommand(t *testing.T) {
+	url := pgtest.NewDatabase(t)
+	pgtest.ApplyForeignGoose(t, url,
+		`CREATE TABLE members (other_id int PRIMARY KEY);`,
+		`INSERT INTO members (other_id) VALUES (7), (8);`)
+	db := openSQL(t, url)
+	m := newMigrator(t, db, migrations.FS)
+	ctx := context.Background()
+
+	if _, err := m.Down(ctx); !errors.Is(err, database.ErrUnknownDatabase) {
+		t.Fatalf("Down error = %v, want ErrUnknownDatabase", err)
+	}
+	if _, err := m.Status(ctx); !errors.Is(err, database.ErrUnknownDatabase) {
+		t.Fatalf("Status error = %v, want ErrUnknownDatabase", err)
+	}
+	if _, err := m.Up(ctx); !errors.Is(err, database.ErrUnknownDatabase) {
+		t.Fatalf("Up error = %v, want ErrUnknownDatabase", err)
+	}
+
+	var rows int
+	if err := db.QueryRow(`SELECT count(*) FROM members WHERE other_id IN (7, 8)`).Scan(&rows); err != nil {
+		t.Fatalf("foreign members table damaged: %v", err)
+	}
+	if rows != 2 {
+		t.Fatalf("foreign rows = %d, want 2", rows)
+	}
+	var foreignVersion int64
+	if err := db.QueryRow(`SELECT max(version_id) FROM goose_db_version`).Scan(&foreignVersion); err != nil || foreignVersion != 1 {
+		t.Fatalf("foreign history changed: version %d, err %v", foreignVersion, err)
+	}
+	if tableExists(t, db, database.VersionTable) {
+		t.Fatal("CubeCore history was created inside a foreign schema")
+	}
+	if got := check(checker(t, url, m.LatestVersion())); got.Ready() || got.Schema != database.StatusMissing {
+		t.Fatalf("readiness = %+v, want schema missing", got)
+	}
+}
+
+// Review P1/P2: a foreign version 1 is not CubeCore version 1.
+func TestForeignVersionOneDoesNotSatisfyUpOrReadiness(t *testing.T) {
+	url := pgtest.NewDatabase(t)
+	pgtest.ApplyForeignGoose(t, url, `CREATE TABLE other_project (id int);`, `INSERT INTO other_project VALUES (1);`)
+	db := openSQL(t, url)
+	m := newMigrator(t, db, migrations.FS)
+
+	if _, err := m.Up(context.Background()); !errors.Is(err, database.ErrUnknownDatabase) {
+		t.Fatalf("Up error = %v, want ErrUnknownDatabase", err)
+	}
+	if tableExists(t, db, "members") {
+		t.Fatal("Up wrote into a foreign schema")
+	}
+	if got := check(checker(t, url, m.LatestVersion())); got.Ready() {
+		t.Fatalf("readiness = %+v, want not ready", got)
+	}
+}
+
+func TestStatusAndDownNeverBootstrapAnEmptySchema(t *testing.T) {
+	url := pgtest.NewDatabase(t)
+	db := openSQL(t, url)
+	m := newMigrator(t, db, migrations.FS)
+	ctx := context.Background()
+
+	if _, err := m.Status(ctx); !errors.Is(err, database.ErrNoHistory) {
+		t.Fatalf("Status error = %v, want ErrNoHistory", err)
+	}
+	if _, err := m.Down(ctx); !errors.Is(err, database.ErrNoHistory) {
+		t.Fatalf("Down error = %v, want ErrNoHistory", err)
+	}
+	if tableExists(t, db, database.VersionTable) {
+		t.Fatal("status or rollback created a history table")
+	}
+	if _, err := m.Up(ctx); err != nil {
+		t.Fatalf("Up on empty schema: %v", err)
+	}
+	statuses, err := m.Status(ctx)
+	if err != nil || len(statuses) != 1 || statuses[0].AppliedAt.IsZero() {
+		t.Fatalf("Status after Up = %v, %v", statuses, err)
+	}
+}
+
+func TestMigrateRefusesSchemaWithOnlyTypesOrFunctions(t *testing.T) {
+	for name, ddl := range map[string]string{
+		"type":     `CREATE TYPE mood AS ENUM ('ok')`,
+		"function": `CREATE FUNCTION answer() RETURNS int LANGUAGE sql AS 'SELECT 42'`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			url := pgtest.NewDatabase(t)
+			pgtest.Exec(t, url, ddl)
+			m := newMigrator(t, openSQL(t, url), migrations.FS)
+			if _, err := m.Up(context.Background()); !errors.Is(err, database.ErrUnknownDatabase) {
+				t.Fatalf("Up error = %v, want ErrUnknownDatabase", err)
+			}
+		})
+	}
+}

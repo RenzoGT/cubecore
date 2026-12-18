@@ -51,3 +51,49 @@ component gallery on a separate loopback origin. The gallery is in
 `tests/`, outside the app router and public assets. See the
 [BE1 handoff](review/WEB1/backend-contract.md) and
 [review evidence](review/WEB1/README.md).
+
+## Review WEB2
+
+The interactive WEB2 preview runs separately from Next.js on IPv4 loopback. It
+uses synthetic data, a tab-local in-memory session and the reviewed
+[BE1 viewer projection](../../docs/harness/contracts.md#web2-viewer-fixtures).
+Use the same browser tools directory as WEB1, or create one with the install
+command above. Start the preview from the repository root.
+
+```sh
+node apps/web/tests/web2/server.mjs "$WEB1_TOOLS"
+```
+
+Open [the local preview](http://127.0.0.1:4172). Pass a port after the tools
+directory if 4172 is in use. Open **Preview controls** to fill a demo sign-in,
+read the simulated inbox code, advance the clock or select the next request
+scenario. The controls are labeled **Controles do preview** in PT-BR.
+
+- **Registration.** Use a synthetic name and address such as
+  `bia@cubecore.example`, the password `CubeCore-demo-24` and an unused
+  username. Open the controls to read the verification code.
+- **Recovery.** Request a reset for `ada@cubecore.example`. Open the simulated
+  link in the controls and set `CubeCore-reset-24`. Use the new fixture
+  password when signing in again.
+- **Relationships.** Sign in as Ada, open Lu's private profile from Members
+  and request to follow. Switch to Lu in the account menu to approve or
+  decline requests. Switch back to Ada to open the post. As Lu, remove Ada
+  and check the post again before changing the profile audience.
+- **Shared paths.** Open [the synthetic post](http://127.0.0.1:4172/post/quiet-cross)
+  in a fresh tab and sign in as Ada or Lu to see the restricted or authorized
+  outcome. A full reload resets all fixtures in that tab. Use the account menu
+  to preserve the simulated relationships while changing viewers.
+
+Run WEB2 checks in Chrome. Pass the captures directory to regenerate the
+evidence. Use the test runner's `WEB2_BROWSER` environment variable to run on
+an installed Playwright Firefox or WebKit browser.
+
+```sh
+node apps/web/tests/web2.test.mjs "$WEB1_TOOLS" apps/web/review/WEB2
+node "$WEB1_TOOLS/node_modules/playwright/cli.js" install firefox webkit
+WEB2_BROWSER=firefox node apps/web/tests/web2.test.mjs "$WEB1_TOOLS"
+WEB2_BROWSER=webkit node apps/web/tests/web2.test.mjs "$WEB1_TOOLS"
+```
+
+The [WEB2 executor report](review/WEB2/README.md) maps the observed client
+behavior to the acceptance cases and lists the BE2 integration checks.

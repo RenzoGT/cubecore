@@ -1,8 +1,8 @@
 "use client";
 
-import { useId, type ComponentPropsWithoutRef } from "react";
+import { useId, type ComponentPropsWithRef } from "react";
 
-type TextFieldProps = ComponentPropsWithoutRef<"input"> & {
+type TextFieldProps = ComponentPropsWithRef<"input"> & {
   label: string;
   hint?: string;
   error?: string;

@@ -1,8 +1,23 @@
-# WEB2-UI review · Changes requested
+# WEB2-UI review · Accepted
 
-[Draft PR #4](https://github.com/RenzoGT/cubecore/pull/4) · [Original scope](../prompts/web2-ui.md) · [Visual standard](../../design/studio/frontend.md) · [Correction prompt](#handoff)
+[PR #4](https://github.com/RenzoGT/cubecore/pull/4) · [Original scope](../prompts/web2-ui.md) · [Visual standard](../../design/studio/frontend.md) · [Original correction prompt](#handoff)
 
-Reviewed `feat/web-visual-refresh` at [a24d67a](https://github.com/RenzoGT/cubecore/commit/a24d67ae2473a5ca4614c73ef89a376c56cc735c) against `c81a9f5b82aec970590d912e5d7962c872882abe`. Keep the PR in draft until all four regressions pass on the corrected head. All reproductions used synthetic accounts on the loopback preview. The production sign-in gate passed. These results establish no live data exposure.
+## Retest
+
+Accepted [14ee865](https://github.com/RenzoGT/cubecore/commit/14ee865de1fdc86df46ea47e838e770648dec753) in [PR #4](https://github.com/RenzoGT/cubecore/pull/4). Verified the [merge](https://github.com/RenzoGT/cubecore/commit/97e037c7032ff6d6062a6e30f92b301a3dab13fb) against the expected tree and checked the [main workflow](https://github.com/RenzoGT/cubecore/actions/runs/50409158755). See the [correction evidence](../../../apps/web/review/WEB2-UI/corrections.md).
+
+| Original finding | Observed on the corrected branch |
+| --- | --- |
+| Feed visibility | Both tabs omit the private post and its media requests while pending and after removal. Approval enables playback. Public discovery respects the separate training audience. |
+| Timer draft | Three attempts at 8.42, 8.17 and 8.42 s kept separate drafts. Reopening the first restored its caption, clip and time. |
+| Cube keyboard | With focus inside the frame, arrow keys, Home and End kept facelets and progress aligned. Space also passed in both motion modes. No browser exceptions occurred. |
+| Navigation | A scrolled feed opened Learn and Timer at the top. Back and Forward restored the previous offsets at 320 and 390 px. |
+
+The coordinator used a clean export on Windows with Node 24.13.0, pnpm 9.11.0 and Chrome 159.0.8154.108. Frozen installation, `pnpm verify`, WEB1 (5/5), WEB2 (11/11), WEB2-UI (9/9) and three additional browser checks passed. The UI suite captured the 16 views in both themes. Phone sizes and touch were emulated. Physical devices and live services remain unverified. Production access stays closed. This acceptance covers the client and its isolated previews.
+
+## Original review
+
+Reviewed `feat/web-visual-refresh` at [a24d67a](https://github.com/RenzoGT/cubecore/commit/a24d67ae2473a5ca4614c73ef89a376c56cc735c) against `c81a9f5b82aec970590d912e5d7962c872882abe`. The first review requested the four corrections below. All reproductions used synthetic accounts on the loopback preview. The production sign-in gate passed. These results establish no live data exposure.
 
 ## Reproduction and acceptance
 
@@ -39,6 +54,8 @@ Reset forward navigation to the top, focus the destination and handle browser hi
 - Rollback before merge consists of leaving the branch in draft. No application change or deployment is part of this review.
 
 ## Handoff
+
+Archived after the [successful retest](#retest). The prompt below records the original assignment.
 
 ```text
 You own the CubeCore frontend. Correct WEB2-UI on the existing branch and keep the approved visual direction. Respond in Brazilian Portuguese. Write code, commits and repository documentation in English. Keep product copy bilingual.

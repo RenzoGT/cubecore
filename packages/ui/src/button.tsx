@@ -1,20 +1,21 @@
-"use client";
+import type { ComponentPropsWithRef } from "react";
 
-import { ReactNode } from "react";
+type ButtonProps = ComponentPropsWithRef<"button"> & {
+  variant?: "primary" | "secondary" | "destructive" | "quiet";
+};
 
-interface ButtonProps {
-  children: ReactNode;
-  className?: string;
-  appName: string;
-}
-
-export const Button = ({ children, className, appName }: ButtonProps) => {
+export function Button({
+  variant = "primary",
+  type = "button",
+  className,
+  ...props
+}: ButtonProps) {
   return (
     <button
-      className={className}
-      onClick={() => alert(`Hello from your ${appName} app!`)}
-    >
-      {children}
-    </button>
+      {...props}
+      type={type}
+      className={["cc-button", className].filter(Boolean).join(" ")}
+      data-variant={variant}
+    />
   );
-};
+}

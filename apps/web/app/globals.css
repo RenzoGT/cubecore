@@ -1,50 +1,188 @@
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@font-face {
+  font-family: Inter;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-
-body {
-  color: var(--foreground);
-  background: var(--background);
-}
-
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
-  padding: 0;
+}
+
+body {
   margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--type-body);
+  letter-spacing: var(--tracking-body);
+  overflow-wrap: anywhere;
 }
-
 a {
-  color: inherit;
-  text-decoration: none;
+  color: var(--link);
 }
 
-.imgDark {
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--ink);
+  font: 700 1.5rem / 1.1 var(--font-family);
+  letter-spacing: -0.033em;
+}
+.brand-mark {
+  flex: none;
+  inline-size: 36px;
+  block-size: 36px;
+  background: url("/three-faces-small.svg") center / contain no-repeat;
+}
+
+.entry {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-block-size: 100dvh;
+}
+.entry-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-12) var(--space-24);
+  border-block-end: 1px solid var(--divider);
+  padding: max(var(--space-16), env(safe-area-inset-top))
+    max(var(--gutter), env(safe-area-inset-right)) var(--space-16)
+    max(var(--gutter), env(safe-area-inset-left));
+}
+.preferences {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  min-inline-size: 0;
+}
+.preference {
+  display: grid;
+  align-items: center;
+  position: relative;
+  min-inline-size: 0;
+}
+.preferences .cc-icon {
+  position: absolute;
+  inset-inline-end: var(--space-8);
+  inline-size: 16px;
+  block-size: 16px;
+  pointer-events: none;
+}
+.preferences select {
+  appearance: none;
+  min-block-size: var(--target-min);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: var(--space-8) var(--space-32) var(--space-8) var(--space-12);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  background: var(--surface);
+  font: var(--type-detail);
+  cursor: pointer;
+}
+.preferences select:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+.theme-preference .cc-icon:first-child {
+  inset-inline: var(--space-12) auto;
+}
+.theme-preference select {
+  padding-inline-start: 2.125rem;
+}
+
+.entry-main {
+  display: grid;
+  align-content: start;
+  gap: var(--space-24);
+  inline-size: min(100%, 32rem);
+  margin-inline: auto;
+  padding: var(--space-32) max(var(--gutter), env(safe-area-inset-right))
+    max(var(--space-32), env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
+}
+.entry-main:focus {
+  outline: none;
+}
+.entry-intro {
   display: none;
 }
+.entry-login {
+  display: grid;
+  gap: var(--space-24);
+  min-inline-size: 0;
+}
+.entry-login h1 {
+  margin: 0;
+  font: var(--type-title);
+  letter-spacing: var(--tracking-title);
+  text-wrap: balance;
+}
+.entry-instruction {
+  margin: var(--space-8) 0 0;
+  color: var(--secondary);
+  text-wrap: pretty;
+}
+.entry-login fieldset {
+  display: grid;
+  gap: var(--space-16);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.entry-login fieldset .cc-button {
+  margin-block-start: var(--space-4);
+}
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
+@media (min-width: 58rem) {
+  .entry-header {
+    padding-inline: max(var(--space-32), calc((100% - 76rem) / 2));
   }
-
-  .imgLight {
-    display: none;
+  .entry-main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-self: center;
+    gap: 0;
+    inline-size: min(calc(100% - var(--space-64)), 62rem);
+    margin-block: var(--space-48);
+    padding: 0;
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-dialog);
   }
-  .imgDark {
-    display: unset;
+  .entry-intro {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: var(--space-32);
+    padding: var(--space-32);
+    border-radius: calc(var(--radius-dialog) - 1px) 0 0
+      calc(var(--radius-dialog) - 1px);
+    background: var(--tint);
+    text-align: center;
+  }
+  .entry-cube {
+    display: block;
+    inline-size: min(12rem, 100%);
+    aspect-ratio: 1;
+    background: url("/three-faces.svg") center / contain no-repeat;
+  }
+  .entry-intro p {
+    max-inline-size: 17ch;
+    margin: 0;
+    color: var(--ink);
+    font: var(--type-subtitle);
+    letter-spacing: var(--tracking-subtitle);
+    text-wrap: balance;
+  }
+  .entry-login {
+    align-content: center;
+    padding: var(--space-48);
   }
 }

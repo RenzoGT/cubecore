@@ -1,0 +1,74 @@
+:root {
+  --space-4: 0.25rem;
+  --space-8: 0.5rem;
+  --space-12: 0.75rem;
+  --space-16: 1rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
+  --space-48: 3rem;
+  --space-64: 4rem;
+  --radius-tag: 8px;
+  --radius-control: 14px;
+  --radius-card: 20px;
+  --radius-dialog: 24px;
+  --target-min: 44px;
+  --icon-size: 24px;
+  --button-height: 54px;
+  --input-height: 52px;
+  --navigation-height: 78px;
+  --tab-gap: 25px;
+  --gutter: clamp(var(--space-16), 5vw, 22px);
+  --motion-reaction: 120ms;
+  --motion-selection: 180ms;
+  --motion-dialog: 200ms;
+  --font-family: Inter, system-ui, sans-serif;
+  --type-display: 600 8.375rem / 1.075 var(--font-family);
+  --type-title: 700 2.0625rem / 1.21 var(--font-family);
+  --type-subtitle: 600 1.5rem / 1.25 var(--font-family);
+  --type-body: 400 1.0625rem / 1.412 var(--font-family);
+  --type-action: 600 1.0625rem / 1.294 var(--font-family);
+  --type-detail: 500 0.875rem / 1.429 var(--font-family);
+  --type-eyebrow: 700 0.75rem / 1.333 var(--font-family);
+  --tracking-display: -0.045em;
+  --tracking-title: -0.035em;
+  --tracking-subtitle: -0.025em;
+  --tracking-body: -0.01em;
+  --brand-yellow: #ffbe17;
+  --brand-orange: #fa5b1c;
+  --brand-blue: #00699d;
+}
+
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(#fff, #0b121c);
+  --raised: light-dark(#f3f5f6, #1c2c3b);
+  --ink: light-dark(#102436, #f6f9fb);
+  --secondary: light-dark(#5b6b77, #a3b3c2);
+  --divider: light-dark(#e4e9ed, #2c3b49);
+  --primary: light-dark(#102436, #ffbe17);
+  --on-primary: light-dark(#fff, #0b121c);
+  --link: light-dark(#00699d, #82d1fd);
+  --tint: light-dark(#e6f3fa, #163953);
+  --success: light-dark(#126449, #71dfac);
+  --success-surface: light-dark(#e4f6ef, #11382f);
+  --danger: light-dark(#ac2e27, #ff9e93);
+  --danger-surface: light-dark(#fff0eb, #41252a);
+  --stroke: light-dark(#74828d, #8498ac);
+  --disabled: light-dark(#e4e9ed, #2c3b49);
+  --on-disabled: light-dark(#53616a, #abbdcb);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-reaction: 0ms;
+    --motion-selection: 0ms;
+    --motion-dialog: 0ms;
+  }
+}

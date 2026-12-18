@@ -1,0 +1,3 @@
+# Keep generated Three.js shader strings intact. Review changes in player.src.js.
+docs/design/cube-3d/player.js linguist-generated=true -whitespace -text
+*.fig binary

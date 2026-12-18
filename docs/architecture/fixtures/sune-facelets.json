@@ -1,0 +1,18 @@
+{
+  "caseId": "333-oll-sune",
+  "revision": 1,
+  "engine": "cubing@0.66.1",
+  "setup": "R U2 R' U' R U' R'",
+  "solution": "R U R' U R U2 R'",
+  "layout": "URFDLB, each 3x3 face viewed head-on, row-major, fixed grip. The upper edge of U meets B, the upper edge of D meets F. The side faces have U at the top. Letters refer to solved centers, independent of palette.",
+  "states": [
+    {"step":0,"after":"setup","U":"RUFUUUUUL","R":"BBURRRRRR","F":"BFUFFFFFF","D":"DDDDDDDDD","L":"FRRLLLLLL","B":"LLUBBBBBB"},
+    {"step":1,"after":"R","U":"RUUUUFUUF","R":"RRBRRBRRU","F":"BFDFFDFFD","D":"DDBDDBDDL","L":"FRRLLLLLL","B":"LLUUBBFBB"},
+    {"step":2,"after":"U","U":"UURUUUFFU","R":"LLURRBRRU","F":"RRBFFDFFD","D":"DDBDDBDDL","L":"BFDLLLLLL","B":"FRRUBBFBB"},
+    {"step":3,"after":"R'","U":"UUFUUUFFF","R":"UBULRRLRR","F":"RRRFFUFFU","D":"DDBDDDDDD","L":"BFDLLLLLL","B":"LRRBBBBBB"},
+    {"step":4,"after":"U","U":"FUUFUUFUF","R":"LRRLRRLRR","F":"UBUFFUFFU","D":"DDBDDDDDD","L":"RRRLLLLLL","B":"BFDBBBBBB"},
+    {"step":5,"after":"R","U":"FUUFUUFUU","R":"LLLRRRRRR","F":"UBBFFDFFD","D":"DDBDDBDDB","L":"RRRLLLLLL","B":"FFDUBBUBB"},
+    {"step":6,"after":"U2","U":"UUFUUFUUF","R":"RRRRRRRRR","F":"FFDFFDFFD","D":"DDBDDBDDB","L":"LLLLLLLLL","B":"UBBUBBUBB"},
+    {"step":7,"after":"R'","U":"UUUUUUUUU","R":"RRRRRRRRR","F":"FFFFFFFFF","D":"DDDDDDDDD","L":"LLLLLLLLL","B":"BBBBBBBBB"}
+  ]
+}

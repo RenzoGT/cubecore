@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sune · CubeCore Learn</title>
+<style>
+* {box-sizing:border-box}
+:root {color-scheme:light;--bg:#f6f7f9;--paper:#fff;--ink:#102436;--soft:#63737f;--hair:#dce2e7;--accent:#00699d;--tint:#e3f1f8;--surface:#edf0f4;--cta:#102436;--reverse:#fff;--shadow:#1830474d;--light:#fff;--track:#cbd4dc}
+[data-theme=dark] {color-scheme:dark;--bg:#0b121c;--paper:#14202c;--ink:#f6f9fb;--soft:#a3b3c2;--hair:#2c3b49;--accent:#82d1fd;--tint:#163953;--surface:#1c2c3b;--cta:#ffbe17;--reverse:#0b1926;--shadow:#000d;--light:#24354c;--track:#475560}
+body {margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,select,input {font:inherit;color:inherit;cursor:pointer}
+button,select {border:0;border-radius:13px;background:transparent;font-weight:600;display:inline-flex;align-items:center;justify-content:center;transition:background .2s,transform .2s}
+button:hover,select:hover {background-color:var(--surface)}
+button:active {transform:scale(.96)}
+button:disabled {opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #008ac9;outline-offset:4px}
+button svg,.hint svg {display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top {height:82px;border-bottom:1px solid var(--hair)}
+.top>div,.layout {max-width:1320px;width:91%;margin:auto}
+.top>div,.word,.settings,.hint,.section,.chapter,.controls,.stage-tools,.time,.lesson-end {display:flex;align-items:center}
+.top>div {height:100%;justify-content:space-between}
+.word {font-size:23px;font-weight:700;letter-spacing:-1.15px}
+.word img {width:38px;margin-right:8px}
+.word small {font-size:15px;font-weight:500;letter-spacing:0;border-left:1px solid var(--hair);padding:2px 0 2px 20px;margin-left:20px;color:var(--soft)}
+.settings {gap:8px}
+.icon {width:44px;height:44px}
+.settings button {border:1px solid var(--hair)}
+.layout {min-height:calc(100svh - 82px);display:grid;align-items:center;grid-template-columns:minmax(0,1.4fr) minmax(380px,.95fr);gap:clamp(20px,5vw,85px);padding:44px 0 54px}
+.stage {height:clamp(500px,72vh,740px);min-width:0;position:relative;isolation:isolate}
+.stage:is(:fullscreen,.expanded) {width:100vw;height:100svh;background:var(--bg);position:fixed;inset:0;z-index:5}
+.stage:is(:fullscreen,.expanded) .hint {bottom:12px}
+.stage:before {content:"";position:absolute;inset:-3% -3% 3%;background:radial-gradient(closest-side,var(--light),transparent);z-index:-2}
+.stage:after {content:"";position:absolute;bottom:6.5%;left:19%;width:62%;height:11%;background:radial-gradient(ellipse closest-side,var(--shadow),transparent);filter:blur(9px);z-index:-1}
+.stage-tools {position:absolute;top:0;right:0;gap:4px;z-index:2}
+.stage-tools button {color:var(--soft)}
+.stage-tools button:hover {color:var(--ink)}
+.stage canvas {display:block;width:100%;height:100%;cursor:grab;touch-action:none;outline-offset:-4px}
+.stage canvas:active {cursor:grabbing}
+.hint {pointer-events:none;position:absolute;bottom:-9px;left:0;right:0;justify-content:center;gap:7px;font-size:13px;color:var(--soft)}
+.hint svg {width:17px;height:17px}
+.lesson {width:100%;max-width:475px;justify-self:center}
+.chapter {gap:10px;font-size:12px;letter-spacing:1.25px;font-weight:700;color:var(--accent)}
+.chapter span {background:var(--tint);padding:6px 10px;border-radius:7px}
+h1 {margin:13px 0 9px;line-height:1.05;font-size:clamp(52px,5.15vw,76px);letter-spacing:-.062em;font-weight:650}
+.desc {font-size:17px;color:var(--soft);line-height:1.55;margin:0;max-width:405px}
+.section {margin:34px 0 13px;justify-content:space-between;font-size:14px;font-weight:600}
+.section span {color:var(--soft);font-weight:500;font-variant-numeric:tabular-nums}
+.moves {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.moves button {height:clamp(48px,4.6vw,62px);font-size:clamp(18px,1.6vw,23px);border-radius:12px;background:var(--paper);border:1px solid var(--hair);font-weight:600}
+.moves button:hover,.moves button.done {background:var(--tint);border-color:transparent;color:var(--accent)}
+.moves button.current {background:var(--cta);color:var(--reverse);border-color:transparent}
+.time {height:42px;margin-top:7px}
+input[type=range] {appearance:none;background:linear-gradient(to right,var(--accent) var(--pct,0%),var(--track) var(--pct,0%));background-clip:content-box;width:100%;height:30px;padding:13px 0;outline-offset:0;margin:0;border-radius:20px}
+input[type=range]::-webkit-slider-thumb {appearance:none;width:14px;height:14px;background:var(--accent);border:2px solid var(--bg);border-radius:50%;box-shadow:0 0 0 1px var(--accent)}
+input[type=range]::-moz-range-thumb {background:var(--accent);border:none;border-radius:50%;width:14px;height:14px}
+.controls {justify-content:space-between;gap:3px}
+.controls button,.controls select {width:clamp(46px,4.8vw,64px);height:46px}
+.controls select {text-align:center;appearance:none;font-size:15px;background:var(--surface);border-radius:18px}
+#play {background:var(--cta);color:var(--reverse);width:66px;height:66px;border-radius:50%}
+#play svg {width:26px;height:26px;fill:currentColor;stroke-width:1.8}
+.lesson-end {gap:15px;border-top:1px solid var(--hair);margin-top:30px;padding-top:23px;min-height:84px}
+#token {font-weight:650;font-size:22px;background:var(--tint);color:var(--accent);height:52px;width:52px;flex:none;display:grid;place-items:center;border-radius:14px}
+#explain {font-weight:600;font-size:16px;letter-spacing:-.2px}
+#detail {margin-top:5px;color:var(--soft);font-size:14px;line-height:1.35}
+#failure {position:absolute;inset:20%;text-align:center;align-content:center}
+@media(max-width:880px) {
+ .layout {width:91%;grid-template-columns:1fr;gap:28px;padding:4px 0 30px;min-height:0}
+ .word {font-size:20px}.word img {width:32px;margin-right:5px}.word small {font-size:13px;padding-left:13px;margin-left:13px}
+ .top {height:62px}.settings button {height:38px;width:38px}
+ .stage {height:clamp(280px,40svh,470px)}.hint {bottom:-6px;font-size:12px}
+ .stage-tools {top:3px}.stage-tools button{width:38px}
+ .lesson {max-width:540px}
+ .chapter {font-size:10px}.chapter span{padding:4px 7px}h1 {font-size:42px;margin:6px 0 4px}.desc {font-size:15px;line-height:1.42}
+ .section {margin:16px 0 9px}.moves {gap:5px}.moves button{height:44px;border-radius:10px}.time{margin-top:0;height:37px}
+ #play {width:54px;height:54px}.controls select{width:54px;height:42px}
+ .lesson-end {margin-top:18px;padding-top:15px;min-height:64px}
+ #token {width:42px;height:42px;font-size:19px}#explain {font-size:15px}#detail {font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div>
+ <div class="word"><img src="../three-faces.svg" alt="">CubeCore <small>Aprender</small></div>
+ <div class="settings"><button id="theme" class="icon" aria-label="Mudar tema" title="Mudar tema"></button></div>
+</div></header>
+<main class="layout">
+ <section class="stage" aria-label="Visualizador do cubo">
+  <div class="stage-tools">
+    <button class="icon" id="resetView" title="Restaurar ângulo" aria-label="Restaurar ângulo"><svg viewBox="0 0 24 24"><path d="M3 9a9 9 0 1 1 1 8M3 3v6h6"/></svg></button>
+    <button class="icon" id="full" title="Ampliar cubo" aria-label="Ampliar cubo"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg></button>
+  </div>
+  <canvas id="cube" tabindex="0" aria-label="Cubo 3×3. Arraste para girar. Use as setas para mudar de passo e espaço para reproduzir."></canvas>
+  <div id="failure" hidden>O cubo precisa de WebGL 2. Ative a aceleração gráfica ou tente outro navegador.</div>
+  <div class="hint"><svg viewBox="0 0 24 24"><path d="M14 8a2 2 0 0 1 4 0v2a2 2 0 0 1 4 0v4c0 4-1.5 8-7 8h-2c-3 0-5-2-7-4l-3-4c-1-2 1-4 3-2l3 2V5a2 2 0 0 1 4 0v6m0-4a2 2 0 0 1 4 0v4"/></svg>Arraste para girar o cubo</div>
+ </section>
+ <section class="lesson">
+  <div class="chapter"><span>OLL 27</span> 3×3 · CFOP</div>
+  <h1>Sune</h1>
+  <p class="desc">Mantenha o amarelo em cima e o canto já orientado à frente, à esquerda.</p>
+  <div class="section">Algoritmo <span id="count"></span></div>
+  <div class="moves" id="moves"></div>
+  <div class="time"><input type="range" id="progress" min="0" max="7" step="0.01" value="0" aria-label="Posição no algoritmo"></div>
+  <div class="controls">
+    <button id="rewind" title="Voltar ao início" aria-label="Voltar ao início"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 9 12l10 7z"/></svg></button>
+    <button id="prev" title="Movimento anterior" aria-label="Movimento anterior"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" stroke-width="2.4"/></svg></button>
+    <button id="play" aria-label="Reproduzir"></button>
+    <button id="next" title="Próximo movimento" aria-label="Próximo movimento"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" stroke-width="2.4"/></svg></button>
+    <select id="speed" aria-label="Velocidade"><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select>
+  </div>
+  <div class="lesson-end" aria-live="polite" aria-atomic="true"><div id="token"></div><div><div id="explain"></div><div id="detail"></div></div></div>
+ </section>
+</main>
+<script src="player.js"></script>
+</body>
+</html>

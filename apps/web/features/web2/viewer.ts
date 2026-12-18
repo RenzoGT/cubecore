@@ -55,7 +55,7 @@ export function readViewer({ status, body }: ViewerResponse): ViewerResult {
   return { kind: "ready", viewer };
 }
 
-const handle = "[a-z0-9_]{3,24}";
+const handle = "[a-z0-9_]{1,24}";
 const slug = "[a-z0-9-]{1,48}";
 const destinationPattern = new RegExp(
   `^/(?:members|settings/privacy|profile/${handle}|post/${slug})$`,

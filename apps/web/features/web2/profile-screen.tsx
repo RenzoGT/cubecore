@@ -112,20 +112,26 @@ function PrivacyForm({
         aria-describedby="profile-audience-help"
       >
         <legend>{copy.profileAudience}</legend>
-        <select
-          aria-label={copy.profileAudience}
-          value={draft.visibility}
-          onChange={({ currentTarget }) => {
-            setDraft({
-              ...draft,
-              visibility:
-                currentTarget.value === "followers" ? "followers" : "members",
-            });
-          }}
-        >
-          <option value="members">{copy.publicOption}</option>
-          <option value="followers">{copy.profilePrivateOption}</option>
-        </select>
+        <label>
+          <input
+            type="radio"
+            name="visibility"
+            value="members"
+            checked={draft.visibility === "members"}
+            onChange={() => setDraft({ ...draft, visibility: "members" })}
+          />
+          {copy.publicOption}
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="visibility"
+            value="followers"
+            checked={draft.visibility === "followers"}
+            onChange={() => setDraft({ ...draft, visibility: "followers" })}
+          />
+          {copy.profilePrivateOption}
+        </label>
         <span id="profile-audience-help">{copy.profileAudienceHelp}</span>
       </fieldset>
       <fieldset
@@ -133,23 +139,36 @@ function PrivacyForm({
         aria-describedby="training-audience-help"
       >
         <legend>{copy.statsAudience}</legend>
-        <select
-          aria-label={copy.statsAudience}
-          value={draft.stats}
-          onChange={({ currentTarget }) => {
-            const stats = currentTarget.value;
-            if (
-              stats === "owner" ||
-              stats === "followers" ||
-              stats === "members"
-            )
-              setDraft({ ...draft, stats });
-          }}
-        >
-          <option value="owner">{copy.onlyMe}</option>
-          <option value="followers">{copy.followersOption}</option>
-          <option value="members">{copy.publicOption}</option>
-        </select>
+        <label>
+          <input
+            type="radio"
+            name="stats"
+            value="owner"
+            checked={draft.stats === "owner"}
+            onChange={() => setDraft({ ...draft, stats: "owner" })}
+          />
+          {copy.onlyMe}
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="stats"
+            value="followers"
+            checked={draft.stats === "followers"}
+            onChange={() => setDraft({ ...draft, stats: "followers" })}
+          />
+          {copy.followersOption}
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="stats"
+            value="members"
+            checked={draft.stats === "members"}
+            onChange={() => setDraft({ ...draft, stats: "members" })}
+          />
+          {copy.publicOption}
+        </label>
         <span id="training-audience-help">{copy.statsAudienceHelp}</span>
       </fieldset>
       <Button

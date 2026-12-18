@@ -8,7 +8,7 @@ Use `<type>/<short-description>` in lowercase with hyphens. Choose the prefix by
 
 ## Working loop
 
-1. The coordinator identifies the ready task, accepted base SHA and owner. Until the planning branch lands, use the published head of `planning/sprint-0-harness` as the starting baseline. After integration use the current accepted branch and record its SHA. Check `git status --short --branch` before changing files.
+1. The coordinator identifies the ready task, accepted base SHA and owner. Fetch origin and start new tasks from `origin/main` unless the board explicitly identifies a different prerequisite. Record the base SHA. Check `git status --short --branch` before changing files.
 2. Each executor uses an isolated branch such as `feat/go-bootstrap` or `feat/web-foundations`. Start from the same accepted baseline for independent work. For a dependent packet include the accepted prerequisite commits. Never assume another local checkout has them.
 3. Commit cohesive changes with English messages such as `feat(api): protect the current member query`. Stage only owned paths. Check `git diff --cached --stat` and `git diff --cached --check`. Exclude local secrets, credentials, personal data, caches, unrelated changes and test recordings containing real accounts.
 4. Publish the task branch to the existing GitHub remote at reviewable milestones. Verify its remote SHA. If the executor lacks Git access, return the local commit and checkout location to the coordinator for publication. Never force-push shared history. When a PR is used, start as draft and include test evidence. Keep deployment and merging separate from pushing a branch.

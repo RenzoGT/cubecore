@@ -1,10 +1,12 @@
 # CubeCore web
 
 The WEB1 entry is available at `/` and `/login`. Other application paths
-redirect to sign-in while the viewer contract is pending. The sign-in controls
+redirect to sign-in while live sessions are pending. The sign-in controls
 are disabled and have no credential submission path. Only language and
 appearance preferences write cookies. The default locale is Brazilian
 Portuguese, and the default appearance follows the device.
+
+Start the next task with the [WEB2 handoff](../../docs/harness/prompts/web2.md). The reviewed [viewer response shapes](../../docs/harness/contracts.md#web2-viewer-fixtures) are sufficient for local client tests.
 
 ## Run locally
 
@@ -32,6 +34,15 @@ WEB1_TOOLS="$(mktemp -d)"
 npm install --prefix "$WEB1_TOOLS" --no-package-lock --no-audit --no-fund \
   esbuild@0.25.12 playwright@1.58.2 axe-core@4.11.1
 node apps/web/tests/web1.test.mjs "$WEB1_TOOLS"
+```
+
+For Windows PowerShell, run the equivalent commands from the repository root.
+
+```powershell
+pnpm verify
+$tools = Join-Path $env:TEMP ("cubecore-web-tools-" + [guid]::NewGuid())
+npm install --prefix $tools --no-package-lock --no-audit --no-fund esbuild@0.25.12 playwright@1.58.2 axe-core@4.11.1
+node apps/web/tests/web1.test.mjs $tools
 ```
 
 Pass an output directory as the final argument to regenerate captures.

@@ -1,6 +1,6 @@
 # Backend · BE1 kickoff
 
-Copy the entire block into the backend executor's chat.
+Archived initial assignment. To continue the existing branch, use the [BE1 correction instructions](../reviews/be1-web1.md#backend-corrections).
 
 ```text
 You own the backend implementation. Implement BE1 only.

@@ -21,6 +21,23 @@ Use separate checkouts for simultaneous work. Never switch branches underneath a
 4. Before WEB3, agree on the attempt and operation shape, server receipt, cursor, conflict and deletion examples. The minimum fixture covers five original attempts, an identical replay, a changed payload reusing one ID and a second account. The backend team owns the wire format. The web team owns the device representation. Each side tests the same examples.
 5. Before WEB4 and WEB5, exchange upload states, ticket expiry, revocation behavior, lesson revision, result provenance and empty or withdrawn responses. Use the same sanitized identifiers in both test suites. Identify fixtures visibly during demonstrations.
 
+## WEB2 viewer fixtures
+
+The reviewed [be1-viewer-1 reference](https://github.com/RenzoGT/cubecore/blob/bcd5842515c1d17b55875d248043c1909e49586a/services/api/docs/graphql-contract.md) is sufficient for UI work. Its [SDL](https://github.com/RenzoGT/cubecore/tree/bcd5842515c1d17b55875d248043c1909e49586a/services/api/schema) stays on the backend branch. Use `query Me { me { id handle displayName createdAt } }` in test descriptions. Treat the ID as opaque and the timestamp as a UTC string.
+
+The following synthetic HTTP cases belong only in a test or isolated preview. No authenticated response is available in the running application yet.
+
+```json
+[
+  {"status":200,"body":{"data":{"me":{"id":"0b5f1c3e-7a2d-4c1e-9f00-000000000001","handle":"ada","displayName":"Ada Cuber","createdAt":"2026-12-18T12:00:00Z"}}}},
+  {"status":200,"body":{"errors":[{"message":"authentication required","path":["me"],"locations":[{"line":1,"column":12}],"extensions":{"code":"UNAUTHENTICATED"}}],"data":null}},
+  {"status":401,"body":{"errors":[{"message":"authentication required","extensions":{"code":"UNAUTHENTICATED"}}]}},
+  {"status":200,"body":{"errors":[{"message":"service temporarily unavailable","path":["me"],"locations":[{"line":1,"column":12}],"extensions":{"code":"UNAVAILABLE","requestId":"b21c5075fee8be6e4833cff4da5855cb"}}],"data":null}}
+]
+```
+
+Keep the gate closed on missing or invalid viewer data. Simulate renewal, logout, email verification, profile permissions and redirects through test-only adapters. Treat transport failure as a retryable error. A successful HTTP status alone never proves that the viewer can access a private destination. Live cookies, recovery, authorization and profile operations need the BE2 contract. See the [web integration checklist](../../apps/web/review/WEB1/backend-contract.md).
+
 ## Invariants across releases
 
 - Login is mandatory. Returning offline training requires prior enrollment. A cached grant never authenticates a network request. Never serve another account's pending writes or media.

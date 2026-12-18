@@ -1,6 +1,6 @@
 # Web · WEB1 kickoff
 
-Copy the entire block into the client executor's chat.
+Archived initial assignment. WEB1 has landed. Use the [WEB2 handoff](web2.md) for new work.
 
 ```text
 You own the web client and UI implementation. Implement WEB1 only.

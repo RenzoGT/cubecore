@@ -1,6 +1,6 @@
 # CubeCore delivery harness
 
-**Current checkpoint · WEB1 accepted. BE1 still needs its [database corrections](reviews/be1-web1.md#backend-corrections).** The [WEB2 client packet](prompts/web2.md) can start from the accepted web revision using isolated fixtures. Live integration waits for BE2. See the [board](#delivery-board) and [roadmap](roadmap.md).
+**Current checkpoint · [WEB1 and the harness are on main](https://github.com/RenzoGT/cubecore/commit/3920f7dd6ddf82d150d9149d182bd777d09e96ad). BE1 still needs its [database corrections](reviews/be1-web1.md#backend-corrections).** The [WEB2 client packet](prompts/web2.md) starts from the latest `origin/main` using isolated fixtures. Live integration waits for BE2. See the [board](#delivery-board) and [roadmap](roadmap.md).
 
 ## Start here
 
@@ -37,7 +37,7 @@ A contract can be reviewed before its implementation. The web team may use expli
 
 ## Handoff messages
 
-Use separate checkouts. For WEB2 start from the accepted WEB1 commit. For BE1 continue on the existing backend branch and follow the [correction report](reviews/be1-web1.md#backend-corrections). The original Windows checkout contains local work and stays with the coordinator.
+Use separate checkouts. For WEB2 create `feat/web-auth-profiles` from `origin/main`. Read the current instructions on main. For BE1 continue on the existing backend branch and follow the [correction report](reviews/be1-web1.md#backend-corrections). The original Windows checkout contains local work and stays with the coordinator.
 
 | Copy this prompt | Task branch | First delivery |
 | --- | --- | --- |

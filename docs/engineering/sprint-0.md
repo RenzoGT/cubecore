@@ -6,7 +6,7 @@ Use the [delivery harness](../harness/README.md) for current assignments, task d
 
 **Ready to start local development.** The first visible milestone is a member who signs in, practices offline and chooses whether to share a video. A separate member must lose access after the author removes them. Keep one reviewed 3×3 lesson throughout the demonstration.
 
-## What exists today
+## What existed at the start of Sprint 0
 
 | Area | Available | Evidence still needed |
 | --- | --- | --- |

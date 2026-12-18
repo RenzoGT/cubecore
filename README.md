@@ -4,7 +4,9 @@
 
 CubeCore is a social hub for speedcubers. The first beta aims to connect a video in the feed to a 3×3 lesson, offline practice and a post shared with a follower. Members choose what to publish. Official WCA results have their own source and attribution.
 
-**Current state** · The workspace runs a Next.js starter and a NestJS starter. The [rounded 3D cube study](docs/design/cube-3d/README.md) runs separately. The [Sprint 0 handoff](docs/engineering/sprint-0.md) separates working tools from planned product features.
+**Current state** · The [Next.js client](apps/web/README.md) has a bilingual sign-in screen, light and dark themes, and an isolated gallery of reusable components. Credentials are disabled until live authentication is ready. The NestJS starter remains the local API. The Go service is [under review](docs/harness/reviews/be1-web1.md#backend-corrections) on its own branch. The [rounded 3D cube study](docs/design/cube-3d/README.md) runs separately.
+
+**Next web task** · Start [WEB2](docs/harness/prompts/web2.md) from the latest `origin/main` in a separate checkout. The [delivery board](docs/harness/README.md) tracks dependencies and acceptance.
 
 ## Start locally
 

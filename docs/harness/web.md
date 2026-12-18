@@ -14,7 +14,7 @@ Use the [current board](README.md#delivery-board) for task status. Read the [sha
 
 ## WEB2 · Sign-in and private profiles
 
-Use the [WEB2 kickoff](prompts/web2.md) to start from `a758388`. The client can work against fixtures for `be1-viewer-1` while database corrections are in progress. Session exchange, refresh and live authorization require the BE2 contract.
+Use the [WEB2 kickoff](prompts/web2.md) to start from `origin/main`. The client can work against fixtures for `be1-viewer-1` while database corrections are in progress. Session exchange, refresh and live authorization require the BE2 contract.
 
 After WEB1 and the BE1 contract, consume the reviewed operation types. Build verification, challenge, expiration, recovery, sign-out and safe destination restore. Implement follow requests, approvals and privacy settings. Handle HTTP and GraphQL errors, token renewal and logout without exposing cached data. Exercise [AUTH-01 through AUTH-08](../../specs/authentication/README.md) and [PROFILE-01 through PROFILE-06](../../specs/profiles/README.md) with fixtures first, then with BE2. Distinguish which tests require the backend or a real provider.
 

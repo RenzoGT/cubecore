@@ -7,7 +7,7 @@
 | Question | Read | Status |
 | --- | --- | --- |
 | Who implements each task? | [Delivery harness](harness/README.md) · [Roadmap and backlog](harness/roadmap.md) · [Review and versioning](harness/review.md) | Separate coordinator, backend and web roles |
-| Where does development start? | [Sprint 0 handoff](engineering/sprint-0.md) · [Feature contracts](../specs/README.md) · [Decisions](adr/README.md) | Local tooling and next implementation steps |
+| Where does development start? | [WEB2 handoff](harness/prompts/web2.md) · [Feature contracts](../specs/README.md) · [Decisions](adr/README.md) | WEB1 and the harness are on main. WEB2 starts with isolated fixtures |
 | How will the API and database work? | [Go modules and GraphQL](architecture/backend.md) · [PostgreSQL model](database/domain.md) · [Authentication](../specs/authentication/README.md) | Architecture direction set, libraries and identity provider proposed |
 | How much could hosting cost? | [Operations and recovery](infrastructure/hosting.md) · [Monthly costs](infrastructure/costs.md) | Three options, no purchase |
 | What has the founder decided? | [Product v2](product/prd.md) | Agreed direction and labeled proposals |

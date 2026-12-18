@@ -1,6 +1,6 @@
 # CubeCore delivery harness
 
-**Current checkpoint · Sprint 0 prepared. Sprint 1 has two ready tasks and no implementation in progress.** The [roadmap](roadmap.md) covers the demo, web beta, full MVP and mobile handoff. The [board](#delivery-board) is the shared record of what is actually underway.
+**Current checkpoint · BE1 and WEB1 require corrections on their existing branches.** Read the [first review and retest instructions](reviews/be1-web1.md) before starting more work. The [board](#delivery-board) records task status and the [roadmap](roadmap.md) covers the demo, web beta, full MVP and mobile handoff.
 
 ## Start here
 
@@ -20,8 +20,8 @@ The coordinator updates this table after receiving a start, block, review or acc
 
 | ID | Executor | Deliverable | Starts after | State | Revision or evidence |
 | --- | --- | --- | --- | --- | --- |
-| BE1 | Backend | Go service, disposable DB and protected viewer contract | Baseline | Ready | — |
-| WEB1 | Web | Themes, accessible app shell and closed sign-in gate | Baseline | Ready | — |
+| BE1 | Backend | Go service, disposable DB and protected viewer contract | Baseline | Review | [feat/go-bootstrap · bcd5842](reviews/be1-web1.md#backend-corrections) · Fix database ownership and readiness. Viewer contract `be1-viewer-1` reviewed |
+| WEB1 | Web | Themes, accessible app shell and closed sign-in gate | Baseline | Review | [feat/web-foundations · 079fb6c](reviews/be1-web1.md#web-correction) · Fix the Windows gallery runner |
 | BE2 | Backend | Local identity, sessions and private relationships | BE1 | Waiting | — |
 | WEB2 | Web | Login, account switching and privacy screens | WEB1, BE1 contract | Waiting | — |
 | WEB3 | Web | Local 3×3 engine, offline shell and pending records | WEB1, training contract agreed | Waiting | — |

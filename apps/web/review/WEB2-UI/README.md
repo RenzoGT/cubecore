@@ -4,6 +4,8 @@ Base `c81a9f5b82aec970590d912e5d7962c872882abe` · Branch `feat/web-visual-refre
 
 The actual Next.js entry at `/` and `/login` uses the refreshed Three faces layout, local Inter, device appearance by default and explicit Light and Dark modes. The email, password and submit controls are disabled. Language and appearance are the only preferences written by the production entry. WEB1 is still a component gallery on its own loopback origin. The existing WEB2 preview is the interactive product review surface. Its session, recovery, relationships, feed, times, video attachment and Sune setup are simulated in memory. The rounded renderer reads the approved Sune poses in that preview. [Frontend standard](../../../../docs/design/studio/frontend.md) · [WEB2 retest](../../../../docs/harness/reviews/web2.md)
 
+For the current branch results and corrective captures, see the [PR #4 retest](corrections.md). The paired boards below preserve the initial visual submission.
+
 ## Open the preview
 
 Use Node 24 and pnpm 9.11.0. Run from the repository root.
@@ -30,7 +32,7 @@ Open [the loopback preview](http://127.0.0.1:4172). Add `?lang=en&theme=dark` fo
 | Requests · `requests`       | `/requests`, the inbox in Home or **Requests** on your own profile. As Lu, the fixture starts with one pending request. Approve or decline. Removing a follower asks for confirmation.                                                        |
 | Own profile · `profile`     | `/profile/<your-handle>` or **My profile**. The capture uses Lu's profile after opening the same preview as Ada and requesting to follow.                                                                                                     |
 | Privacy · `privacy`         | `/settings/privacy` or the settings icon on your profile. Edit either audience after a save and switch viewers to check the last persisted fixture values.                                                                                    |
-| Post draft · `draft`        | From a stopped Timer choose **Share time**. Edit the caption and preview before and after attaching the sample video. The video supplies the Solve badge. Publication requires explicit confirmation within the preview.                      |
+| Post draft · `draft`        | From a stopped Timer choose **Share time** to open `/draft/<attempt-id>`. Use **Earlier drafts** to reopen an older attempt. Attaching a sample video enables the Solve badge in the preview.                      |
 | Login · `login`             | `/` or `/login` on the local preview. The production comparison uses the actual Next.js `/login`.                                                                                                                                             |
 | Registration · `signup`     | Login → **Create account**. Use a synthetic name, an unused `@cubecore.example` email and the displayed preview password.                                                                                                                     |
 | Username · `handle`         | Registration → **Continue**. Try a taken handle, edit it, then choose **Create account**.                                                                                                                                                     |

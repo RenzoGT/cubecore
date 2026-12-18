@@ -1,6 +1,6 @@
 # WEB2 · Sign-in and private profiles
 
-Copy the block into a new chat. The [integrated baseline](https://github.com/RenzoGT/cubecore/commit/3920f7dd6ddf82d150d9149d182bd777d09e96ad) includes WEB1. Fetch the latest main for the current instructions.
+Archived kickoff. The fixture-backed client landed in [PR #1](https://github.com/RenzoGT/cubecore/pull/1). Use [WEB2-UI](web2-ui.md) for new frontend work.
 
 ```text
 You own the CubeCore web client. Implement the fixture-backed portion of WEB2 only. Communicate in Brazilian Portuguese. Use English for code, commits and repository documentation. Localize product copy in PT-BR and English.

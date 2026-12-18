@@ -6,6 +6,8 @@ The two-week demo is an estimate. Schedule by evidence and dependencies. Keep th
 
 ## First demonstration
 
+The [WEB2-UI refresh](prompts/web2-ui.md) follows the merged WEB2 preview and can run in parallel with BE1 corrections. Reuse its visual components in later packets. G1 still requires live account isolation and durable sync.
+
 | Target window | Coordinated work | What Renzo can verify |
 | --- | --- | --- |
 | Days 1–3 | BE1 and WEB1 in parallel. Start BE2 and WEB2 when their dependencies clear. Check WCA access requirements, mail quotas and video limits | Independent service boot, anonymous denial, two themes and the first signed-in viewer once integrated |

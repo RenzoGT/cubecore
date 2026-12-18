@@ -7,7 +7,7 @@
 | Question | Read | Status |
 | --- | --- | --- |
 | Who implements each task? | [Delivery harness](harness/README.md) · [Roadmap and backlog](harness/roadmap.md) · [Review and versioning](harness/review.md) | Separate coordinator, backend and web roles |
-| Where does development start? | [WEB2 handoff](harness/prompts/web2.md) · [Feature contracts](../specs/README.md) · [Decisions](adr/README.md) | WEB1 and the harness are on main. WEB2 starts with isolated fixtures |
+| Where does development start? | [WEB2-UI handoff](harness/prompts/web2-ui.md) · [Feature contracts](../specs/README.md) · [Decisions](adr/README.md) | WEB1 and the WEB2 fixture client are on main. Refresh the frontend while BE1 is under review |
 | How will the API and database work? | [Go modules and GraphQL](architecture/backend.md) · [PostgreSQL model](database/domain.md) · [Authentication](../specs/authentication/README.md) | Architecture direction set, libraries and identity provider proposed |
 | How much could hosting cost? | [Operations and recovery](infrastructure/hosting.md) · [Monthly costs](infrastructure/costs.md) | Three options, no purchase |
 | What has the founder decided? | [Product v2](product/prd.md) | Agreed direction and labeled proposals |
@@ -17,13 +17,13 @@
 | How will training work offline? | [Timer, scoring, imports and sync](architecture/timer.md) | Spec and test vectors |
 | How do we teach a case? | [3D player and state validation](architecture/cube-3d.md) · [Interactive Sune study](design/cube-3d/index.html) | Rounded 3×3 prototype and [eight reference states](architecture/fixtures/sune-facelets.json) |
 | What counts as official? | [WCA identity, results, attribution and calendar](architecture/wca.md) | Public reads checked. OAuth pending |
-| What could it look like? | [Identity and UI](design/identity.md) · [OpenPencil source](design/CubeCore.fig) | Three faces selected. Light and dark mobile studies |
+| Which screens guide the frontend? | [Visual standard](design/studio/frontend.md) · [Interactive screens](design/studio/README.md) · [OpenPencil](design/studio/CubeCore-Mobile.fig) | Approved Three faces layouts, 16 screens in both themes |
 | Which components are ready to review? | [Design system](design/system/README.md) · [Editable boards](design/system/CubeCore-System.fig) | Light and dark masters, tokens and examples |
 | What ships first? | [Beta delivery proposal](engineering/beta.md) | Flexible sequence, separate from full MVP |
 
 ## Design review
 
-[Three faces · Light](design/mobile-three-faces.png) · [Three faces · Dark](design/mobile-three-faces-dark.png) · [Interactive cube](design/cube-3d/index.html)
+[Approved light screens](design/studio/product.png) · [Approved dark screens](design/studio/product-dark.png) · [Interactive cube](design/cube-3d/index.html)
 
 Earlier explorations remain available for reference. [Original comparison](design/identity.png) · [Open C](design/mobile-open-c.png)
 

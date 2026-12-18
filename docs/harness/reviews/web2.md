@@ -1,8 +1,20 @@
 # WEB2 · Client review
 
-**Changes requested · 2026-12-18** · [Board](../README.md#delivery-board) · [Original packet](../prompts/web2.md) · [Submitted evidence](https://github.com/RenzoGT/cubecore/blob/b5fda76d6ee75fc12852330f1ccaf5f10e0ebff8/apps/web/review/WEB2/README.md)
+**Client preview accepted · 18 December 2026** · [PR #1](https://github.com/RenzoGT/cubecore/pull/1) · [Board](../README.md#delivery-board) · [Next assignment](../prompts/web2-ui.md)
 
-Reviewed six commits on `feat/web-auth-profiles` from [f43d689](https://github.com/RenzoGT/cubecore/commit/f43d68929a7a8e8e00d91dcffa190ec9bde3869a) through [b5fda76](https://github.com/RenzoGT/cubecore/commit/b5fda76d6ee75fc12852330f1ccaf5f10e0ebff8). Keep the implementation on its task branch for retest.
+## Correction retest
+
+The coordinator reviewed [714f262](https://github.com/RenzoGT/cubecore/commit/714f262d4dae42580bd0c14372f055f210f671f9) combined with main at `4f39f28` and verified that [merge 445abec](https://github.com/RenzoGT/cubecore/commit/445abec230b472e99fcae63acf67d1f5ccf2fdeb) has the same tree. Frozen install, `pnpm verify`, WEB1 (5/5) and WEB2 (11/11) passed on Windows with Chrome 159.0.8154.108. Both [PR checks](https://github.com/RenzoGT/cubecore/actions/runs/50379350742) and [main checks](https://github.com/RenzoGT/cubecore/actions/runs/50379713592) passed.
+
+- PROFILE-05 passed. Editing either audience removes the previous confirmation. Ada sees the last saved values until Lu saves again. The second save hides the statistics while the profile stays readable.
+- AUTH-03 passed. Five failures followed by a failed resend at 60 seconds preserve the lock. Receiving a replacement challenge enables confirmation. Keyboard resend focuses the empty enabled input and allows typing the replacement immediately.
+- [Executor evidence](../../../apps/web/review/WEB2/README.md) includes Linux Firefox and WebKit. The coordinator repeated the Chrome tests. The fixture reservation lifetime, live session and provider checks remain open for BE2. G1 still requires real account isolation and offline replay.
+
+## Original review · superseded
+
+[Original assignment](../prompts/web2.md) · [First submission](https://github.com/RenzoGT/cubecore/blob/b5fda76d6ee75fc12852330f1ccaf5f10e0ebff8/apps/web/review/WEB2/README.md)
+
+Reviewed six commits on `feat/web-auth-profiles` from [f43d689](https://github.com/RenzoGT/cubecore/commit/f43d68929a7a8e8e00d91dcffa190ec9bde3869a) through [b5fda76](https://github.com/RenzoGT/cubecore/commit/b5fda76d6ee75fc12852330f1ccaf5f10e0ebff8). Corrections were requested on the same branch.
 
 ## Corrections
 
@@ -45,6 +57,8 @@ The coordinator tested an isolated archive of the submitted head on Windows with
 Mobile coverage used browser emulation. The coordinator did not repeat the submitted Linux Firefox and WebKit runs. Real session rotation, provider actions, delivery, server authorization and concurrent redemption remain open for BE2. Offline ownership and replay require WEB3 and BE3.
 
 ## Handoff
+
+Archived correction request. The three findings below have been resolved.
 
 ```text
 You own the CubeCore web client. Address the three WEB2 review findings on the existing branch. Communicate in Brazilian Portuguese. Use English for code, commits and repository documentation. Preserve PT-BR and English product copy.

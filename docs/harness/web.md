@@ -1,6 +1,6 @@
 # Web client work packets
 
-**Design exploration** · [Mobile study and OpenPencil boards](../design/studio/README.md) are available for founder review. Keep the active WEB2 correction scope unchanged. Adoption of the layouts is pending.
+**Approved design** · Follow the [visual standard](../design/studio/frontend.md) and [16 reference screens in both themes](../design/studio/README.md) for all frontend work. Begin with [WEB2-UI](prompts/web2-ui.md).
 
 Use the [current board](README.md#delivery-board) for task status. Read the [shared boundaries](contracts.md) and [report format](review.md#executor-report). Work in `apps/web/` and `packages/ui/`. Coordinate any dependency or root configuration change first so the shared lockfile stays consistent.
 
@@ -16,9 +16,13 @@ Use the [current board](README.md#delivery-board) for task status. Read the [sha
 
 ## WEB2 · Sign-in and private profiles
 
-**Review** · Resume `feat/web-auth-profiles` using the [correction handoff](reviews/web2.md#handoff). The [original packet](prompts/web2.md) defines the fixture scope for `be1-viewer-1`. Session exchange, refresh and live authorization require the BE2 contract.
+**Client preview accepted** · [PR #1](https://github.com/RenzoGT/cubecore/pull/1) includes the [reviewed corrections](reviews/web2.md). The [original packet](prompts/web2.md) defines the fixture scope for `be1-viewer-1`. Session exchange, refresh and live authorization require BE2.
 
 After WEB1 and the BE1 contract, consume the reviewed operation types. Build verification, challenge, expiration, recovery, sign-out and safe destination restore. Implement follow requests, approvals and privacy settings. Handle HTTP and GraphQL errors, token renewal and logout without exposing cached data. Exercise [AUTH-01 through AUTH-08](../../specs/authentication/README.md) and [PROFILE-01 through PROFILE-06](../../specs/profiles/README.md) with fixtures first, then with BE2. Distinguish which tests require the backend or a real provider.
+
+## WEB2-UI · Apply the approved frontend standard
+
+**Ready** · Use the [portable executor prompt and review checklist](prompts/web2-ui.md) on `feat/web-visual-refresh` from current `origin/main`. Refresh the existing client and isolated preview. Preserve the account boundary, the corrected challenges and both themes. Use reusable UI states to demonstrate the full gallery. Live training, publishing and practice remain assigned to WEB3–WEB5.
 
 ## WEB3 · Timer and offline storage
 

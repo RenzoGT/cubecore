@@ -219,6 +219,9 @@ test("AUTH-01 / PROFILE-01: normalized handle conflict and verification before s
       "ADA",
     );
     await page.getByLabel("Nome de usuário", { exact: true }).fill("Bia");
+    await page
+      .getByText("Esse nome de usuário já está em uso.")
+      .waitFor({ state: "hidden" });
     await capture(page, "username-desktop-light-pt");
     await button(page, "Criar conta").click();
     await heading(page, "Verifique seu e-mail");

@@ -388,6 +388,9 @@ export function AuthScreen({
                     spellCheck={false}
                     hint={copy.handleHint}
                     error={handleError ? copy[issue] : undefined}
+                    onChange={() => {
+                      if (handleError) setIssue(undefined);
+                    }}
                     required
                     maxLength={24}
                   />

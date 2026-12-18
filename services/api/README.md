@@ -10,7 +10,7 @@ During coexistence the three processes use separate ports and the Go service use
 | NestJS starter (`apps/api`) | 3001 | root `compose.yaml`, `cubecore` on 5432 |
 | Go API (`services/api`) | 3002 | `services/api/compose.yaml`, `cubecore_api` on 5433 |
 
-The Go service reads only `CUBECORE_API_*` variables, so the root `.env` used by Nest and Prisma cannot point it at the wrong database. The migrator also refuses any database that already contains tables without Goose history.
+The Go service reads only `CUBECORE_API_*` variables, so the root `.env` used by Nest and Prisma cannot point it at the wrong database. Migration history lives in the project-specific table `cubecore_api_schema_migrations`, which is the ownership marker. Every migrate command refuses a schema that has objects but no CubeCore history, including another project's `goose_db_version`, before Goose touches it.
 
 ## Requirements
 
@@ -46,7 +46,7 @@ curl -s localhost:3002/graphql -H 'Content-Type: application/json' -d '{"query":
 # UNAUTHENTICATED: there is no sign-in until BE2, and no development bypass
 ```
 
-`/readyz` answers 503 with `schema` set to `missing`, `behind` or `ahead` when the applied migrations do not match the binary, `database: unreachable` during an outage and `status: draining` during shutdown. The server never migrates on start.
+`/readyz` answers 503 with `schema` set to `missing` (no CubeCore history), `behind` or `ahead` when the applied version does not match the binary, `incompatible` when the version matches but a table the code reads is missing or has different columns, `database: unreachable` during an outage and `status: draining` during shutdown. The server never migrates on start.
 
 The compose database lives in tmpfs: `docker compose -f services/api/compose.yaml down` discards all Go data. It never touches the root `postgres_data` volume.
 
@@ -96,6 +96,16 @@ go run ./cmd/migrate down    # rolls back one migration; 00001 drops the members
 ```
 
 Each migration runs in its own transaction and a session advisory lock serializes concurrent runs. A failed migration leaves the previous version in place and readiness reports `behind`.
+
+Ownership rules, checked before Goose runs:
+
+| Schema state | `up` | `status`, `down` |
+| --- | --- | --- |
+| Has `cubecore_api_schema_migrations` | runs | runs |
+| Completely empty | bootstraps the history | refused, nothing created |
+| Any table, view, sequence, type or function but no CubeCore history | refused | refused |
+
+A database migrated by the first BE1 revision (`bcd5842`) recorded history in `goose_db_version` and is now refused. Recreate it with `docker compose -f services/api/compose.yaml down && docker compose -f services/api/compose.yaml up -d --wait`, then run `up`.
 
 To remove the Go service entirely: stop `cmd/api`, run `docker compose -f services/api/compose.yaml down`, and revert the BE1 commits. Nothing outside `services/api/` changed, so Nest, Next and the root database are unaffected.
 

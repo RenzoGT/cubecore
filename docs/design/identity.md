@@ -1,5 +1,7 @@
 # CubeCore visual identity
 
+Explore the [interactive mobile proposal](studio/README.md) for updated feed, training, lesson and account screens in both themes. The approved mark and original boards remain below.
+
 **Selected direction · Three faces.** Preserve the original yellow, orange and blue identity. The dark treatment below is a proposal for review. Open C stays in the source as an earlier alternative.
 
 Open [CubeCore.fig](CubeCore.fig) in OpenPencil. On Page 1, select frame **02** for light mode or **04** for dark mode and zoom to selection. Frame 01 compares the marks and frame 03 preserves Open C. The wordmarks, cube faces, icons, text and screen layouts are editable. The PNGs below are static exports. Sample names, times and video thumbnails illustrate layout. No footage or personal data is included.

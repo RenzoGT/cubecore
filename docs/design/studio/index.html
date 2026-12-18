@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CubeCore · Estudo mobile</title>
+  <style>
+    @font-face {
+      font-family: Inter;
+      src: url(../../../apps/web/public/fonts/inter-latin.woff2);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #e8edef;
+      color: #102436;
+      font:
+        14px Inter,
+        Arial,
+        sans-serif;
+      --line: #cdd7dd;
+      --selected: #fff;
+      --muted: #496070;
+    }
+    body.dark {
+      background: #131f2b;
+      color: #f6f9fb;
+      --line: #324352;
+      --selected: #283848;
+      --muted: #adbfce;
+      color-scheme: dark;
+    }
+    header,
+    header b,
+    nav,
+    button,
+    .tools {
+      display: flex;
+      align-items: center;
+    }
+    header {
+      max-width: 1440px;
+      margin: auto;
+      padding: 16px 4%;
+      gap: 12px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    header b {
+      font-size: 21px;
+      letter-spacing: -1px;
+      gap: 6px;
+    }
+    header img {
+      width: 32px;
+    }
+    button {
+      cursor: pointer;
+      font: inherit;
+      font-weight: 600;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 16px;
+      background: none;
+      border: none;
+      border-radius: 14px;
+      color: var(--muted);
+      transition: background 0.18s;
+    }
+    button[aria-pressed="true"],
+    button:hover {
+      background: var(--selected);
+      color: inherit;
+      box-shadow: 0 1px 4px #1024360a;
+    }
+    nav {
+      gap: 4px;
+    }
+    .tools {
+      gap: 4px;
+    }
+    .tools button {
+      min-width: 44px;
+      padding: 0 12px;
+      gap: 8px;
+    }
+    .tools svg {
+      width: 19px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+    }
+    main {
+      display: flex;
+      justify-content: center;
+      gap: clamp(18px, 3vw, 52px);
+      align-items: flex-start;
+      margin: 12px auto 24px;
+      flex-wrap: wrap;
+    }
+    article {
+      width: calc(390px * var(--scale));
+    }
+    iframe {
+      border: none;
+      display: block;
+      background: white;
+      border-radius: 36px;
+      transform: scale(var(--scale));
+      transform-origin: top left;
+      box-shadow:
+        0 14px 38px #13263813,
+        0 2px 4px #13263809;
+      outline: 1px solid #142b3810;
+    }
+    .stage {
+      height: calc(844px * var(--scale));
+    }
+    .label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 8px 0 0 4px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 550;
+    }
+    .label a {
+      font-size: 20px;
+      color: inherit;
+      text-decoration: none;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+    }
+    @media (max-width: 850px) {
+      header {
+        justify-content: center;
+        padding: 8px 4px;
+        gap: 4px;
+      }
+      nav {
+        order: 3;
+        width: 100%;
+        justify-content: safe center;
+        overflow: auto;
+        flex-wrap: wrap;
+      }
+      button {
+        padding: 0 9px;
+        font-size: 13px;
+      }
+      main {
+        margin: 4px auto 16px;
+      }
+      .tools {
+        margin-left: 12px;
+      }
+    }
+  </style>
+  <header>
+    <b><img src="../three-faces-small.svg" alt="" />CubeCore</b>
+    <nav aria-label="Grupo de telas"></nav>
+    <div class="tools">
+      <button id="theme"></button
+      ><button
+        id="reset"
+        title="Reiniciar exemplos"
+        aria-label="Reiniciar exemplos"
+      >
+        <svg viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7" /></svg>
+      </button>
+    </div>
+  </header>
+  <main></main>
+  <script>
+    const groups = {
+      Produto: ["feed", "timer", "learn"],
+      Comunidade: ["members", "private", "requests"],
+      Perfil: ["profile", "privacy", "draft"],
+      Acesso: ["login", "signup", "code"],
+      Recuperação: ["forgot", "mail", "reset"],
+    };
+    const labels = {
+      feed: "Feed",
+      timer: "Timer",
+      learn: "Aprender",
+      members: "Explorar",
+      private: "Perfil privado",
+      requests: "Solicitações",
+      profile: "Meu perfil",
+      privacy: "Privacidade",
+      draft: "Compartilhar tempo",
+      login: "Entrar",
+      signup: "Criar conta",
+      handle: "Nome de usuário",
+      code: "Verificar e-mail",
+      forgot: "Recuperar senha",
+      mail: "Conferir e-mail",
+      reset: "Nova senha",
+    };
+    const params = new URLSearchParams(location.search),
+      main = document.querySelector("main"),
+      nav = document.querySelector("nav");
+    let dark = params.get("theme") === "dark",
+      group = Object.hasOwn(groups, decodeURIComponent(location.hash.slice(1)))
+        ? decodeURIComponent(location.hash.slice(1))
+        : "Produto";
+    function fit() {
+      document.body.style.setProperty(
+        "--scale",
+        Math.min(
+          1,
+          innerWidth > 850
+            ? (innerWidth * 0.93 - Math.min(innerWidth * 0.06, 104)) / 1170
+            : (innerWidth - 16) / 390,
+          innerWidth > 850 ? Math.max(0.69, (innerHeight - 155) / 844) : 1,
+        ),
+      );
+    }
+    function address(v) {
+      return "screen.html?view=" + v + "&theme=" + (dark ? "dark" : "light");
+    }
+    function paint() {
+      document.body.classList.toggle("dark", dark);
+      document.querySelector("#theme").innerHTML = dark
+        ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>Claro'
+        : '<svg viewBox="0 0 24 24"><path d="M21 14A9.5 9.5 0 0 1 10 3 9.5 9.5 0 1 0 21 14Z"/></svg>Escuro';
+      document.querySelectorAll("iframe").forEach((f) => {
+        f.contentWindow.postMessage({ dark }, "*");
+        f.closest("article").querySelector("a").href = address(
+          f.dataset.screen,
+        );
+      });
+    }
+    function show() {
+      nav.innerHTML = Object.keys(groups)
+        .map(
+          (g) =>
+            '<button aria-pressed="' + (group === g) + '">' + g + "</button>",
+        )
+        .join("");
+      main.innerHTML = groups[group]
+        .map(
+          (v, i) =>
+            '<article><div class="stage"><iframe width="390" height="844" data-screen="' +
+            v +
+            '" title="' +
+            labels[v] +
+            '" src="' +
+            address(v) +
+            '"></iframe></div><div class="label"><span>0' +
+            (i + 1) +
+            " &nbsp; / &nbsp; " +
+            labels[v] +
+            '</span><a target="_blank" aria-label="Abrir ' +
+            labels[v] +
+            '" href="' +
+            address(v) +
+            '">↗</a></div></article>',
+        )
+        .join("");
+      paint();
+    }
+    nav.onclick = (e) => {
+      if (e.target.tagName === "BUTTON") {
+        group = e.target.textContent;
+        location.hash = group;
+        show();
+      }
+    };
+    window.onhashchange = () => {
+      const name = decodeURIComponent(location.hash.slice(1));
+      if (Object.hasOwn(groups, name) && group !== name) {
+        group = name;
+        show();
+      }
+    };
+    window.addEventListener("message", (e) => {
+      const f = [...document.querySelectorAll("iframe")].find(
+        (n) => n.contentWindow === e.source,
+      );
+      if (f && Object.hasOwn(labels, e.data?.view)) {
+        f.dataset.screen = e.data.view;
+        f.title = labels[e.data.view];
+        f.closest("article").querySelector("a").ariaLabel =
+          "Abrir " + labels[e.data.view];
+        f.closest("article").querySelector("a").href = address(e.data.view);
+        f.closest("article").querySelector("span").textContent =
+          "0" +
+          ([...document.querySelectorAll("iframe")].indexOf(f) + 1) +
+          "  /  " +
+          labels[e.data.view];
+      }
+    });
+    document.querySelector("#theme").onclick = () => {
+      dark = !dark;
+      paint();
+    };
+    document.querySelector("#reset").onclick = show;
+    window.onresize = fit;
+    fit();
+    show();
+  </script>
+</html>

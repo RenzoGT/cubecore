@@ -1,5 +1,7 @@
 # Web client work packets
 
+**Design exploration** · [Mobile study and OpenPencil boards](../design/studio/README.md) are available for founder review. Keep the active WEB2 correction scope unchanged. Adoption of the layouts is pending.
+
 Use the [current board](README.md#delivery-board) for task status. Read the [shared boundaries](contracts.md) and [report format](review.md#executor-report). Work in `apps/web/` and `packages/ui/`. Coordinate any dependency or root configuration change first so the shared lockfile stays consistent.
 
 ## WEB1 · Web foundations

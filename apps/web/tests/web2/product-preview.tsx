@@ -15,6 +15,7 @@ import type { Locale } from "../../lib/i18n";
 import { isProductPath, productPaths as paths } from "./destinations";
 import { productCopy, type ProductCopy } from "./product-copy";
 import { SuneLesson } from "./sune-lesson";
+import type { ProfileFixture } from "./profile-fixture";
 import "./product.css";
 
 const sampleVideo = {
@@ -34,7 +35,6 @@ const scrambles = [
   ["U2 R′ F2 L D2 B′ U R2 F D′", "L2 B2 D F′ R2 U′ L2 B U2 R"],
   ["R2 U′ F L2 U B2 D′ R F2 U", "B′ U2 R′ B2 U2 L′ F2 D2 R2"],
 ];
-const lu = { name: "Lu Martins", initials: "LM", avatar: "/art/lu.svg" };
 const rafa = { name: "Rafa Lima", initials: "RL", avatar: "/art/rafa.svg" };
 
 function timeValue(locale: Locale, value: number) {
@@ -44,21 +44,38 @@ function timeValue(locale: Locale, value: number) {
   }).format(value);
 }
 
+type EligibleFeedPost = ReturnType<ProfileFixture["feedPost"]>;
+
+function postAuthor(name: string, avatar?: string) {
+  const initials = name
+    .trim()
+    .split(/\s+/u)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0])
+    .join("");
+  return { name, initials, avatar };
+}
+
 function Feed({
   copy,
+  eligiblePost,
   result,
   onLearn,
 }: {
   copy: ProductCopy;
+  eligiblePost: EligibleFeedPost;
   result: PostResult;
   onLearn: () => void;
 }) {
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [comments, setComments] = useState(false);
-  const solve = (
+  const solve = eligiblePost && (
     <Post
-      author={lu}
+      author={postAuthor(
+        eligiblePost.author.displayName,
+        eligiblePost.author.avatar,
+      )}
       published={{ dateTime: publicationDate, label: copy.elapsed }}
       caption={copy.firstPost}
       result={result}
@@ -108,12 +125,20 @@ function Feed({
           label: copy.following,
           content: (
             <>
-              {solve}
+              {eligiblePost?.following && solve}
               {lesson}
             </>
           ),
         },
-        forYou: { label: copy.forYou, content: lesson },
+        forYou: {
+          label: copy.forYou,
+          content: (
+            <>
+              {lesson}
+              {solve}
+            </>
+          ),
+        },
       }}
     />
   );
@@ -263,13 +288,7 @@ function Draft({
 }) {
   const [preview, setPreview] = useState(false);
   const [published, setPublished] = useState(false);
-  const initials = viewer.displayName
-    .trim()
-    .split(/\s+/u)
-    .slice(0, 2)
-    .map((word) => Array.from(word)[0])
-    .join("");
-  const author = { name: viewer.displayName, initials, avatar: member?.avatar };
+  const author = postAuthor(viewer.displayName, member?.avatar);
   return (
     <section className="product-pad product-draft" aria-label={copy.draft}>
       <div className="cc-post-author">
@@ -359,6 +378,7 @@ function Draft({
 export function ProductPreview({
   viewer,
   member,
+  feedPost,
   locale,
   destination,
   navigate,
@@ -368,6 +388,7 @@ export function ProductPreview({
 }: {
   viewer: Viewer;
   member: Summary | null;
+  feedPost: EligibleFeedPost;
   locale: Locale;
   destination: string;
   navigate: (path: string) => void;
@@ -542,6 +563,7 @@ export function ProductPreview({
       {feed && (
         <Feed
           copy={copy}
+          eligiblePost={feedPost}
           result={{ ...result, time: `${timeValue(locale, 8.42)} s` }}
           onLearn={() => navigate(paths.learn)}
         />

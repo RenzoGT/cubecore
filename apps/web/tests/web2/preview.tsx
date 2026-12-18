@@ -345,6 +345,7 @@ function Preview() {
             key={viewer.id}
             viewer={viewer}
             member={profiles.profile(viewer.handle)}
+            feedPost={profiles.feedPost()}
             locale={locale}
             destination={destination ?? `/profile/${viewer.handle}`}
             navigate={(path) => {

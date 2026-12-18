@@ -114,6 +114,18 @@ export class ProfileFixture implements ProfileActions {
       : null;
   }
 
+  feedPost() {
+    const actor = this.auth.activeHandle;
+    const author = this.post(postSlug);
+    if (!actor || !author) return null;
+    return {
+      author,
+      following:
+        actor === author.handle ||
+        this.edge(actor, author.handle)?.status === "following",
+    };
+  }
+
   toggleFollow(handle: string): Relationship {
     const actor = this.auth.activeHandle;
     if (!actor || actor === handle || !this.find(handle)) return "none";

@@ -4,6 +4,28 @@ const canvas = document.getElementById("cube");
 const progress = document.getElementById("progress");
 const origin = window.location.origin;
 const ready = typeof window.getCubeFacelets === "function";
+const lessonKeys = new Set(["ArrowLeft", "ArrowRight", "Home", "End", "Space"]);
+
+// The embedded player handles rendering and orbit. The lesson owns navigation.
+window.addEventListener(
+  "keydown",
+  (event) => {
+    if (!lessonKeys.has(event.code)) return;
+    event.stopImmediatePropagation();
+    if (
+      !ready ||
+      event.repeat ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
+    event.preventDefault();
+    window.parent.postMessage({ lessonKey: event.code }, origin);
+  },
+  { capture: true },
+);
 
 if (ready) {
   window.addEventListener("message", (event) => {

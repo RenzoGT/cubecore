@@ -7,15 +7,19 @@ import type { ProductCopy } from "./product-copy";
 
 const moves = sune.solution.split(" ").map((move) => move.replace("'", "′"));
 const faces = ["U", "L", "F", "R", "B", "D"] as const;
+const lessonKeys = ["ArrowLeft", "ArrowRight", "Home", "End", "Space"] as const;
+type LessonKey = (typeof lessonKeys)[number];
 
 function CubeStage({
   step,
   copy,
   fallback,
+  onKey,
 }: {
   step: number;
   copy: ProductCopy;
   fallback: boolean;
+  onKey?: (key: LessonKey) => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [renderer, setRenderer] = useState<"loading" | "ready" | "unavailable">(
@@ -35,10 +39,12 @@ function CubeStage({
       if (event.data === "cubecore-cube-ready") setRenderer("ready");
       if (event.data === "cubecore-cube-unavailable")
         setRenderer("unavailable");
+      if (renderer === "ready" && lessonKeys.includes(event.data?.lessonKey))
+        onKey?.(event.data.lessonKey);
     }
     addEventListener("message", receive);
     return () => removeEventListener("message", receive);
-  }, []);
+  }, [onKey, renderer]);
 
   useEffect(() => {
     if (renderer === "ready") {
@@ -140,6 +146,35 @@ export function SuneLesson({
     onStep(index);
   }
 
+  function togglePlayback() {
+    if (reduced) {
+      select(step === moves.length ? 0 : step + 1);
+      return;
+    }
+    if (step === moves.length) onStep(0);
+    setPlaying(!playing);
+  }
+
+  function handleCubeKey(key: LessonKey) {
+    switch (key) {
+      case "ArrowLeft":
+        select(Math.max(0, step - 1));
+        break;
+      case "ArrowRight":
+        select(Math.min(moves.length, step + 1));
+        break;
+      case "Home":
+        select(0);
+        break;
+      case "End":
+        select(moves.length);
+        break;
+      case "Space":
+        togglePlayback();
+        break;
+    }
+  }
+
   return (
     <section
       className="product-pad product-lesson"
@@ -150,7 +185,12 @@ export function SuneLesson({
         <h2>{practicing ? copy.practiceTitle : "Sune"}</h2>
         <p>{practicing ? copy.practiceIntro : copy.suneIntro}</p>
       </div>
-      <CubeStage step={practicing ? 0 : step} copy={copy} fallback={fallback} />
+      <CubeStage
+        step={practicing ? 0 : step}
+        copy={copy}
+        fallback={fallback}
+        onKey={practicing ? undefined : handleCubeKey}
+      />
       {practicing ? (
         <>
           <p className="product-notation">{sune.setup.replaceAll("'", "′")}</p>
@@ -203,13 +243,7 @@ export function SuneLesson({
               aria-label={
                 reduced ? copy.next : playing ? copy.pause : copy.play
               }
-              onClick={() => {
-                if (reduced) select(step === moves.length ? 0 : step + 1);
-                else {
-                  if (step === moves.length) onStep(0);
-                  setPlaying(!playing);
-                }
-              }}
+              onClick={togglePlayback}
             >
               <Icon name={playing && !reduced ? "pause" : "play"} />
             </Button>

@@ -1,6 +1,6 @@
 # Web client work packets
 
-**Approved design** · Follow the [visual standard](../design/studio/frontend.md) and [16 reference screens in both themes](../design/studio/README.md) for all frontend work. Begin with [WEB2-UI](prompts/web2-ui.md).
+**Approved design** · Follow the [visual standard](../design/studio/frontend.md) and [16 reference screens in both themes](../design/studio/README.md) for all frontend work. Begin with [WEB2-UI corrections](reviews/web2-ui.md#handoff).
 
 Use the [current board](README.md#delivery-board) for task status. Read the [shared boundaries](contracts.md) and [report format](review.md#executor-report). Work in `apps/web/` and `packages/ui/`. Coordinate any dependency or root configuration change first so the shared lockfile stays consistent.
 
@@ -22,7 +22,7 @@ After WEB1 and the BE1 contract, consume the reviewed operation types. Build ver
 
 ## WEB2-UI · Apply the approved frontend standard
 
-**Ready** · Use the [portable executor prompt and review checklist](prompts/web2-ui.md) on `feat/web-visual-refresh` from current `origin/main`. Refresh the existing client and isolated preview. Preserve the account boundary, the corrected challenges and both themes. Use reusable UI states to demonstrate the full gallery. Live training, publishing and practice remain assigned to WEB3–WEB5.
+**Review** · Resume `feat/web-visual-refresh` for [PR #4](https://github.com/RenzoGT/cubecore/pull/4). Follow the [review and correction prompt](reviews/web2-ui.md#handoff) and preserve the [original visual scope](prompts/web2-ui.md). Live training, publishing and practice remain assigned to WEB3–WEB5.
 
 ## WEB3 · Timer and offline storage
 

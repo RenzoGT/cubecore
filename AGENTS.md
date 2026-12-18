@@ -2,9 +2,9 @@
 
 ## Start every handoff here
 
-Read the [delivery board](docs/harness/README.md), [shared boundaries](docs/harness/contracts.md) and [review procedure](docs/harness/review.md). Codex coordinates scope, planning, reviews, evidence and Git integration. Renzo assigns implementation to [Opus 5.5](docs/harness/opus.md) for the Go service and [Sol 6.2](docs/harness/sol.md) for the product client. Follow the assigned role. Return fixes to the owning executor. Only the coordinator updates shared task status.
+Read the [delivery board](docs/harness/README.md), [shared boundaries](docs/harness/contracts.md) and [review procedure](docs/harness/review.md). The coordinator manages scope, planning, reviews, evidence and Git integration. Renzo assigns [backend work](docs/harness/backend.md) and [web work](docs/harness/web.md) by role. Follow the assigned role. Return fixes to the owning executor. Only the coordinator updates shared task status.
 
-Use the [roadmap](docs/harness/roadmap.md) for timing and the full MVP backlog. Work from the assigned base revision on an isolated branch. Report the task ID, changed paths, commit SHA, observed tests and unverified behavior before handoff.
+Use the [roadmap](docs/harness/roadmap.md) for timing and the full MVP backlog. Work from the assigned base revision on an isolated branch. Name branches by purpose using the [branch convention](docs/harness/review.md#branch-names), independent of the executor. Report the task ID, changed paths, commit SHA, observed tests and unverified behavior before handoff.
 
 Start with [the feature index](specs/README.md), [product decisions](docs/product/prd.md) and the relevant [architecture record](docs/adr/README.md). Distinguish accepted direction, proposals, verified experiments and live application behavior. The founder reviews in Portuguese. Write repository material, code and commit messages in English. Localized product copy is an exception.
 

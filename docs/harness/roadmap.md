@@ -8,16 +8,16 @@ The two-week demo is an estimate. Schedule by evidence and dependencies. Keep th
 
 | Target window | Coordinated work | What Renzo can verify |
 | --- | --- | --- |
-| Days 1–3 | O1 and S1 in parallel. Start O2 and S2 when their dependencies clear. Check WCA access requirements, mail quotas and video limits | Independent service boot, anonymous denial, two themes and the first signed-in viewer once integrated |
-| Days 4–7 | O2, S2, O3 and S3. Prioritize G1 | Two accounts stay separate. Five offline attempts synchronize exactly once |
-| Days 8–11 | O4 and S4 with the agreed upload and post contract | Timer draft becomes a video post only on confirmation. Removing a follower revokes access |
-| Days 12–14 | O5 and S5. Review G2 on desktop and phone | Post → Sune → practice → return. Source and age of an official result remain visible |
+| Days 1–3 | BE1 and WEB1 in parallel. Start BE2 and WEB2 when their dependencies clear. Check WCA access requirements, mail quotas and video limits | Independent service boot, anonymous denial, two themes and the first signed-in viewer once integrated |
+| Days 4–7 | BE2, WEB2, BE3 and WEB3. Prioritize G1 | Two accounts stay separate. Five offline attempts synchronize exactly once |
+| Days 8–11 | BE4 and WEB4 with the agreed upload and post contract | Timer draft becomes a video post only on confirmation. Removing a follower revokes access |
+| Days 12–14 | BE5 and WEB5. Review G2 on desktop and phone | Post → Sune → practice → return. Source and age of an official result remain visible |
 
 If capacity is tight, reduce lesson and event breadth. Keep privacy, timing, access checks, explicit consent and safe writes. Carry unverified provider and device checks as named blockers.
 
 ## First month and full MVP backlog
 
-Codex breaks each item into scoped packets and acceptance cases before assigning it. Opus owns server behavior and data. Sol owns client behavior and device evidence. Expand the existing feature specs where they do not yet cover a row.
+The coordinator breaks each item into scoped packets and acceptance cases before assigning it. The backend team owns server behavior and data. The web team owns client behavior and device evidence. Expand the existing feature specs where they do not yet cover a row.
 
 | ID | Scope | Exit evidence |
 | --- | --- | --- |

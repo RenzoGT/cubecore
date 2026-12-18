@@ -1,5 +1,3 @@
-# CubeCore · Opus 5.5 entry point
+# CubeCore · Repository instructions
 
-Read [AGENTS.md](AGENTS.md), the [current board](docs/harness/README.md), [shared boundaries](docs/harness/contracts.md) and the [Opus work packets](docs/harness/opus.md). Follow the task assigned by Renzo or the coordinator. Start with O1 on the initial handoff. Publish the contract early for Sol and return the [executor report](docs/harness/review.md#executor-report) before taking dependent work.
-
-Keep code, documentation and commit messages in English. Discuss decisions with Renzo in Brazilian Portuguese. Preserve local Prisma changes, existing volumes and credentials.
+Follow the shared [working agreement](AGENTS.md) and the [delivery board](docs/harness/README.md). Select the packet for the role assigned in the current handoff. The same instructions apply regardless of the tool used.

@@ -6,20 +6,20 @@
 
 | Surface | Producer | Consumer | Check before integration |
 | --- | --- | --- | --- |
-| GraphQL SDL, migrations, Go bindings and HTTP auth flow | Opus in `services/api/` | Sol in `apps/web/` | One reviewed schema revision, operation types regenerated, anonymous and expired responses tested |
-| UI, localized text, training engine, browser storage, service worker and browser tests | Sol in `apps/web/` and `packages/ui/` | Opus reviews API assumptions | No provider secrets, private cached responses or browser-only timing dependencies on the server |
-| Root scripts, CI, Compose, shared config, pnpm lockfile | One executor per coordinated change | Both lanes | Tell Codex which files are needed. Keep workspace manifest and matching lockfile in the same commit. Preserve existing Prisma changes |
-| Planning, cross-task status, review findings and accepted decisions | Codex | Both executors | Scope change documented once, related specs linked, impacted work explicitly rescheduled |
+| GraphQL SDL, migrations, Go bindings and HTTP auth flow | The backend team in `services/api/` | The web team in `apps/web/` | One reviewed schema revision, operation types regenerated, anonymous and expired responses tested |
+| UI, localized text, training engine, browser storage, service worker and browser tests | The web team in `apps/web/` and `packages/ui/` | The backend team reviews API assumptions | No provider secrets, private cached responses or browser-only timing dependencies on the server |
+| Root scripts, CI, Compose, shared config, pnpm lockfile | One executor per coordinated change | Both lanes | Tell the coordinator which files are needed. Keep workspace manifest and matching lockfile in the same commit. Preserve existing Prisma changes |
+| Planning, cross-task status, review findings and accepted decisions | Coordinator | Both executors | Scope change documented once, related specs linked, impacted work explicitly rescheduled |
 
-Use separate checkouts for simultaneous work. Never switch branches underneath another process. If sharing a checkout, work serially. Do not edit the other executor's generated files. Coordinate cross-cutting changes by sending the affected file, reason and expected contract to Codex.
+Use separate checkouts for simultaneous work. Never switch branches underneath another process. If sharing a checkout, work serially. Do not edit the other executor's generated files. Coordinate cross-cutting changes by sending the affected file, reason and expected contract to the coordinator.
 
 ## First exchange
 
-1. Opus proposes the smallest SDL for `me`, identity exchange routes, authenticated and anonymous examples, error mapping, generation command and revision. Include session expiry behavior. Sol checks what the shell needs. Codex records the agreed revision with O1. The SDL becomes authoritative once reviewed.
-2. Sol uses typed, synthetic fixtures in tests or an isolated preview. Production and normal development must deny access when a session is absent. Use the same origin for browser calls. Proposed local ports are 3000 for web, 3001 for the preserved Nest starter and 3002 for Go. Keep session credentials out of client storage and logs.
+1. The backend team proposes the smallest SDL for `me`, identity exchange routes, authenticated and anonymous examples, error mapping, generation command and revision. Include session expiry behavior. The web team checks what the shell needs. The coordinator records the agreed revision with BE1. The SDL becomes authoritative once reviewed.
+2. The web team uses typed, synthetic fixtures in tests or an isolated preview. Production and normal development must deny access when a session is absent. Use the same origin for browser calls. Proposed local ports are 3000 for web, 3001 for the preserved Nest starter and 3002 for Go. Keep session credentials out of client storage and logs.
 3. Treat HTTP 401 and GraphQL `UNAUTHENTICATED` as session failures. Coordinate one renewal attempt. Do not reveal private resource existence. Test HTTP 200 with GraphQL errors, timeouts and unavailable providers. See the [error table](../architecture/backend.md#error-envelope).
-4. Before S3, agree on the attempt and operation shape, server receipt, cursor, conflict and deletion examples. The minimum fixture covers five original attempts, an identical replay, a changed payload reusing one ID and a second account. Opus owns the wire format. Sol owns the device representation. Each side tests the same examples.
-5. Before S4 and S5, exchange upload states, ticket expiry, revocation behavior, lesson revision, result provenance and empty or withdrawn responses. Use the same sanitized identifiers in both test suites. Identify fixtures visibly during demonstrations.
+4. Before WEB3, agree on the attempt and operation shape, server receipt, cursor, conflict and deletion examples. The minimum fixture covers five original attempts, an identical replay, a changed payload reusing one ID and a second account. The backend team owns the wire format. The web team owns the device representation. Each side tests the same examples.
+5. Before WEB4 and WEB5, exchange upload states, ticket expiry, revocation behavior, lesson revision, result provenance and empty or withdrawn responses. Use the same sanitized identifiers in both test suites. Identify fixtures visibly during demonstrations.
 
 ## Invariants across releases
 

@@ -6,7 +6,7 @@
 
 | Question | Read | Status |
 | --- | --- | --- |
-| Who implements each task? | [Delivery harness](harness/README.md) · [Roadmap and backlog](harness/roadmap.md) · [Review and versioning](harness/review.md) | Codex coordinates. Opus 5.5 and Sol 6.2 implement |
+| Who implements each task? | [Delivery harness](harness/README.md) · [Roadmap and backlog](harness/roadmap.md) · [Review and versioning](harness/review.md) | Separate coordinator, backend and web roles |
 | Where does development start? | [Sprint 0 handoff](engineering/sprint-0.md) · [Feature contracts](../specs/README.md) · [Decisions](adr/README.md) | Local tooling and next implementation steps |
 | How will the API and database work? | [Go modules and GraphQL](architecture/backend.md) · [PostgreSQL model](database/domain.md) · [Authentication](../specs/authentication/README.md) | Architecture direction set, libraries and identity provider proposed |
 | How much could hosting cost? | [Operations and recovery](infrastructure/hosting.md) · [Monthly costs](infrastructure/costs.md) | Three options, no purchase |

@@ -2,7 +2,7 @@
 
 [Visual standard](../../design/studio/frontend.md) · [Reference boards](../../design/studio/README.md) · [Accepted WEB2 review](../reviews/web2.md) · [Delivery board](../README.md)
 
-Copy the block into a new chat. The visual update can proceed while BE1 is being corrected.
+**Review in progress.** Use the [correction prompt](../reviews/web2-ui.md#handoff) for PR #4. The original brief below records the approved scope.
 
 ```text
 You own the CubeCore frontend. Implement WEB2-UI, a refreshed version of the existing web client and its isolated previews using the founder-approved mobile screens. Communicate in Brazilian Portuguese. Write code, commits and repository documentation in English. Localize product copy in PT-BR and English.

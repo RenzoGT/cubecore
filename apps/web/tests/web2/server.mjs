@@ -8,7 +8,23 @@ import { fileURLToPath } from "node:url";
 
 const host = "127.0.0.1";
 const web = fileURLToPath(new URL("../..", import.meta.url));
+const studio = fileURLToPath(
+  new URL("../../../../docs/design/cube-3d/", import.meta.url),
+);
+const fixtureAssets = {
+  "/art/ada.svg": ["art/ada.svg", "image/svg+xml"],
+  "/art/lu.svg": ["art/lu.svg", "image/svg+xml"],
+  "/art/mio.svg": ["art/mio.svg", "image/svg+xml"],
+  "/art/rafa.svg": ["art/rafa.svg", "image/svg+xml"],
+  "/art/solve.webp": ["art/solve.webp", "image/webp"],
+  "/art/solve.webm": ["art/solve.webm", "video/webm"],
+  "/cube-stage": ["cube/stage.html", "text/html; charset=utf-8"],
+  "/cube-stage.css": ["cube/stage.css", "text/css"],
+  "/cube-stage.js": ["cube/stage.js", "text/javascript"],
+};
 const assets = {
+  "/art/cube-banner.svg": "image/svg+xml",
+  "/art/cube-turn.webp": "image/webp",
   "/three-faces.svg": "image/svg+xml",
   "/three-faces-small.svg": "image/svg+xml",
   "/fonts/inter-latin.woff2": "font/woff2",
@@ -26,17 +42,13 @@ export async function startPreview(toolsDirectory, port = 0) {
     jsx: "automatic",
     write: false,
     outdir: "dist",
-    external: ["/fonts/*", "/three-faces*.svg"],
+    external: ["/fonts/*", "/three-faces*.svg", "/art/*"],
   });
 
   const server = createServer(async (request, response) => {
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("Referrer-Policy", "no-referrer");
-    response.setHeader(
-      "Content-Security-Policy",
-      "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
-    );
     if (request.headers.host !== `${host}:${server.address().port}`) {
       response.writeHead(421).end();
       return;
@@ -47,6 +59,11 @@ export async function startPreview(toolsDirectory, port = 0) {
     }
 
     const pathname = new URL(request.url, `http://${host}`).pathname;
+    const ancestors = pathname === "/cube-stage" ? "'self'" : "'none'";
+    response.setHeader(
+      "Content-Security-Policy",
+      `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; frame-src 'self'; base-uri 'none'; frame-ancestors ${ancestors}; form-action 'none'`,
+    );
     const output = bundle.outputFiles.find(
       (file) => `/${basename(file.path)}` === pathname,
     );
@@ -57,6 +74,20 @@ export async function startPreview(toolsDirectory, port = 0) {
           : "text/css",
       });
       response.end(Buffer.from(output.contents));
+    } else if (
+      pathname === "/cube-player.js" ||
+      pathname === "/THREE-LICENSE.txt"
+    ) {
+      const filename =
+        pathname === "/cube-player.js" ? "player.js" : "THREE-LICENSE.txt";
+      const mimetype =
+        pathname === "/cube-player.js" ? "text/javascript" : "text/plain";
+      const asset = await readFile(join(studio, filename));
+      response.writeHead(200, { "Content-Type": mimetype }).end(asset);
+    } else if (Object.hasOwn(fixtureAssets, pathname)) {
+      const [filename, mimetype] = fixtureAssets[pathname];
+      const asset = await readFile(join(web, "tests/web2", filename));
+      response.writeHead(200, { "Content-Type": mimetype }).end(asset);
     } else if (Object.hasOwn(assets, pathname)) {
       try {
         const asset = await readFile(join(web, "public", pathname.slice(1)));

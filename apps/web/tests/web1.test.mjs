@@ -42,6 +42,8 @@ function listen(server) {
 }
 
 const publicFiles = {
+  "/art/cube-banner.svg": ["art/cube-banner.svg", "image/svg+xml"],
+  "/art/cube-turn.webp": ["art/cube-turn.webp", "image/webp"],
   "/three-faces.svg": ["three-faces.svg", "image/svg+xml"],
   "/three-faces-small.svg": ["three-faces-small.svg", "image/svg+xml"],
   "/fonts/inter-latin.woff2": ["fonts/inter-latin.woff2", "font/woff2"],
@@ -91,7 +93,7 @@ before(async () => {
     bundle: true,
     write: false,
     jsx: "automatic",
-    external: ["/fonts/*", "/three-faces*.svg"],
+    external: ["/fonts/*", "/three-faces*.svg", "/art/*"],
   });
   browser = await chromium.launch({ channel: "chrome" });
   const video = await makeVideoFixture();
@@ -225,6 +227,17 @@ test("production denies anonymous, forged-cookie and preview routes", async () =
     "/posts/demo",
     "/tests/gallery",
     "/preview?enabled=1",
+    "/feed",
+    "/timer",
+    "/draft",
+    "/draft/1",
+    "/learn",
+    "/practice/sune",
+    "/requests",
+    "/cube-stage",
+    "/cube-player.js",
+    "/preview.js",
+    "/art/solve.webm",
   ]) {
     const response = await fetch(app + route, {
       redirect: "manual",

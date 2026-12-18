@@ -181,7 +181,7 @@ function Gallery() {
                     label: copy.elapsed,
                   }}
                   result={{ time: copy.time, event: "3×3", source: "timer" }}
-                  video={{ src: "/fixture.webm", poster: "/three-faces.svg" }}
+                  video={{ src: "/fixture.webm", poster: "/art/cube-turn.webp" }}
                   labels={copy}
                   caption={copy.caption}
                   actions={{

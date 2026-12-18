@@ -38,6 +38,7 @@ export function Preferences({
   return (
     <div className="preferences">
       <div className="preference">
+        <Icon name="globe" />
         <select
           name="locale"
           aria-label={copy.language}
@@ -53,9 +54,8 @@ export function Preferences({
             English
           </option>
         </select>
-        <Icon name="chevron" />
       </div>
-      <div className="preference theme-preference">
+      <div className="preference">
         <Icon name={themeIcon[selectedTheme]} />
         <select
           name="theme"
@@ -71,7 +71,6 @@ export function Preferences({
             </option>
           ))}
         </select>
-        <Icon name="chevron" />
       </div>
     </div>
   );

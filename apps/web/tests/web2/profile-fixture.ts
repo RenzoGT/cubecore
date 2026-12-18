@@ -12,6 +12,8 @@ type Edge = { from: string; to: string; status: Exclude<Relationship, "none"> };
 const postOwner = "lu";
 const postSlug = "quiet-cross";
 
+const avatars = { ada: "/art/ada.svg", lu: "/art/lu.svg", mio: "/art/mio.svg" };
+
 const bios = {
   ada: "bioAda",
   lu: "bioLu",
@@ -42,6 +44,9 @@ export class ProfileFixture implements ProfileActions {
     return {
       handle,
       displayName,
+      avatar: Object.hasOwn(avatars, handle)
+        ? avatars[handle as keyof typeof avatars]
+        : undefined,
       visibility: this.settings(handle).visibility,
     };
   }
@@ -104,9 +109,22 @@ export class ProfileFixture implements ProfileActions {
       ? {
           handle: owner.handle,
           displayName: owner.displayName,
+          avatar: owner.avatar,
           visibility: owner.visibility,
         }
       : null;
+  }
+
+  feedPost() {
+    const actor = this.auth.activeHandle;
+    const author = this.post(postSlug);
+    if (!actor || !author) return null;
+    return {
+      author,
+      following:
+        actor === author.handle ||
+        this.edge(actor, author.handle)?.status === "following",
+    };
   }
 
   toggleFollow(handle: string): Relationship {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
+import { Avatar } from "./avatar";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { Icon } from "./icon";
@@ -16,6 +17,7 @@ export type PostResult = {
 type Video = {
   src: string;
   poster?: string;
+  durationLabel?: string;
   captions?: { src: string; label: string; language: string };
 };
 
@@ -34,8 +36,9 @@ export function Post({
   result,
   labels,
   actions,
+  children,
 }: {
-  author: { name: string; initials: string };
+  author: { name: string; initials: string; avatar?: string };
   published: { dateTime: string; label: string };
   caption: string;
   video?: Video;
@@ -47,6 +50,7 @@ export function Post({
     wca: string;
     video: string;
   };
+  children?: ReactNode;
   actions?: Partial<Record<"heart" | "comment" | "share" | "bookmark", Action>>;
 }) {
   const [playing, setPlaying] = useState(false);
@@ -57,9 +61,7 @@ export function Post({
   return (
     <article className="cc-post" aria-label={author.name}>
       <header className="cc-post-author">
-        <span className="cc-avatar" aria-hidden="true">
-          {author.initials}
-        </span>
+        <Avatar initials={author.initials} src={author.avatar} />
         <div>
           <strong>{author.name}</strong>
           <p>
@@ -103,6 +105,11 @@ export function Post({
               </span>
             </button>
           )}
+          {!playing && video.durationLabel && (
+            <span className="cc-post-duration" aria-hidden="true">
+              {video.durationLabel}
+            </span>
+          )}
           {result?.event && result.time && (
             <Badge kind="solve">{labels.solve}</Badge>
           )}
@@ -141,6 +148,7 @@ export function Post({
           })}
         </footer>
       )}
+      {children}
     </article>
   );
 }

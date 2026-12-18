@@ -1,14 +1,22 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "@repo/ui/button";
+import { Icon } from "@repo/ui/icon";
+import { previewDestination } from "./destinations";
+import { ProductPreview } from "./product-preview";
 import { Notice } from "@repo/ui/feedback";
-import { Brand } from "../../components/brand";
 import { AuthScreen } from "../../features/web2/auth-screen";
 import { ProfileScreen } from "../../features/web2/profile-screen";
 import { web2Copy } from "../../features/web2/copy";
 import {
   readViewer,
-  safeDestination,
   type Viewer,
   type ViewerResult,
 } from "../../features/web2/viewer";
@@ -55,9 +63,11 @@ function Preferences({
   setTheme: (value: Theme) => void;
 }) {
   const copy = messages[locale];
+  const themeIcon = { system: "system", light: "sun", dark: "moon" } as const;
   return (
     <div className="preferences">
       <div className="preference">
+        <Icon name="globe" />
         <select
           aria-label={copy.language}
           value={locale}
@@ -74,6 +84,7 @@ function Preferences({
         </select>
       </div>
       <div className="preference">
+        <Icon name={themeIcon[theme]} />
         <select
           aria-label={copy.appearance}
           value={theme}
@@ -92,8 +103,11 @@ function Preferences({
   );
 }
 
+type Navigation = "push" | "replace" | "pop" | "refresh";
+
 function Preview() {
   const query = new URLSearchParams(location.search);
+  const [fallback] = useState(() => query.get("cube") === "static");
   const requestedLocale = query.get("lang");
   const requestedTheme = query.get("theme");
   const [locale, setLocale] = useState<Locale>(
@@ -114,9 +128,13 @@ function Preview() {
   const [scenario, setScenario] = useState<Scenario>("normal");
   const [destination, setDestination] = useState(
     () =>
-      safeDestination(location.pathname) ??
-      safeDestination(query.get("returnTo")),
+      previewDestination(location.pathname) ??
+      previewDestination(query.get("returnTo")),
   );
+  const historyEntry = useRef(0);
+  const nextHistoryEntry = useRef(0);
+  const scrollPositions = useRef(new Map<number, number>());
+  const [viewport, setViewport] = useState<{ top: number }>();
   const copy = web2Copy[locale];
   const actions = useMemo(
     () => ({
@@ -139,8 +157,25 @@ function Preview() {
     document.documentElement.dataset.theme = theme;
   }, [locale, theme]);
 
+  useLayoutEffect(() => {
+    const restoration = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    history.replaceState({ previewEntry: historyEntry.current }, "");
+    return () => {
+      history.scrollRestoration = restoration;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!viewport) return;
+    document
+      .querySelector<HTMLHeadingElement>("#app-content h1")
+      ?.focus({ preventScroll: true });
+    window.scrollTo(0, viewport.top);
+  }, [viewport]);
+
   const checkViewer = useCallback(
-    (target: string | null, mode: "push" | "replace" = "replace") => {
+    (target: string | null, mode: Navigation = "replace") => {
       setDestination(target);
       setFailure(undefined);
       try {
@@ -151,12 +186,30 @@ function Preview() {
         if (result.kind === "ready") {
           const path = target ?? `/profile/${result.viewer.handle}`;
           setDestination(path);
-          if (location.pathname !== path || location.search) {
-            const address = new URL(path, location.origin);
-            address.searchParams.set("lang", locale);
-            address.searchParams.set("theme", theme);
-            if (mode === "push") history.pushState(null, "", address);
-            else history.replaceState(null, "", address);
+          const address = new URL(path, location.origin);
+          address.searchParams.set("lang", locale);
+          address.searchParams.set("theme", theme);
+          if (mode === "push" && location.pathname !== path) {
+            scrollPositions.current.set(historyEntry.current, window.scrollY);
+            historyEntry.current = ++nextHistoryEntry.current;
+            history.pushState(
+              { previewEntry: historyEntry.current },
+              "",
+              address,
+            );
+          } else {
+            history.replaceState(
+              { previewEntry: historyEntry.current },
+              "",
+              address,
+            );
+          }
+          if (mode !== "refresh") {
+            const top =
+              mode === "pop"
+                ? (scrollPositions.current.get(historyEntry.current) ?? 0)
+                : 0;
+            setViewport({ top });
           }
           setViewer(result.viewer);
           return;
@@ -175,17 +228,29 @@ function Preview() {
   );
 
   useEffect(() => {
-    function restoreHistory() {
+    function restoreHistory(event: PopStateEvent) {
+      scrollPositions.current.set(historyEntry.current, window.scrollY);
+      historyEntry.current =
+        typeof event.state?.previewEntry === "number"
+          ? event.state.previewEntry
+          : ++nextHistoryEntry.current;
       const target =
-        safeDestination(location.pathname) ??
-        safeDestination(new URLSearchParams(location.search).get("returnTo"));
-      if (viewer) checkViewer(target);
+        previewDestination(location.pathname) ??
+        previewDestination(
+          new URLSearchParams(location.search).get("returnTo"),
+        );
+      if (viewer) checkViewer(target, "pop");
       else setDestination(target);
     }
 
     addEventListener("popstate", restoreHistory);
     return () => removeEventListener("popstate", restoreHistory);
   }, [checkViewer, viewer]);
+
+  function navigate(path: string) {
+    const target = previewDestination(path);
+    if (target) checkViewer(target, "push");
+  }
 
   function endSession(changeAccount: boolean) {
     fixture.logout();
@@ -195,7 +260,7 @@ function Preview() {
     setDemoAccount(viewer?.handle === "ada" ? "lu" : "ada");
     setNotice(changeAccount ? undefined : "signedOut");
     setDestination(null);
-    history.replaceState(null, "", "/login");
+    history.replaceState({ previewEntry: historyEntry.current }, "", "/login");
   }
 
   function controls(options?: {
@@ -261,7 +326,7 @@ function Preview() {
                   "normal";
                 setScenario(selected);
                 fixture.arm(selected);
-                if (viewer) checkViewer(destination);
+                if (viewer) checkViewer(destination, "refresh");
               }}
             >
               {scenarios.map((value) => (
@@ -292,78 +357,89 @@ function Preview() {
     );
   }
 
+  const preferences = (
+    <Preferences
+      locale={locale}
+      theme={theme}
+      setLocale={setLocale}
+      setTheme={setTheme}
+    />
+  );
   return (
     <div className="web2-root">
-      <a className="cc-skip" href="#web2-main">
-        {copy.skip}
-      </a>
-      <header className="entry-header">
-        <Brand />
-        <Preferences
-          locale={locale}
-          theme={theme}
-          setLocale={setLocale}
-          setTheme={setTheme}
-        />
-      </header>
-      <div className="web2-preview-label">{copy.fixture}</div>
-      <main id="web2-main" tabIndex={-1}>
-        {failure ? (
-          <>
-            <section
-              className="web2-failure web2-stack"
-              aria-label={copy[failure.message]}
-            >
-              <Notice
-                tone="error"
-                title={copy[failure.message]}
-                detail={
-                  failure.requestId && `${copy.support} ${failure.requestId}`
-                }
-                live
-              />
-              <Button onClick={() => checkViewer(destination)}>
-                {copy.retry}
-              </Button>
-              <Button variant="quiet" onClick={() => endSession(true)}>
-                {copy.backLogin}
-              </Button>
-            </section>
-            {controls()}
-          </>
-        ) : viewer ? (
-          <>
+      {!viewer && (
+        <a className="cc-skip" href="#web2-main">
+          {copy.skip}
+        </a>
+      )}
+      {failure ? (
+        <>
+          <main
+            id="web2-main"
+            tabIndex={-1}
+            className="web2-failure web2-stack"
+            aria-label={copy[failure.message]}
+          >
+            <Notice
+              tone="error"
+              title={copy[failure.message]}
+              detail={
+                failure.requestId && `${copy.support} ${failure.requestId}`
+              }
+              live
+            />
+            <Button onClick={() => checkViewer(destination)}>
+              {copy.retry}
+            </Button>
+            <Button variant="quiet" onClick={() => endSession(true)}>
+              {copy.backLogin}
+            </Button>
+          </main>
+          {controls()}
+        </>
+      ) : viewer ? (
+        <>
+          <ProductPreview
+            key={viewer.id}
+            viewer={viewer}
+            member={profiles.profile(viewer.handle)}
+            feedPost={profiles.feedPost()}
+            locale={locale}
+            destination={destination ?? `/profile/${viewer.handle}`}
+            navigate={navigate}
+            logout={endSession}
+            fallback={fallback}
+          >
             <ProfileScreen
-              key={`${viewer.id}:${destination}`}
+              key={destination}
               viewer={viewer}
               locale={locale}
               destination={destination ?? `/profile/${viewer.handle}`}
-              navigate={(path) => {
-                const target = safeDestination(path);
-                if (target) checkViewer(target, "push");
-              }}
+              navigate={navigate}
               actions={profiles}
-              logout={endSession}
             />
-            {controls()}
-          </>
-        ) : (
-          <AuthScreen
-            locale={locale}
-            actions={actions}
-            authenticated={() => checkViewer(destination)}
-            demoEmail={demoEmail(demoAccount)}
-            demoPassword={fixture.passwordFor(demoAccount)}
-            signupPassword={demoPassword}
-            notice={notice}
-            mailbox={() => ({
-              code: fixture.code,
-              hasReset: fixture.hasResetMail,
-            })}
-            renderPreviewControls={controls}
-          />
-        )}
-      </main>
+          </ProductPreview>
+          {preferences}
+          {controls()}
+        </>
+      ) : (
+        <AuthScreen
+          locale={locale}
+          actions={actions}
+          authenticated={() => checkViewer(destination)}
+          demoEmail={demoEmail(demoAccount)}
+          demoPassword={fixture.passwordFor(demoAccount)}
+          signupPassword={demoPassword}
+          notice={notice}
+          preferences={preferences}
+          mailbox={() => ({
+            code: fixture.code,
+            hasReset: fixture.hasResetMail,
+          })}
+          renderPreviewControls={controls}
+        />
+      )}
+      <p className="web2-preview-label">{copy.fixture}</p>
     </div>
   );
 }

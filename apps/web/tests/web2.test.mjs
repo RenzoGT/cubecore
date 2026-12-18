@@ -508,6 +508,7 @@ test("PROFILE-02 to PROFILE-06: pending, decline, approval, removal and separate
     );
     await accountAction(page);
     await login(page, "lu");
+    await page.getByRole("link", { name: /^Requests/ }).click();
     const requests = page.getByRole("region", { name: "Follower requests" });
     await capture(page, "requests-desktop-light-en");
     assert.equal(
@@ -530,6 +531,7 @@ test("PROFILE-02 to PROFILE-06: pending, decline, approval, removal and separate
     await heading(page, "A quieter cross");
     await accountAction(page);
     await login(page, "lu");
+    await page.getByRole("link", { name: /^Requests/ }).click();
     await button(page, "Remove follower").click();
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
@@ -705,7 +707,7 @@ test(
                 .getByRole("navigation")
                 .getByRole("link", { name: "Privacidade" })
                 .tap();
-              await heading(page, "Privacidade");
+              await heading(page, "Quem pode ver?");
               await capture(page, "privacy-mobile-light-pt");
             }
           },
@@ -733,9 +735,9 @@ test("320px, 200% text, keyboard focus and reduced motion in both themes", async
         );
         await page.keyboard.press("Tab");
         assert.equal(
-          await button(page, "Continuar com Google").evaluate(
-            (element) => element === document.activeElement,
-          ),
+          await page
+            .getByLabel("Endereço de e-mail")
+            .evaluate((element) => element === document.activeElement),
           true,
         );
         assert.equal(
@@ -754,7 +756,7 @@ test("320px, 200% text, keyboard focus and reduced motion in both themes", async
           .getByRole("navigation")
           .getByRole("link", { name: "Privacidade" })
           .press("Enter");
-        await heading(page, "Privacidade");
+        await heading(page, "Quem pode ver?");
         await noOverflow(page);
         await capture(page, `privacy-320-text-200-${theme}-pt`);
       },

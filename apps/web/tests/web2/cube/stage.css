@@ -1,0 +1,17 @@
+:root {
+  color-scheme: light;
+  background: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: none;
+}

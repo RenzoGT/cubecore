@@ -230,6 +230,7 @@ test("production denies anonymous, forged-cookie and preview routes", async () =
     "/feed",
     "/timer",
     "/draft",
+    "/draft/1",
     "/learn",
     "/practice/sune",
     "/requests",

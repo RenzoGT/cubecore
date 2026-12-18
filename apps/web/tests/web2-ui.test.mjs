@@ -9,6 +9,7 @@ import { startPreview } from "./web2/server.mjs";
 import { messages } from "../lib/i18n.ts";
 import { web2Copy } from "../features/web2/copy.ts";
 import { productCopy } from "./web2/product-copy.ts";
+import sune from "../../../docs/architecture/fixtures/sune-facelets.json" with { type: "json" };
 
 const [, , toolsDirectory, outputDirectory] = process.argv;
 if (!toolsDirectory)
@@ -182,7 +183,7 @@ test(
               const copy = productCopy[locale];
               await open(page, "/feed", locale, theme);
               assert.equal(await page.getByRole("tab").count(), 0);
-              await signIn(page, locale);
+              await signIn(page, locale, "lu");
               await centeredTabs(page);
               await noOverflow(page);
               const dock = page.locator(".cc-bottom-nav");
@@ -230,7 +231,7 @@ test("keyboard feed reactions, stopped time, optional video and explicit draft c
   await withPage(mobile, async (page) => {
     const copy = productCopy.en;
     await open(page, "/feed", "en", "dark");
-    await signIn(page, "en");
+    await signIn(page, "en", "lu");
     const following = page.getByRole("tab", { name: copy.following });
     await following.press("ArrowRight");
     assert.equal(
@@ -404,6 +405,408 @@ test("rounded Sune renderer, active move, practice return and reduced-motion 2D 
   );
 });
 
+const english = productCopy.en;
+const account = web2Copy.en;
+
+function dock(page, name) {
+  return page
+    .locator(".cc-bottom-nav")
+    .getByRole("link", { name, exact: true });
+}
+
+async function switchAccount(page, handle, locale = "en") {
+  await page.locator(".web2-account-menu summary").click();
+  await button(page, web2Copy[locale].switchAccount).click();
+  await signIn(page, locale, handle);
+}
+
+test(
+  "review regression: pending and removed followers cannot load Lu’s feed media",
+  { timeout: 90_000 },
+  async () => {
+    for (const theme of themes) {
+      await withPage(mobile, async (page) => {
+        const mediaRequests = [];
+        page.on("request", (request) => {
+          if (
+            /\/art\/solve\.(webm|webp)$/u.test(new URL(request.url()).pathname)
+          ) {
+            mediaRequests.push(new URL(request.url()).pathname);
+          }
+        });
+        const solve = page.getByRole("article", {
+          name: "Lu Martins",
+          exact: true,
+        });
+        const tabs = [english.following, english.forYou];
+        const play = button(page, english.video);
+        const visit = (tab) =>
+          page.getByRole("tab", { name: tab, exact: true }).click();
+        async function denied(phase) {
+          const count = mediaRequests.length;
+          await dock(page, english.home).click();
+          for (const tab of tabs) {
+            await visit(tab);
+            assert.equal(
+              await solve.count(),
+              0,
+              `${phase} · ${tab} · post omitted`,
+            );
+            assert.equal(
+              await play.count(),
+              0,
+              `${phase} · ${tab} · play omitted`,
+            );
+            assert.equal(
+              await page
+                .locator(
+                  'img[src="/art/solve.webp"], video[src="/art/solve.webm"]',
+                )
+                .count(),
+              0,
+            );
+            await page.getByText(english.secondPost, { exact: true }).waitFor();
+          }
+          assert.deepEqual(
+            mediaRequests.slice(count),
+            [],
+            `${phase} · no media requests`,
+          );
+        }
+
+        await open(page, "/profile/lu", "en", theme);
+        await signIn(page, "en", "mio");
+        await page.getByText(account.requestPending, { exact: true }).waitFor();
+        await denied("pending");
+        if (outputDirectory) await snap(page, `review-feed-pending-${theme}`);
+
+        await switchAccount(page, "lu");
+        await page.getByRole("link", { name: /^Requests/u }).click();
+        await button(page, `${account.approve} · Mio Santos`).click();
+        await page.getByText(account.approved, { exact: true }).waitFor();
+        await switchAccount(page, "mio");
+        await dock(page, english.home).click();
+        for (const tab of tabs) {
+          await visit(tab);
+          await solve.getByText(english.firstPost, { exact: true }).waitFor();
+          const response = page.waitForResponse((response) =>
+            response.url().endsWith("/art/solve.webm"),
+          );
+          await play.click();
+          assert.ok((await response).ok());
+          await page.waitForFunction(
+            () => document.querySelector("video")?.readyState >= 2,
+          );
+        }
+        await visit(english.following);
+        if (outputDirectory) await snap(page, `review-feed-approved-${theme}`);
+
+        await switchAccount(page, "lu");
+        await page.getByRole("link", { name: /^Requests/u }).click();
+        await button(page, account.remove).click();
+        await button(page.getByRole("dialog"), account.remove).click();
+        await page.getByText(account.removed, { exact: true }).waitFor();
+        await switchAccount(page, "mio");
+        await denied("removed");
+        if (outputDirectory) await snap(page, `review-feed-removed-${theme}`);
+
+        // Members can discover a public post without gaining access to owner-only statistics.
+        await switchAccount(page, "lu");
+        async function setAudience(profileAudience) {
+          await page
+            .getByRole("navigation", { name: account.privacy })
+            .getByRole("link")
+            .click();
+          await page
+            .getByRole("group", { name: account.profileAudience })
+            .getByRole("radio", { name: profileAudience, exact: true })
+            .check();
+          await page
+            .getByRole("group", { name: account.statsAudience })
+            .getByRole("radio", { name: account.onlyMe, exact: true })
+            .check();
+          await button(page, account.save).click();
+          await page.getByText(account.saved, { exact: true }).waitFor();
+        }
+        await setAudience(account.publicOption);
+        await switchAccount(page, "mio");
+        await dock(page, account.members).click();
+        await page
+          .getByRole("link", { name: "Lu Martins", exact: true })
+          .click();
+        await page.getByText(account.hiddenStats, { exact: true }).waitFor();
+        await dock(page, english.home).click();
+        assert.equal(await solve.count(), 0);
+        await visit(english.forYou);
+        await solve.waitFor();
+        await switchAccount(page, "lu");
+        await setAudience(account.profilePrivateOption);
+        await switchAccount(page, "mio");
+        await denied("made private again");
+      });
+    }
+  },
+);
+
+test(
+  "review regression: edited drafts retain the attempt selected for publication",
+  { timeout: 60_000 },
+  async () => {
+    for (const theme of themes) {
+      await withPage(mobile, async (page) => {
+        await open(page, "/timer", "en", theme);
+        await signIn(page, "en");
+        const time = page.locator(".product-result-card strong");
+        const caption = page.getByLabel(english.caption);
+        const modal = page.getByRole("dialog");
+        const original = "My 8.42 recording";
+        await button(page, english.share).click();
+        assert.equal(await time.innerText(), "8.42 s");
+        await caption.fill(original);
+        await button(page, english.attach).click();
+        await button(page, english.preview).click();
+        await button(page, english.publish).click();
+        await button(modal, english.cancel).click();
+        assert.equal(await caption.inputValue(), original);
+
+        await dock(page, english.timer).click();
+        await button(page, english.start).click();
+        await button(page, english.stop).click();
+        await button(page, english.share).click();
+        assert.equal(await time.innerText(), "8.17 s");
+        assert.equal(
+          await caption.inputValue(),
+          "",
+          "A second attempt starts with an empty caption",
+        );
+        await button(page, english.attach).waitFor();
+        if (outputDirectory) await snap(page, `review-second-draft-${theme}`);
+        await button(page, english.preview).click();
+        assert.equal(
+          await page.getByText(english.solve, { exact: true }).count(),
+          0,
+        );
+        await caption.fill("Second attempt");
+
+        await page.goBack();
+        await page.goBack();
+        assert.equal(await time.innerText(), "8.42 s");
+        assert.equal(await caption.inputValue(), original);
+        await page.goForward();
+        await page.goForward();
+        assert.equal(await time.innerText(), "8.17 s");
+        assert.equal(await caption.inputValue(), "Second attempt");
+
+        await dock(page, english.timer).click();
+        await page.getByText(english.earlierDrafts, { exact: true }).click();
+        await button(page, english.resumeAttempt(1, "8.42 s")).click();
+        assert.equal(await time.innerText(), "8.42 s");
+        assert.equal(await caption.inputValue(), original);
+        await button(page, english.detach).waitFor();
+        await button(page, english.preview).click();
+        await page.getByText(english.solve, { exact: true }).waitFor();
+        await button(page, english.publish).click();
+        await modal.getByText(/8\.42 s/u).waitFor();
+        await modal.getByText(original, { exact: true }).waitFor();
+        assert.equal(await modal.getByText(/8\.17 s/u).count(), 0);
+        if (outputDirectory) {
+          await page.screenshot({
+            path: join(outputDirectory, `review-original-draft-${theme}.png`),
+            scale: "css",
+            animations: "disabled",
+          });
+        }
+        await button(modal, english.publish).click();
+        await page.getByText(english.published, { exact: true }).waitFor();
+
+        await dock(page, english.timer).click();
+        await button(page, english.share).click();
+        assert.equal(await caption.inputValue(), "Second attempt");
+        await button(page, english.attach).waitFor();
+
+        // The fixture can repeat a time without reusing the previous draft.
+        await dock(page, english.timer).click();
+        await button(page, english.start).click();
+        await button(page, english.stop).click();
+        await button(page, english.share).click();
+        assert.equal(await time.innerText(), "8.42 s");
+        assert.equal(await caption.inputValue(), "");
+        await button(page, english.attach).waitFor();
+      });
+    }
+  },
+);
+
+test(
+  "review regression: cube keyboard and lesson share the same Sune pose",
+  { timeout: 45_000 },
+  async () => {
+    for (const theme of themes) {
+      await withPage(
+        {
+          ...mobile,
+          reducedMotion: theme === "dark" ? "reduce" : "no-preference",
+        },
+        async (page) => {
+          await open(page, "/learn", "en", theme);
+          await signIn(page, "en");
+          const cube = page.frameLocator('iframe[data-renderer="ready"]');
+          const canvas = cube.locator("canvas");
+          const active = page.locator('.product-moves [aria-current="step"]');
+          const instruction = page.locator(".product-instruction");
+          const progress = page.getByRole("slider", {
+            name: "Sune",
+            exact: true,
+          });
+
+          async function assertPose(step, move, line) {
+            const { U, R, F, D, L, B } = sune.states[step];
+            await page.waitForFunction(
+              (faces) => {
+                const actual = document
+                  .querySelector("iframe")
+                  ?.contentWindow?.getCubeFacelets?.();
+                return Object.entries(faces).every(
+                  ([side, stickers]) => actual?.[side] === stickers,
+                );
+              },
+              { U, R, F, D, L, B },
+            );
+            assert.equal(await progress.inputValue(), String(step));
+            assert.deepEqual(
+              await active.allTextContents(),
+              move ? [move] : [],
+            );
+            await instruction.getByText(line, { exact: true }).waitFor();
+          }
+
+          await canvas.click();
+          assert.equal(
+            await canvas.evaluate(
+              (element) => element.ownerDocument.activeElement === element,
+            ),
+            true,
+          );
+          await page.keyboard.press("ArrowRight");
+          await assertPose(1, "U", english.upperFace);
+          await page.keyboard.press("End");
+          await assertPose(7, null, english.complete);
+          if (outputDirectory) {
+            await page.screenshot({
+              path: join(outputDirectory, `review-cube-end-${theme}.png`),
+              scale: "css",
+            });
+          }
+          await page.keyboard.press("Home");
+          await assertPose(0, "R", english.rightFace);
+          await page.keyboard.press("Space");
+          if (theme === "light") await button(page, english.pause).waitFor();
+          await assertPose(1, "U", english.upperFace);
+          if (theme === "light") {
+            await page.keyboard.press("Space");
+            await button(page, english.play).waitFor();
+          } else {
+            assert.ok(await page.getByLabel(english.speed).isDisabled());
+          }
+        },
+      );
+    }
+  },
+);
+
+test(
+  "review regression: forward navigation resets scroll and history restores it",
+  { timeout: 60_000 },
+  async () => {
+    for (const theme of themes) {
+      for (const width of [320, 390]) {
+        await withPage(
+          { ...mobile, viewport: { width, height: 844 } },
+          async (page) => {
+            async function position(name, top) {
+              const heading = page.getByRole("heading", {
+                name,
+                level: 1,
+                exact: true,
+              });
+              await heading.waitFor();
+              const actual = await heading.evaluate((element) => ({
+                top: window.scrollY,
+                focused: element === document.activeElement,
+                toolbar: document
+                  .querySelector(".product-toolbar")
+                  .getBoundingClientRect().top,
+              }));
+              assert.equal(actual.top, top, `${name} document scroll position`);
+              assert.equal(
+                actual.focused,
+                true,
+                `${name} heading receives focus`,
+              );
+              if (top === 0)
+                assert.ok(actual.toolbar >= 0, `${name} toolbar is visible`);
+            }
+
+            await open(page, "/learn", "en", theme);
+            await signIn(page, "en", "lu");
+            await position(english.learn, 0);
+
+            await dock(page, english.home).click();
+            await page.getByRole("tablist").waitFor();
+            const feedTop = await page.evaluate(() => {
+              window.scrollTo(
+                0,
+                Math.min(
+                  140,
+                  document.documentElement.scrollHeight - window.innerHeight,
+                ),
+              );
+              return window.scrollY;
+            });
+            assert.ok(
+              feedTop > 80,
+              "The dock navigation starts from a scrolled feed",
+            );
+            const learn = dock(page, english.learn);
+            const dockLink = await learn.boundingBox();
+            assert.ok(
+              dockLink.y >= 0 && dockLink.y + dockLink.height <= 844,
+              "The dock remains in the viewport before navigation",
+            );
+            await learn.click();
+            await position(english.learn, 0);
+            if (outputDirectory && width === 390) {
+              await page.locator('iframe[data-renderer="ready"]').waitFor();
+              await position(english.learn, 0);
+              // Capture the measured state without the screenshot helper resetting it.
+              await page.screenshot({
+                path: join(outputDirectory, `review-navigation-${theme}.png`),
+                scale: "css",
+              });
+            }
+
+            const learnTop = await page.evaluate(() => {
+              window.scrollTo(0, 80);
+              return window.scrollY;
+            });
+            assert.ok(learnTop > 0);
+            await dock(page, english.timer).click();
+            await position(english.timer, 0);
+            await page.goBack();
+            await position(english.learn, learnTop);
+            await page.goBack();
+            await position(english.home, feedTop);
+            await page.goForward();
+            await position(english.learn, learnTop);
+            await page.goForward();
+            await position(english.timer, 0);
+          },
+        );
+      }
+    }
+  },
+);
+
 test(
   "capture all 16 approved views and desktop examples",
   {
@@ -504,8 +907,9 @@ test(
 
       await withPage(mobile, async (page) => {
         await open(page, "/feed", "pt-BR", theme);
-        await signIn(page, "pt-BR");
+        await signIn(page, "pt-BR", "lu");
         await snap(page, `implementation-feed-${theme}`);
+        await switchAccount(page, "ada", "pt-BR");
         const link = (name) =>
           page
             .locator(".cc-bottom-nav")
@@ -547,7 +951,7 @@ test(
       await withPage(desktop, async (page) => {
         await open(page, "/feed", "en", theme);
         await snap(page, `desktop-login-${theme}-en`);
-        await signIn(page, "en");
+        await signIn(page, "en", "lu");
         await snap(page, `desktop-feed-${theme}-en`);
         await page.getByRole("link", { name: "Learn", exact: true }).click();
         await page.locator('iframe[data-renderer="ready"]').waitFor();

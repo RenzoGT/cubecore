@@ -109,6 +109,7 @@ export class ProfileFixture implements ProfileActions {
       ? {
           handle: owner.handle,
           displayName: owner.displayName,
+          avatar: owner.avatar,
           visibility: owner.visibility,
         }
       : null;

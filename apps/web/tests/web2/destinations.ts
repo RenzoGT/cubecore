@@ -15,14 +15,14 @@ export function draftPath(attemptId: number) {
 }
 
 export function draftAttemptId(path: string) {
-  const id = draftAttempt.exec(path)?.[1];
-  return id ? Number(id) : null;
+  const match = draftAttempt.exec(path);
+  return match && match[0] === path ? Number(match[1]) : null;
 }
 
 export function isProductPath(path: string) {
   return (
     Object.values<string>(productPaths).includes(path) ||
-    draftAttempt.test(path)
+    draftAttemptId(path) !== null
   );
 }
 

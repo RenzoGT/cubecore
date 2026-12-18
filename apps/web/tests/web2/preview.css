@@ -84,6 +84,10 @@
   letter-spacing: 0.16em;
 }
 
+.web2-auth.entry-main {
+  min-block-size: calc(100svh - 64px);
+}
+
 .web2-auth-stamp {
   display: grid;
   place-items: center;
@@ -310,6 +314,9 @@
   margin: 0;
   font: var(--type-title);
   letter-spacing: var(--tracking-title);
+}
+.web2-plain .web2-directory-title {
+  font: var(--type-action);
 }
 .web2-profile h1 {
   font-size: 1.75rem;

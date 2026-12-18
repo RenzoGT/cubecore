@@ -1,3 +1,4 @@
+/* global document, window */
 /* Bridge the local reference renderer to the React lesson controls. */
 const canvas = document.getElementById("cube");
 const progress = document.getElementById("progress");

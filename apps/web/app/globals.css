@@ -100,6 +100,14 @@ a {
   background: var(--surface);
 }
 @media (max-width: 38rem) {
+  .preference:has(.cc-icon) {
+    overflow: hidden;
+    border-radius: var(--radius-control);
+  }
+  .preference:has(.cc-icon):has(select:focus-visible) {
+    outline: 2px solid var(--link);
+    outline-offset: 3px;
+  }
   .preference:has(.cc-icon) select {
     inline-size: var(--target-min);
     padding: 0;

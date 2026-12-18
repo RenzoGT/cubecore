@@ -446,6 +446,14 @@ export function ProfileScreen({
               onChange={(event) => setQuery(event.currentTarget.value)}
             />
           </label>
+          <h1
+            className="web2-directory-title"
+            ref={title}
+            id="profile-title"
+            tabIndex={-1}
+          >
+            {headingText}
+          </h1>
           {members.length ? (
             <ul className="web2-list">
               {members.map((member) => (
@@ -471,7 +479,10 @@ export function ProfileScreen({
               className="web2-panel web2-stack"
               aria-labelledby="requests-heading"
             >
-              <h2 id="requests-heading">{copy.requester}</h2>
+              <h2 id="requests-heading">
+                {copy.requester}{" "}
+                <span aria-hidden="true">({incoming.pending.length})</span>
+              </h2>
               {incoming.pending.length ? (
                 <ul className="web2-list">
                   {incoming.pending.map((member) => (
@@ -480,18 +491,6 @@ export function ProfileScreen({
                       member={member}
                       navigate={navigate}
                     >
-                      <Button
-                        onClick={() =>
-                          update(
-                            actions.decide(member.handle, true),
-                            "approved",
-                          )
-                        }
-                        className="web2-approve"
-                        aria-label={`${copy.approve} · ${member.displayName}`}
-                      >
-                        <Icon name="check" />
-                      </Button>
                       <Button
                         variant="secondary"
                         onClick={() =>
@@ -503,6 +502,18 @@ export function ProfileScreen({
                         aria-label={`${copy.decline} · ${member.displayName}`}
                       >
                         <Icon name="close" />
+                      </Button>
+                      <Button
+                        onClick={() =>
+                          update(
+                            actions.decide(member.handle, true),
+                            "approved",
+                          )
+                        }
+                        className="web2-approve"
+                        aria-label={`${copy.approve} · ${member.displayName}`}
+                      >
+                        <Icon name="check" />
                       </Button>
                     </MemberRow>
                   ))}
@@ -589,9 +600,11 @@ export function ProfileScreen({
         className="web2-plain web2-stack"
         aria-labelledby="profile-title"
       >
-        <h1 ref={title} id="profile-title" tabIndex={-1}>
-          {headingText}
-        </h1>
+        {section !== "members" && (
+          <h1 ref={title} id="profile-title" tabIndex={-1}>
+            {headingText}
+          </h1>
+        )}
         {content}
       </section>
     );

@@ -23,9 +23,13 @@ const sampleVideo = {
   durationLabel: "0:02",
 };
 const publicationDate = "2026-12-18T12:00:00Z";
+// Fixed illustrative series. The chart and its text equivalent read the same samples.
 const times = [
-  10.93, 10.38, 10.74, 9.88, 10.32, 9.42, 10.31, 10.07, 9.75, 9.12, 9.81, 8.42,
+  12.1, 11.36, 11.8, 10.77, 11.54, 10.71, 11.09, 10.8, 10.42, 9.9, 10.31, 8.42,
 ];
+const trend = times.map(
+  (time, index) => `${index * 20} ${(50 - (time - 8.42) * 11).toFixed(1)}`,
+);
 const scrambles = [
   ["U2 R′ F2 L D2 B′ U R2 F D′", "L2 B2 D F′ R2 U′ L2 B U2 R"],
   ["R2 U′ F L2 U B2 D′ R F2 U", "B′ U2 R′ B2 U2 L′ F2 D2 R2"],
@@ -203,12 +207,9 @@ function Timer({
               <stop offset="1" stopColor="currentColor" stopOpacity="0" />
             </linearGradient>
           </defs>
+          <path d={`M${trend.join("L")}V55H0Z`} fill="url(#trend-fill)" />
           <path
-            d="M0 8L20 17L40 13L60 27L80 20L100 33L120 20L140 23L160 26L180 38L200 29L220 47V55H0Z"
-            fill="url(#trend-fill)"
-          />
-          <path
-            d="M0 8L20 17L40 13L60 27L80 20L100 33L120 20L140 23L160 26L180 38L200 29L220 47"
+            d={`M${trend.join("L")}`}
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -383,6 +384,7 @@ export function ProductPreview({
   const [video, setVideo] = useState(false);
   const [step, setStep] = useState(0);
   const ownPath = `/profile/${viewer.handle}`;
+  const privacyPath = "/settings/privacy";
   const product = isProductPath(destination);
   const active =
     destination === paths.feed
@@ -499,7 +501,7 @@ export function ProductPreview({
             {destination === ownPath && (
               <nav aria-label={account.privacy}>
                 <a
-                  href="/settings/privacy"
+                  href={privacyPath}
                   aria-label={account.privacy}
                   onClick={(event) => {
                     if (
@@ -510,7 +512,7 @@ export function ProductPreview({
                     )
                       return;
                     event.preventDefault();
-                    navigate("/settings/privacy");
+                    navigate(privacyPath);
                   }}
                 >
                   <Icon name="settings" />

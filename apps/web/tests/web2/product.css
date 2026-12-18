@@ -56,6 +56,9 @@
   border-radius: var(--radius-control);
   background: var(--raised);
 }
+.product-tools .web2-account-menu:not([open]) > div {
+  display: none;
+}
 .product-tools .web2-account-menu[open] > div {
   position: absolute;
   z-index: 2;
@@ -245,16 +248,16 @@
   display: grid;
   gap: var(--space-12);
 }
-.product-result-card {
+.cube-art.product-result-card {
   display: grid;
   align-content: center;
   min-block-size: 180px;
-  padding: var(--space-16) 33% var(--space-16) var(--space-20, 1.25rem);
+  padding: var(--space-16) 33% var(--space-16) 1.25rem;
   background:
     url("/art/cube-turn.webp") right 5% center / min(38%, 165px) auto no-repeat,
     linear-gradient(90deg, #092d50 12%, #092d50a9 76%),
     #092d50 url("/art/cube-banner.svg") center / cover no-repeat;
-  color: white;
+  color: #fff;
 }
 .product-result-card span {
   font: var(--type-detail);

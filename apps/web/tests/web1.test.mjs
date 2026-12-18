@@ -227,6 +227,16 @@ test("production denies anonymous, forged-cookie and preview routes", async () =
     "/posts/demo",
     "/tests/gallery",
     "/preview?enabled=1",
+    "/feed",
+    "/timer",
+    "/draft",
+    "/learn",
+    "/practice/sune",
+    "/requests",
+    "/cube-stage",
+    "/cube-player.js",
+    "/preview.js",
+    "/art/solve.webm",
   ]) {
     const response = await fetch(app + route, {
       redirect: "manual",

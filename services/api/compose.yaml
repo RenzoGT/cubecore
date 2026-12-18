@@ -1,0 +1,25 @@
+# Disposable PostgreSQL 17 for the Go service. Separate project, port and
+# volume from the root compose.yaml, so the Nest/Prisma database and its
+# volume are never touched.
+#
+#   docker compose -f services/api/compose.yaml up -d --wait
+#   docker compose -f services/api/compose.yaml down -v   # discards all Go data
+name: cubecore-api
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: cubecore_api
+      POSTGRES_PASSWORD: cubecore_api
+      POSTGRES_DB: cubecore_api
+    ports:
+      - "127.0.0.1:5433:5432"
+    # tmpfs keeps the database disposable: it is empty after every restart.
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cubecore_api -d cubecore_api"]
+      interval: 2s
+      timeout: 5s
+      retries: 15

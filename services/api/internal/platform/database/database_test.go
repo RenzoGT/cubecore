@@ -1,0 +1,241 @@
+package database_test
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"io/fs"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
+	_ "github.com/jackc/pgx/v5/stdlib"
+
+	"github.com/RenzoGT/cubecore/services/api/internal/platform/database"
+	"github.com/RenzoGT/cubecore/services/api/internal/testsupport/pgtest"
+	"github.com/RenzoGT/cubecore/services/api/migrations"
+)
+
+func openSQL(t *testing.T, url string) *sql.DB {
+	t.Helper()
+	db, err := sql.Open("pgx", url)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	return db
+}
+
+func newMigrator(t *testing.T, db *sql.DB, fsys fs.FS) *database.Migrator {
+	t.Helper()
+	m, err := database.NewMigrator(db, fsys, nil)
+	if err != nil {
+		t.Fatalf("NewMigrator: %v", err)
+	}
+	return m
+}
+
+func checker(t *testing.T, url string, expected int64) database.SchemaChecker {
+	t.Helper()
+	pool, err := database.OpenPool(context.Background(), url, database.PoolOptions{MaxConns: 2})
+	if err != nil {
+		t.Fatalf("OpenPool: %v", err)
+	}
+	t.Cleanup(pool.Close)
+	return database.SchemaChecker{Pool: pool, ExpectedVersion: expected}
+}
+
+func check(c database.SchemaChecker) database.Readiness {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	return c.Check(ctx)
+}
+
+func tableExists(t *testing.T, db *sql.DB, name string) bool {
+	t.Helper()
+	var exists bool
+	if err := db.QueryRow(`SELECT to_regclass($1) IS NOT NULL`, name).Scan(&exists); err != nil {
+		t.Fatalf("to_regclass: %v", err)
+	}
+	return exists
+}
+
+func TestEmbeddedMigrationsLatestVersion(t *testing.T) {
+	v, err := database.MigrationsLatestVersion(migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v != 1 {
+		t.Fatalf("latest version = %d, want 1", v)
+	}
+}
+
+// API-08 (database): clean install, repeated run and rollback round trip.
+func TestMigrationsCleanRepeatedAndReversible(t *testing.T) {
+	url := pgtest.NewDatabase(t)
+	db := openSQL(t, url)
+	m := newMigrator(t, db, migrations.FS)
+	ctx := context.Background()
+
+	applied, err := m.Up(ctx)
+	if err != nil {
+		t.Fatalf("first Up: %v", err)
+	}
+	if len(applied) != 1 {
+		t.Fatalf("first Up applied %d migrations, want 1", len(applied))
+	}
+	if !tableExists(t, db, "members") {
+		t.Fatal("members table missing after Up")
+	}
+
+	again, err := m.Up(ctx)
+	if err != nil {
+		t.Fatalf("repeated Up: %v", err)
+	}
+	if len(again) != 0 {
+		t.Fatalf("repeated Up applied %d migrations, want 0", len(again))
+	}
+	if got := check(checker(t, url, m.LatestVersion())); !got.Ready() {
+		t.Fatalf("readiness after migrations = %+v, want ready", got)
+	}
+
+	if _, err := m.Down(ctx); err != nil {
+		t.Fatalf("Down: %v", err)
+	}
+	if tableExists(t, db, "members") {
+		t.Fatal("members table still present after Down")
+	}
+	if got := check(checker(t, url, m.LatestVersion())); got.Schema != database.StatusBehind {
+		t.Fatalf("schema after Down = %q, want %q", got.Schema, database.StatusBehind)
+	}
+	if _, err := m.Up(ctx); err != nil {
+		t.Fatalf("Up after Down: %v", err)
+	}
+	if !tableExists(t, db, "members") {
+		t.Fatal("members table missing after re-applying")
+	}
+}
+
+// The service must never migrate an unknown database such as the Prisma one.
+func TestMigrateRefusesDatabaseWithForeignTables(t *testing.T) {
+	url := pgtest.NewDatabase(t)
+	db := openSQL(t, url)
+	if _, err := db.Exec(`CREATE TABLE "_prisma_migrations" (id text PRIMARY KEY)`); err != nil {
+		t.Fatal(err)
+	}
+	m := newMigrator(t, db, migrations.FS)
+
+	if _, err := m.Up(context.Background()); !errors.Is(err, database.ErrUnknownDatabase) {
+		t.Fatalf("Up error = %v, want ErrUnknownDatabase", err)
+	}
+	if tableExists(t, db, database.VersionTable) || tableExists(t, db, "members") {
+		t.Fatal("migrator wrote to a database it does not own")
+	}
+}
+
+// API-08 (database): a failed migration rolls back and readiness fails.
+func TestFailedMigrationLeavesPreviousVersionAndFailsReadiness(t *testing.T) {
+	url := pgtest.NewDatabase(t)
+	db := openSQL(t, url)
+
+	first, err := fs.ReadFile(migrations.FS, "00001_create_members.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	broken := fstest.MapFS{
+		"00001_create_members.sql": {Data: first},
+		"00002_broken.sql": {Data: []byte(`-- +goose Up
+CREATE TABLE half_applied (id int);
+SELECT 1 / 0;
+-- +goose Down
+DROP TABLE half_applied;
+`)},
+	}
+	m := newMigrator(t, db, broken)
+	if _, err := m.Up(context.Background()); err == nil {
+		t.Fatal("Up succeeded with a failing migration")
+	}
+	if tableExists(t, db, "half_applied") {
+		t.Fatal("failed migration was not rolled back")
+	}
+	if !tableExists(t, db, "members") {
+		t.Fatal("successful earlier migration was lost")
+	}
+	got := check(checker(t, url, m.LatestVersion()))
+	if got.Ready() || got.Schema != database.StatusBehind {
+		t.Fatalf("readiness = %+v, want not ready with schema behind", got)
+	}
+}
+
+func TestReadinessReportsMissingAndAheadSchemas(t *testing.T) {
+	url := pgtest.NewDatabase(t)
+	if got := check(checker(t, url, 1)); got.Database != database.StatusOK || got.Schema != database.StatusMissing {
+		t.Fatalf("unmigrated readiness = %+v, want database ok, schema missing", got)
+	}
+	db := openSQL(t, url)
+	if _, err := newMigrator(t, db, migrations.FS).Up(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	// A binary built for an older schema must not report ready.
+	if got := check(checker(t, url, 0)); got.Ready() || got.Schema != database.StatusAhead {
+		t.Fatalf("older binary readiness = %+v, want schema ahead", got)
+	}
+}
+
+// API-08 (database): an outage while running turns readiness off.
+func TestReadinessFailsDuringDatabaseOutage(t *testing.T) {
+	url := pgtest.NewDatabase(t)
+	db := openSQL(t, url)
+	if _, err := newMigrator(t, db, migrations.FS).Up(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+	c := checker(t, url, 1)
+	if got := check(c); !got.Ready() {
+		t.Fatalf("readiness before outage = %+v", got)
+	}
+	// Dropping the database terminates the pool's connections; reconnecting fails.
+	pgtest.DropNow(t, url)
+	if got := check(c); got.Ready() || got.Database != database.StatusUnreachable {
+		t.Fatalf("readiness during outage = %+v, want database unreachable", got)
+	}
+}
+
+func TestReadinessFailsWhenServerUnreachable(t *testing.T) {
+	c := checker(t, "postgres://nobody:nothing@127.0.0.1:1/none?sslmode=disable&connect_timeout=1", 1)
+	if got := check(c); got.Ready() || got.Database != database.StatusUnreachable {
+		t.Fatalf("readiness = %+v, want database unreachable", got)
+	}
+}
+
+func TestIsUnavailable(t *testing.T) {
+	cases := []struct {
+		err  error
+		want bool
+	}{
+		{nil, false},
+		{errors.New("syntax"), false},
+		{context.DeadlineExceeded, true},
+		{fmt.Errorf("wrapped: %w", &pgconn.PgError{Code: "08006"}), true},
+		{&pgconn.PgError{Code: "57P01"}, true},
+		{&pgconn.PgError{Code: "23505"}, false},
+	}
+	for _, c := range cases {
+		if got := database.IsUnavailable(c.err); got != c.want {
+			t.Errorf("IsUnavailable(%v) = %v, want %v", c.err, got, c.want)
+		}
+	}
+}
+
+func TestOpenPoolHidesURLOnParseError(t *testing.T) {
+	_, err := database.OpenPool(context.Background(), "postgres://user:s3cret@host:notaport/db", database.PoolOptions{})
+	if err == nil {
+		t.Fatal("OpenPool accepted an invalid URL")
+	}
+	if got := err.Error(); strings.Contains(got, "s3cret") {
+		t.Fatalf("error leaks the password: %q", got)
+	}
+}

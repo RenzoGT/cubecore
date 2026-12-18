@@ -1,5 +1,7 @@
 # Three faces · Design system
 
+Use the [approved frontend standard](../studio/frontend.md) for screen layout and updated role values. This Sprint 0 file preserves the component masters and initial tokens. The [WEB2-UI packet](../../harness/prompts/web2-ui.md) reconciles the updated roles in the web client.
+
 Open [CubeCore-System.fig](CubeCore-System.fig) in OpenPencil. On Page 1, move right of the four original boards or select frames **05**, **06** and **07** in Layers and zoom to selection. This is an independent extension of the [identity study](../identity.md). The original file remains available.
 
 | Board | Contents |

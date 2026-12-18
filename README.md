@@ -4,9 +4,9 @@
 
 CubeCore is a social hub for speedcubers. The first beta aims to connect a video in the feed to a 3×3 lesson, offline practice and a post shared with a follower. Members choose what to publish. Official WCA results have their own source and attribution.
 
-**Current state** · The [Next.js client](apps/web/README.md) has a bilingual sign-in screen, light and dark themes, and an isolated gallery of reusable components. Credentials are disabled until live authentication is ready. The NestJS starter remains the local API. The Go service is [under review](docs/harness/reviews/be1-web1.md#backend-corrections) on its own branch. The [rounded 3D cube study](docs/design/cube-3d/README.md) runs separately.
+**Current state** · The [Next.js client](apps/web/README.md) has a bilingual sign-in screen, light and dark themes, and isolated previews for components, authentication and profile privacy. Credentials are disabled until live authentication is ready. The NestJS starter remains the local API. The Go service is [under review](docs/harness/reviews/be1-web1.md#backend-corrections) on its own branch. The [rounded 3D cube study](docs/design/cube-3d/README.md) runs separately.
 
-**Next web task** · Start [WEB2](docs/harness/prompts/web2.md) from the latest `origin/main` in a separate checkout. The [delivery board](docs/harness/README.md) tracks dependencies and acceptance.
+**Next web task** · [WEB2-UI](docs/harness/prompts/web2-ui.md) applies the [approved mobile screens](docs/design/studio/README.md) and [frontend standard](docs/design/studio/frontend.md) to the client. WEB1 and the WEB2 preview are on main. Live authorization still requires BE2.
 
 ## Start locally
 

@@ -1,6 +1,6 @@
-# CubeCore · Mobile design study
+# CubeCore · Approved mobile screens
 
-**Proposal for visual review · 18 December 2026.** This PT-BR prototype builds on [Three faces](../identity.md), the [component study](../system/README.md), [WEB1](../../../apps/web/review/WEB1/README.md) and the [reviewed WEB2 snapshot](https://github.com/RenzoGT/cubecore/tree/b5fda76d6ee75fc12852330f1ccaf5f10e0ebff8/apps/web/review/WEB2). The existing app, acceptance state and original design files remain unchanged.
+**Approved frontend reference · 18 December 2026.** Follow the [implementation standard](frontend.md) and [WEB2-UI packet](../../harness/prompts/web2-ui.md). This PT-BR prototype builds on [Three faces](../identity.md), the [component study](../system/README.md), [WEB1](../../../apps/web/review/WEB1/README.md) and the [reviewed WEB2 snapshot](https://github.com/RenzoGT/cubecore/tree/b5fda76d6ee75fc12852330f1ccaf5f10e0ebff8/apps/web/review/WEB2). The prototype illustrates the visual target. Track implementation separately on the [delivery board](../../harness/README.md).
 
 ![Three interactive product views in dark mode](product-dark.png)
 
@@ -40,7 +40,7 @@ python scripts/search.py "reduced motion micro interaction feedback" --domain ux
 
 The [mobile design process](https://github.com/ceorkm/mobile-app-ui-design/blob/0ad61f025fc647417d4b8fb0ca786cb493c5156a/SKILL.md) and [education and fitness guidance](https://github.com/ceorkm/mobile-app-ui-design/blob/0ad61f025fc647417d4b8fb0ca786cb493c5156a/references/industry-conventions.md) informed the review of reach, hierarchy, user state and completion feedback.
 
-| Existing tension | Proposed treatment | What to evaluate |
+| Existing tension | Approved treatment | What to evaluate |
 | --- | --- | --- |
 | The original feed used a flat cube placeholder. The post type and measurement source compete for attention. | Apply the energetic geometric style to media. Keep large neutral surfaces, the existing blue, orange and yellow palette, short captions, illustrated people and centered tabs. | Can a member distinguish a recorded time, a video and an official result? |
 | A stopped timer needs to reward progress and lead to the next action. | Use Inter tabular numerals, a quiet personal-best marker, a labeled line chart and summary, then a reachable share button. Limit animation to feedback. | Is the time legible at a glance? Does sharing feel optional? |
@@ -54,4 +54,4 @@ The recommendation engine also suggested a rose palette and a marketing showcase
 
 Chrome on Windows loaded all 16 views at 320, 390 and 430 CSS px in both themes. All 96 loads fit the viewport horizontally and resolved their images. At 320 px the move strip scrolls horizontally to retain touch targets. Exercised tab switching, reactions, comments, timer-to-draft, preview badge, 3D step and practice, search, requests, privacy re-edit and signup. Also opened the board as a local file in Chrome and checked theme propagation and four board widths. OpenPencil CLI 0.18.0 reopened and rendered the saved document.
 
-The examples use fictional members and reset between pages. They do not implement backend authorization, offline persistence, WCA status or a competition timer. Before adoption test the actual bilingual components with assistive technology, enlarged type, device keyboards and physical phones. Keep the [WEB2 corrections](../../harness/reviews/web2.md) independent of this study.
+The examples use fictional members and reset between pages. They do not implement backend authorization, offline persistence, WCA status or a competition timer. Before release test the actual bilingual components with assistive technology, enlarged type, device keyboards and physical phones. Preserve the [verified WEB2 behavior](../../harness/reviews/web2.md).

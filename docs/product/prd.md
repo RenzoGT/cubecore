@@ -94,7 +94,7 @@ Start with profiles, results, competitions and rankings. Separate community and 
 
 ## Experience and access · Q42–46
 
-Keep the name **CubeCore**. The founder selected [Three faces](../design/identity.md) as the visual direction. Preserve the yellow, orange and blue cube in light and dark modes. Center Following and For you together in the feed. The dark palette is a study awaiting review. Use a minimal, modern interface with expressive motion, a reduced-motion option, accessible focus and keyboard controls. Keep animation off the timing path.
+Keep the name **CubeCore**. The founder selected [Three faces](../design/identity.md) as the visual direction. Preserve the yellow, orange and blue cube in light and dark modes. Center Following and For you together in the feed. The founder approved all 16 [mobile screen references](../design/studio/README.md) in light and dark. Apply the [frontend standard](../design/studio/frontend.md) across form factors. Feature specifications still govern behavior and access. Use a minimal, modern interface with expressive motion, a reduced-motion option, accessible focus and keyboard controls. Keep animation off the timing path.
 
 The Learn player should show a physical-looking 3×3 with rounded pieces and facelets, legible gaps and restrained highlights. Keep the six instructional colors stable across themes. Hide floating hints by default. The [3D architecture](../architecture/cube-3d.md) separates mathematical correctness from presentation.
 

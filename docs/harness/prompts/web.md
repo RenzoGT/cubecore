@@ -1,6 +1,6 @@
 # Web · WEB1 kickoff
 
-Archived initial assignment. WEB1 has landed. Use the [WEB2 handoff](web2.md) for new work.
+Archived initial assignment. WEB1 has landed. Use [WEB2-UI](web2-ui.md) for the current frontend assignment.
 
 ```text
 You own the web client and UI implementation. Implement WEB1 only.

@@ -6,7 +6,7 @@ are disabled and have no credential submission path. Only language and
 appearance preferences write cookies. The default locale is Brazilian
 Portuguese, and the default appearance follows the device.
 
-Start the next task with the [WEB2 handoff](../../docs/harness/prompts/web2.md). The reviewed [viewer response shapes](../../docs/harness/contracts.md#web2-viewer-fixtures) are sufficient for local client tests.
+Start with [WEB2-UI](../../docs/harness/prompts/web2-ui.md) and the [approved visual standard](../../docs/design/studio/frontend.md). Preserve the [reviewed viewer responses](../../docs/harness/contracts.md#web2-viewer-fixtures) and [WEB2 regression coverage](../../docs/harness/reviews/web2.md).
 
 ## Run locally
 

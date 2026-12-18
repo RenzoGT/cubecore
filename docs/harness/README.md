@@ -37,8 +37,11 @@ A contract can be reviewed before its implementation. Sol may use explicit test 
 
 ## Handoff messages
 
-**Opus 5.5** — Read `AGENTS.md`, `docs/harness/README.md`, `contracts.md` and `opus.md` in the harness. Start O1 only. Return the viewer contract early, then the branch, commit, tests, gaps and next dependency using the review template.
+Copy one complete prompt per executor. Both start from [RenzoGT/cubecore on codex/sprint-0-harness](https://github.com/RenzoGT/cubecore/tree/codex/sprint-0-harness) in separate checkouts. The original Windows checkout contains local work and stays with the coordinator.
 
-**Sol 6.2** — Read `AGENTS.md`, `docs/harness/README.md`, `contracts.md` and `sol.md` in the harness. Start S1 only. Keep fixtures test-only and return both themes, keyboard and narrow-screen evidence, branch, commit and test results using the review template.
+| Copy this prompt | Task branch | First delivery |
+| --- | --- | --- |
+| [Opus 5.5 · O1](prompts/opus-o1.md) | `codex/o1-go-bootstrap` | Protected viewer contract and independent Go service |
+| [Sol 6.2 · S1](prompts/sol-s1.md) | `codex/s1-web-foundations` | Sign-in entry and accessible components in both themes |
 
 Use the [review template](review.md#executor-report) for every handoff. The coordinator releases the next task as soon as its dependencies are satisfied.

@@ -6,11 +6,6 @@
   opacity: 0;
 }
 
-.web2-root .preferences select {
-  appearance: auto;
-  padding-inline: var(--space-12);
-}
-
 .web2-preview-label {
   padding: var(--space-8) var(--gutter);
   background: var(--raised);
@@ -22,39 +17,6 @@
 .web2-root main:focus,
 .web2-root h1[tabindex]:focus {
   outline: none;
-}
-
-.web2-auth .entry-intro {
-  align-content: center;
-  gap: var(--space-24);
-  background-color: var(--tint);
-  background-image: radial-gradient(var(--divider) 1px, transparent 1px);
-  background-size: 18px 18px;
-}
-
-.web2-auth .entry-intro small {
-  max-inline-size: 23ch;
-  color: var(--secondary);
-  line-height: 1.35;
-}
-
-.web2-auth .entry-intro p {
-  font-size: clamp(1.5rem, 3vw, 2.5rem);
-  line-height: 1.08;
-}
-
-.web2-auth .entry-cube {
-  inline-size: min(10rem, 100%);
-}
-
-.web2-auth .entry-login {
-  gap: var(--space-16);
-}
-
-.web2-auth .cc-button,
-.web2-root .cc-button {
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
 }
 
 .web2-auth-footer {

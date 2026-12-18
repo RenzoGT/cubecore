@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "@repo/ui/button";
+import { Icon } from "@repo/ui/icon";
 import { Notice } from "@repo/ui/feedback";
 import { Brand } from "../../components/brand";
 import { AuthScreen } from "../../features/web2/auth-screen";
@@ -55,9 +56,11 @@ function Preferences({
   setTheme: (value: Theme) => void;
 }) {
   const copy = messages[locale];
+  const themeIcon = { system: "system", light: "sun", dark: "moon" } as const;
   return (
     <div className="preferences">
       <div className="preference">
+        <Icon name="globe" />
         <select
           aria-label={copy.language}
           value={locale}
@@ -74,6 +77,7 @@ function Preferences({
         </select>
       </div>
       <div className="preference">
+        <Icon name={themeIcon[theme]} />
         <select
           aria-label={copy.appearance}
           value={theme}

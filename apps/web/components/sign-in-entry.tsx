@@ -20,11 +20,8 @@ export async function SignInEntry() {
         <Preferences locale={locale} theme={theme} />
       </header>
       <main className="entry-main" id="sign-in" tabIndex={-1}>
-        <div className="entry-intro">
-          <span className="entry-cube" aria-hidden="true" />
-          <p>{copy.description}</p>
-        </div>
         <section className="entry-login" aria-labelledby="sign-in-title">
+          <div className="cube-art entry-art" aria-hidden="true" />
           <div>
             <h1 id="sign-in-title">{copy.heading}</h1>
             <p className="entry-instruction">{copy.instruction}</p>

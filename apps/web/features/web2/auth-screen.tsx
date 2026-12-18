@@ -287,16 +287,14 @@ export function AuthScreen({
   return (
     <>
       <div className="web2-auth entry-main">
-        <div className="entry-intro">
-          <span className="entry-cube" aria-hidden="true" />
-          <p>{copy.welcome}</p>
-          <small>{copy.welcomeDetail}</small>
-        </div>
         <section
           className="entry-login web2-enter"
           key={phase}
           aria-labelledby="auth-heading"
         >
+          {(phase === "login" || phase === "signup") && (
+            <div className="cube-art entry-art" aria-hidden="true" />
+          )}
           <div>
             {(phase === "signup" || phase === "handle") && (
               <div className="web2-steps" aria-hidden="true">

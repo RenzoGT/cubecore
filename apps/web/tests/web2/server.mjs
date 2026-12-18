@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 const host = "127.0.0.1";
 const web = fileURLToPath(new URL("../..", import.meta.url));
 const assets = {
+  "/art/cube-banner.svg": "image/svg+xml",
+  "/art/cube-turn.webp": "image/webp",
   "/three-faces.svg": "image/svg+xml",
   "/three-faces-small.svg": "image/svg+xml",
   "/fonts/inter-latin.woff2": "font/woff2",
@@ -26,7 +28,7 @@ export async function startPreview(toolsDirectory, port = 0) {
     jsx: "automatic",
     write: false,
     outdir: "dist",
-    external: ["/fonts/*", "/three-faces*.svg"],
+    external: ["/fonts/*", "/three-faces*.svg", "/art/*"],
   });
 
   const server = createServer(async (request, response) => {

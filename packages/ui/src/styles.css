@@ -40,6 +40,7 @@
   font: var(--type-action);
   letter-spacing: var(--tracking-body);
   text-align: center;
+  touch-action: manipulation;
   background: var(--primary);
   color: var(--on-primary);
   cursor: pointer;
@@ -101,9 +102,9 @@
   padding: var(--space-8) var(--space-16);
   border: 1px solid var(--stroke);
   border-radius: var(--radius-control);
-  background: var(--surface);
+  background: var(--raised);
   color: var(--ink);
-  font: var(--type-body);
+  font: 400 1rem / 1.4 var(--font-family);
 }
 .cc-field input:disabled {
   background: var(--raised);

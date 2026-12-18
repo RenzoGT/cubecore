@@ -35,9 +35,8 @@
   background: var(--raised);
 }
 .cc-post-play {
-  background: var(--tint);
+  background: #00699d url("/art/cube-banner.svg") center / cover no-repeat;
 }
 .cc-post-play img {
   object-fit: contain;
-  padding: var(--space-24);
 }

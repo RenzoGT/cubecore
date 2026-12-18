@@ -1,159 +1,44 @@
-# Turborepo starter
+# CubeCore
 
-This Turborepo starter is maintained by the Turborepo core team.
+CubeCore is a social hub for speedcubers. The first beta aims to connect a video in the feed to a 3×3 lesson, offline practice and a post shared with a follower. Members choose what to publish. Official WCA results have their own source and attribution.
 
-## Using this example
+**Current state** · The workspace runs a Next.js starter and a NestJS starter. The [rounded 3D cube study](docs/design/cube-3d/README.md) runs separately. The [Sprint 0 handoff](docs/engineering/sprint-0.md) separates working tools from planned product features.
 
-Run the following command:
+## Start locally
 
-```sh
-npx create-turbo@latest
-```
-
-## What's inside?
-
-This Turborepo includes the following packages/apps:
-
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+Use Node.js 24 and pnpm 9.11.0. From the repository root, install the workspaces and start the development servers.
 
 ```sh
-cd my-turborepo
-turbo build
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-Without global `turbo`, use your package manager:
+Open [the web workspace](http://localhost:3000) and [the API starter](http://localhost:3001). The starter endpoints work without cloud accounts. Keep local settings private. Copy `.env.example` to `.env` only if missing and needed for local database work.
+
+For optional local PostgreSQL 17 and Redis 7.4, use Docker Compose with the included development credentials. Ports 5432 and 6379 bind to IPv4 localhost. Stop containers without deleting the named volumes.
 
 ```sh
-cd my-turborepo
-npx turbo build
-pnpm dlx turbo build
-pnpm exec turbo build
+docker compose config --quiet
+docker compose up -d
+docker compose ps
+docker compose stop
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+## Validate a change
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+| Command | Coverage |
+| --- | --- |
+| `pnpm check:specs` | Local Markdown targets, fenced JSON examples, JSON files and acceptance identifiers |
+| `pnpm test:harness` | Checker tests and the Sune cube reference states |
+| `pnpm test:api` | NestJS unit and HTTP tests |
+| `pnpm verify` | All of the above, workspace lint, type checks and builds |
 
-```sh
-turbo build --filter=docs
-```
+## Find your way around
 
-Without global `turbo`:
+- [Specification index](docs/README.md) and [feature acceptance map](specs/README.md)
+- [Design system and editable OpenPencil source](docs/design/system/README.md)
+- [Architecture decisions](docs/adr/README.md), [Go service plan](docs/architecture/backend.md) and [PostgreSQL model](docs/database/domain.md)
+- [Hosting options](docs/infrastructure/hosting.md) and [monthly budgets in BRL](docs/infrastructure/costs.md)
+- [Working agreement](AGENTS.md) and [CI workflow](.github/workflows/ci.yml)
 
-```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-```
-
-### Develop
-
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo dev
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo dev --filter=web
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+The current workspaces are `apps/web`, `apps/api` and the shared packages under `packages/`. The proposed Go service will live in `services/api`. Keep the existing API available until the transition checks pass.

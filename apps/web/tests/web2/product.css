@@ -243,6 +243,14 @@
   text-align: center;
 }
 
+.product-earlier-drafts summary {
+  align-content: center;
+  min-block-size: var(--target-min);
+  color: var(--link);
+  cursor: pointer;
+  font: var(--type-action);
+}
+
 .product-draft,
 .product-lesson {
   display: grid;

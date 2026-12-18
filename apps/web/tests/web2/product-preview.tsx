@@ -12,7 +12,12 @@ import { web2Copy } from "../../features/web2/copy";
 import type { Summary } from "../../features/web2/profile-model";
 import type { Viewer } from "../../features/web2/viewer";
 import type { Locale } from "../../lib/i18n";
-import { isProductPath, productPaths as paths } from "./destinations";
+import {
+  draftAttemptId,
+  draftPath,
+  isProductPath,
+  productPaths as paths,
+} from "./destinations";
 import { productCopy, type ProductCopy } from "./product-copy";
 import { SuneLesson } from "./sune-lesson";
 import type { ProfileFixture } from "./profile-fixture";
@@ -144,21 +149,31 @@ function Feed({
   );
 }
 
+type Attempt = { id: number; time: number };
+type AttemptDraft = { attempt: Attempt; caption: string; video: boolean };
+
+function emptyDraft(attempt: Attempt): AttemptDraft {
+  return { attempt, caption: "", video: false };
+}
+
 function Timer({
   locale,
   copy,
-  time,
+  attempt,
+  earlierDrafts,
   running,
   toggle,
   onDraft,
 }: {
   locale: Locale;
   copy: ProductCopy;
-  time: number;
+  attempt: Attempt;
+  earlierDrafts: AttemptDraft[];
   running: boolean;
   toggle: () => void;
-  onDraft: () => void;
+  onDraft: (attempt: Attempt) => void;
 }) {
+  const { time } = attempt;
   const [scramble, setScramble] = useState(0);
   const readings = times.map((value) => timeValue(locale, value));
   return (
@@ -256,11 +271,30 @@ function Timer({
           </div>
         </dl>
       </section>
-      <Button disabled={running} onClick={onDraft}>
+      <Button disabled={running} onClick={() => onDraft(attempt)}>
         <Icon name="share" />
         {copy.share}
       </Button>
       <p className="product-sample">{copy.sampleTime}</p>
+      {earlierDrafts.length > 0 && (
+        <details className="product-earlier-drafts">
+          <summary>{copy.earlierDrafts}</summary>
+          <div className="web2-stack">
+            {earlierDrafts.map(({ attempt }) => (
+              <Button
+                key={attempt.id}
+                variant="secondary"
+                onClick={() => onDraft(attempt)}
+              >
+                {copy.resumeAttempt(
+                  attempt.id,
+                  `${timeValue(locale, attempt.time)} s`,
+                )}
+              </Button>
+            ))}
+          </div>
+        </details>
+      )}
     </section>
   );
 }
@@ -268,24 +302,24 @@ function Timer({
 function Draft({
   copy,
   locale,
-  result,
+  draft,
   viewer,
   member,
-  caption,
-  setCaption,
-  video,
-  setVideo,
+  onEdit,
 }: {
   copy: ProductCopy;
   locale: Locale;
-  result: PostResult;
+  draft: AttemptDraft;
   viewer: Viewer;
   member: Summary | null;
-  caption: string;
-  setCaption: (caption: string) => void;
-  video: boolean;
-  setVideo: (video: boolean) => void;
+  onEdit: (draft: AttemptDraft) => void;
 }) {
+  const { attempt, caption, video } = draft;
+  const result: PostResult = {
+    time: `${timeValue(locale, attempt.time)} s`,
+    event: "3×3",
+    source: "timer",
+  };
   const [preview, setPreview] = useState(false);
   const [published, setPublished] = useState(false);
   const author = postAuthor(viewer.displayName, member?.avatar);
@@ -311,7 +345,7 @@ function Draft({
           value={caption}
           placeholder={copy.captionHint}
           onChange={(event) => {
-            setCaption(event.currentTarget.value);
+            onEdit({ ...draft, caption: event.currentTarget.value });
             setPreview(false);
             setPublished(false);
           }}
@@ -320,7 +354,7 @@ function Draft({
       <Button
         variant="secondary"
         onClick={() => {
-          setVideo(!video);
+          onEdit({ ...draft, video: !video });
           setPreview(false);
           setPublished(false);
         }}
@@ -366,6 +400,7 @@ function Draft({
               <p>
                 {result.time} · {video ? copy.video : copy.timer}
               </p>
+              {caption && <p>{caption}</p>}
             </ConfirmationDialog>
           </>
         )}
@@ -400,17 +435,23 @@ export function ProductPreview({
   const account = web2Copy[locale];
   const title = useRef<HTMLHeadingElement>(null);
   const [running, setRunning] = useState(false);
-  const [time, setTime] = useState(8.42);
-  const [caption, setCaption] = useState("");
-  const [video, setVideo] = useState(false);
+  const [attempt, setAttempt] = useState<Attempt>({ id: 1, time: 8.42 });
+  const [drafts, setDrafts] = useState<AttemptDraft[]>([]);
   const [step, setStep] = useState(0);
   const ownPath = `/profile/${viewer.handle}`;
   const privacyPath = "/settings/privacy";
   const product = isProductPath(destination);
+  const draftId = draftAttemptId(destination);
+  const draftRoute = destination === paths.draft || draftId !== null;
+  const draft =
+    draftId === null || draftId === attempt.id
+      ? (drafts.find((item) => item.attempt.id === attempt.id) ??
+        emptyDraft(attempt))
+      : drafts.find((item) => item.attempt.id === draftId);
   const active =
     destination === paths.feed
       ? "home"
-      : destination === paths.timer || destination === paths.draft
+      : destination === paths.timer || draftRoute
         ? "timer"
         : destination === paths.learn || destination === paths.practice
           ? "learn"
@@ -418,24 +459,19 @@ export function ProductPreview({
               (destination.startsWith("/profile/") && destination !== ownPath)
             ? "explore"
             : "profile";
-  const heading =
-    {
-      [paths.timer]: copy.timer,
-      [paths.draft]: copy.draft,
-      [paths.learn]: copy.learn,
-      [paths.practice]: copy.practiceTitle,
-      "/members": account.members,
-      "/requests": account.requests,
-      "/settings/privacy": account.privacy,
-    }[destination] ??
-    (destination.startsWith("/profile/")
-      ? `@${destination.split("/")[2]}`
-      : "");
-  const result: PostResult = {
-    time: `${timeValue(locale, time)} s`,
-    event: "3×3",
-    source: "timer",
-  };
+  const heading = draftRoute
+    ? copy.draft
+    : ({
+        [paths.timer]: copy.timer,
+        [paths.learn]: copy.learn,
+        [paths.practice]: copy.practiceTitle,
+        "/members": account.members,
+        "/requests": account.requests,
+        "/settings/privacy": account.privacy,
+      }[destination] ??
+      (destination.startsWith("/profile/")
+        ? `@${destination.split("/")[2]}`
+        : ""));
   const feed = destination === paths.feed;
   const canDraft = !running;
   const destinations = {
@@ -451,8 +487,32 @@ export function ProductPreview({
   }, [destination, product]);
 
   function toggleTimer() {
-    if (running) setTime(time === 8.42 ? 8.17 : 8.42);
+    if (running) {
+      setAttempt((previous) => ({
+        id: previous.id + 1,
+        time: previous.time === 8.42 ? 8.17 : 8.42,
+      }));
+    }
     setRunning(!running);
+  }
+
+  function openDraft(selected: Attempt) {
+    setDrafts((current) =>
+      current.some((item) => item.attempt.id === selected.id)
+        ? current
+        : [...current, emptyDraft(selected)],
+    );
+    navigate(draftPath(selected.id));
+  }
+
+  function updateDraft(edited: AttemptDraft) {
+    setDrafts((current) =>
+      current.some((item) => item.attempt.id === edited.attempt.id)
+        ? current.map((item) =>
+            item.attempt.id === edited.attempt.id ? edited : item,
+          )
+        : [...current, edited],
+    );
   }
 
   return (
@@ -473,7 +533,7 @@ export function ProductPreview({
               aria-label={copy.back}
               onClick={() =>
                 navigate(
-                  destination === paths.draft
+                  draftRoute
                     ? paths.timer
                     : destination === paths.practice
                       ? paths.learn
@@ -505,7 +565,7 @@ export function ProductPreview({
                 variant="quiet"
                 aria-label={copy.create}
                 disabled={!canDraft}
-                onClick={() => navigate(paths.draft)}
+                onClick={() => openDraft(attempt)}
               >
                 <Icon name="create" />
               </Button>
@@ -564,7 +624,11 @@ export function ProductPreview({
         <Feed
           copy={copy}
           eligiblePost={feedPost}
-          result={{ ...result, time: `${timeValue(locale, 8.42)} s` }}
+          result={{
+            time: `${timeValue(locale, 8.42)} s`,
+            event: "3×3",
+            source: "timer",
+          }}
           onLearn={() => navigate(paths.learn)}
         />
       )}
@@ -572,25 +636,31 @@ export function ProductPreview({
         <Timer
           locale={locale}
           copy={copy}
-          time={time}
+          attempt={attempt}
+          earlierDrafts={drafts.filter(
+            (item) => item.attempt.id !== attempt.id,
+          )}
           running={running}
           toggle={toggleTimer}
-          onDraft={() => navigate(paths.draft)}
+          onDraft={openDraft}
         />
       )}
-      {destination === paths.draft && (
-        <Draft
-          copy={copy}
-          locale={locale}
-          result={result}
-          viewer={viewer}
-          member={member}
-          caption={caption}
-          setCaption={setCaption}
-          video={video}
-          setVideo={setVideo}
-        />
-      )}
+      {draftRoute &&
+        (draft ? (
+          <Draft
+            key={draft.attempt.id}
+            copy={copy}
+            locale={locale}
+            draft={draft}
+            viewer={viewer}
+            member={member}
+            onEdit={updateDraft}
+          />
+        ) : (
+          <div className="product-pad">
+            <Notice tone="info" title={copy.draftUnavailable} />
+          </div>
+        ))}
       {(destination === paths.learn || destination === paths.practice) && (
         <SuneLesson
           copy={copy}

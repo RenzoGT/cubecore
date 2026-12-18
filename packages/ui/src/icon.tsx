@@ -93,6 +93,13 @@ const paths = {
   eye: (
     <path d="M2 12q10-15 20 0Q12 27 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
   ),
+  shuffle: (
+    <path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c6 0 8-12 14-12h2m-3-3 3 3-3 3" />
+  ),
+  pause: <path d="M8 5v14m8-14v14" />,
+  restart: <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8" />,
+  next: <path d="M5 5v14l10-7ZM19 5v14" />,
+  previous: <path d="M19 5v14L9 12ZM5 5v14" />,
   chevron: <path d="m7 10 5 5 5-5" />,
 } satisfies Record<string, ReactNode>;
 

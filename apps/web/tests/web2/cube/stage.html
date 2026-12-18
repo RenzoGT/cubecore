@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CubeCore · Sune stage</title>
+<link rel="stylesheet" href="/cube-stage.css">
+<script defer src="/cube-player.js"></script>
+<script defer src="/cube-stage.js"></script>
+</head>
+<body>
+<canvas id="cube" aria-hidden="true"></canvas>
+<div hidden>
+  <span id="failure" hidden></span>
+  <button id="theme"></button>
+  <button id="play"></button>
+  <button id="next"></button>
+  <button id="prev"></button>
+  <button id="rewind"></button>
+  <button id="resetView"></button>
+  <button id="full"></button>
+  <input id="progress" type="range" min="0" max="7" step="any">
+  <span id="count"></span>
+  <div id="moves"></div>
+  <span id="token"></span>
+  <span id="explain"></span>
+  <span id="detail"></span>
+</div>
+</body>
+</html>

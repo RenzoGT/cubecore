@@ -195,14 +195,12 @@ export function ProfileScreen({
   destination,
   navigate,
   actions,
-  logout,
 }: {
   viewer: Viewer;
   locale: Locale;
   destination: string;
   navigate: Navigate;
   actions: ProfileActions;
-  logout: (switchAccount: boolean) => void;
 }) {
   const copy = web2Copy[locale];
   const title = useRef<HTMLHeadingElement>(null);
@@ -601,39 +599,6 @@ export function ProfileScreen({
 
   return (
     <div className="web2-account">
-      <div className="web2-account-bar">
-        <nav className="web2-app-nav" aria-label={copy.ownProfile}>
-          <Link to={ownPath} navigate={navigate} current={own}>
-            <Icon name="profile" />
-            {copy.own}
-          </Link>
-          <Link
-            to="/members"
-            navigate={navigate}
-            current={section === "members"}
-          >
-            <Icon name="explore" />
-            {copy.members}
-          </Link>
-          <Link to="/settings/privacy" navigate={navigate} current={!!privacy}>
-            <Icon name="settings" />
-            {copy.privacy}
-          </Link>
-        </nav>
-        <details className="web2-account-menu">
-          <summary>
-            {copy.signedInAs} @{viewer.handle}
-          </summary>
-          <div className="web2-stack">
-            <Button variant="secondary" onClick={() => logout(true)}>
-              {copy.switchAccount}
-            </Button>
-            <Button variant="quiet" onClick={() => logout(false)}>
-              {copy.signOut}
-            </Button>
-          </div>
-        </details>
-      </div>
       {!privacy && feedbackNotice}
       <div className="web2-stack web2-enter">{content}</div>
     </div>

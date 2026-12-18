@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "@repo/ui/button";
 import { Icon } from "@repo/ui/icon";
+import { previewDestination } from "./destinations";
+import { ProductPreview } from "./product-preview";
 import { Notice } from "@repo/ui/feedback";
 import { AuthScreen } from "../../features/web2/auth-screen";
 import { ProfileScreen } from "../../features/web2/profile-screen";
 import { web2Copy } from "../../features/web2/copy";
 import {
   readViewer,
-  safeDestination,
   type Viewer,
   type ViewerResult,
 } from "../../features/web2/viewer";
@@ -97,6 +98,7 @@ function Preferences({
 
 function Preview() {
   const query = new URLSearchParams(location.search);
+  const [fallback] = useState(() => query.get("cube") === "static");
   const requestedLocale = query.get("lang");
   const requestedTheme = query.get("theme");
   const [locale, setLocale] = useState<Locale>(
@@ -117,8 +119,8 @@ function Preview() {
   const [scenario, setScenario] = useState<Scenario>("normal");
   const [destination, setDestination] = useState(
     () =>
-      safeDestination(location.pathname) ??
-      safeDestination(query.get("returnTo")),
+      previewDestination(location.pathname) ??
+      previewDestination(query.get("returnTo")),
   );
   const copy = web2Copy[locale];
   const actions = useMemo(
@@ -180,8 +182,10 @@ function Preview() {
   useEffect(() => {
     function restoreHistory() {
       const target =
-        safeDestination(location.pathname) ??
-        safeDestination(new URLSearchParams(location.search).get("returnTo"));
+        previewDestination(location.pathname) ??
+        previewDestination(
+          new URLSearchParams(location.search).get("returnTo"),
+        );
       if (viewer) checkViewer(target);
       else setDestination(target);
     }
@@ -305,9 +309,11 @@ function Preview() {
   );
   return (
     <div className="web2-root">
-      <a className="cc-skip" href="#web2-main">
-        {copy.skip}
-      </a>
+      {!viewer && (
+        <a className="cc-skip" href="#web2-main">
+          {copy.skip}
+        </a>
+      )}
       {failure ? (
         <>
           <main
@@ -335,20 +341,31 @@ function Preview() {
         </>
       ) : viewer ? (
         <>
-          <main id="web2-main" tabIndex={-1}>
+          <ProductPreview
+            key={viewer.id}
+            viewer={viewer}
+            member={profiles.profile(viewer.handle)}
+            locale={locale}
+            destination={destination ?? `/profile/${viewer.handle}`}
+            navigate={(path) => {
+              const target = previewDestination(path);
+              if (target) checkViewer(target, "push");
+            }}
+            logout={endSession}
+            fallback={fallback}
+          >
             <ProfileScreen
-              key={`${viewer.id}:${destination}`}
+              key={destination}
               viewer={viewer}
               locale={locale}
               destination={destination ?? `/profile/${viewer.handle}`}
               navigate={(path) => {
-                const target = safeDestination(path);
+                const target = previewDestination(path);
                 if (target) checkViewer(target, "push");
               }}
               actions={profiles}
-              logout={endSession}
             />
-          </main>
+          </ProductPreview>
           {preferences}
           {controls()}
         </>

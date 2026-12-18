@@ -1,4 +1,4 @@
-/* global document, getComputedStyle, history, location, PopStateEvent, window */
+/* global document, getComputedStyle, history, PopStateEvent, window */
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -18,6 +18,7 @@ const requireTools = createRequire(
 const { chromium, firefox, webkit, devices } = requireTools("playwright");
 const axePath = requireTools.resolve("axe-core/axe.min.js");
 const engines = { chromium, firefox, webkit };
+// eslint-disable-next-line turbo/no-undeclared-env-vars -- This runner is invoked directly with Node.
 const engine = process.env.WEB2_BROWSER ?? "chromium";
 const desktop = { viewport: { width: 1440, height: 900 } };
 const { defaultBrowserType: phoneEngine, ...phone } = devices["iPhone 13"];
@@ -234,7 +235,9 @@ test("AUTH-01 / PROFILE-01: normalized handle conflict and verification before s
     assert.equal(new URL(page.url()).pathname, "/profile/bia");
     await page.getByText("Ainda não há estatísticas de treino.").waitFor();
     assert.equal(
-      await page.evaluate(() => localStorage.length + sessionStorage.length),
+      await page.evaluate(
+        () => window.localStorage.length + window.sessionStorage.length,
+      ),
       0,
     );
   });

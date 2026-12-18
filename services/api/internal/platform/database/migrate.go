@@ -34,7 +34,7 @@ func NewMigrator(db *sql.DB, fsys fs.FS, logger *slog.Logger) (*Migrator, error)
 	}
 	opts := []goose.ProviderOption{goose.WithSessionLocker(locker)}
 	if logger != nil {
-		opts = append(opts, goose.WithSlog(logger), goose.WithVerbose(true))
+		opts = append(opts, goose.WithSlog(logger))
 	}
 	provider, err := goose.NewProvider(goose.DialectPostgres, db, fsys, opts...)
 	if err != nil {

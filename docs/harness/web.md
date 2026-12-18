@@ -1,10 +1,10 @@
 # Web client work packets
 
-Start with [WEB1](#web1--web-foundations). Read the [shared boundaries](contracts.md) and [report format](review.md#executor-report). Work in `apps/web/` and `packages/ui/`. Coordinate any dependency or root configuration change first so the shared lockfile stays consistent.
+Use the [current board](README.md#delivery-board) for task status. Read the [shared boundaries](contracts.md) and [report format](review.md#executor-report). Work in `apps/web/` and `packages/ui/`. Coordinate any dependency or root configuration change first so the shared lockfile stays consistent.
 
 ## WEB1 · Web foundations
 
-**Ready** · Suggested branch `feat/web-foundations` · [Design system](../design/system/README.md) · [Tokens](../design/system/tokens.json) · [Identity](../design/identity.md)
+**Accepted** · [Windows retest](reviews/be1-web1.md#web-retest) · [Design system](../design/system/README.md) · [Tokens](../design/system/tokens.json) · [Identity](../design/identity.md)
 
 - Replace the starter view with a bilingual, accessible sign-in entry and reusable surfaces. Define semantic theme and motion tokens, type, focus rings, spacing and touch targets. Preserve Three faces and its yellow, orange and blue mark. Support English and Brazilian Portuguese.
 - Build the mobile and desktop navigation, centered Following and For you group, one post, time-source and Solve badges, confirmation dialog, offline and upload states as components. Review in a test gallery or isolated preview. No production gallery, fake login or public feed. The initial route stays closed without a valid session.
@@ -13,6 +13,8 @@ Start with [WEB1](#web1--web-foundations). Read the [shared boundaries](contract
 - Run the relevant web and UI checks plus `pnpm verify`. Report any difference between the tested branch and a checkout containing local Prisma work. Do not implement server logic or pick a credential vendor.
 
 ## WEB2 · Sign-in and private profiles
+
+Use the [WEB2 kickoff](prompts/web2.md) to start from `a758388`. The client can work against fixtures for `be1-viewer-1` while database corrections are in progress. Session exchange, refresh and live authorization require the BE2 contract.
 
 After WEB1 and the BE1 contract, consume the reviewed operation types. Build verification, challenge, expiration, recovery, sign-out and safe destination restore. Implement follow requests, approvals and privacy settings. Handle HTTP and GraphQL errors, token renewal and logout without exposing cached data. Exercise [AUTH-01 through AUTH-08](../../specs/authentication/README.md) and [PROFILE-01 through PROFILE-06](../../specs/profiles/README.md) with fixtures first, then with BE2. Distinguish which tests require the backend or a real provider.
 

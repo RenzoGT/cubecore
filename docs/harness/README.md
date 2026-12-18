@@ -1,6 +1,6 @@
 # CubeCore delivery harness
 
-**Current checkpoint · BE1 and WEB1 require corrections on their existing branches.** Read the [first review and retest instructions](reviews/be1-web1.md) before starting more work. The [board](#delivery-board) records task status and the [roadmap](roadmap.md) covers the demo, web beta, full MVP and mobile handoff.
+**Current checkpoint · WEB1 accepted. BE1 still needs its [database corrections](reviews/be1-web1.md#backend-corrections).** The [WEB2 client packet](prompts/web2.md) can start from the accepted web revision using isolated fixtures. Live integration waits for BE2. See the [board](#delivery-board) and [roadmap](roadmap.md).
 
 ## Start here
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Coordinator | Read the [review procedure](review.md) and confirm each executor's base revision | Own planning, scope, contracts, reviews, evidence, Git integration and release decisions with Renzo. Route implementation and fixes to the executors |
 | Backend | Open [BE1](backend.md#be1--go-service-and-first-contract) | Go, GraphQL schema, PostgreSQL migrations, authorization, durable writes and provider adapters |
-| Web | Open [WEB1](web.md#web1--web-foundations) | Next.js, design system, bilingual UI, timer, offline persistence, 3D and client tests |
+| Web | Open [WEB2](prompts/web2.md) | Next.js, design system, bilingual UI, timer, offline persistence, 3D and client tests |
 
 Task IDs follow the work. BE identifies backend tasks, WEB identifies client tasks and G identifies integration reviews. Renzo can reassign a role without changing the task, its branch or its acceptance criteria.
 
@@ -21,9 +21,9 @@ The coordinator updates this table after receiving a start, block, review or acc
 | ID | Executor | Deliverable | Starts after | State | Revision or evidence |
 | --- | --- | --- | --- | --- | --- |
 | BE1 | Backend | Go service, disposable DB and protected viewer contract | Baseline | Review | [feat/go-bootstrap · bcd5842](reviews/be1-web1.md#backend-corrections) · Fix database ownership and readiness. Viewer contract `be1-viewer-1` reviewed |
-| WEB1 | Web | Themes, accessible app shell and closed sign-in gate | Baseline | Review | [feat/web-foundations · 079fb6c](reviews/be1-web1.md#web-correction) · Fix the Windows gallery runner |
+| WEB1 | Web | Themes, accessible app shell and closed sign-in gate | Baseline | Accepted | [feat/web-foundations · a758388](reviews/be1-web1.md#web-retest) · All five browser groups passed on Windows |
 | BE2 | Backend | Local identity, sessions and private relationships | BE1 | Waiting | — |
-| WEB2 | Web | Login, account switching and privacy screens | WEB1, BE1 contract | Waiting | — |
+| WEB2 | Web | Login, account switching and privacy screens | WEB1, BE1 contract | Ready | [Client work only](prompts/web2.md) · Use isolated fixtures. Verify real sessions and permissions with BE2 before acceptance |
 | WEB3 | Web | Local 3×3 engine, offline shell and pending records | WEB1, training contract agreed | Waiting | — |
 | BE3 | Backend | Account-scoped sync, revisions and replay | BE2 | Waiting | — |
 | G1 | Coordinator | Review integrated login and five offline solves | BE2, WEB2, WEB3, BE3 | Waiting | — |
@@ -37,11 +37,11 @@ A contract can be reviewed before its implementation. The web team may use expli
 
 ## Handoff messages
 
-Copy one complete prompt per executor. Both start from [RenzoGT/cubecore on planning/sprint-0-harness](https://github.com/RenzoGT/cubecore/tree/planning/sprint-0-harness) in separate checkouts. The original Windows checkout contains local work and stays with the coordinator.
+Use separate checkouts. For WEB2 start from the accepted WEB1 commit. For BE1 continue on the existing backend branch and follow the [correction report](reviews/be1-web1.md#backend-corrections). The original Windows checkout contains local work and stays with the coordinator.
 
 | Copy this prompt | Task branch | First delivery |
 | --- | --- | --- |
-| [Backend · BE1](prompts/backend.md) | `feat/go-bootstrap` | Protected viewer contract and independent Go service |
-| [Web · WEB1](prompts/web.md) | `feat/web-foundations` | Sign-in entry and accessible components in both themes |
+| [Backend · BE1 corrections](reviews/be1-web1.md#backend-corrections) | `feat/go-bootstrap` | Reject foreign schemas and verify readiness |
+| [Web · WEB2](prompts/web2.md) | `feat/web-auth-profiles` | Login and private profile states with isolated fixtures |
 
 Use the [review template](review.md#executor-report) for every handoff. The coordinator releases the next task as soon as its dependencies are satisfied.

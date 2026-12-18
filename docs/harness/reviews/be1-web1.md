@@ -2,7 +2,7 @@
 
 18 December 2026 · [Board](../README.md) · [Review procedure](../review.md)
 
-**Changes requested.** Keep BE2 and WEB2 waiting for their prerequisites. Continue on the two existing feature branches. No changes to application code were made on either branch during review.
+**Follow-up · WEB1 accepted after the [Windows retest](#web-retest).** BE1 still needs both corrections. The first review below records the original findings. Only fixture-backed WEB2 work is ready. Live identity and profile integration remain pending.
 
 | Scope | Exact revision | Decision |
 | --- | --- | --- |
@@ -24,6 +24,16 @@ Retest with `CUBECORE_API_REQUIRE_DB_TESTS=1` and an isolated PostgreSQL 17 serv
 Resume `feat/web-foundations` at the reviewed revision or its latest descendant. **P2 · Resolve gallery assets with platform-aware paths.** [web1.test.mjs, line 124](https://github.com/RenzoGT/cubecore/blob/079fb6c4b192b52876e2270f0a7ce93f7c180a6d/apps/web/tests/web1.test.mjs#L124) splits esbuild output paths on a forward slash. On Windows the path uses backslashes, so the fixture server cannot match the requested gallery JS and CSS. Three tests time out waiting for controls.
 
 Use the native basename from `node:path` for the output files. Confirm both assets return HTTP 200. Rerun the five browser groups on Windows and on the original platform where available. Keep the isolated gallery outside production routes. Return results and a commit link. No UI redesign is requested.
+
+## Web retest
+
+18 December 2026 · [a758388](https://github.com/RenzoGT/cubecore/commit/a758388d4fdf3776389d492d33841df4e1ce1450) on `feat/web-foundations` · **Accepted for WEB1**.
+
+The only changed file since `079fb6c` was `apps/web/tests/web1.test.mjs`. The runner now matches esbuild output using `node:path` basename and checks both gallery assets directly. The production UI is unchanged.
+
+An isolated archive of the published commit passed the frozen install, `pnpm verify` and its unmodified browser runner on Windows with Node 24.13.0, pnpm 9.11.0 and headless Chrome. Both gallery assets returned HTTP 200. All five test groups passed with no skips, including restricted routes, preferences, both themes and languages, keyboard and emulated touch, enlarged text, reduced motion, upload and dialog states. Physical devices and WebKit remain untested.
+
+The [WEB2 handoff](../prompts/web2.md) uses this accepted revision and the reviewed viewer contract. Acceptance does not imply a merge, live sign-in or approval of BE1.
 
 ## Evidence and boundaries
 

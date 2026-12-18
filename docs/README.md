@@ -7,7 +7,7 @@
 | Question | Read | Status |
 | --- | --- | --- |
 | Who implements each task? | [Delivery harness](harness/README.md) · [Roadmap and backlog](harness/roadmap.md) · [Review and versioning](harness/review.md) | Separate coordinator, backend and web roles |
-| Where does development start? | [WEB2-UI corrections](harness/reviews/web2-ui.md#handoff) · [Feature contracts](../specs/README.md) · [Decisions](adr/README.md) | WEB1 and the WEB2 fixture client are on main. Correct PR #4 while BE1 is under review |
+| Where does development start? | [Delivery board](harness/README.md) · [Feature contracts](../specs/README.md) · [Decisions](adr/README.md) | WEB2-UI is on main. WEB3 awaits the training contract |
 | How will the API and database work? | [Go modules and GraphQL](architecture/backend.md) · [PostgreSQL model](database/domain.md) · [Authentication](../specs/authentication/README.md) | Architecture direction set, libraries and identity provider proposed |
 | How much could hosting cost? | [Operations and recovery](infrastructure/hosting.md) · [Monthly costs](infrastructure/costs.md) | Three options, no purchase |
 | What has the founder decided? | [Product v2](product/prd.md) | Agreed direction and labeled proposals |

@@ -38,7 +38,11 @@ Every `POST` under `/auth/`, and every `POST /graphql` that carries any `__Host-
 2. Header `X-CubeCore-CSRF: 1` is present. A cross-site form cannot set it, and a cross-site `fetch` with it needs a preflight that the server never approves.
 3. `Content-Type` is `application/json`.
 
-Failure gives HTTP 403 `FORBIDDEN` with reason `CSRF` and changes nothing, including throttling counters.
+Failure gives HTTP 403 `FORBIDDEN` with reason `CSRF` and changes nothing, including throttling counters. *Observed:*
+
+```json
+{"errors":[{"message":"request rejected","extensions":{"code":"FORBIDDEN","reason":"CSRF"}}]}
+```
 
 ### Cookies
 
@@ -66,6 +70,7 @@ Auth routes use the GraphQL error shape so the client parses one format. `reason
 | 400 | `BAD_USER_INPUT` | `LOGIN_EXPIRED` | Missing, expired, finished or foreign login transaction | Restart sign-in |
 | 400 | `BAD_USER_INPUT` | `CODE_REJECTED` | Wrong, expired, superseded, consumed, exhausted, wrong-purpose or other-browser code. One message for all | Ask for the code again or resend |
 | 400 | `BAD_USER_INPUT` | `HANDLE_INVALID`, `DISPLAY_NAME_INVALID`, `AGE_REQUIRED` | Signup input | Fix the field |
+| 400 | `BAD_USER_INPUT` | `ENROLLMENT_REJECTED` | Invalid installation key, signature, nonce, or a nonce from another session, used or expired | Request a new nonce |
 | 401 | `UNAUTHENTICATED` | `PROOF_REJECTED` | Invalid, stale, replayed or unsupported primary proof, unknown or suspended account, Google sign-in without an eligible binding. One message for all | Return to the sign-in form |
 | 401 | `UNAUTHENTICATED` | — | Missing, expired, revoked or replayed session or refresh secret | One coordinated renewal, then the sign-in gate |
 | 403 | `FORBIDDEN` | `CSRF` | Origin, `Sec-Fetch-Site`, CSRF header or content type check failed | Developer error |
@@ -74,7 +79,7 @@ Auth routes use the GraphQL error shape so the client parses one format. `reason
 | 409 | `CONFLICT` | `ACCOUNT_EXISTS` | Verified address already belongs to a member. Returned only after the inbox code succeeded | Sign in with the existing method, then link |
 | 409 | `CONFLICT` | `IDENTITY_IN_USE` | The Google subject is already bound to a member | Nothing to merge. Sign in with it instead |
 | 409 | `CONFLICT` | `INSTALLATION_KEY_MISMATCH` | An installation ID re-enrolls with a different key | Generate a new installation ID |
-| 429 | `RATE_LIMITED` | — | Resend sooner than 60 s, or a durable window is full. `Retry-After` gives seconds | Wait |
+| 429 | `RATE_LIMITED` | — | Resend sooner than 60 s, or a durable window is full. `Retry-After` gives whole seconds. Message `too many requests` | Wait |
 | 503 | `UNAVAILABLE` | — | Database, provider or mail outage, or a closed production adapter | Bounded backoff with jitter |
 | 500 | `INTERNAL` | — | Unexpected failure | Show `requestId` |
 
@@ -109,9 +114,13 @@ sequenceDiagram
 
 Request `{"returnTo":"/u/ada"}` (optional). Creates a login transaction bound to this browser through `__Host-cubecore_login`. `returnTo` is reduced to a safe local path: it must start with a single `/`, contain no scheme, backslash, control character or `//` prefix, and be at most 512 bytes. Anything else becomes `/`. The server echoes the sanitized value again on `SIGNED_IN`. The client must still query the destination as the new member; access is rechecked on every read (PROFILE-06).
 
+*Observed:*
+
 ```json
-{"data":{"step":"PROOF","expiresAt":"2026-12-19T12:10:00Z","returnTo":"/u/ada"}}
+{"data":{"step":"PROOF","returnTo":"/u/Ada_Cubes","expiresAt":"2026-12-19T12:26:01Z"}}
 ```
+
+`Set-Cookie: __Host-cubecore_login=<secret>; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`
 
 ### `POST /auth/login/exchange`
 
@@ -126,9 +135,13 @@ Each proof is reserved once by (issuer, subject, provider, authentication time).
 | `VERIFY_EMAIL` | Proof for an identity that is not bound to any member, whatever the address. A signup code is mailed. No member is created and nothing is merged by email |
 | `PROOF_REJECTED` | Everything else, including suspended members and an unexpected address change on a bound Google identity |
 
+*Observed:*
+
 ```json
-{"data":{"step":"SIGN_IN_CODE","challenge":{"id":"7c0d0a8e-2f1b-4f4e-9d61-0f5b8b2b6a11","expiresAt":"2026-12-19T12:05:00Z","resendAvailableAt":"2026-12-19T12:01:00Z"}}}
+{"data":{"step":"SIGN_IN_CODE","challenge":{"id":"c465c7b9-77c0-4617-8d35-ec1588d6860d","expiresAt":"2026-12-19T12:21:02Z","resendAvailableAt":"2026-12-19T12:17:02Z"}}}
 ```
+
+Repeating the exchange with the same authentication resumes the transaction and returns the step with `challenge.resendAvailableAt` only; the challenge ID is not repeated.
 
 ### Email challenge
 
@@ -141,16 +154,28 @@ Each proof is reserved once by (issuer, subject, provider, authentication time).
 | Purpose | `SIGN_IN` codes redeem only at `/auth/login/verify`, `SIGNUP` codes only at `/auth/signup/verify` |
 | Guesses | Five failures end the challenge. Each failure is committed before the response, so a failed or cancelled request cannot roll it back |
 | Redemption | The challenge row is locked. A correct sign-in code is burned and exactly one session is issued in the same transaction. A concurrent second submission fails |
-| Resend | `POST /auth/challenge/resend {"challengeId"}` supersedes the old code and returns a new challenge. At least 60 s between sends |
+| Resend | `POST /auth/challenge/resend {}` uses the login cookie, supersedes the old code and returns a new challenge with a new ID. At least 60 s between sends. No challenge ID is needed, so a browser whose first delivery failed can still recover |
 | Durable throttling | Counted in PostgreSQL over rolling 15-minute windows: 3 sends per account (or per verified address during signup), 10 sends per client address, 20 exchanges per client address. Recovery has its own limits. Nothing locks a member permanently |
 | Mail outage | The new challenge is superseded and the request answers `UNAVAILABLE`. A later resend works once mail recovers. The challenge is never skipped |
 
 The client address is the TCP peer address. Behind the Next proxy every browser shares `127.0.0.1`, so per-address limits are coarse until a trusted proxy header is configured. Addresses and emails used as throttle keys are stored as keyed digests, never in clear.
 
-`POST /auth/login/verify {"challengeId","code"}` answers `SIGNED_IN`:
+`POST /auth/login/verify {"challengeId","code"}` answers `SIGNED_IN`, sets the access and refresh cookies and clears the login cookie. *Observed:*
 
 ```json
-{"data":{"step":"SIGNED_IN","returnTo":"/u/ada","session":{"accessExpiresAt":"2026-12-19T12:16:00Z","refreshExpiresAt":"2027-01-18T12:00:00Z"}}}
+{"data":{"step":"SIGNED_IN","session":{"accessExpiresAt":"2026-12-19T12:31:03Z","refreshExpiresAt":"2027-01-18T12:16:03Z"},"returnTo":"/u/Ada_Cubes"}}
+```
+
+```text
+Set-Cookie: __Host-cubecore_access=<secret>; Path=/; Max-Age=900; HttpOnly; Secure; SameSite=Lax
+Set-Cookie: __Host-cubecore_refresh=<secret>; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax
+Set-Cookie: __Host-cubecore_login=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax
+```
+
+A wrong code, *observed:*
+
+```json
+{"errors":[{"message":"the code is invalid or expired","extensions":{"code":"BAD_USER_INPUT","reason":"CODE_REJECTED"}}]}
 ```
 
 ### Signup
@@ -174,15 +199,15 @@ The client address is the TCP peer address. Behind the Next proxy every browser 
 | Replay | Presenting a spent refresh secret revokes the whole family. All access secrets of that family stop working immediately |
 | Provider reconciliation | Each renewal asks the credential adapter for the identity's current state. Disabled, deleted or a changed credential version revokes every family of the member and supersedes open challenges. If the provider cannot answer, renewal fails with `UNAVAILABLE` and existing access lives at most its remaining 15 minutes |
 | Suspension | A suspended member fails at the request gate with HTTP 401, and renewal fails |
-| Logout | `POST /auth/logout` revokes the family of the presented cookies, revokes offline installations enrolled from it and clears all three cookies. Always answers 200 |
+| Logout | `POST /auth/logout` revokes the family of the presented cookies, revokes offline installations enrolled from it and clears all three cookies. Always answers 200 `{"data":{"signedOut":true}}` |
 | Account switch | Issuing a new session revokes the family named by any refresh cookie the browser still carries |
 
 **Renewal in the client.** Run at most one renewal at a time across tabs (Web Locks or a BroadcastChannel leader). Two tabs renewing with the same refresh secret is a replay by definition: one succeeds, the other revokes the family and both tabs fall back to sign-in. After `UNAUTHENTICATED`, renew once and retry the original request once. A lost renewal response may require signing in again. Local training data is preserved throughout.
 
-`POST /auth/refresh` with an empty JSON object:
+`POST /auth/refresh` with an empty JSON object, *observed:*
 
 ```json
-{"data":{"session":{"accessExpiresAt":"2026-12-19T12:31:00Z","refreshExpiresAt":"2027-01-18T12:00:00Z"}}}
+{"data":{"session":{"accessExpiresAt":"2026-12-19T12:31:03Z","refreshExpiresAt":"2027-01-18T12:16:03Z"}}}
 ```
 
 A replayed, expired or revoked refresh secret clears the cookies:
@@ -211,7 +236,7 @@ For web tests only. Each step is the request and the observable result.
 
 ### Recovery
 
-`POST /auth/recovery {"email":"ada@example.test"}` always answers HTTP 202 `{"data":{"accepted":true}}` with the same body for known, unknown, malformed-but-plausible and throttled addresses. When not throttled the server asks the credential adapter to send its purpose-bound reset link; CubeCore never sees the new password. The reset becomes effective locally at the next renewal through provider reconciliation, which revokes every family and open challenge for that member and forces a fresh sign-in with a new code.
+`POST /auth/recovery {"email":"ada@example.test"}` always answers HTTP 202 `{"data":{"accepted":true}}` (observed) with the same body for known, unknown, malformed-but-plausible and throttled addresses. When not throttled the server asks the credential adapter to send its purpose-bound reset link; CubeCore never sees the new password. The reset becomes effective locally at the next renewal through provider reconciliation, which revokes every family and open challenge for that member and forces a fresh sign-in with a new code.
 
 ### Linking Google
 
@@ -315,6 +340,7 @@ type Mutation {
 
 | Rule | Behavior |
 | --- | --- |
+| Defaults | A new member is `PUBLIC` with statistics `ONLY_ME` |
 | Lookup | `profile(handle)` matches the normalized handle. A missing or suspended member is `NOT_FOUND`. A private profile returns its minimal discovery data: id, handle, display name, visibility and follow state |
 | Follow | Public target: `ACCEPTED` immediately. Private target: `PENDING`. Repeating returns the same state and never creates a second request. Following yourself is `BAD_USER_INPUT` |
 | Decide | Only the followed member can accept or decline, because the actor is the session member. Anyone else, or a request that does not exist, is `NOT_FOUND`. Declining deletes the request |
@@ -323,6 +349,14 @@ type Mutation {
 | Nested reads | `followers` and the counts re-evaluate access for the viewer on every request. Cursors are authenticated and bound to the viewer and profile; another viewer's cursor is `BAD_USER_INPUT` |
 | Pages | `first` defaults to 20 and is capped at 50 |
 | Statistics | `canViewStatistics` is the policy decision. No statistics data exists until BE3 |
+
+*Observed* for the viewer's own profile:
+
+```json
+{"data":{"profile":{"id":"7f12b8fa-2a65-47d6-87ea-5d203db4473d","handle":"Ada_Cubes","displayName":"Ada Cuber","visibility":"PUBLIC","isViewer":true,"viewerFollowState":"NONE","followsViewer":false,"canViewContent":true,"canViewStatistics":true,"followerCount":0,"followingCount":0,"followers":{"nodes":[],"pageInfo":{"endCursor":null,"hasNextPage":false}},"settings":{"statisticsVisibility":"ONLY_ME"}}}}
+```
+
+A pending requester of a private profile sees `canViewContent: false`, `canViewStatistics: false` and `null` for `followerCount`, `followingCount`, `followers` and `settings`. A missing or suspended handle gives `{"errors":[{"message":"not found","path":["profile"],…,"extensions":{"code":"NOT_FOUND"}}],"data":{"profile":null}}`.
 
 Error codes follow the [envelope](../../../docs/architecture/backend.md#error-envelope): `NOT_FOUND` for missing or inaccessible members, `BAD_USER_INPUT` for invalid input, `UNAUTHENTICATED` without a session.
 

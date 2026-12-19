@@ -1,6 +1,6 @@
 # CubeCore Go API
 
-Go modular monolith that will replace the NestJS starter in `apps/api`. See [ADR 0001](../../docs/adr/0001-service.md), [backend design](../../docs/architecture/backend.md) and the [GraphQL contract](docs/graphql-contract.md).
+Go modular monolith that will replace the NestJS starter in `apps/api`. See [ADR 0001](../../docs/adr/0001-service.md), [backend design](../../docs/architecture/backend.md), the [GraphQL viewer contract](docs/graphql-contract.md), the [identity, session and profile contract](docs/identity-contract.md) and the [offline grant runbook](docs/offline-grants.md).
 
 During coexistence the three processes use separate ports and the Go service uses its own database:
 
@@ -43,7 +43,7 @@ Check it:
 curl -s localhost:3002/healthz    # {"status":"ok"}  liveness, never touches the database
 curl -s localhost:3002/readyz     # {"status":"ready","checks":{"database":"ok","schema":"ok"}}
 curl -s localhost:3002/graphql -H 'Content-Type: application/json' -d '{"query":"{ me { id handle } }"}'
-# UNAUTHENTICATED: there is no sign-in until BE2, and no development bypass
+# UNAUTHENTICATED: no session cookie, and no development bypass
 ```
 
 `/readyz` answers 503 with `schema` set to `missing` (no CubeCore history), `behind` or `ahead` when the applied version does not match the binary, `incompatible` when the version matches but a table the code reads is missing, is not an ordinary table, or has a missing column, a different type or a dropped NOT NULL constraint (checked in the catalog, never by scanning rows), `database: unreachable` during an outage and `status: draining` during shutdown. The server never migrates on start.
@@ -61,6 +61,14 @@ The compose database lives in tmpfs: `docker compose -f services/api/compose.yam
 | `CUBECORE_API_READY_TIMEOUT` | `2s` | Deadline for each readiness check |
 | `CUBECORE_API_SHUTDOWN_TIMEOUT` | `15s` | Drain time after SIGINT or SIGTERM |
 | `CUBECORE_API_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. JSON logs never include bodies, headers or variables |
+| `CUBECORE_API_PUBLIC_ORIGIN` | unset | Exact browser origin, such as `http://localhost:3000`. Unset rejects every unsafe auth request |
+| `CUBECORE_API_AUTH_SECRET` | unset | `<version>:<base64 of 32+ random bytes>` for challenge MACs, throttle digests and cursors. Unset keeps sign-in closed |
+| `CUBECORE_API_GRANT_SIGNING_KEY` | unset | `<kid>:<base64 PKCS#8 P-256>`. Unset keeps offline enrollment closed. See the [runbook](docs/offline-grants.md) |
+| `CUBECORE_API_GRANT_VERIFY_KEYS` | unset | Previous public keys during rotation, `<kid>:<base64 SPKI>,…` |
+
+### Sign-in is closed by default
+
+BE2 implements sign-in, sessions and offline enrollment, but configures **no credential provider and no mail transport**. `cmd/api` wires a closed provider and a closed mailer, so `/auth/login/exchange` answers `UNAVAILABLE` and no session can be created outside tests. Existing session cookies are still checked on every request. Selecting and measuring a real provider is AUTH-09. Tests use deterministic fakes defined only in `_test.go` files. To generate a local secret: `printf 'v1:%s' "$(openssl rand -base64 32)"`.
 
 ## Tests
 
@@ -75,7 +83,7 @@ go vet ./...
 go test -race ./...     # needs cgo (a C compiler) on the host
 ```
 
-Tests inject a principal through their own `Authenticator`. Production code wires `httpapi.ClosedAuthenticator`, which never yields one.
+BE1 viewer tests inject a principal through their own `Authenticator`. BE2 tests run the real cookie sessions end to end with a fake credential provider, a local mailbox and a controllable clock (`internal/app/harness_test.go`). Production code wires `httpapi.SessionAuthenticator` and has no way to inject a principal.
 
 ## Code generation (API-01)
 
@@ -92,7 +100,8 @@ Tool versions are pinned: gqlgen through the `tool` directive in `go.mod`, sqlc 
 ```sh
 go run ./cmd/migrate status
 go run ./cmd/migrate up
-go run ./cmd/migrate down    # rolls back one migration; 00001 drops the members table and its rows
+go run ./cmd/migrate down    # rolls back one migration; 00003 drops follows, 00002 drops the BE2 identity
+                             # tables and member columns, 00001 drops members. Each discards its rows
 ```
 
 Each migration runs in its own transaction and a session advisory lock serializes concurrent runs. A failed migration leaves the previous version in place and readiness reports `behind`.
@@ -109,6 +118,8 @@ Ownership rules, checked before Goose runs:
 
 A database migrated by the first BE1 revision (`bcd5842`) recorded history in `goose_db_version` and is now refused. Recreate it with `docker compose -f services/api/compose.yaml down && docker compose -f services/api/compose.yaml up -d --wait`, then run `up`.
 
+To roll back BE2 only: stop `cmd/api`, run `down` twice (00003, then 00002), deploy the BE1 binary, and revert the BE2 commits. Every session, challenge, identity binding, follow and installation is discarded and members created through BE2 lose their email key and profile settings, so take a backup first on any database that matters. Offline grants already on devices keep working locally until they expire; nothing on the server accepts them.
+
 To remove the Go service entirely: stop `cmd/api`, run `docker compose -f services/api/compose.yaml down`, and revert the BE1 commits. Nothing outside `services/api/` changed, so Nest, Next and the root database are unaffected.
 
 ## Layout
@@ -119,8 +130,11 @@ cmd/migrate         Goose migrations (up, down, status)
 schema/             GraphQL SDL, the contract source of truth
 migrations/         ordered Goose SQL, embedded into both binaries
 internal/app        composition root and server lifecycle
-internal/identity   principal, viewer use case, sqlc queries in store/
+internal/identity   principal, viewer, login, challenges, sessions, offline enrollment; sqlc in store/
+internal/identity/offlinegrant  training-v1 grant signing and the reference device verifier
+internal/relationships  profiles, visibility, follows and the audience decision; sqlc in store/
 internal/platform   config, database pool, readiness, error codes, request IDs
 internal/transport  httpapi (probes, gate, limits) and graphql (resolvers, generated code)
 internal/testsupport/pgtest  throwaway databases for integration tests
+internal/testsupport/testkeys  public test-only keys for grant vectors
 ```

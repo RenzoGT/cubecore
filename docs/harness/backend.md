@@ -14,7 +14,7 @@ Start with [BE2](#be2--identity-and-relationships). Read the [shared boundaries]
 
 ## BE2 · Identity and relationships
 
-**Ready** · Use the [BE2 prompt](prompts/be2.md) and [training-v1 enrollment boundary](training-v1/README.md). WEB3 uses isolated adapters in parallel. BE3 owns remote training synchronization.
+**Accepted** · [PR #10](https://github.com/RenzoGT/cubecore/pull/10) · [8aa9900 review](reviews/be2.md) · [Identity contract](../../services/api/docs/identity-contract.md) revision `be2-identity-1`. BE3 owns remote training synchronization.
 
 After BE1, implement [AUTH-01 through AUTH-08](../../specs/authentication/README.md) and [PROFILE-01 through PROFILE-06](../../specs/profiles/README.md) in separately reviewable slices. Use fake credential and mail adapters for deterministic tests. Enforce the verified member boundary, challenge expiry and one-use redemption, session rotation, logout, recovery, explicit linking and offline grant expiry. Exercise concurrent handle creation, follow approval by the correct member, removal and nested reads. Supply renewal and account-switch fixtures to the web team.
 

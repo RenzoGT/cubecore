@@ -2,6 +2,36 @@
 
 **Approved by Renzo on 18 December 2026.** Use this reference for new work and updates to existing screens. The [reference gallery](README.md) and [interactive prototype](index.html) were introduced in [4f39f28](https://github.com/RenzoGT/cubecore/commit/4f39f28ca89d338ba4022c85b6a96e9a650d7335). [WEB2-UI](../../harness/prompts/web2-ui.md) is the first implementation pass.
 
+## Product UI rules
+
+Renzo approved these requirements on 19 December 2026. They take precedence over older screen captures for the interactions below. The approved Timer frame describes the ready and review states. Implementation is tracked in the [web integration packet](../../harness/web.md#web3-int--connect-identity-and-training). Keep these rules in later handoffs and regression checks.
+
+### UI-01 · Timer decimal point
+
+Use a period in displayed training times in both Brazilian Portuguese and English. Examples include `8.42`, `1:02.34` and a raw reading of `8.429`. Cover the running clock, stopped result, PB, averages, attempt history and timer-derived post previews. Keep the existing precision and scoring rules. Preserve millisecond storage, localized labels, unrelated numeric formats and existing manual input support. Check equal readings in both locales, including +2 and DNF.
+
+### UI-02 · Focus while timing
+
+On entry to Running, show only the CubeCore logo at the top center within the safe area and the tabular timer centered on both axes of the usable viewport. Hide the toolbar, navigation, session, scramble, hints, charts, controls, history and status messages visually and from keyboard navigation. Keep the active timer pad and Space handling mounted. Preserve touch capture and accessible stop instructions. No layout animation may delay the timestamp or swallow the stop press.
+
+Keep the scramble and inspection cues available before the solve. On stop, interruption or failure restore the appropriate review or recovery screen and relevant focus. Never show a successful save before commit. Verify the center against the viewport independently of logo height, including landscape and safe areas. Test repeated key events and touch release for exactly one recorded attempt.
+
+### UI-03 · Animated login cube
+
+Animate the login artwork as a three-dimensional cube. The suggested starting treatment combines slow rotation about the vertical Y axis with recognizable, valid move sequences at about three face turns per second. Count turns separately from the whole-cube rotation. The motion style and speed are tuning targets. Keep the navigation mark static and keep this decoration independent of training and lesson state.
+
+Render a stable poster immediately, reserve its layout space, and load animation without blocking form input. Keep it decorative for assistive technology. Provide pause and resume for looping motion, pause offscreen or in a hidden tab, and use the static poster for reduced motion, unsupported rendering or failure. Verify the form remains usable with the renderer disabled.
+
+### UI-04 · Controls matched to the choice
+
+Replace the default-looking dropdowns across product screens and previews. Choose controls by meaning and number of options. A switch is for a true binary setting. Keep semantic native inputs where appropriate, with intentional styling and accessible labels.
+
+- Theme retains System, Light and Dark. Prefer a labeled three-way segmented choice with a visible selected state. Language can use a compact Português / English choice or a labeled menu.
+- Short mutually exclusive options such as penalties or playback speed suit a radio group or segmented choice. Session lists and longer collections suit an accessible picker or sheet that shows the current value. Avoid forcing a binary control onto a multi-value preference.
+- Audit the current preference component, training session and incident controls, training harness, WEB2 preferences and scenario controls, and Sune speed. Check all new screens too. Preserve preference persistence, device-default behavior, keyboard operation, Escape and focus return for popovers, visible focus, touch targets and non-color selection cues.
+
+For all four rules, require evidence in PT-BR and English, light and dark, at 320, 390 and 430 px and desktop. Verify 200% text, touch, keyboard and reduced motion. Include a short recording for timing transitions and login motion, plus static fallback captures. Report emulated and physical devices separately.
+
 ## Which source governs each decision?
 
 1. [Feature specifications](../../../specs/README.md) govern behavior, authorization, evidence labels and data. Keep the [WEB2 review fixes](../../harness/reviews/web2.md) and [viewer contract](../../harness/contracts.md#web2-viewer-fixtures).
@@ -16,7 +46,7 @@ The keys below match `screen.html?view=<key>&theme=light` or `dark` in the local
 | Reference | First read and main action | Required states |
 | --- | --- | --- |
 | [Feed](product.png) · `feed` | Brand, create and inbox activity. Center Following and For you as one group. Author → media → time and source → caption → reactions. | Text and video share one post component. Solve requires eligible video. Timer identifies a source. Only sourced WCA results carry official attribution. Show active tab, saved and liked states without relying on color alone. |
-| [Timer](product-dark.png) · `timer` | Session and scramble above a stable tabular time. Show personal best, the last 12 attempts, Ao5, Ao12 and best. Put share within thumb reach. | Separate measuring, stopped, locally saved and sync states. Never show a real save before persistence succeeds. A private draft requires explicit confirmation to publish. |
+| [Timer](product-dark.png) · `timer` | Ready and review show session, scramble, time, PB and recent statistics. Running follows [UI-02](#ui-02--focus-while-timing). | Use a decimal point in both languages. Separate stopped, saved and synced states. Share only when publication is implemented and explicitly confirmed. |
 | [Learn](product.png) · `learn` | Sune title, rounded cube, seven moves, transport, instruction and practice action. | Reuse the [player reference](../cube-3d/README.md). Offer single-step controls, a static fallback and reduced motion. Keep the active step visible even when the move row scrolls. |
 | [Community](community.png) · `members`, `private`, `requests` | Search with initial suggestions, safe private summary, request or cancel, then approve, decline or remove. | Distinguish no results, pending, following and removed. Identify people by handle as well as name. No private counts or content while access is pending. |
 | [Profile](profile-dark.png) · `profile`, `privacy` | Cover and avatar, accessible settings, requests, permitted statistics and posts. Separate profile and training audiences. | Use native grouped choices. Editing either group clears success and indicates unsaved changes. Confirm only the persisted choice. Distinguish hidden statistics from no attempts. |

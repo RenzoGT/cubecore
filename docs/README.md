@@ -7,7 +7,7 @@
 | Question | Read | Status |
 | --- | --- | --- |
 | Who implements each task? | [Delivery harness](harness/README.md) · [Roadmap and backlog](harness/roadmap.md) · [Review and versioning](harness/review.md) | Separate coordinator, backend and web roles |
-| Where does development start? | [Delivery board](harness/README.md) · [Feature contracts](../specs/README.md) · [Decisions](adr/README.md) | [BE2](harness/prompts/be2.md) and [WEB3](harness/prompts/web3.md) can start together against [training-v1](harness/training-v1/README.md) |
+| Where does development start? | [Delivery board](harness/README.md) · [Feature contracts](../specs/README.md) · [Decisions](adr/README.md) | [BE3](harness/backend.md#be3--durable-training-sync) and [WEB3-INT](harness/web.md#web3-int--connect-identity-and-training) can proceed in parallel |
 | How will the API and database work? | [Go modules and GraphQL](architecture/backend.md) · [PostgreSQL model](database/domain.md) · [Authentication](../specs/authentication/README.md) | Architecture direction set, libraries and identity provider proposed |
 | How much could hosting cost? | [Operations and recovery](infrastructure/hosting.md) · [Monthly costs](infrastructure/costs.md) | Three options, no purchase |
 | What has the founder decided? | [Product v2](product/prd.md) | Agreed direction and labeled proposals |

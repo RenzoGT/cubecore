@@ -1,6 +1,6 @@
 # Backend work packets
 
-Start with [BE2](#be2--identity-and-relationships). Read the [shared boundaries](contracts.md) and [report format](review.md#executor-report). Report the proposed contract before waiting for client work. Keep changes under `services/api/` unless a shared file is coordinated. Use independent commits for service setup, database changes and product behavior.
+Start with [BE3](#be3--durable-training-sync). Read the [shared boundaries](contracts.md) and [report format](review.md#executor-report). Publish the proposed operations early for WEB3-INT. Keep changes under `services/api/` unless a shared file is coordinated.
 
 ## BE1 · Go service and first contract
 
@@ -24,7 +24,7 @@ Mark AUTH-09 pending until the isolated provider trial is authorized and measure
 
 Use [training-v1](training-v1/README.md) and its [shared operations and outcomes](training-v1/examples.json) as the minimum interoperability test for the Go implementation.
 
-Publish the [training contract](../architecture/timer.md#local-records-and-sync-protocol) early enough for WEB3. Persist owner-scoped sessions, attempt revisions, operation receipts, deletions and paginated changes. Exercise [TIMER-03 through TIMER-07](../../specs/timer/README.md), API-05 and authorization limits in API-07. Include an interrupted batch, reordered requests, two devices, replay with changed input and cursor recovery. Use real PostgreSQL transactions in integration tests. Return the fixture and count query for G1.
+Publish the [training contract](../architecture/timer.md#local-records-and-sync-protocol) early enough for WEB3-INT. Persist owner-scoped sessions, attempt revisions, operation receipts, deletions and paginated changes. Exercise [TIMER-03 through TIMER-07](../../specs/timer/README.md), API-05 and authorization limits in API-07. Include an interrupted batch, reordered requests, two devices, replay with changed input and cursor recovery. Use real PostgreSQL transactions in integration tests. Return the fixture and count query for G1.
 
 ## BE4 · Private media and posts
 

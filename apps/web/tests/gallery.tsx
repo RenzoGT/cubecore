@@ -86,7 +86,7 @@ const ptBR: typeof en = {
   following: "Seguindo",
   forYou: "Para você",
   empty: "Você está em dia com as novidades",
-  time: "8,42 s",
+  time: "8.42 s",
   elapsed: "há 12 min",
   solve: "Solve",
   manual: "Manual",

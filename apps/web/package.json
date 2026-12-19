@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node scripts/build-training-assets.mjs && next dev --port 3000",
     "build": "node scripts/build-training-assets.mjs && next build",
-    "test:training": "node --test tests/training/unit.test.mjs",
+    "test:training": "node --test tests/training/unit.test.mjs tests/training/be2.test.mjs",
     "start": "next start",
     "lint": "eslint --max-warnings 0",
     "check-types": "next typegen && tsc --noEmit"

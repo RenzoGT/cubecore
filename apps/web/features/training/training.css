@@ -384,3 +384,46 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.training[data-focus] > :not(.training-stage, .training-focus-brand),
+.training[data-focus] .training-stage > :not(.training-reading),
+.training[data-focus] .training-reading > :not(.training-pad),
+body:has(.training[data-focus]) [data-training-toolbar] {
+  display: none;
+}
+body:has(.training[data-focus]) { overflow: hidden; }
+.training[data-focus] .training-pad {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border-radius: 0;
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+}
+.training[data-focus] .training-pad:focus-visible { outline: none; }
+.training[data-focus] .training-pad b {
+  font-variant-numeric: tabular-nums;
+  font-size: min(7.3125rem, 23vw, 35dvh);
+}
+.training-focus-brand {
+  position: fixed;
+  z-index: 11;
+  inset: calc(env(safe-area-inset-top) + var(--space-12)) env(safe-area-inset-right)
+    auto env(safe-area-inset-left);
+  text-align: center;
+  pointer-events: none;
+}
+.training-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}

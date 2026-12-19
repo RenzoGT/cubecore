@@ -1,3 +1,4 @@
+import { Choice } from "@repo/ui/choice";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@repo/ui/button";
 import { Icon } from "@repo/ui/icon";
@@ -255,16 +256,9 @@ export function SuneLesson({
             >
               <Icon name="next" />
             </Button>
-            <select
-              aria-label={copy.speed}
-              value={speed}
-              disabled={reduced}
-              onChange={(event) => setSpeed(Number(event.currentTarget.value))}
-            >
-              <option value="0.5">½×</option>
-              <option value="1">1×</option>
-              <option value="2">2×</option>
-            </select>
+            <Choice compact label={copy.speed} value={String(speed)} disabled={reduced}
+              onChange={(value) => setSpeed(Number(value))}
+              items={[{ value: "0.5", label: "½×" }, { value: "1", label: "1×" }, { value: "2", label: "2×" }]} />
           </div>
           <div className="product-instruction">
             <strong>{current ?? <Icon name="check" />}</strong>

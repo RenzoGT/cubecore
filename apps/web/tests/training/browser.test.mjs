@@ -180,7 +180,13 @@ test(
       );
       assert.deepEqual(external, []);
       assert.deepEqual(errors, []);
-      for (const path of ["/training-worker.js", "/harness.js"]) {
+      const worker = await page.request.get(url + "/training-worker.js");
+      assert.equal(worker.status(), 200);
+      assert.doesNotMatch(await worker.text(), /harness\.js|fixture-private/u);
+      await page.goto(url + "/training");
+      await page.getByText(/Treino bloqueado|Não foi possível verificar o acesso/u).waitFor();
+      assert.equal(await page.locator("[data-timer-pad]").count(), 0);
+      for (const path of ["/harness.js"]) {
         const response = await page.request.get(url + path, {
           maxRedirects: 0,
         });
@@ -221,8 +227,8 @@ test(
         first,
       );
       assert.equal(
-        await page.getByRole("button", { name: "New scramble" }).isDisabled(),
-        true,
+        await page.getByRole("button", { name: "New scramble" }).isVisible(),
+        false,
       );
       await page.waitForFunction(
         () =>
@@ -335,7 +341,7 @@ test(
         page.locator(".training-history li").nth(2),
       ]) {
         await row.getByRole("button", { name: "Edit penalties" }).click();
-        await row.getByLabel("Final override").selectOption("DNF");
+        await row.locator('input[value="DNF"] + span').click();
         await row.getByRole("button", { name: "Save penalties" }).click();
       }
       await page.waitForFunction(
@@ -651,7 +657,7 @@ test(
       for (const locale of ["en", "pt-BR"]) {
         await page.getByLabel(/Language|Idioma/u).selectOption(locale);
         for (const theme of ["light", "dark"]) {
-          await page.getByLabel(/Theme|Tema/u).selectOption(theme);
+          await page.locator('input[name="theme"][value="' + theme + '"] + span').click();
           for (const width of [320, 390, 430, 1440]) {
             await page.setViewportSize({ width, height: 900 });
             const overflow = await page.evaluate(
@@ -761,7 +767,7 @@ test(
         true,
       );
       await capture(page, "text-200-pt-BR-dark");
-      await page.getByLabel("Tema").selectOption("system");
+      await page.locator('input[name="theme"][value="system"] + span').click();
       for (const theme of ["light", "dark"]) {
         await page.emulateMedia({ colorScheme: theme });
         const background = await page.evaluate(
@@ -777,3 +783,79 @@ test(
     }
   },
 );
+
+test("UI-02 first inspection frame, early release, safe centering and one stop", { timeout: 40_000 }, async () => {
+  for (const input of ["space", "touch"]) {
+    const { context, page } = await contextPage({
+      hasTouch: input === "touch",
+      viewport: input === "touch" ? { width: 844, height: 390 } : { width: 390, height: 844 },
+      ...(captureDirectory && process.env.CUBECORE_RECORD_VIDEO === "1" ? {
+        recordVideo: { dir: resolve(captureDirectory), size: input === "touch" ? { width: 844, height: 390 } : { width: 390, height: 844 } },
+      } : {}),
+    });
+    try {
+      await open(page);
+      await enroll(page);
+      await createSession(page);
+      const scramble = await waitScramble(page);
+      const pad = page.locator("[data-timer-pad]");
+      const cdp = input === "touch" ? await context.newCDPSession(page) : null;
+      if (cdp) await cdp.send("Emulation.setSafeAreaInsetsOverride", {
+        insets: { top: 12, left: 36, right: 20, bottom: 14 },
+      });
+      const bounds = await pad.boundingBox();
+      const touch = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+      async function down() {
+        if (cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [touch] });
+        else await page.keyboard.down("Space");
+      }
+      async function up() {
+        if (cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        else await page.keyboard.up("Space");
+      }
+      await pad.focus();
+      await down();
+      await up();
+      await page.locator('.training[data-focus="true"] [data-phase="inspection"]').waitFor();
+      assert.equal(await page.locator(".training-scramble").isVisible(), false);
+      assert.equal(await page.locator(".training-scramble p").textContent(), scramble);
+      assert.equal(await page.locator(".training-harness").isVisible(), false);
+      const clock = pad.locator("b");
+      const initial = await clock.boundingBox();
+      const { width, height } = page.viewportSize();
+      assert.ok(Math.abs(initial.x + initial.width / 2 - (width / 2 + (cdp ? 8 : 0))) < 2);
+      assert.ok(Math.abs(initial.y + initial.height / 2 - (height / 2 - (cdp ? 1 : 0))) < 2);
+      await capture(page, "inspection-" + input);
+      if (!cdp) {
+        await page.keyboard.press("Tab");
+        assert.equal(await pad.evaluate((item) => item === document.activeElement), true);
+      }
+      await down();
+      await up();
+      assert.equal(await pad.getAttribute("data-phase"), "inspection");
+      await down();
+      await setTimeout(350);
+      await up();
+      await page.locator('.training[data-focus="true"] [data-phase="running"]').waitFor();
+      const running = await clock.boundingBox();
+      assert.ok(Math.abs(running.y + running.height / 2 - (initial.y + initial.height / 2)) < 2);
+      await capture(page, "solve-" + input);
+      await setTimeout(200);
+      await down();
+      if (!cdp) await page.keyboard.down("Space");
+      await up();
+      await page.getByText("Saved on this device", { exact: true }).waitFor();
+      const attempts = (await read(page)).queue.filter(({ kind }) => kind === "ATTEMPT");
+      assert.equal(attempts.length, 1);
+      assert.equal(attempts[0].payload.setup.notation, scramble);
+      await capture(page, "review-" + input);
+    } finally {
+      const video = page.video();
+      await context.close();
+      if (video) {
+        await video.saveAs(resolve(captureDirectory, "inspection-through-solve-" + input + ".webm"));
+        await video.delete();
+      }
+    }
+  }
+});

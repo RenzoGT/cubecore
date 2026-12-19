@@ -389,7 +389,7 @@ test("rounded Sune renderer, active move, practice return and reduced-motion 2D 
       assert.equal(await page.locator(".product-cube-face i").count(), 54);
       await page.getByText(copy.fallback).waitFor();
       assert.equal(await button(page, copy.play).count(), 0);
-      assert.ok(await page.getByLabel(copy.speed).isDisabled());
+      assert.ok(await page.getByRole("group", { name: copy.speed }).getByRole("radio").first().isDisabled());
       await page.locator(".product-moves button").last().press("Enter");
       assert.equal(
         await page

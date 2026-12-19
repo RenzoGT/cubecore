@@ -1,3 +1,5 @@
+import { PreferenceControls as Preferences } from "../../components/preference-controls";
+import { Picker } from "@repo/ui/choice";
 import {
   useCallback,
   useEffect,
@@ -8,7 +10,6 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "@repo/ui/button";
-import { Icon } from "@repo/ui/icon";
 import { previewDestination } from "./destinations";
 import { ProductPreview } from "./product-preview";
 import { Notice } from "@repo/ui/feedback";
@@ -23,8 +24,6 @@ import {
 import {
   isLocale,
   isTheme,
-  messages,
-  themes,
   type Locale,
   type Theme,
 } from "../../lib/i18n";
@@ -50,58 +49,6 @@ const scenarios = [
   "service",
   "invalidViewer",
 ] as const;
-
-function Preferences({
-  locale,
-  theme,
-  setLocale,
-  setTheme,
-}: {
-  locale: Locale;
-  theme: Theme;
-  setLocale: (value: Locale) => void;
-  setTheme: (value: Theme) => void;
-}) {
-  const copy = messages[locale];
-  const themeIcon = { system: "system", light: "sun", dark: "moon" } as const;
-  return (
-    <div className="preferences">
-      <div className="preference">
-        <Icon name="globe" />
-        <select
-          aria-label={copy.language}
-          value={locale}
-          onChange={({ currentTarget }) => {
-            if (isLocale(currentTarget.value)) setLocale(currentTarget.value);
-          }}
-        >
-          <option value="pt-BR" lang="pt-BR">
-            Português (Brasil)
-          </option>
-          <option value="en" lang="en">
-            English
-          </option>
-        </select>
-      </div>
-      <div className="preference">
-        <Icon name={themeIcon[theme]} />
-        <select
-          aria-label={copy.appearance}
-          value={theme}
-          onChange={({ currentTarget }) => {
-            if (isTheme(currentTarget.value)) setTheme(currentTarget.value);
-          }}
-        >
-          {themes.map((value) => (
-            <option key={value} value={value}>
-              {copy[value]}
-            </option>
-          ))}
-        </select>
-      </div>
-    </div>
-  );
-}
 
 type Navigation = "push" | "replace" | "pop" | "refresh";
 
@@ -274,7 +221,7 @@ function Preview() {
         <div className="web2-stack">
           <label>
             {copy.demoLogin}
-            <select
+            <Picker
               value={demoAccount}
               onChange={({ currentTarget }) =>
                 setDemoAccount(currentTarget.value)
@@ -285,7 +232,7 @@ function Preview() {
                   {demoEmail(handle)}
                 </option>
               ))}
-            </select>
+            </Picker>
           </label>
           <p>
             {copy.demoPassword} <code>{fixture.passwordFor(demoAccount)}</code>
@@ -318,7 +265,7 @@ function Preview() {
           )}
           <label>
             {copy.demoScenario}
-            <select
+            <Picker
               value={scenario}
               onChange={({ currentTarget }) => {
                 const selected =
@@ -334,7 +281,7 @@ function Preview() {
                   {copy[value]}
                 </option>
               ))}
-            </select>
+            </Picker>
           </label>
           {options?.mail.code && (
             <div className="web2-stack">

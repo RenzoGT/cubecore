@@ -208,7 +208,8 @@ async function save(page, name) {
 }
 
 async function setPreference(page, name, value) {
-  await page.locator(`select[name="${name}"]`).selectOption(value);
+  if (name === "theme") await page.locator('input[name="theme"][value="' + value + '"] + span').click();
+  else await page.locator(`select[name="${name}"]`).selectOption(value);
   await page.waitForFunction(
     ([key, expected]) => {
       const root = document.documentElement;
@@ -295,7 +296,7 @@ test("entry preferences, labels, keyboard focus and disabled credentials", async
     );
     await page.getByRole("heading", { name: "Sign in to CubeCore" }).waitFor();
     assert.equal(
-      await page.locator('select[name="theme"]').inputValue(),
+      await page.locator('input[name="theme"]:checked').inputValue(),
       "light",
     );
     await setPreference(page, "theme", "system");

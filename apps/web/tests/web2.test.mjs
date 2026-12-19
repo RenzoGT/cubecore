@@ -399,7 +399,7 @@ test("AUTH-04 / AUTH-05: Google collision and cancellation, neutral recovery and
     await controls(page);
     await button(page, "Open simulated reset link").click();
     await heading(page, "Choose a new password");
-    await page.getByLabel("Appearance").selectOption("dark");
+    await page.locator('input[name="theme"][value="dark"] + span').click();
     await page.locator(".web2-controls[open] > summary").click();
     await capture(page, "reset-desktop-dark-en");
     await page

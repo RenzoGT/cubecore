@@ -1,3 +1,4 @@
+import type { Installation } from "./enrollment.ts";
 import type { Access, Gate } from "./access.ts";
 import type { AccountRecords } from "./records.ts";
 import { emptyRecords } from "./records.ts";
@@ -7,10 +8,13 @@ export const databaseName = "cubecore-training-v1";
 
 export function openTrainingDatabase() {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(databaseName, 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore("gate");
-      request.result.createObjectStore("accounts");
+    const request = indexedDB.open(databaseName, 2);
+    request.onupgradeneeded = ({ oldVersion }) => {
+      if (oldVersion < 1) {
+        request.result.createObjectStore("gate");
+        request.result.createObjectStore("accounts");
+      }
+      request.result.createObjectStore("installations");
     };
     request.onsuccess = () => {
       request.result.onversionchange = () => request.result.close();
@@ -64,12 +68,14 @@ export function changeGate(
   member: string | null,
   installation: string,
   now: number,
+  logoutPending = false,
 ) {
   const gate = {
     member,
     installation,
     generation: crypto.randomUUID(),
     observedAt: now,
+    logoutPending,
   };
   return transact<Gate>(db, ["gate"], (tx, finish) => {
     tx.objectStore("gate").put(gate, gateKey);
@@ -190,4 +196,40 @@ export function accountStore(
     );
   }
   return { read: () => run(), update: (write) => run(write) };
+}
+
+export function installationRecord(db: IDBDatabase, member: string, proposed?: Installation) {
+  return transact<Installation | undefined>(db, ["installations"], (tx, finish) => {
+    const installations = tx.objectStore("installations");
+    const request = installations.get(member);
+    request.onsuccess = () => {
+      const current: Installation | undefined = request.result;
+      if (!current && proposed) installations.add(proposed, member);
+      finish(current ?? proposed);
+    };
+  });
+}
+
+export function setInstallationGrant(db: IDBDatabase, gate: Gate, enrollment: Installation["enrollment"]) {
+  return transact<void>(db, ["gate", "installations"], (tx, finish, fail) => {
+    const current = tx.objectStore("gate").get(gateKey);
+    const installations = tx.objectStore("installations");
+    current.onsuccess = () => {
+      if (!gate.member || current.result?.generation !== gate.generation) {
+        fail(new Error("ACCESS_LOCKED"));
+        return;
+      }
+      const member = gate.member;
+      const request = installations.get(member);
+      request.onsuccess = () => {
+        const stored: Installation | undefined = request.result;
+        if (!stored || stored.id !== gate.installation) {
+          fail(new Error("ACCESS_LOCKED"));
+          return;
+        }
+        installations.put({ ...stored, enrollment }, member);
+        finish();
+      };
+    };
+  });
 }

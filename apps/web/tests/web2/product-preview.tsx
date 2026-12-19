@@ -1,3 +1,4 @@
+import { formatTime } from "../../features/training/format";
 import { useState, type ReactNode } from "react";
 import { AppShell } from "@repo/ui/navigation";
 import { Avatar } from "@repo/ui/avatar";
@@ -42,11 +43,8 @@ const scrambles = [
 ];
 const rafa = { name: "Rafa Lima", initials: "RL", avatar: "/art/rafa.svg" };
 
-function timeValue(locale: Locale, value: number) {
-  return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
+function timeValue(seconds: number) {
+  return formatTime(Math.round(seconds * 1000));
 }
 
 type EligibleFeedPost = ReturnType<ProfileFixture["feedPost"]>;
@@ -157,7 +155,6 @@ function emptyDraft(attempt: Attempt): AttemptDraft {
 }
 
 function Timer({
-  locale,
   copy,
   attempt,
   earlierDrafts,
@@ -165,7 +162,6 @@ function Timer({
   toggle,
   onDraft,
 }: {
-  locale: Locale;
   copy: ProductCopy;
   attempt: Attempt;
   earlierDrafts: AttemptDraft[];
@@ -175,7 +171,7 @@ function Timer({
 }) {
   const { time } = attempt;
   const [scramble, setScramble] = useState(0);
-  const readings = times.map((value) => timeValue(locale, value));
+  const readings = times.map((value) => timeValue(value));
   return (
     <section className="product-pad product-timer" aria-label={copy.timer}>
       <span className="product-session">
@@ -202,7 +198,7 @@ function Timer({
           aria-label={running ? copy.stop : copy.start}
           onClick={toggle}
         >
-          {timeValue(locale, running ? 0 : time)}
+          {timeValue(running ? 0 : time)}
         </button>
         <span
           role="status"
@@ -214,7 +210,7 @@ function Timer({
           ) : (
             <>
               <span className="product-visually-hidden">
-                {copy.stopped} · {timeValue(locale, time)} s ·{" "}
+                {copy.stopped} · {timeValue(time)} s ·{" "}
               </span>
               {copy.best}
             </>
@@ -259,11 +255,11 @@ function Timer({
         <dl className="product-metrics">
           <div>
             <dt>Ao5</dt>
-            <dd>{timeValue(locale, 10.21)}</dd>
+            <dd>{timeValue(10.21)}</dd>
           </div>
           <div>
             <dt>Ao12</dt>
-            <dd>{timeValue(locale, 10.87)}</dd>
+            <dd>{timeValue(10.87)}</dd>
           </div>
           <div>
             <dt>{copy.best}</dt>
@@ -288,7 +284,7 @@ function Timer({
               >
                 {copy.resumeAttempt(
                   attempt.id,
-                  `${timeValue(locale, attempt.time)} s`,
+                  `${timeValue(attempt.time)} s`,
                 )}
               </Button>
             ))}
@@ -316,7 +312,7 @@ function Draft({
 }) {
   const { attempt, caption, video } = draft;
   const result: PostResult = {
-    time: `${timeValue(locale, attempt.time)} s`,
+    time: `${timeValue(attempt.time)} s`,
     event: "3×3",
     source: "timer",
   };
@@ -618,7 +614,7 @@ export function ProductPreview({
           copy={copy}
           eligiblePost={feedPost}
           result={{
-            time: `${timeValue(locale, 8.42)} s`,
+            time: `${timeValue(8.42)} s`,
             event: "3×3",
             source: "timer",
           }}
@@ -627,7 +623,6 @@ export function ProductPreview({
       )}
       {destination === paths.timer && (
         <Timer
-          locale={locale}
           copy={copy}
           attempt={attempt}
           earlierDrafts={drafts.filter(

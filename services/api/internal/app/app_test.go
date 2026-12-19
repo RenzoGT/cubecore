@@ -82,7 +82,7 @@ func migratedDB(t *testing.T) string {
 
 func startServer(t *testing.T, dbURL string, auth httpapi.Authenticator) *httptest.Server {
 	t.Helper()
-	a, err := app.New(context.Background(), testConfig(dbURL), quietLogger(), auth)
+	a, err := app.New(context.Background(), testConfig(dbURL), quietLogger(), app.Options{Authenticator: auth})
 	if err != nil {
 		t.Fatalf("app.New: %v", err)
 	}
@@ -339,7 +339,7 @@ func (b blockingAuth) Authenticate(*http.Request) (identity.Principal, bool, err
 func TestGracefulShutdownDrainsInFlightRequests(t *testing.T) {
 	dbURL := migratedDB(t)
 	auth := blockingAuth{entered: make(chan struct{}), release: make(chan struct{})}
-	a, err := app.New(context.Background(), testConfig(dbURL), quietLogger(), auth)
+	a, err := app.New(context.Background(), testConfig(dbURL), quietLogger(), app.Options{Authenticator: auth})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -404,7 +404,7 @@ func TestReadyzRejectsForeignAndIncompatibleSchemas(t *testing.T) {
 		}, `{"status":"not_ready","checks":{"database":"ok","schema":"missing"}}`},
 		{"current version without members", func(t *testing.T) string {
 			url := migratedDB(t)
-			pgtest.Exec(t, url, `DROP TABLE members`)
+			pgtest.Exec(t, url, `DROP TABLE members CASCADE`)
 			return url
 		}, `{"status":"not_ready","checks":{"database":"ok","schema":"incompatible"}}`},
 		{"current version with incompatible members", func(t *testing.T) string {

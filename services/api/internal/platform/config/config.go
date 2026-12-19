@@ -4,9 +4,13 @@
 package config
 
 import (
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/url"
+	"regexp"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -26,6 +30,29 @@ type Config struct {
 	ShutdownTimeout time.Duration
 	// LogLevel is debug, info, warn or error.
 	LogLevel string
+	// PublicOrigin is the exact browser origin allowed to make unsafe
+	// requests. Empty rejects every unsafe auth request.
+	PublicOrigin string
+	// AuthSecret keys challenge MACs, throttle digests and cursors. Nil keeps
+	// sign-in closed.
+	AuthSecret *Secret
+	// GrantSigningKey signs offline grants. Nil keeps enrollment closed.
+	GrantSigningKey *KeyMaterial
+	// GrantVerifyKeys are previous public keys still trusted on devices.
+	GrantVerifyKeys []KeyMaterial
+}
+
+// Secret is a versioned symmetric secret.
+type Secret struct {
+	Version string
+	Key     []byte
+}
+
+// KeyMaterial is a key ID with DER bytes: PKCS#8 for private keys, SPKI for
+// public keys. Parsing into crypto types happens in the identity module.
+type KeyMaterial struct {
+	KeyID string
+	DER   []byte
 }
 
 // Environment variable names.
@@ -37,6 +64,10 @@ const (
 	EnvRequestTimeout   = "CUBECORE_API_REQUEST_TIMEOUT"
 	EnvShutdownTimeout  = "CUBECORE_API_SHUTDOWN_TIMEOUT"
 	EnvLogLevel         = "CUBECORE_API_LOG_LEVEL"
+	EnvPublicOrigin     = "CUBECORE_API_PUBLIC_ORIGIN"
+	EnvAuthSecret       = "CUBECORE_API_AUTH_SECRET"
+	EnvGrantSigningKey  = "CUBECORE_API_GRANT_SIGNING_KEY"
+	EnvGrantVerifyKeys  = "CUBECORE_API_GRANT_VERIFY_KEYS"
 )
 
 // Load reads settings through getenv, usually os.Getenv.
@@ -78,12 +109,58 @@ func Load(getenv func(string) string) (Config, error) {
 			*d.target = parsed
 		}
 	}
+	if v := getenv(EnvPublicOrigin); v != "" {
+		u, err := url.Parse(v)
+		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.User != nil || u.String() != v {
+			errs = append(errs, fmt.Errorf("%s must be an origin such as http://localhost:3000", EnvPublicOrigin))
+		} else {
+			cfg.PublicOrigin = v
+		}
+	}
+	if v := getenv(EnvAuthSecret); v != "" {
+		version, encoded, ok := strings.Cut(v, ":")
+		key, err := base64.StdEncoding.DecodeString(encoded)
+		if !ok || !keyIDPattern.MatchString(version) || err != nil || len(key) < 32 {
+			errs = append(errs, fmt.Errorf("%s must be <version>:<base64 of at least 32 bytes>", EnvAuthSecret))
+		} else {
+			cfg.AuthSecret = &Secret{Version: version, Key: key}
+		}
+	}
+	if v := getenv(EnvGrantSigningKey); v != "" {
+		k, err := parseKey(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s must be <kid>:<base64 PKCS#8>", EnvGrantSigningKey))
+		} else {
+			cfg.GrantSigningKey = &k
+		}
+	}
+	if v := getenv(EnvGrantVerifyKeys); v != "" {
+		for _, item := range strings.Split(v, ",") {
+			k, err := parseKey(strings.TrimSpace(item))
+			if err != nil {
+				errs = append(errs, fmt.Errorf("%s must be a comma-separated list of <kid>:<base64 SPKI>", EnvGrantVerifyKeys))
+				break
+			}
+			cfg.GrantVerifyKeys = append(cfg.GrantVerifyKeys, k)
+		}
+	}
 	switch cfg.LogLevel {
 	case "debug", "info", "warn", "error":
 	default:
 		errs = append(errs, fmt.Errorf("%s must be debug, info, warn or error", EnvLogLevel))
 	}
 	return cfg, errors.Join(errs...)
+}
+
+var keyIDPattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+
+func parseKey(v string) (KeyMaterial, error) {
+	kid, encoded, ok := strings.Cut(v, ":")
+	der, err := base64.StdEncoding.DecodeString(encoded)
+	if !ok || !keyIDPattern.MatchString(kid) || err != nil || len(der) == 0 {
+		return KeyMaterial{}, errors.New("invalid key")
+	}
+	return KeyMaterial{KeyID: kid, DER: der}, nil
 }
 
 func valueOr(v, fallback string) string {

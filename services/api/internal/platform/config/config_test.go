@@ -71,3 +71,53 @@ func TestLoadOverrides(t *testing.T) {
 		t.Errorf("overrides not applied: %+v", cfg)
 	}
 }
+
+func TestLoadAuthSettings(t *testing.T) {
+	cfg, err := Load(env(map[string]string{
+		EnvDatabaseURL:     "postgres://localhost/x",
+		EnvPublicOrigin:    "http://localhost:3000",
+		EnvAuthSecret:      "v1:" + strings.Repeat("A", 44),
+		EnvGrantSigningKey: "k1:AAAA",
+		EnvGrantVerifyKeys: "k0:AAAA, k-1:BBBB",
+	}))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.PublicOrigin != "http://localhost:3000" || cfg.AuthSecret == nil || cfg.AuthSecret.Version != "v1" || len(cfg.AuthSecret.Key) != 33 {
+		t.Fatalf("auth settings = %+v", cfg)
+	}
+	if cfg.GrantSigningKey == nil || cfg.GrantSigningKey.KeyID != "k1" || len(cfg.GrantVerifyKeys) != 2 {
+		t.Fatalf("grant keys = %+v", cfg)
+	}
+}
+
+func TestAuthSettingsDefaultClosed(t *testing.T) {
+	cfg, err := Load(env(map[string]string{EnvDatabaseURL: "postgres://localhost/x"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.PublicOrigin != "" || cfg.AuthSecret != nil || cfg.GrantSigningKey != nil {
+		t.Fatalf("auth must default closed: %+v", cfg)
+	}
+}
+
+func TestLoadRejectsWeakAuthSettingsWithoutEchoingThem(t *testing.T) {
+	secret := "v1:" + strings.Repeat("Q", 20) // 15 bytes
+	_, err := Load(env(map[string]string{
+		EnvDatabaseURL:     "postgres://localhost/x",
+		EnvPublicOrigin:    "http://localhost:3000/path",
+		EnvAuthSecret:      secret,
+		EnvGrantSigningKey: "no-separator",
+	}))
+	if err == nil {
+		t.Fatal("weak settings accepted")
+	}
+	for _, name := range []string{EnvPublicOrigin, EnvAuthSecret, EnvGrantSigningKey} {
+		if !strings.Contains(err.Error(), name) {
+			t.Errorf("error does not mention %s", name)
+		}
+	}
+	if strings.Contains(err.Error(), strings.Repeat("Q", 20)) {
+		t.Fatal("error echoes the secret")
+	}
+}

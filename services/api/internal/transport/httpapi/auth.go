@@ -17,10 +17,10 @@ type Authenticator interface {
 	Authenticate(r *http.Request) (p identity.Principal, ok bool, err error)
 }
 
-// ClosedAuthenticator is the production authenticator until BE2 delivers
-// application sessions. It never yields a principal, so every protected
-// field answers UNAUTHENTICATED. There is no development header or default
-// member: tests inject their own Authenticator instead.
+// ClosedAuthenticator never yields a principal, so every protected field
+// answers UNAUTHENTICATED. Production uses SessionAuthenticator since BE2;
+// this remains for tests of the anonymous path. There is no development
+// header or default member.
 type ClosedAuthenticator struct{}
 
 // Authenticate always reports an anonymous request.

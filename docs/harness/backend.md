@@ -1,10 +1,10 @@
 # Backend work packets
 
-Start with [BE1](#be1--go-service-and-first-contract). Read the [shared boundaries](contracts.md) and [report format](review.md#executor-report). Report the proposed contract before waiting for client work. Keep changes under `services/api/` unless a shared file is coordinated. Use independent commits for service setup, database changes and product behavior.
+Start with [BE2](#be2--identity-and-relationships). Read the [shared boundaries](contracts.md) and [report format](review.md#executor-report). Report the proposed contract before waiting for client work. Keep changes under `services/api/` unless a shared file is coordinated. Use independent commits for service setup, database changes and product behavior.
 
 ## BE1 · Go service and first contract
 
-**In review** · Resume `feat/go-bootstrap` for the [second database review and correction prompt](reviews/be1-retest.md#handoff) · [Backend](../architecture/backend.md) · [Database](../database/domain.md) · [ADR 0001](../adr/0001-service.md) · [ADR 0002](../adr/0002-storage.md)
+**Accepted** · [PR #2 retest](reviews/be1-retest.md#acceptance) · [Backend](../architecture/backend.md) · [Database](../database/domain.md) · [ADR 0001](../adr/0001-service.md) · [ADR 0002](../adr/0002-storage.md)
 
 - Inspect available Go tooling and the repository first. Pin the chosen module and generator versions. If Go is unavailable, return the proposed SDL, required toolchain and unexecuted checks. Never claim a successful build from source inspection.
 - Create an independently runnable Go module, liveness and readiness endpoints, graceful shutdown, one minimal member migration and a protected GraphQL `me` path. Keep the current Node start commands intact. Use an isolated disposable PostgreSQL 17 database. Do not connect to an unknown local database for migrations.

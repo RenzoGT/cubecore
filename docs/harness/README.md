@@ -1,13 +1,13 @@
 # CubeCore delivery harness
 
-**Current checkpoint · WEB2-UI is on main.** The [retest](reviews/web2-ui.md#retest) cleared all four findings in [PR #4](https://github.com/RenzoGT/cubecore/pull/4). WEB3 awaits agreement on the training contract. [BE1 PR #2](https://github.com/RenzoGT/cubecore/pull/2) awaits [rollback and readiness corrections](reviews/be1-retest.md). Live identity and authorization still require BE2. See the [roadmap](roadmap.md).
+**Current checkpoint · BE1 and WEB2-UI are on main.** See the [database retest](reviews/be1-retest.md#acceptance) and [frontend retest](reviews/web2-ui.md#retest). BE2 is ready for identity and relationship work. WEB3 awaits agreement on the training contract. See the [roadmap](roadmap.md).
 
 ## Start here
 
 | Role | First action | Responsibility |
 | --- | --- | --- |
 | Coordinator | Read the [review procedure](review.md) and confirm each executor's base revision | Own planning, scope, contracts, reviews, evidence, Git integration and release decisions with Renzo. Route implementation and fixes to the executors |
-| Backend | Open [BE1](backend.md#be1--go-service-and-first-contract) | Go, GraphQL schema, PostgreSQL migrations, authorization, durable writes and provider adapters |
+| Backend | Open [BE2](backend.md#be2--identity-and-relationships) | Go, GraphQL schema, PostgreSQL migrations, authorization, durable writes and provider adapters |
 | Web | Read the [accepted frontend review](reviews/web2-ui.md#retest) and check the board | Next.js, design system, bilingual UI, timer, offline persistence, 3D and client tests |
 
 Task IDs follow the work. BE identifies backend tasks, WEB identifies client tasks and G identifies integration reviews. Renzo can reassign a role without changing the task, its branch or its acceptance criteria.
@@ -20,9 +20,9 @@ The coordinator updates this table after receiving a start, block, review or acc
 
 | ID | Executor | Deliverable | Starts after | State | Revision or evidence |
 | --- | --- | --- | --- | --- | --- |
-| BE1 | Backend | Go service, disposable DB and protected viewer contract | Baseline | Review | [PR #2](https://github.com/RenzoGT/cubecore/pull/2) · [feat/go-bootstrap · 9a30b5a](reviews/be1-retest.md) · Scope the rollback to its schema and verify viewer nullability. Viewer contract `be1-viewer-1` reviewed |
+| BE1 | Backend | Go service, disposable DB and protected viewer contract | Baseline | Accepted | [PR #2](https://github.com/RenzoGT/cubecore/pull/2) · [fab4665 retest](reviews/be1-retest.md#acceptance) · Protected viewer contract `be1-viewer-1` |
 | WEB1 | Web | Themes, accessible app shell and closed sign-in gate | Baseline | Accepted | [feat/web-foundations · a758388](reviews/be1-web1.md#web-retest) · All five browser groups passed on Windows |
-| BE2 | Backend | Local identity, sessions and private relationships | BE1 | Waiting | — |
+| BE2 | Backend | Local identity, sessions and private relationships | BE1 | Ready | [Identity and relationships](backend.md#be2--identity-and-relationships) |
 | WEB2 | Web | Fixture-backed login, account switching and privacy screens | WEB1, BE1 contract | Accepted | [PR #1](https://github.com/RenzoGT/cubecore/pull/1) · [714f262 retest](reviews/web2.md) · Live checks remain with BE2 and G1 |
 | WEB2-UI | Web | Apply approved Three faces screens to existing client and previews | WEB2 preview | Accepted | [PR #4](https://github.com/RenzoGT/cubecore/pull/4) · [14ee865 retest](reviews/web2-ui.md#retest) · All four regressions passed. Live features remain with WEB3–WEB5 |
 | WEB3 | Web | Local 3×3 engine, offline shell and pending records | WEB1, training contract agreed | Waiting | — |
@@ -38,11 +38,11 @@ A contract can be reviewed before its implementation. The web team may use expli
 
 ## Handoff messages
 
-Use separate checkouts. Read the current instructions on `origin/main`. Resume BE1 on its existing branch. Start future web tasks from the accepted main revision once their prerequisites are met. The coordinator opens a draft PR for each submitted branch, verifies the current revision and merges after approval.
+Use separate checkouts. Read the current instructions on `origin/main`. Start new tasks from the accepted main revision once their prerequisites are met. The coordinator opens a draft PR for each submitted branch, verifies the current revision and merges after approval.
 
-| Copy this prompt | Task branch | First delivery |
+| Work packet | Suggested branch | First delivery |
 | --- | --- | --- |
-| [Backend · BE1 corrections](reviews/be1-retest.md#handoff) | `feat/go-bootstrap` | Retest cross-schema rollback and required viewer columns |
+| [Backend · BE2](backend.md#be2--identity-and-relationships) | `feat/identity-sessions` | Agree the session contract and exercise the verified member boundary |
 
 
 Use the [review template](review.md#executor-report) for every handoff. The coordinator releases the next task as soon as its dependencies are satisfied.

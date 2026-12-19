@@ -100,6 +100,12 @@ const paths = {
   restart: <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8" />,
   next: <path d="M5 5v14l10-7ZM19 5v14" />,
   previous: <path d="M19 5v14L9 12ZM5 5v14" />,
+  cube: (
+    <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9" />
+  ),
+  history: <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8m7-11v5l3 2" />,
+  edit: <path d="m4 20 4-.8L20 7l-3-3L5 16l-1 4ZM15 6l3 3" />,
+  trash: <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7" />,
   chevron: <path d="m7 10 5 5 5-5" />,
 } satisfies Record<string, ReactNode>;
 

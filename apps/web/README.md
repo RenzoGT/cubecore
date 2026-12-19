@@ -111,3 +111,8 @@ node apps/web/tests/web2-ui.test.mjs "$WEB1_TOOLS" /tmp/cubecore-web2-ui-capture
 
 See the [WEB2-UI evidence](review/WEB2-UI/README.md) for the view map, test
 results and links to the light, dark and before/after captures.
+
+## Review WEB3
+
+Use the [WEB3 runbook](review/WEB3/README.md) for the isolated training harness,
+contract vectors, offline restart and browser evidence.

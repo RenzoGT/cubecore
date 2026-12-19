@@ -2,6 +2,36 @@
 
 Planning base `b9ef67a1ee3462732eb1b285d4902c781005409c` · branch `feat/offline-training` · [training-v1 contract](../../../../docs/harness/training-v1/README.md) · [timer acceptance](../../../../specs/timer/README.md) · [AUTH-08](../../../../specs/authentication/README.md#acceptance-tests)
 
+## V1 timer layout correction
+
+The [coordinator review](https://github.com/RenzoGT/cubecore/pull/11) assessed
+`bc66417d84c6ddd9c4b2d497e829864d84f87d43`. The correction follows the center
+Timer frame in the [light](../../../../docs/design/studio/product.png) and
+[dark](../../../../docs/design/studio/product-dark.png) boards. The first view
+centers the 3×3 session selector and scramble, places the personal best under
+the large unboxed time and groups the chart, Ao5, Ao12 and best in one card.
+Local save and sync feedback appears below the card. Training tools and
+history open from secondary disclosures. The card's See all action takes
+keyboard focus to history. Each attempt row keeps its result, raw time and
+labeled edit and delete actions on one line. The correction stays within web
+presentation and its browser harness.
+
+The browser suite checked the component order, collapsed tools, chart fit
+and single-line rows at 320, 390 and 430 CSS px and 1440 px in both locales
+and themes. It also exercised keyboard and touch access to history, scramble
+replacement with the timer idle, protection of the active scramble, reduced
+motion, system appearance and 200% text at 320 px. The captures use twelve
+synthetic training times, with a best of 8.42 s. They crop to the product
+component so the fixture controls stay outside the comparison. The card stacks
+its metrics at 200% text when the columns cannot fit.
+
+The V1 retest ran on Windows with Node 24.13.0, pnpm 9.11.0 and Chrome
+159.0.8154.108. The final exit codes were 0 for `pnpm verify`, contract vectors
+(4/4), training unit tests (17/17), training Chrome tests (6/6), WEB1 (5/5),
+WEB2 (11/11) and WEB2-UI with captures (9/9). WEB1 first timed out while
+waiting for the entry locale to change. The isolated rerun with the final
+build passed.
+
 ## Run from the repository root
 
 Use Node 24, pnpm 9.11.0 and an installed Google Chrome. Install the browser tools in a disposable directory. The suite starts Next and the training harness on separate IPv4 loopback ports. Use a disposable browser profile for manual offline checks.
@@ -67,6 +97,7 @@ Sanitized captures from the loopback harness:
 
 - [English light](captures/training-en-light.png) · [English dark](captures/training-en-dark.png)
 - [Português claro](captures/training-pt-BR-light.png) · [Português escuro](captures/training-pt-BR-dark.png)
+- [320 px](captures/training-320-pt-BR-dark.png) · [430 px](captures/training-430-pt-BR-dark.png) · [1440 px desktop](captures/training-1440-pt-BR-dark.png) · [History at 320 px](captures/history-320-pt-BR-dark.png)
 - [200% text](captures/text-200-pt-BR-dark.png) · [Cold offline launch](captures/cold-offline-en.png) · [Simulated quota failure](captures/quota-failure-en.png)
 
 ## Commands and exit codes

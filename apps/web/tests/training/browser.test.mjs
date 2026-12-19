@@ -51,12 +51,33 @@ async function enroll(page, member = "A") {
   await page.getByRole("heading", { name: "Timer" }).waitFor();
 }
 
+async function showTools(page, open = true) {
+  const tools = page.locator(".training-tools");
+  if (((await tools.getAttribute("open")) !== null) !== open) {
+    await tools.locator(":scope > summary").click();
+  }
+}
+
+async function setInspection(page, enabled) {
+  await showTools(page);
+  await page.getByLabel("Inspection").setChecked(enabled);
+  await showTools(page, false);
+}
+
+async function syncNow(page) {
+  await showTools(page);
+  await page.getByRole("button", { name: "Sync now" }).click();
+}
+
 async function createSession(page, name = "Morning") {
-  await page.getByText("New session", { exact: true }).first().click();
+  await showTools(page);
+  await page
+    .locator(".training-tools summary")
+    .getByText("New session", { exact: true })
+    .click();
   await page.getByLabel("Session name").fill(name);
   await page.getByRole("button", { name: "New session", exact: true }).click();
   await page.locator(".training-scramble p").waitFor();
-  await page.getByText("New session", { exact: true }).first().click();
 }
 
 async function waitScramble(page) {
@@ -69,6 +90,7 @@ async function waitScramble(page) {
 }
 
 async function inputManual(page, duration) {
+  await showTools(page);
   const field = page.getByRole("textbox", { name: "Time in seconds" });
   if (!(await field.isVisible()))
     await page.getByText("Manual time", { exact: true }).click();
@@ -83,9 +105,8 @@ async function read(page) {
 
 async function capture(page, name) {
   if (captureDirectory)
-    await page.screenshot({
+    await page.locator("main.training").screenshot({
       path: join(captureDirectory, name + ".png"),
-      fullPage: true,
     });
 }
 
@@ -182,8 +203,11 @@ test(
       await open(page);
       await enroll(page);
       await createSession(page);
+      const initialScramble = await waitScramble(page);
+      await page.getByRole("button", { name: "New scramble" }).click();
       const first = await waitScramble(page);
-      await page.getByLabel("Inspection").uncheck();
+      assert.notEqual(first, initialScramble);
+      await setInspection(page, false);
       await page.evaluate(() => window.trainingFixture.failSave());
       const pad = page.getByRole("button", { name: "Time", exact: true });
       await pad.focus();
@@ -195,6 +219,10 @@ test(
       assert.equal(
         await page.locator(".training-scramble p").textContent(),
         first,
+      );
+      assert.equal(
+        await page.getByRole("button", { name: "New scramble" }).isDisabled(),
+        true,
       );
       await page.waitForFunction(
         () =>
@@ -237,7 +265,7 @@ test(
       assert.equal(Object.keys(saved.consumed).length, 1);
 
       await waitScramble(page);
-      await page.getByLabel("Inspection").check();
+      await setInspection(page, true);
       await pad.focus();
       await page.keyboard.press("Space");
       await page.waitForFunction(
@@ -286,6 +314,14 @@ test(
         await page.locator(".training-stats dd").first().textContent(),
         "10.00",
       );
+      await showTools(page, false);
+      const historyLink = page.getByRole("button", { name: "See all" });
+      await historyLink.focus();
+      await page.keyboard.press("Enter");
+      assert.equal(
+        await page.locator(":focus").textContent(),
+        "Attempt history",
+      );
       const first = page.locator(".training-history li").last();
       await first.getByRole("button", { name: "Edit penalties" }).click();
       await first.getByRole("button", { name: "Add incident" }).click();
@@ -315,6 +351,7 @@ test(
       await page.waitForFunction(
         () => document.querySelector(".training-stats dd")?.textContent === "—",
       );
+      await showTools(page);
       await page.getByRole("button", { name: "Repeat this setup" }).click();
       await page.waitForFunction(() =>
         document
@@ -363,7 +400,7 @@ test(
       await inputManual(page, 8);
       await inputManual(page, 9);
       await page.evaluate(() => window.trainingFixture.loseReply());
-      await page.getByRole("button", { name: "Sync now" }).click();
+      await syncNow(page);
       await page
         .getByRole("alert")
         .filter({ hasText: "Sync paused." })
@@ -377,7 +414,7 @@ test(
       await second.goto(server.url + fixturePath);
       await second.getByText(/Account A/u).waitFor({ state: "attached" });
       await page.evaluate(() => window.trainingFixture.delayReply());
-      await page.getByRole("button", { name: "Sync now" }).click();
+      await syncNow(page);
       await page.getByText("Syncing…", { exact: true }).waitFor();
       await page.waitForFunction(() => window.trainingFixture.replyWaiting());
       await page.getByRole("button", { name: "Enroll B" }).click();
@@ -392,7 +429,7 @@ test(
       );
       await enroll(page, "A");
       assert.equal((await read(page)).queue.length, 3);
-      await page.getByRole("button", { name: "Sync now" }).click();
+      await syncNow(page);
       await page.getByText("Sync complete", { exact: true }).waitFor();
       assert.equal((await read(page)).queue.length, 0);
       assert.equal(
@@ -445,7 +482,7 @@ test(
       await page.getByText("Available offline", { exact: true }).waitFor();
       const regenerated = await waitScramble(page);
       assert.notEqual(first, regenerated);
-      await page.getByLabel("Inspection").uncheck();
+      await setInspection(page, false);
       await page.evaluate(() => {
         const realNow = performance.now.bind(performance);
         Object.defineProperty(performance, "now", {
@@ -511,7 +548,7 @@ test(
       );
       assert.equal((await read(page)).queue.length, 6);
       await capture(page, "cold-offline-en");
-      await page.getByRole("button", { name: "Sync now" }).click();
+      await syncNow(page);
       await page
         .getByRole("alert")
         .filter({ hasText: "Sync paused." })
@@ -526,7 +563,7 @@ test(
       await context.setOffline(false);
       await enroll(page);
       assert.equal((await read(page)).queue.length, 6);
-      await page.getByRole("button", { name: "Sync now" }).click();
+      await syncNow(page);
       await page.getByText("Sync complete", { exact: true }).waitFor();
       assert.equal((await read(page)).queue.length, 0);
       assert.equal(
@@ -554,11 +591,11 @@ test(
       await enroll(page);
       await createSession(page);
       await waitScramble(page);
-      await page.getByLabel("Inspection").uncheck();
+      await setInspection(page, false);
       const session = await context.newCDPSession(page);
-      const pad = await page
-        .getByRole("button", { name: "Time", exact: true })
-        .boundingBox();
+      const timerPad = page.getByRole("button", { name: "Time", exact: true });
+      await timerPad.scrollIntoViewIfNeeded();
+      const pad = await timerPad.boundingBox();
       const point = { x: pad.x + 10, y: pad.y + 10 };
       await session.send("Input.dispatchTouchEvent", {
         type: "touchStart",
@@ -589,9 +626,28 @@ test(
       });
       await page.getByText(/Saved on this device/u).waitFor();
       assert.equal((await read(page)).queue.length, 2);
-      for (const seconds of [8.42, 9.31, 10.17, 8.78])
+      await page.getByRole("button", { name: "See all" }).tap();
+      const firstRow = page.locator(".training-history li").first();
+      await firstRow
+        .getByRole("button", { name: "Delete", exact: true })
+        .click();
+      await firstRow
+        .getByRole("button", { name: "Delete", exact: true })
+        .last()
+        .click();
+      await firstRow.waitFor({ state: "detached" });
+      const historySummary = page
+        .locator(".training-disclosure")
+        .last()
+        .locator("summary");
+      await historySummary.click();
+      for (const seconds of [
+        12.23, 11.1, 11.85, 10.22, 11.03, 9.59, 11.02, 10.64, 10.41, 9.15,
+        10.17, 8.42,
+      ]) {
         await inputManual(page, seconds);
-      await page.getByText("Manual time", { exact: true }).click();
+      }
+      await showTools(page, false);
       for (const locale of ["en", "pt-BR"]) {
         await page.getByLabel(/Language|Idioma/u).selectOption(locale);
         for (const theme of ["light", "dark"]) {
@@ -608,8 +664,70 @@ test(
               ),
               theme,
             );
-            if (width === 390)
+            await page.evaluate(() => window.scrollTo(0, 0));
+            const positions = await page.evaluate(() =>
+              [
+                ".training-session",
+                ".training-scramble",
+                ".training-pad",
+                ".training-best",
+                ".training-card",
+                ".training-status",
+              ].map(
+                (selector) =>
+                  document.querySelector(selector).getBoundingClientRect().top,
+              ),
+            );
+            assert.deepEqual(
+              positions,
+              [...positions].sort((a, b) => a - b),
+            );
+            assert.equal(
+              await page.locator(".training-tools").getAttribute("open"),
+              null,
+            );
+            assert.equal(
+              await page.locator(".training-history").isVisible(),
+              false,
+            );
+            const card = await page.locator(".training-card").boundingBox();
+            assert.ok(
+              card.y + card.height < 750,
+              "the Timer composition fits the first view",
+            );
+            if (width === 390) {
               await capture(page, "training-" + locale + "-" + theme);
+            } else if (locale === "pt-BR" && theme === "dark") {
+              await capture(page, "training-" + width + "-pt-BR-dark");
+            }
+            await page
+              .getByRole("button", { name: /See all|Ver todos/u })
+              .click();
+            const rows = await page
+              .locator(".training-history-row")
+              .evaluateAll((items) =>
+                items.map((row) =>
+                  [...row.children].map(
+                    (cell) => cell.getBoundingClientRect().top,
+                  ),
+                ),
+              );
+            assert.equal(rows.length, 12);
+            for (const [timesTop, editTop, deleteTop] of rows) {
+              assert.equal(editTop, deleteTop);
+              assert.ok(timesTop >= editTop && timesTop < editTop + 44);
+            }
+            if (
+              captureDirectory &&
+              width === 320 &&
+              locale === "pt-BR" &&
+              theme === "dark"
+            ) {
+              await page.locator(".training-history").screenshot({
+                path: join(captureDirectory, "history-320-pt-BR-dark.png"),
+              });
+            }
+            await historySummary.click();
           }
         }
       }
@@ -617,12 +735,25 @@ test(
       await page.evaluate(() => {
         document.documentElement.style.fontSize = "200%";
       });
-      assert.equal(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth > window.innerWidth,
-        ),
-        false,
+      const overflow = await page.evaluate(() =>
+        Array.from(document.querySelectorAll("body *"))
+          .filter(
+            (element) =>
+              element.getBoundingClientRect().right > window.innerWidth + 1,
+          )
+          .map((element) => [
+            element.tagName,
+            element.className,
+            element.getBoundingClientRect().right,
+          ]),
       );
+      assert.deepEqual(overflow, []);
+      const statRows = await page
+        .locator(".training-stats > div")
+        .evaluateAll((items) =>
+          items.map((item) => item.getBoundingClientRect().top),
+        );
+      assert.ok(statRows[0] < statRows[1] && statRows[1] < statRows[2]);
       assert.equal(
         await page.evaluate(
           () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,

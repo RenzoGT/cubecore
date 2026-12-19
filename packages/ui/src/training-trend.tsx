@@ -26,29 +26,58 @@ export function TrainingTrend({
       if (!valid.length) return;
       const min = Math.min(...valid);
       const spread = Math.max(1, Math.max(...valid) - min);
-      context.lineWidth = 2;
-      context.strokeStyle = getComputedStyle(element).color;
-      context.fillStyle = context.strokeStyle;
-      context.beginPath();
-      let continuing = false;
-      const points: [number, number][] = [];
-      values.forEach((value, index) => {
+      const style = getComputedStyle(element);
+      const line = style.color;
+      const gradient = context.createLinearGradient(0, 0, 0, height);
+      gradient.addColorStop(0, line);
+      gradient.addColorStop(1, "transparent");
+
+      const segments: [number, number][][] = [[]];
+      for (const [index, value] of values.entries()) {
         if (value === null) {
-          continuing = false;
-          return;
+          if (segments.at(-1)?.length) segments.push([]);
+          continue;
         }
-        const x = 4 + (index * (width - 8)) / Math.max(1, values.length - 1);
-        const y = 6 + ((value - min) * (height - 12)) / spread;
-        if (continuing) context.lineTo(x, y);
-        else context.moveTo(x, y);
-        points.push([x, y]);
-        continuing = true;
-      });
-      context.stroke();
-      for (const [x, y] of points) {
+        const x = 6 + (index * (width - 12)) / Math.max(1, values.length - 1);
+        const y = height - 6 - ((value - min) * (height - 12)) / spread;
+        segments.at(-1)?.push([x, y]);
+      }
+
+      context.lineWidth = 2;
+      context.strokeStyle = line;
+      for (const segment of segments) {
+        const first = segment[0];
+        const last = segment.at(-1);
+        if (!first || !last) continue;
+        if (segment.length === 1) {
+          context.fillStyle = line;
+          context.beginPath();
+          context.arc(first[0], first[1], 2.5, 0, 2 * Math.PI);
+          context.fill();
+          continue;
+        }
         context.beginPath();
-        context.arc(x, y, 2.5, 0, 2 * Math.PI);
+        context.moveTo(...first);
+        for (const point of segment.slice(1)) context.lineTo(...point);
+        context.stroke();
+
+        context.lineTo(last[0], height);
+        context.lineTo(first[0], height);
+        context.closePath();
+        context.globalAlpha = 0.22;
+        context.fillStyle = gradient;
         context.fill();
+        context.globalAlpha = 1;
+      }
+
+      const latest = segments.at(-1)?.at(-1);
+      if (latest) {
+        context.fillStyle =
+          style.getPropertyValue("--brand-yellow").trim() || line;
+        context.beginPath();
+        context.arc(latest[0], latest[1], 4.5, 0, 2 * Math.PI);
+        context.fill();
+        context.stroke();
       }
     };
     const observer = new ResizeObserver(draw);

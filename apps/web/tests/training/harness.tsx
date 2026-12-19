@@ -217,7 +217,19 @@ function Harness() {
 
   return (
     <>
-      <header className="training-harness">
+      {open && (
+        <TrainingScreen
+          key={open.access.generation}
+          initial={open.initial}
+          store={open.store}
+          offline={offline}
+          locale={locale}
+          generate={fixtureGenerate}
+          clock={fixtureClock}
+          onSync={(signal) => synchronize(open.access, open.store, signal)}
+        />
+      )}
+      <aside className="training-harness">
         <div className="brand-lockup">
           <span className="brand-mark" aria-hidden="true" />
           CubeCore
@@ -290,19 +302,7 @@ function Harness() {
           </p>
         )}
         {!open && ready && <p role="status">{trainingCopy[locale].locked}</p>}
-      </header>
-      {open && (
-        <TrainingScreen
-          key={open.access.generation}
-          initial={open.initial}
-          store={open.store}
-          offline={offline}
-          locale={locale}
-          generate={fixtureGenerate}
-          clock={fixtureClock}
-          onSync={(signal) => synchronize(open.access, open.store, signal)}
-        />
-      )}
+      </aside>
     </>
   );
 }

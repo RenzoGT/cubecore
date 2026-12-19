@@ -26,7 +26,7 @@ The coordinator updates this table after receiving a start, block, review or acc
 | WEB2 | Web | Fixture-backed login, account switching and privacy screens | WEB1, BE1 contract | Accepted | [PR #1](https://github.com/RenzoGT/cubecore/pull/1) · [714f262 retest](reviews/web2.md) · Live checks remain with BE2 and G1 |
 | WEB2-UI | Web | Apply approved Three faces screens to existing client and previews | WEB2 preview | Accepted | [PR #4](https://github.com/RenzoGT/cubecore/pull/4) · [14ee865 retest](reviews/web2-ui.md#retest) · All four regressions passed. Live features remain with WEB3–WEB5 |
 | WEB3 | Web | Local 3×3 engine, offline shell and pending records | WEB1, training-v1 | Ready | [Timer packet](prompts/web3.md) · [Shared vectors](training-v1/examples.json) |
-| BE3 | Backend | Account-scoped sync, revisions and replay | BE2 | Waiting | Implement [training-v1](training-v1/README.md) after BE2 | |
+| BE3 | Backend | Account-scoped sync, revisions and replay | BE2 | Waiting | Implement [training-v1](training-v1/README.md) after BE2 |
 | G1 | Coordinator | Review integrated login and five offline solves | BE2, WEB2, WEB3, BE3 | Waiting | — |
 | BE4 | Backend | Authorized media, posts, feeds and revocation | G1 | Waiting | — |
 | WEB4 | Web | Draft, video composer, Following and interactions | G1, BE4 contract | Waiting | — |

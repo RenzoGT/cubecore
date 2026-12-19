@@ -1,0 +1,255 @@
+{
+  "warning": "TEST ONLY. The signing and device keys are derived from public seeds in internal/testsupport/testkeys. Never configure them in a running service.",
+  "contract": "training-v1",
+  "keys": [
+    {
+      "kty": "EC",
+      "crv": "P-256",
+      "kid": "test-only-2026-12",
+      "use": "sig",
+      "alg": "ES256",
+      "x": "EGa60JDjztj3LW0EV-CNOs3ErzwdhYmI2oxjhHrd3AA",
+      "y": "c6SsmgiOnPCs7TymVKev1DyRPvoSzhtTLMut43J3zos"
+    }
+  ],
+  "installations": {
+    "device-A": {
+      "id": "2a000000-0000-4000-8000-00000000000a",
+      "jkt": "C3lChD6SbM2d1z111tlyRFEhL2ArB_6HN1xvMxTNF9k",
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "pKNoxM-NsUVmBpkF3eZjT1ofT5yaxmQ8DRMP0DNazg8",
+        "y": "dMgJCLbh2itQ5KtvJhfWDamOrPkbB1Ef-gI92Ae8m38"
+      }
+    },
+    "device-B": {
+      "id": "2b000000-0000-4000-8000-00000000000b",
+      "jkt": "jLXpZr8ggrGSYJGwr2SaZkDHaIl1aXb7GDL8JMKEdj8",
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "7O7wUTMI4Gh8370xo_SU2K3Qd_ukEOrY8BWv5A1LfT4",
+        "y": "plTg8pkdBgCtrsv0ym_nmhpNCFrvylP9dCHMr690O1M"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "valid",
+      "note": "15 minutes after issuance; web access has expired, local training continues",
+      "grant": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3Qtb25seS0yMDI2LTEyIiwidHlwIjoiY3ViZWNvcmUtb2ZmbGluZStqd3QifQ.eyJ2IjoidHJhaW5pbmctdjEiLCJpc3MiOiJjdWJlY29yZS1hcGkiLCJhdWQiOiJjdWJlY29yZS1vZmZsaW5lIiwic2NvcGUiOiJ0cmFpbmluZzpsb2NhbCIsInN1YiI6IjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlucyI6IjJhMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwYSIsImNuZiI6eyJqa3QiOiJDM2xDaEQ2U2JNMmQxejExMXRseVJGRWhMMkFyQl82SE4xeHZNeFRORjlrIn0sImp0aSI6IjNjMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlhdCI6MTc5NzY4MTYwMCwiZXhwIjoxNzk4Mjg2NDAwfQ.4UVsMo87tTF_rrlsoxoOoR4ZMlVmhqJ0vvbUeuneX-d3sQqPGXVEDlCplMZt61K-e03TR2I9H3Er-OTEhm3Uzg",
+      "local": {
+        "member": "10000000-0000-4000-8000-000000000001",
+        "installationId": "2a000000-0000-4000-8000-00000000000a",
+        "installationJkt": "C3lChD6SbM2d1z111tlyRFEhL2ArB_6HN1xvMxTNF9k",
+        "now": "2026-12-19T12:15:00Z",
+        "lastSeen": "2026-12-19T12:00:00Z",
+        "loggedOut": false
+      },
+      "expected": {
+        "mode": "LOCAL_ONLY",
+        "reason": "OK",
+        "apiAuthorized": false
+      }
+    },
+    {
+      "id": "last-valid-second",
+      "note": "",
+      "grant": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3Qtb25seS0yMDI2LTEyIiwidHlwIjoiY3ViZWNvcmUtb2ZmbGluZStqd3QifQ.eyJ2IjoidHJhaW5pbmctdjEiLCJpc3MiOiJjdWJlY29yZS1hcGkiLCJhdWQiOiJjdWJlY29yZS1vZmZsaW5lIiwic2NvcGUiOiJ0cmFpbmluZzpsb2NhbCIsInN1YiI6IjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlucyI6IjJhMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwYSIsImNuZiI6eyJqa3QiOiJDM2xDaEQ2U2JNMmQxejExMXRseVJGRWhMMkFyQl82SE4xeHZNeFRORjlrIn0sImp0aSI6IjNjMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlhdCI6MTc5NzY4MTYwMCwiZXhwIjoxNzk4Mjg2NDAwfQ.4UVsMo87tTF_rrlsoxoOoR4ZMlVmhqJ0vvbUeuneX-d3sQqPGXVEDlCplMZt61K-e03TR2I9H3Er-OTEhm3Uzg",
+      "local": {
+        "member": "10000000-0000-4000-8000-000000000001",
+        "installationId": "2a000000-0000-4000-8000-00000000000a",
+        "installationJkt": "C3lChD6SbM2d1z111tlyRFEhL2ArB_6HN1xvMxTNF9k",
+        "now": "2026-12-26T11:59:59Z",
+        "lastSeen": "2026-12-19T12:00:00Z",
+        "loggedOut": false
+      },
+      "expected": {
+        "mode": "LOCAL_ONLY",
+        "reason": "OK",
+        "apiAuthorized": false
+      }
+    },
+    {
+      "id": "expired",
+      "note": "exactly at exp",
+      "grant": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3Qtb25seS0yMDI2LTEyIiwidHlwIjoiY3ViZWNvcmUtb2ZmbGluZStqd3QifQ.eyJ2IjoidHJhaW5pbmctdjEiLCJpc3MiOiJjdWJlY29yZS1hcGkiLCJhdWQiOiJjdWJlY29yZS1vZmZsaW5lIiwic2NvcGUiOiJ0cmFpbmluZzpsb2NhbCIsInN1YiI6IjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlucyI6IjJhMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwYSIsImNuZiI6eyJqa3QiOiJDM2xDaEQ2U2JNMmQxejExMXRseVJGRWhMMkFyQl82SE4xeHZNeFRORjlrIn0sImp0aSI6IjNjMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlhdCI6MTc5NzY4MTYwMCwiZXhwIjoxNzk4Mjg2NDAwfQ.4UVsMo87tTF_rrlsoxoOoR4ZMlVmhqJ0vvbUeuneX-d3sQqPGXVEDlCplMZt61K-e03TR2I9H3Er-OTEhm3Uzg",
+      "local": {
+        "member": "10000000-0000-4000-8000-000000000001",
+        "installationId": "2a000000-0000-4000-8000-00000000000a",
+        "installationJkt": "C3lChD6SbM2d1z111tlyRFEhL2ArB_6HN1xvMxTNF9k",
+        "now": "2026-12-26T12:00:00Z",
+        "lastSeen": "2026-12-19T12:00:00Z",
+        "loggedOut": false
+      },
+      "expected": {
+        "mode": "LOCKED",
+        "reason": "EXPIRED",
+        "apiAuthorized": false
+      }
+    },
+    {
+      "id": "family-capped",
+      "note": "family had 2 days left, so exp is 2 days after issuance",
+      "grant": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3Qtb25seS0yMDI2LTEyIiwidHlwIjoiY3ViZWNvcmUtb2ZmbGluZStqd3QifQ.eyJ2IjoidHJhaW5pbmctdjEiLCJpc3MiOiJjdWJlY29yZS1hcGkiLCJhdWQiOiJjdWJlY29yZS1vZmZsaW5lIiwic2NvcGUiOiJ0cmFpbmluZzpsb2NhbCIsInN1YiI6IjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlucyI6IjJhMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwYSIsImNuZiI6eyJqa3QiOiJDM2xDaEQ2U2JNMmQxejExMXRseVJGRWhMMkFyQl82SE4xeHZNeFRORjlrIn0sImp0aSI6IjNjMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlhdCI6MTc5NzY4MTYwMCwiZXhwIjoxNzk3ODU0NDAwfQ.aDfycwmPNW_eTYyO3zAXy6qU5JJbLIKoHm4weDUn_JX1uwN_Vx73bXsCIXlLVIQNw9MgKDwAwlSu6rZBI8mjZA",
+      "local": {
+        "member": "10000000-0000-4000-8000-000000000001",
+        "installationId": "2a000000-0000-4000-8000-00000000000a",
+        "installationJkt": "C3lChD6SbM2d1z111tlyRFEhL2ArB_6HN1xvMxTNF9k",
+        "now": "2026-12-21T12:00:00Z",
+        "lastSeen": "2026-12-19T12:00:00Z",
+        "loggedOut": false
+      },
+      "expected": {
+        "mode": "LOCKED",
+        "reason": "EXPIRED",
+        "apiAuthorized": false
+      }
+    },
+    {
+      "id": "wrong-device",
+      "note": "grant copied to device-B",
+      "grant": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3Qtb25seS0yMDI2LTEyIiwidHlwIjoiY3ViZWNvcmUtb2ZmbGluZStqd3QifQ.eyJ2IjoidHJhaW5pbmctdjEiLCJpc3MiOiJjdWJlY29yZS1hcGkiLCJhdWQiOiJjdWJlY29yZS1vZmZsaW5lIiwic2NvcGUiOiJ0cmFpbmluZzpsb2NhbCIsInN1YiI6IjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlucyI6IjJhMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwYSIsImNuZiI6eyJqa3QiOiJDM2xDaEQ2U2JNMmQxejExMXRseVJGRWhMMkFyQl82SE4xeHZNeFRORjlrIn0sImp0aSI6IjNjMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlhdCI6MTc5NzY4MTYwMCwiZXhwIjoxNzk4Mjg2NDAwfQ.4UVsMo87tTF_rrlsoxoOoR4ZMlVmhqJ0vvbUeuneX-d3sQqPGXVEDlCplMZt61K-e03TR2I9H3Er-OTEhm3Uzg",
+      "local": {
+        "member": "10000000-0000-4000-8000-000000000001",
+        "installationId": "2b000000-0000-4000-8000-00000000000b",
+        "installationJkt": "jLXpZr8ggrGSYJGwr2SaZkDHaIl1aXb7GDL8JMKEdj8",
+        "now": "2026-12-19T12:00:01Z",
+        "lastSeen": "2026-12-19T12:00:00Z",
+        "loggedOut": false
+      },
+      "expected": {
+        "mode": "LOCKED",
+        "reason": "WRONG_INSTALLATION",
+        "apiAuthorized": false
+      }
+    },
+    {
+      "id": "wrong-audience",
+      "note": "",
+      "grant": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3Qtb25seS0yMDI2LTEyIiwidHlwIjoiY3ViZWNvcmUtb2ZmbGluZStqd3QifQ.eyJ2IjoidHJhaW5pbmctdjEiLCJpc3MiOiJjdWJlY29yZS1hcGkiLCJhdWQiOiJvdGhlciIsInNjb3BlIjoidHJhaW5pbmc6bG9jYWwiLCJzdWIiOiIxMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJpbnMiOiIyYTAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMGEiLCJjbmYiOnsiamt0IjoiQzNsQ2hENlNiTTJkMXoxMTF0bHlSRkVoTDJBckJfNkhOMXh2TXhUTkY5ayJ9LCJqdGkiOiIzYzAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJpYXQiOjE3OTc2ODE2MDAsImV4cCI6MTc5ODI4NjQwMH0.zDxwP2PdWaWOxRwqJsN0Trum0GD6Gpmc6mcYnN23EO7VfFXB4PVAhCtbZDWlykHoubOodNlxZEQLCy_lI8G3sw",
+      "local": {
+        "member": "10000000-0000-4000-8000-000000000001",
+        "installationId": "2a000000-0000-4000-8000-00000000000a",
+        "installationJkt": "C3lChD6SbM2d1z111tlyRFEhL2ArB_6HN1xvMxTNF9k",
+        "now": "2026-12-19T12:00:01Z",
+        "lastSeen": "2026-12-19T12:00:00Z",
+        "loggedOut": false
+      },
+      "expected": {
+        "mode": "LOCKED",
+        "reason": "WRONG_AUDIENCE",
+        "apiAuthorized": false
+      }
+    },
+    {
+      "id": "wrong-member",
+      "note": "member B is signed in locally",
+      "grant": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3Qtb25seS0yMDI2LTEyIiwidHlwIjoiY3ViZWNvcmUtb2ZmbGluZStqd3QifQ.eyJ2IjoidHJhaW5pbmctdjEiLCJpc3MiOiJjdWJlY29yZS1hcGkiLCJhdWQiOiJjdWJlY29yZS1vZmZsaW5lIiwic2NvcGUiOiJ0cmFpbmluZzpsb2NhbCIsInN1YiI6IjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlucyI6IjJhMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwYSIsImNuZiI6eyJqa3QiOiJDM2xDaEQ2U2JNMmQxejExMXRseVJGRWhMMkFyQl82SE4xeHZNeFRORjlrIn0sImp0aSI6IjNjMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlhdCI6MTc5NzY4MTYwMCwiZXhwIjoxNzk4Mjg2NDAwfQ.4UVsMo87tTF_rrlsoxoOoR4ZMlVmhqJ0vvbUeuneX-d3sQqPGXVEDlCplMZt61K-e03TR2I9H3Er-OTEhm3Uzg",
+      "local": {
+        "member": "10000000-0000-4000-8000-000000000002",
+        "installationId": "2a000000-0000-4000-8000-00000000000a",
+        "installationJkt": "C3lChD6SbM2d1z111tlyRFEhL2ArB_6HN1xvMxTNF9k",
+        "now": "2026-12-19T12:00:01Z",
+        "lastSeen": "2026-12-19T12:00:00Z",
+        "loggedOut": false
+      },
+      "expected": {
+        "mode": "LOCKED",
+        "reason": "WRONG_MEMBER",
+        "apiAuthorized": false
+      }
+    },
+    {
+      "id": "invalid-signature",
+      "note": "",
+      "grant": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3Qtb25seS0yMDI2LTEyIiwidHlwIjoiY3ViZWNvcmUtb2ZmbGluZStqd3QifQ.eyJ2IjoidHJhaW5pbmctdjEiLCJpc3MiOiJjdWJlY29yZS1hcGkiLCJhdWQiOiJjdWJlY29yZS1vZmZsaW5lIiwic2NvcGUiOiJ0cmFpbmluZzpsb2NhbCIsInN1YiI6IjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlucyI6IjJhMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwYSIsImNuZiI6eyJqa3QiOiJDM2xDaEQ2U2JNMmQxejExMXRseVJGRWhMMkFyQl82SE4xeHZNeFRORjlrIn0sImp0aSI6IjNjMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlhdCI6MTc5NzY4MTYwMCwiZXhwIjoxNzk4Mjg2NDAwfQ.4UVsMo87tTF_rrhsoxoOoR4ZMlVmhqJ0vvbUeuneX-d3sQqPGXVEDlCplMZt61K-e03TR2I9H3Er-OTEhm3Uzg",
+      "local": {
+        "member": "10000000-0000-4000-8000-000000000001",
+        "installationId": "2a000000-0000-4000-8000-00000000000a",
+        "installationJkt": "C3lChD6SbM2d1z111tlyRFEhL2ArB_6HN1xvMxTNF9k",
+        "now": "2026-12-19T12:00:01Z",
+        "lastSeen": "2026-12-19T12:00:00Z",
+        "loggedOut": false
+      },
+      "expected": {
+        "mode": "LOCKED",
+        "reason": "INVALID_SIGNATURE",
+        "apiAuthorized": false
+      }
+    },
+    {
+      "id": "unknown-key",
+      "note": "",
+      "grant": "eyJhbGciOiJFUzI1NiIsImtpZCI6InVua25vd24ta2V5IiwidHlwIjoiY3ViZWNvcmUtb2ZmbGluZStqd3QifQ.eyJ2IjoidHJhaW5pbmctdjEiLCJpc3MiOiJjdWJlY29yZS1hcGkiLCJhdWQiOiJjdWJlY29yZS1vZmZsaW5lIiwic2NvcGUiOiJ0cmFpbmluZzpsb2NhbCIsInN1YiI6IjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlucyI6IjJhMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwYSIsImNuZiI6eyJqa3QiOiJDM2xDaEQ2U2JNMmQxejExMXRseVJGRWhMMkFyQl82SE4xeHZNeFRORjlrIn0sImp0aSI6IjNjMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlhdCI6MTc5NzY4MTYwMCwiZXhwIjoxNzk4Mjg2NDAwfQ.di-lWestqn1gwF3P3JkBGqLXOn_MRfwZ0zPNOLtvjc3hFJdSTCtHoEW8GTxyidUZS6yzrSM1Bh4svlsrupU2yQ",
+      "local": {
+        "member": "10000000-0000-4000-8000-000000000001",
+        "installationId": "2a000000-0000-4000-8000-00000000000a",
+        "installationJkt": "C3lChD6SbM2d1z111tlyRFEhL2ArB_6HN1xvMxTNF9k",
+        "now": "2026-12-19T12:00:01Z",
+        "lastSeen": "2026-12-19T12:00:00Z",
+        "loggedOut": false
+      },
+      "expected": {
+        "mode": "LOCKED",
+        "reason": "UNKNOWN_KEY",
+        "apiAuthorized": false
+      }
+    },
+    {
+      "id": "clock-rollback",
+      "note": "device clock earlier than the latest observed time",
+      "grant": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3Qtb25seS0yMDI2LTEyIiwidHlwIjoiY3ViZWNvcmUtb2ZmbGluZStqd3QifQ.eyJ2IjoidHJhaW5pbmctdjEiLCJpc3MiOiJjdWJlY29yZS1hcGkiLCJhdWQiOiJjdWJlY29yZS1vZmZsaW5lIiwic2NvcGUiOiJ0cmFpbmluZzpsb2NhbCIsInN1YiI6IjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlucyI6IjJhMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwYSIsImNuZiI6eyJqa3QiOiJDM2xDaEQ2U2JNMmQxejExMXRseVJGRWhMMkFyQl82SE4xeHZNeFRORjlrIn0sImp0aSI6IjNjMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlhdCI6MTc5NzY4MTYwMCwiZXhwIjoxNzk4Mjg2NDAwfQ.4UVsMo87tTF_rrlsoxoOoR4ZMlVmhqJ0vvbUeuneX-d3sQqPGXVEDlCplMZt61K-e03TR2I9H3Er-OTEhm3Uzg",
+      "local": {
+        "member": "10000000-0000-4000-8000-000000000001",
+        "installationId": "2a000000-0000-4000-8000-00000000000a",
+        "installationJkt": "C3lChD6SbM2d1z111tlyRFEhL2ArB_6HN1xvMxTNF9k",
+        "now": "2026-12-19T13:00:00Z",
+        "lastSeen": "2026-12-19T14:00:00Z",
+        "loggedOut": false
+      },
+      "expected": {
+        "mode": "LOCKED",
+        "reason": "CLOCK_ROLLBACK",
+        "apiAuthorized": false
+      }
+    },
+    {
+      "id": "not-yet-valid",
+      "note": "",
+      "grant": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3Qtb25seS0yMDI2LTEyIiwidHlwIjoiY3ViZWNvcmUtb2ZmbGluZStqd3QifQ.eyJ2IjoidHJhaW5pbmctdjEiLCJpc3MiOiJjdWJlY29yZS1hcGkiLCJhdWQiOiJjdWJlY29yZS1vZmZsaW5lIiwic2NvcGUiOiJ0cmFpbmluZzpsb2NhbCIsInN1YiI6IjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlucyI6IjJhMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwYSIsImNuZiI6eyJqa3QiOiJDM2xDaEQ2U2JNMmQxejExMXRseVJGRWhMMkFyQl82SE4xeHZNeFRORjlrIn0sImp0aSI6IjNjMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlhdCI6MTc5NzY4MTYwMCwiZXhwIjoxNzk4Mjg2NDAwfQ.4UVsMo87tTF_rrlsoxoOoR4ZMlVmhqJ0vvbUeuneX-d3sQqPGXVEDlCplMZt61K-e03TR2I9H3Er-OTEhm3Uzg",
+      "local": {
+        "member": "10000000-0000-4000-8000-000000000001",
+        "installationId": "2a000000-0000-4000-8000-00000000000a",
+        "installationJkt": "C3lChD6SbM2d1z111tlyRFEhL2ArB_6HN1xvMxTNF9k",
+        "now": "2026-12-19T11:59:59Z",
+        "lastSeen": "2026-12-19T12:00:00Z",
+        "loggedOut": false
+      },
+      "expected": {
+        "mode": "LOCKED",
+        "reason": "NOT_YET_VALID",
+        "apiAuthorized": false
+      }
+    },
+    {
+      "id": "logged-out",
+      "note": "",
+      "grant": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3Qtb25seS0yMDI2LTEyIiwidHlwIjoiY3ViZWNvcmUtb2ZmbGluZStqd3QifQ.eyJ2IjoidHJhaW5pbmctdjEiLCJpc3MiOiJjdWJlY29yZS1hcGkiLCJhdWQiOiJjdWJlY29yZS1vZmZsaW5lIiwic2NvcGUiOiJ0cmFpbmluZzpsb2NhbCIsInN1YiI6IjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlucyI6IjJhMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwYSIsImNuZiI6eyJqa3QiOiJDM2xDaEQ2U2JNMmQxejExMXRseVJGRWhMMkFyQl82SE4xeHZNeFRORjlrIn0sImp0aSI6IjNjMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlhdCI6MTc5NzY4MTYwMCwiZXhwIjoxNzk4Mjg2NDAwfQ.4UVsMo87tTF_rrlsoxoOoR4ZMlVmhqJ0vvbUeuneX-d3sQqPGXVEDlCplMZt61K-e03TR2I9H3Er-OTEhm3Uzg",
+      "local": {
+        "member": "10000000-0000-4000-8000-000000000001",
+        "installationId": "2a000000-0000-4000-8000-00000000000a",
+        "installationJkt": "C3lChD6SbM2d1z111tlyRFEhL2ArB_6HN1xvMxTNF9k",
+        "now": "2026-12-19T12:00:01Z",
+        "lastSeen": "2026-12-19T12:00:00Z",
+        "loggedOut": true
+      },
+      "expected": {
+        "mode": "LOCKED",
+        "reason": "LOGGED_OUT",
+        "apiAuthorized": false
+      }
+    }
+  ]
+}

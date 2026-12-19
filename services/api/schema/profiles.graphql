@@ -1,0 +1,111 @@
+# Profiles and follow approval (PROFILE-01 to PROFILE-06). Every field
+# requires a session and derives the actor from it. Revision be2-identity-1.
+
+"Who can see a member's content. Public means visible to signed-in members."
+enum ProfileVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+"Who can see a member's training statistics, within their profile audience."
+enum StatisticsVisibility {
+  "Everyone who can see the profile content."
+  AUDIENCE
+  "Only the member."
+  ONLY_ME
+}
+
+"State of one directed follow."
+enum FollowState {
+  NONE
+  PENDING
+  ACCEPTED
+}
+
+"The public part of another member. Never includes account or contact data."
+type MemberSummary {
+  id: ID!
+  handle: String!
+  displayName: String!
+}
+
+type PageInfo {
+  "Opaque cursor bound to the viewer and the list. Null on an empty page."
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type MemberConnection {
+  nodes: [MemberSummary!]!
+  pageInfo: PageInfo!
+}
+
+type FollowRequest {
+  requester: MemberSummary!
+  requestedAt: DateTime!
+}
+
+type FollowRequestConnection {
+  nodes: [FollowRequest!]!
+  pageInfo: PageInfo!
+}
+
+"Settings only the profile owner can read."
+type ProfileSettings {
+  statisticsVisibility: StatisticsVisibility!
+}
+
+"""
+A member as seen by the current viewer. Private profiles still expose the
+minimal discovery fields: id, handle, displayName, visibility and follow state.
+"""
+type Profile {
+  id: ID!
+  handle: String!
+  displayName: String!
+  visibility: ProfileVisibility!
+  "True when this is the viewer's own profile."
+  isViewer: Boolean!
+  "The viewer's follow of this member."
+  viewerFollowState: FollowState!
+  "This member follows the viewer (accepted)."
+  followsViewer: Boolean!
+  "Owner, public profile or accepted follower. Rechecked on every request."
+  canViewContent: Boolean!
+  "canViewContent and statistics not ONLY_ME. Statistics data arrives with BE3."
+  canViewStatistics: Boolean!
+  "Null unless canViewContent."
+  followerCount: Int
+  "Null unless canViewContent."
+  followingCount: Int
+  "Accepted followers, newest first. Null unless canViewContent."
+  followers(first: Int = 20, after: String): MemberConnection
+  "The viewer's own settings. Null on other profiles."
+  settings: ProfileSettings
+}
+
+input UpdateProfileInput {
+  displayName: String
+  visibility: ProfileVisibility
+  statisticsVisibility: StatisticsVisibility
+}
+
+extend type Query {
+  "A member by handle, case-insensitively. NOT_FOUND when missing or suspended."
+  profile(handle: String!): Profile @authenticated
+  "Pending follow requests addressed to the viewer, newest first."
+  followRequests(first: Int = 20, after: String): FollowRequestConnection! @authenticated
+}
+
+type Mutation {
+  "Change the viewer's own profile. Handles are immutable."
+  updateProfile(input: UpdateProfileInput!): Profile! @authenticated
+  "Follow a public member at once, or send one pending request to a private member."
+  requestFollow(memberId: ID!): Profile! @authenticated
+  "Accept or decline a pending request addressed to the viewer."
+  decideFollow(requesterId: ID!, accept: Boolean!): FollowState! @authenticated
+  "Stop following, or withdraw a pending request."
+  unfollow(memberId: ID!): Profile! @authenticated
+  "Remove a follower or decline their pending request."
+  removeFollower(memberId: ID!): Boolean! @authenticated
+}

@@ -1,6 +1,6 @@
 // Package identity owns members, sessions and the authenticated principal.
-// BE1 provides only the principal boundary and the viewer read. Session
-// issuance and verification arrive with BE2.
+// BE2 adds login transactions, email challenges, rotating sessions,
+// provider reconciliation and offline training enrollment.
 package identity
 
 import (
@@ -15,6 +15,9 @@ import (
 // that verified an application session may create one.
 type Principal struct {
 	MemberID uuid.UUID
+	// FamilyID is the session family that authenticated the request. Zero
+	// for test principals injected without a session.
+	FamilyID uuid.UUID
 }
 
 type principalKey struct{}

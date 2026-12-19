@@ -10,12 +10,130 @@ import (
 	"github.com/google/uuid"
 )
 
+type AuthChallenge struct {
+	ID             uuid.UUID
+	TransactionID  uuid.UUID
+	MemberID       uuid.NullUUID
+	Purpose        string
+	Mac            []byte
+	KeyVersion     string
+	IssuedAt       time.Time
+	ExpiresAt      time.Time
+	FailedAttempts int32
+	ConsumedAt     *time.Time
+	SupersededAt   *time.Time
+}
+
+type AuthIdentity struct {
+	ID                uuid.UUID
+	MemberID          uuid.UUID
+	Issuer            string
+	Subject           string
+	Provider          string
+	EmailNormalized   string
+	CredentialVersion string
+	LinkedAt          time.Time
+	RevokedAt         *time.Time
+}
+
+type AuthProofUse struct {
+	Issuer        string
+	Subject       string
+	Provider      string
+	AuthTime      time.Time
+	TransactionID uuid.UUID
+	ExpiresAt     time.Time
+}
+
+type AuthRateEvent struct {
+	ID         int64
+	Action     string
+	KeyDigest  []byte
+	OccurredAt time.Time
+}
+
+type AuthTransaction struct {
+	ID              uuid.UUID
+	BindingDigest   []byte
+	State           string
+	ReturnTo        string
+	ProofIssuer     *string
+	ProofSubject    *string
+	ProofProvider   *string
+	ProofEmail      *string
+	ProofAuthTime   *time.Time
+	ProofCredential *string
+	MemberID        uuid.NullUUID
+	CreatedAt       time.Time
+	ExpiresAt       time.Time
+	CompletedAt     *time.Time
+}
+
+type Follow struct {
+	FollowerID  uuid.UUID
+	FollowedID  uuid.UUID
+	State       string
+	RequestedAt time.Time
+	AcceptedAt  *time.Time
+}
+
 type Member struct {
-	ID               uuid.UUID
-	Handle           string
-	HandleNormalized string
-	DisplayName      string
-	Status           string
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
+	ID                   uuid.UUID
+	Handle               string
+	HandleNormalized     string
+	DisplayName          string
+	Status               string
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	EmailNormalized      *string
+	Visibility           string
+	StatisticsVisibility string
+	AgeConfirmedAt       *time.Time
+}
+
+type OfflineInstallation struct {
+	ID            uuid.UUID
+	MemberID      uuid.UUID
+	FamilyID      uuid.UUID
+	KeyThumbprint string
+	EnrolledAt    time.Time
+	LastGrantAt   time.Time
+	RevokedAt     *time.Time
+}
+
+type OfflineNonce struct {
+	Digest    []byte
+	MemberID  uuid.UUID
+	FamilyID  uuid.UUID
+	ExpiresAt time.Time
+	UsedAt    *time.Time
+}
+
+type SessionAccessSecret struct {
+	Digest    []byte
+	FamilyID  uuid.UUID
+	CreatedAt time.Time
+	ExpiresAt time.Time
+	RevokedAt *time.Time
+}
+
+type SessionFamily struct {
+	ID                uuid.UUID
+	MemberID          uuid.UUID
+	IdentityID        uuid.UUID
+	CredentialVersion string
+	AuthenticatedAt   time.Time
+	CreatedAt         time.Time
+	AbsoluteExpiresAt time.Time
+	RotationCounter   int32
+	RevokedAt         *time.Time
+	RevokeReason      *string
+}
+
+type SessionRefreshSecret struct {
+	Digest     []byte
+	FamilyID   uuid.UUID
+	Generation int32
+	CreatedAt  time.Time
+	UsedAt     *time.Time
 }

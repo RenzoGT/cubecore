@@ -15,7 +15,6 @@ import (
 
 	"github.com/RenzoGT/cubecore/services/api/internal/app"
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/config"
-	"github.com/RenzoGT/cubecore/services/api/internal/transport/httpapi"
 )
 
 func main() {
@@ -35,7 +34,8 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	a, err := app.New(ctx, cfg, logger, httpapi.ClosedAuthenticator{})
+	// Zero options: cookie sessions, closed credential provider and mailer.
+	a, err := app.New(ctx, cfg, logger, app.Options{})
 	if err != nil {
 		return err
 	}

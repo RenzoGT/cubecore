@@ -37,6 +37,11 @@ type Options struct {
 	GraphQL        http.Handler
 	// Draining turns readiness off while the server shuts down.
 	Draining *atomic.Bool
+	// Auth serves /auth/*. Nil leaves the routes unregistered (BE1 tests).
+	Auth *AuthOptions
+	// PublicOrigin is the only origin allowed to send cookie-bearing
+	// unsafe requests to /graphql.
+	PublicOrigin string
 }
 
 // NewRouter returns the service handler.
@@ -47,6 +52,9 @@ func NewRouter(o Options) http.Handler {
 	})
 	mux.HandleFunc("GET /readyz", readyHandler(o))
 	mux.Handle("/graphql", graphqlGate(o))
+	if o.Auth != nil {
+		authRoutes{AuthOptions: *o.Auth}.register(mux)
+	}
 	return requestIDs(accessLog(o.Logger, recoverPanics(o.Logger, mux)))
 }
 
@@ -97,8 +105,21 @@ func graphqlGate(o Options) http.Handler {
 		}
 		r.Body = io.NopCloser(bytes.NewReader(body))
 
+		// A request carrying CubeCore cookies is the only kind a cross-site
+		// page could forge, so it must pass the same-origin checks.
+		if hasSessionCookie(r) && !checkCSRF(r, o.PublicOrigin) {
+			writeReason(w, http.StatusForbidden, string(apperror.Forbidden), "CSRF", "request rejected")
+			return
+		}
 		principal, ok, err := o.Authenticator.Authenticate(r)
 		if err != nil {
+			if apperror.CodeOf(err) == apperror.Unavailable {
+				writeJSON(w, http.StatusServiceUnavailable, errorBody{Errors: []errorItem{{
+					Message:    "service temporarily unavailable",
+					Extensions: map[string]string{"code": string(apperror.Unavailable), "requestId": requestid.From(r.Context())},
+				}}})
+				return
+			}
 			writeError(w, http.StatusUnauthorized, string(apperror.Unauthenticated), identity.ErrUnauthenticated.Message)
 			return
 		}

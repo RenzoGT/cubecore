@@ -12,6 +12,197 @@ import (
 	"github.com/google/uuid"
 )
 
+const authenticateAccess = `-- name: AuthenticateAccess :one
+SELECT f.member_id, f.id AS family_id, f.authenticated_at, f.absolute_expires_at
+FROM session_access_secrets a
+JOIN session_families f ON f.id = a.family_id
+JOIN members m ON m.id = f.member_id
+WHERE a.digest = $1 AND a.revoked_at IS NULL AND a.expires_at > $2
+  AND f.revoked_at IS NULL AND f.absolute_expires_at > $2
+  AND m.status = 'active'
+`
+
+type AuthenticateAccessParams struct {
+	Digest    []byte
+	ExpiresAt time.Time
+}
+
+type AuthenticateAccessRow struct {
+	MemberID          uuid.UUID
+	FamilyID          uuid.UUID
+	AuthenticatedAt   time.Time
+	AbsoluteExpiresAt time.Time
+}
+
+// Resolves a live access secret to its member and family. Every condition
+// is checked on every request.
+func (q *Queries) AuthenticateAccess(ctx context.Context, db DBTX, arg AuthenticateAccessParams) (AuthenticateAccessRow, error) {
+	row := db.QueryRow(ctx, authenticateAccess, arg.Digest, arg.ExpiresAt)
+	var i AuthenticateAccessRow
+	err := row.Scan(
+		&i.MemberID,
+		&i.FamilyID,
+		&i.AuthenticatedAt,
+		&i.AbsoluteExpiresAt,
+	)
+	return i, err
+}
+
+const completeTransaction = `-- name: CompleteTransaction :exec
+UPDATE auth_transactions SET state = 'completed', completed_at = $2 WHERE id = $1
+`
+
+type CompleteTransactionParams struct {
+	ID          uuid.UUID
+	CompletedAt *time.Time
+}
+
+func (q *Queries) CompleteTransaction(ctx context.Context, db DBTX, arg CompleteTransactionParams) error {
+	_, err := db.Exec(ctx, completeTransaction, arg.ID, arg.CompletedAt)
+	return err
+}
+
+const consumeChallenge = `-- name: ConsumeChallenge :exec
+UPDATE auth_challenges SET consumed_at = $2 WHERE id = $1
+`
+
+type ConsumeChallengeParams struct {
+	ID         uuid.UUID
+	ConsumedAt *time.Time
+}
+
+func (q *Queries) ConsumeChallenge(ctx context.Context, db DBTX, arg ConsumeChallengeParams) error {
+	_, err := db.Exec(ctx, consumeChallenge, arg.ID, arg.ConsumedAt)
+	return err
+}
+
+const consumeOfflineNonce = `-- name: ConsumeOfflineNonce :one
+UPDATE offline_nonces SET used_at = $4
+WHERE digest = $1 AND member_id = $2 AND family_id = $3 AND used_at IS NULL AND expires_at > $4
+RETURNING digest
+`
+
+type ConsumeOfflineNonceParams struct {
+	Digest   []byte
+	MemberID uuid.UUID
+	FamilyID uuid.UUID
+	UsedAt   *time.Time
+}
+
+func (q *Queries) ConsumeOfflineNonce(ctx context.Context, db DBTX, arg ConsumeOfflineNonceParams) ([]byte, error) {
+	row := db.QueryRow(ctx, consumeOfflineNonce,
+		arg.Digest,
+		arg.MemberID,
+		arg.FamilyID,
+		arg.UsedAt,
+	)
+	var digest []byte
+	err := row.Scan(&digest)
+	return digest, err
+}
+
+const createChallenge = `-- name: CreateChallenge :exec
+INSERT INTO auth_challenges (id, transaction_id, member_id, purpose, mac, key_version, issued_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+`
+
+type CreateChallengeParams struct {
+	ID            uuid.UUID
+	TransactionID uuid.UUID
+	MemberID      uuid.NullUUID
+	Purpose       string
+	Mac           []byte
+	KeyVersion    string
+	IssuedAt      time.Time
+	ExpiresAt     time.Time
+}
+
+func (q *Queries) CreateChallenge(ctx context.Context, db DBTX, arg CreateChallengeParams) error {
+	_, err := db.Exec(ctx, createChallenge,
+		arg.ID,
+		arg.TransactionID,
+		arg.MemberID,
+		arg.Purpose,
+		arg.Mac,
+		arg.KeyVersion,
+		arg.IssuedAt,
+		arg.ExpiresAt,
+	)
+	return err
+}
+
+const createFamily = `-- name: CreateFamily :exec
+INSERT INTO session_families (id, member_id, identity_id, credential_version, authenticated_at, created_at, absolute_expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+`
+
+type CreateFamilyParams struct {
+	ID                uuid.UUID
+	MemberID          uuid.UUID
+	IdentityID        uuid.UUID
+	CredentialVersion string
+	AuthenticatedAt   time.Time
+	CreatedAt         time.Time
+	AbsoluteExpiresAt time.Time
+}
+
+func (q *Queries) CreateFamily(ctx context.Context, db DBTX, arg CreateFamilyParams) error {
+	_, err := db.Exec(ctx, createFamily,
+		arg.ID,
+		arg.MemberID,
+		arg.IdentityID,
+		arg.CredentialVersion,
+		arg.AuthenticatedAt,
+		arg.CreatedAt,
+		arg.AbsoluteExpiresAt,
+	)
+	return err
+}
+
+const createTransaction = `-- name: CreateTransaction :exec
+INSERT INTO auth_transactions (id, binding_digest, state, return_to, created_at, expires_at)
+VALUES ($1, $2, 'started', $3, $4, $5)
+`
+
+type CreateTransactionParams struct {
+	ID            uuid.UUID
+	BindingDigest []byte
+	ReturnTo      string
+	CreatedAt     time.Time
+	ExpiresAt     time.Time
+}
+
+func (q *Queries) CreateTransaction(ctx context.Context, db DBTX, arg CreateTransactionParams) error {
+	_, err := db.Exec(ctx, createTransaction,
+		arg.ID,
+		arg.BindingDigest,
+		arg.ReturnTo,
+		arg.CreatedAt,
+		arg.ExpiresAt,
+	)
+	return err
+}
+
+const deleteExpiredAuthRecords = `-- name: DeleteExpiredAuthRecords :exec
+WITH proofs AS (DELETE FROM auth_proof_uses WHERE auth_proof_uses.expires_at < $1::timestamptz)
+DELETE FROM auth_transactions WHERE auth_transactions.expires_at < $1::timestamptz - interval '1 day'
+`
+
+// Housekeeping for rows that can no longer be used. Challenges cascade.
+func (q *Queries) DeleteExpiredAuthRecords(ctx context.Context, db DBTX, dollar_1 time.Time) error {
+	_, err := db.Exec(ctx, deleteExpiredAuthRecords, dollar_1)
+	return err
+}
+
+const deleteOldRateEvents = `-- name: DeleteOldRateEvents :exec
+DELETE FROM auth_rate_events WHERE occurred_at < $1
+`
+
+func (q *Queries) DeleteOldRateEvents(ctx context.Context, db DBTX, occurredAt time.Time) error {
+	_, err := db.Exec(ctx, deleteOldRateEvents, occurredAt)
+	return err
+}
+
 const getActiveMember = `-- name: GetActiveMember :one
 SELECT id, handle, display_name, created_at
 FROM members
@@ -37,4 +228,796 @@ func (q *Queries) GetActiveMember(ctx context.Context, db DBTX, id uuid.UUID) (G
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const getChallengeForUpdate = `-- name: GetChallengeForUpdate :one
+SELECT id, transaction_id, member_id, purpose, mac, key_version, issued_at, expires_at, failed_attempts, consumed_at, superseded_at FROM auth_challenges WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) GetChallengeForUpdate(ctx context.Context, db DBTX, id uuid.UUID) (AuthChallenge, error) {
+	row := db.QueryRow(ctx, getChallengeForUpdate, id)
+	var i AuthChallenge
+	err := row.Scan(
+		&i.ID,
+		&i.TransactionID,
+		&i.MemberID,
+		&i.Purpose,
+		&i.Mac,
+		&i.KeyVersion,
+		&i.IssuedAt,
+		&i.ExpiresAt,
+		&i.FailedAttempts,
+		&i.ConsumedAt,
+		&i.SupersededAt,
+	)
+	return i, err
+}
+
+const getFamilyByAccess = `-- name: GetFamilyByAccess :one
+SELECT family_id FROM session_access_secrets WHERE digest = $1
+`
+
+func (q *Queries) GetFamilyByAccess(ctx context.Context, db DBTX, digest []byte) (uuid.UUID, error) {
+	row := db.QueryRow(ctx, getFamilyByAccess, digest)
+	var family_id uuid.UUID
+	err := row.Scan(&family_id)
+	return family_id, err
+}
+
+const getIdentity = `-- name: GetIdentity :one
+SELECT id, member_id, issuer, subject, provider, email_normalized, credential_version, linked_at, revoked_at FROM auth_identities WHERE id = $1
+`
+
+func (q *Queries) GetIdentity(ctx context.Context, db DBTX, id uuid.UUID) (AuthIdentity, error) {
+	row := db.QueryRow(ctx, getIdentity, id)
+	var i AuthIdentity
+	err := row.Scan(
+		&i.ID,
+		&i.MemberID,
+		&i.Issuer,
+		&i.Subject,
+		&i.Provider,
+		&i.EmailNormalized,
+		&i.CredentialVersion,
+		&i.LinkedAt,
+		&i.RevokedAt,
+	)
+	return i, err
+}
+
+const getIdentityBySubject = `-- name: GetIdentityBySubject :one
+SELECT i.id, i.member_id, i.provider, i.email_normalized, i.credential_version, i.revoked_at,
+       m.status AS member_status, m.email_normalized AS member_email
+FROM auth_identities i
+JOIN members m ON m.id = i.member_id
+WHERE i.issuer = $1 AND i.subject = $2
+`
+
+type GetIdentityBySubjectParams struct {
+	Issuer  string
+	Subject string
+}
+
+type GetIdentityBySubjectRow struct {
+	ID                uuid.UUID
+	MemberID          uuid.UUID
+	Provider          string
+	EmailNormalized   string
+	CredentialVersion string
+	RevokedAt         *time.Time
+	MemberStatus      string
+	MemberEmail       *string
+}
+
+func (q *Queries) GetIdentityBySubject(ctx context.Context, db DBTX, arg GetIdentityBySubjectParams) (GetIdentityBySubjectRow, error) {
+	row := db.QueryRow(ctx, getIdentityBySubject, arg.Issuer, arg.Subject)
+	var i GetIdentityBySubjectRow
+	err := row.Scan(
+		&i.ID,
+		&i.MemberID,
+		&i.Provider,
+		&i.EmailNormalized,
+		&i.CredentialVersion,
+		&i.RevokedAt,
+		&i.MemberStatus,
+		&i.MemberEmail,
+	)
+	return i, err
+}
+
+const getInstallationForUpdate = `-- name: GetInstallationForUpdate :one
+SELECT id, member_id, family_id, key_thumbprint, enrolled_at, last_grant_at, revoked_at FROM offline_installations WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) GetInstallationForUpdate(ctx context.Context, db DBTX, id uuid.UUID) (OfflineInstallation, error) {
+	row := db.QueryRow(ctx, getInstallationForUpdate, id)
+	var i OfflineInstallation
+	err := row.Scan(
+		&i.ID,
+		&i.MemberID,
+		&i.FamilyID,
+		&i.KeyThumbprint,
+		&i.EnrolledAt,
+		&i.LastGrantAt,
+		&i.RevokedAt,
+	)
+	return i, err
+}
+
+const getMemberStatus = `-- name: GetMemberStatus :one
+SELECT status, email_normalized FROM members WHERE id = $1
+`
+
+type GetMemberStatusRow struct {
+	Status          string
+	EmailNormalized *string
+}
+
+func (q *Queries) GetMemberStatus(ctx context.Context, db DBTX, id uuid.UUID) (GetMemberStatusRow, error) {
+	row := db.QueryRow(ctx, getMemberStatus, id)
+	var i GetMemberStatusRow
+	err := row.Scan(&i.Status, &i.EmailNormalized)
+	return i, err
+}
+
+const getProofUse = `-- name: GetProofUse :one
+SELECT transaction_id FROM auth_proof_uses
+WHERE issuer = $1 AND subject = $2 AND provider = $3 AND auth_time = $4
+`
+
+type GetProofUseParams struct {
+	Issuer   string
+	Subject  string
+	Provider string
+	AuthTime time.Time
+}
+
+func (q *Queries) GetProofUse(ctx context.Context, db DBTX, arg GetProofUseParams) (uuid.UUID, error) {
+	row := db.QueryRow(ctx, getProofUse,
+		arg.Issuer,
+		arg.Subject,
+		arg.Provider,
+		arg.AuthTime,
+	)
+	var transaction_id uuid.UUID
+	err := row.Scan(&transaction_id)
+	return transaction_id, err
+}
+
+const getRefreshFamily = `-- name: GetRefreshFamily :one
+SELECT f.id AS family_id, f.member_id, f.credential_version, i.issuer, i.subject, i.id AS identity_id
+FROM session_refresh_secrets r
+JOIN session_families f ON f.id = r.family_id
+JOIN auth_identities i ON i.id = f.identity_id
+WHERE r.digest = $1
+`
+
+type GetRefreshFamilyRow struct {
+	FamilyID          uuid.UUID
+	MemberID          uuid.UUID
+	CredentialVersion string
+	Issuer            string
+	Subject           string
+	IdentityID        uuid.UUID
+}
+
+// Unlocked lookup used before the provider check.
+func (q *Queries) GetRefreshFamily(ctx context.Context, db DBTX, digest []byte) (GetRefreshFamilyRow, error) {
+	row := db.QueryRow(ctx, getRefreshFamily, digest)
+	var i GetRefreshFamilyRow
+	err := row.Scan(
+		&i.FamilyID,
+		&i.MemberID,
+		&i.CredentialVersion,
+		&i.Issuer,
+		&i.Subject,
+		&i.IdentityID,
+	)
+	return i, err
+}
+
+const getRefreshSecret = `-- name: GetRefreshSecret :one
+SELECT digest, family_id, generation, created_at, used_at FROM session_refresh_secrets WHERE digest = $1
+`
+
+func (q *Queries) GetRefreshSecret(ctx context.Context, db DBTX, digest []byte) (SessionRefreshSecret, error) {
+	row := db.QueryRow(ctx, getRefreshSecret, digest)
+	var i SessionRefreshSecret
+	err := row.Scan(
+		&i.Digest,
+		&i.FamilyID,
+		&i.Generation,
+		&i.CreatedAt,
+		&i.UsedAt,
+	)
+	return i, err
+}
+
+const getTransactionForUpdate = `-- name: GetTransactionForUpdate :one
+SELECT id, binding_digest, state, return_to, proof_issuer, proof_subject, proof_provider, proof_email, proof_auth_time, proof_credential, member_id, created_at, expires_at, completed_at FROM auth_transactions WHERE binding_digest = $1 FOR UPDATE
+`
+
+// Locks the login transaction bound to the browser cookie digest.
+func (q *Queries) GetTransactionForUpdate(ctx context.Context, db DBTX, bindingDigest []byte) (AuthTransaction, error) {
+	row := db.QueryRow(ctx, getTransactionForUpdate, bindingDigest)
+	var i AuthTransaction
+	err := row.Scan(
+		&i.ID,
+		&i.BindingDigest,
+		&i.State,
+		&i.ReturnTo,
+		&i.ProofIssuer,
+		&i.ProofSubject,
+		&i.ProofProvider,
+		&i.ProofEmail,
+		&i.ProofAuthTime,
+		&i.ProofCredential,
+		&i.MemberID,
+		&i.CreatedAt,
+		&i.ExpiresAt,
+		&i.CompletedAt,
+	)
+	return i, err
+}
+
+const incrementRotation = `-- name: IncrementRotation :one
+UPDATE session_families SET rotation_counter = rotation_counter + 1 WHERE id = $1 RETURNING rotation_counter
+`
+
+func (q *Queries) IncrementRotation(ctx context.Context, db DBTX, id uuid.UUID) (int32, error) {
+	row := db.QueryRow(ctx, incrementRotation, id)
+	var rotation_counter int32
+	err := row.Scan(&rotation_counter)
+	return rotation_counter, err
+}
+
+const insertAccessSecret = `-- name: InsertAccessSecret :exec
+INSERT INTO session_access_secrets (digest, family_id, created_at, expires_at) VALUES ($1, $2, $3, $4)
+`
+
+type InsertAccessSecretParams struct {
+	Digest    []byte
+	FamilyID  uuid.UUID
+	CreatedAt time.Time
+	ExpiresAt time.Time
+}
+
+func (q *Queries) InsertAccessSecret(ctx context.Context, db DBTX, arg InsertAccessSecretParams) error {
+	_, err := db.Exec(ctx, insertAccessSecret,
+		arg.Digest,
+		arg.FamilyID,
+		arg.CreatedAt,
+		arg.ExpiresAt,
+	)
+	return err
+}
+
+const insertIdentity = `-- name: InsertIdentity :exec
+INSERT INTO auth_identities (id, member_id, issuer, subject, provider, email_normalized, credential_version, linked_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+`
+
+type InsertIdentityParams struct {
+	ID                uuid.UUID
+	MemberID          uuid.UUID
+	Issuer            string
+	Subject           string
+	Provider          string
+	EmailNormalized   string
+	CredentialVersion string
+	LinkedAt          time.Time
+}
+
+func (q *Queries) InsertIdentity(ctx context.Context, db DBTX, arg InsertIdentityParams) error {
+	_, err := db.Exec(ctx, insertIdentity,
+		arg.ID,
+		arg.MemberID,
+		arg.Issuer,
+		arg.Subject,
+		arg.Provider,
+		arg.EmailNormalized,
+		arg.CredentialVersion,
+		arg.LinkedAt,
+	)
+	return err
+}
+
+const insertInstallation = `-- name: InsertInstallation :exec
+INSERT INTO offline_installations (id, member_id, family_id, key_thumbprint, enrolled_at, last_grant_at)
+VALUES ($1, $2, $3, $4, $5, $5)
+`
+
+type InsertInstallationParams struct {
+	ID            uuid.UUID
+	MemberID      uuid.UUID
+	FamilyID      uuid.UUID
+	KeyThumbprint string
+	EnrolledAt    time.Time
+}
+
+func (q *Queries) InsertInstallation(ctx context.Context, db DBTX, arg InsertInstallationParams) error {
+	_, err := db.Exec(ctx, insertInstallation,
+		arg.ID,
+		arg.MemberID,
+		arg.FamilyID,
+		arg.KeyThumbprint,
+		arg.EnrolledAt,
+	)
+	return err
+}
+
+const insertMember = `-- name: InsertMember :exec
+INSERT INTO members (id, handle, handle_normalized, display_name, email_normalized, age_confirmed_at, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
+`
+
+type InsertMemberParams struct {
+	ID               uuid.UUID
+	Handle           string
+	HandleNormalized string
+	DisplayName      string
+	EmailNormalized  *string
+	AgeConfirmedAt   *time.Time
+	CreatedAt        time.Time
+}
+
+func (q *Queries) InsertMember(ctx context.Context, db DBTX, arg InsertMemberParams) error {
+	_, err := db.Exec(ctx, insertMember,
+		arg.ID,
+		arg.Handle,
+		arg.HandleNormalized,
+		arg.DisplayName,
+		arg.EmailNormalized,
+		arg.AgeConfirmedAt,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const insertOfflineNonce = `-- name: InsertOfflineNonce :exec
+INSERT INTO offline_nonces (digest, member_id, family_id, expires_at) VALUES ($1, $2, $3, $4)
+`
+
+type InsertOfflineNonceParams struct {
+	Digest    []byte
+	MemberID  uuid.UUID
+	FamilyID  uuid.UUID
+	ExpiresAt time.Time
+}
+
+func (q *Queries) InsertOfflineNonce(ctx context.Context, db DBTX, arg InsertOfflineNonceParams) error {
+	_, err := db.Exec(ctx, insertOfflineNonce,
+		arg.Digest,
+		arg.MemberID,
+		arg.FamilyID,
+		arg.ExpiresAt,
+	)
+	return err
+}
+
+const insertRateEvent = `-- name: InsertRateEvent :exec
+INSERT INTO auth_rate_events (action, key_digest, occurred_at) VALUES ($1, $2, $3)
+`
+
+type InsertRateEventParams struct {
+	Action     string
+	KeyDigest  []byte
+	OccurredAt time.Time
+}
+
+func (q *Queries) InsertRateEvent(ctx context.Context, db DBTX, arg InsertRateEventParams) error {
+	_, err := db.Exec(ctx, insertRateEvent, arg.Action, arg.KeyDigest, arg.OccurredAt)
+	return err
+}
+
+const insertRefreshSecret = `-- name: InsertRefreshSecret :exec
+INSERT INTO session_refresh_secrets (digest, family_id, generation, created_at) VALUES ($1, $2, $3, $4)
+`
+
+type InsertRefreshSecretParams struct {
+	Digest     []byte
+	FamilyID   uuid.UUID
+	Generation int32
+	CreatedAt  time.Time
+}
+
+func (q *Queries) InsertRefreshSecret(ctx context.Context, db DBTX, arg InsertRefreshSecretParams) error {
+	_, err := db.Exec(ctx, insertRefreshSecret,
+		arg.Digest,
+		arg.FamilyID,
+		arg.Generation,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const latestChallengeIssuedAt = `-- name: LatestChallengeIssuedAt :one
+SELECT COALESCE(max(issued_at), 'epoch'::timestamptz)::timestamptz AS issued_at
+FROM auth_challenges WHERE transaction_id = $1
+`
+
+func (q *Queries) LatestChallengeIssuedAt(ctx context.Context, db DBTX, transactionID uuid.UUID) (time.Time, error) {
+	row := db.QueryRow(ctx, latestChallengeIssuedAt, transactionID)
+	var issued_at time.Time
+	err := row.Scan(&issued_at)
+	return issued_at, err
+}
+
+const liveFamiliesOldestFirst = `-- name: LiveFamiliesOldestFirst :many
+SELECT id FROM session_families
+WHERE member_id = $1 AND revoked_at IS NULL AND absolute_expires_at > $2
+ORDER BY created_at, id
+FOR UPDATE
+`
+
+type LiveFamiliesOldestFirstParams struct {
+	MemberID          uuid.UUID
+	AbsoluteExpiresAt time.Time
+}
+
+func (q *Queries) LiveFamiliesOldestFirst(ctx context.Context, db DBTX, arg LiveFamiliesOldestFirstParams) ([]uuid.UUID, error) {
+	rows, err := db.Query(ctx, liveFamiliesOldestFirst, arg.MemberID, arg.AbsoluteExpiresAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockFamily = `-- name: LockFamily :one
+SELECT f.id, f.member_id, f.identity_id, f.credential_version, f.authenticated_at, f.created_at, f.absolute_expires_at, f.rotation_counter, f.revoked_at, f.revoke_reason, m.status AS member_status
+FROM session_families f JOIN members m ON m.id = f.member_id
+WHERE f.id = $1
+FOR UPDATE OF f
+`
+
+type LockFamilyRow struct {
+	ID                uuid.UUID
+	MemberID          uuid.UUID
+	IdentityID        uuid.UUID
+	CredentialVersion string
+	AuthenticatedAt   time.Time
+	CreatedAt         time.Time
+	AbsoluteExpiresAt time.Time
+	RotationCounter   int32
+	RevokedAt         *time.Time
+	RevokeReason      *string
+	MemberStatus      string
+}
+
+func (q *Queries) LockFamily(ctx context.Context, db DBTX, id uuid.UUID) (LockFamilyRow, error) {
+	row := db.QueryRow(ctx, lockFamily, id)
+	var i LockFamilyRow
+	err := row.Scan(
+		&i.ID,
+		&i.MemberID,
+		&i.IdentityID,
+		&i.CredentialVersion,
+		&i.AuthenticatedAt,
+		&i.CreatedAt,
+		&i.AbsoluteExpiresAt,
+		&i.RotationCounter,
+		&i.RevokedAt,
+		&i.RevokeReason,
+		&i.MemberStatus,
+	)
+	return i, err
+}
+
+const markRefreshUsed = `-- name: MarkRefreshUsed :exec
+UPDATE session_refresh_secrets SET used_at = $2 WHERE digest = $1
+`
+
+type MarkRefreshUsedParams struct {
+	Digest []byte
+	UsedAt *time.Time
+}
+
+func (q *Queries) MarkRefreshUsed(ctx context.Context, db DBTX, arg MarkRefreshUsedParams) error {
+	_, err := db.Exec(ctx, markRefreshUsed, arg.Digest, arg.UsedAt)
+	return err
+}
+
+const memberEmailExists = `-- name: MemberEmailExists :one
+SELECT EXISTS (SELECT 1 FROM members WHERE email_normalized = $1)
+`
+
+func (q *Queries) MemberEmailExists(ctx context.Context, db DBTX, emailNormalized *string) (bool, error) {
+	row := db.QueryRow(ctx, memberEmailExists, emailNormalized)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const rateWindow = `-- name: RateWindow :one
+SELECT count(*)::int AS events, COALESCE(min(occurred_at), $3::timestamptz)::timestamptz AS oldest
+FROM auth_rate_events WHERE action = $1 AND key_digest = $2 AND occurred_at > $3::timestamptz
+`
+
+type RateWindowParams struct {
+	Action    string
+	KeyDigest []byte
+	Since     time.Time
+}
+
+type RateWindowRow struct {
+	Events int32
+	Oldest time.Time
+}
+
+// Events for one key since $3, and the oldest of them for Retry-After.
+func (q *Queries) RateWindow(ctx context.Context, db DBTX, arg RateWindowParams) (RateWindowRow, error) {
+	row := db.QueryRow(ctx, rateWindow, arg.Action, arg.KeyDigest, arg.Since)
+	var i RateWindowRow
+	err := row.Scan(&i.Events, &i.Oldest)
+	return i, err
+}
+
+const recordChallengeFailure = `-- name: RecordChallengeFailure :exec
+UPDATE auth_challenges SET failed_attempts = failed_attempts + 1 WHERE id = $1 AND failed_attempts < 5
+`
+
+func (q *Queries) RecordChallengeFailure(ctx context.Context, db DBTX, id uuid.UUID) error {
+	_, err := db.Exec(ctx, recordChallengeFailure, id)
+	return err
+}
+
+const renewInstallation = `-- name: RenewInstallation :exec
+UPDATE offline_installations SET family_id = $2, last_grant_at = $3, revoked_at = NULL WHERE id = $1
+`
+
+type RenewInstallationParams struct {
+	ID          uuid.UUID
+	FamilyID    uuid.UUID
+	LastGrantAt time.Time
+}
+
+func (q *Queries) RenewInstallation(ctx context.Context, db DBTX, arg RenewInstallationParams) error {
+	_, err := db.Exec(ctx, renewInstallation, arg.ID, arg.FamilyID, arg.LastGrantAt)
+	return err
+}
+
+const reserveProofUse = `-- name: ReserveProofUse :one
+WITH inserted AS (
+    INSERT INTO auth_proof_uses (issuer, subject, provider, auth_time, transaction_id, expires_at)
+    VALUES ($1, $2, $3, $4, $5, $6)
+    ON CONFLICT DO NOTHING
+    RETURNING transaction_id
+)
+SELECT transaction_id FROM inserted
+UNION ALL
+SELECT p.transaction_id FROM auth_proof_uses p
+WHERE p.issuer = $1 AND p.subject = $2 AND p.provider = $3 AND p.auth_time = $4
+LIMIT 1
+`
+
+type ReserveProofUseParams struct {
+	Issuer        string
+	Subject       string
+	Provider      string
+	AuthTime      time.Time
+	TransactionID uuid.UUID
+	ExpiresAt     time.Time
+}
+
+// Reserves a primary proof for one transaction. Returns the owning
+// transaction, which differs from $5 when the proof was already used.
+func (q *Queries) ReserveProofUse(ctx context.Context, db DBTX, arg ReserveProofUseParams) (uuid.UUID, error) {
+	row := db.QueryRow(ctx, reserveProofUse,
+		arg.Issuer,
+		arg.Subject,
+		arg.Provider,
+		arg.AuthTime,
+		arg.TransactionID,
+		arg.ExpiresAt,
+	)
+	var transaction_id uuid.UUID
+	err := row.Scan(&transaction_id)
+	return transaction_id, err
+}
+
+const revokeFamily = `-- name: RevokeFamily :exec
+UPDATE session_families SET revoked_at = $2, revoke_reason = $3 WHERE id = $1 AND revoked_at IS NULL
+`
+
+type RevokeFamilyParams struct {
+	ID           uuid.UUID
+	RevokedAt    *time.Time
+	RevokeReason *string
+}
+
+func (q *Queries) RevokeFamily(ctx context.Context, db DBTX, arg RevokeFamilyParams) error {
+	_, err := db.Exec(ctx, revokeFamily, arg.ID, arg.RevokedAt, arg.RevokeReason)
+	return err
+}
+
+const revokeFamilyAccess = `-- name: RevokeFamilyAccess :exec
+UPDATE session_access_secrets SET revoked_at = $2 WHERE family_id = $1 AND revoked_at IS NULL
+`
+
+type RevokeFamilyAccessParams struct {
+	FamilyID  uuid.UUID
+	RevokedAt *time.Time
+}
+
+func (q *Queries) RevokeFamilyAccess(ctx context.Context, db DBTX, arg RevokeFamilyAccessParams) error {
+	_, err := db.Exec(ctx, revokeFamilyAccess, arg.FamilyID, arg.RevokedAt)
+	return err
+}
+
+const revokeFamilyInstallations = `-- name: RevokeFamilyInstallations :exec
+UPDATE offline_installations SET revoked_at = $2 WHERE family_id = $1 AND revoked_at IS NULL
+`
+
+type RevokeFamilyInstallationsParams struct {
+	FamilyID  uuid.UUID
+	RevokedAt *time.Time
+}
+
+func (q *Queries) RevokeFamilyInstallations(ctx context.Context, db DBTX, arg RevokeFamilyInstallationsParams) error {
+	_, err := db.Exec(ctx, revokeFamilyInstallations, arg.FamilyID, arg.RevokedAt)
+	return err
+}
+
+const revokeMemberFamilies = `-- name: RevokeMemberFamilies :exec
+UPDATE session_families SET revoked_at = $2, revoke_reason = $3 WHERE member_id = $1 AND revoked_at IS NULL
+`
+
+type RevokeMemberFamiliesParams struct {
+	MemberID     uuid.UUID
+	RevokedAt    *time.Time
+	RevokeReason *string
+}
+
+func (q *Queries) RevokeMemberFamilies(ctx context.Context, db DBTX, arg RevokeMemberFamiliesParams) error {
+	_, err := db.Exec(ctx, revokeMemberFamilies, arg.MemberID, arg.RevokedAt, arg.RevokeReason)
+	return err
+}
+
+const revokeMemberInstallations = `-- name: RevokeMemberInstallations :exec
+UPDATE offline_installations SET revoked_at = $2 WHERE member_id = $1 AND revoked_at IS NULL
+`
+
+type RevokeMemberInstallationsParams struct {
+	MemberID  uuid.UUID
+	RevokedAt *time.Time
+}
+
+func (q *Queries) RevokeMemberInstallations(ctx context.Context, db DBTX, arg RevokeMemberInstallationsParams) error {
+	_, err := db.Exec(ctx, revokeMemberInstallations, arg.MemberID, arg.RevokedAt)
+	return err
+}
+
+const revokeStaleCredentialFamilies = `-- name: RevokeStaleCredentialFamilies :exec
+UPDATE session_families SET revoked_at = $3, revoke_reason = 'credential_changed'
+WHERE identity_id = $1 AND credential_version <> $2 AND revoked_at IS NULL
+`
+
+type RevokeStaleCredentialFamiliesParams struct {
+	IdentityID        uuid.UUID
+	CredentialVersion string
+	RevokedAt         *time.Time
+}
+
+// Revokes the identity's families created under another credential version.
+func (q *Queries) RevokeStaleCredentialFamilies(ctx context.Context, db DBTX, arg RevokeStaleCredentialFamiliesParams) error {
+	_, err := db.Exec(ctx, revokeStaleCredentialFamilies, arg.IdentityID, arg.CredentialVersion, arg.RevokedAt)
+	return err
+}
+
+const setTransactionProof = `-- name: SetTransactionProof :exec
+UPDATE auth_transactions
+SET state = $2, proof_issuer = $3, proof_subject = $4, proof_provider = $5,
+    proof_email = $6, proof_auth_time = $7, proof_credential = $8, member_id = $9
+WHERE id = $1
+`
+
+type SetTransactionProofParams struct {
+	ID              uuid.UUID
+	State           string
+	ProofIssuer     *string
+	ProofSubject    *string
+	ProofProvider   *string
+	ProofEmail      *string
+	ProofAuthTime   *time.Time
+	ProofCredential *string
+	MemberID        uuid.NullUUID
+}
+
+func (q *Queries) SetTransactionProof(ctx context.Context, db DBTX, arg SetTransactionProofParams) error {
+	_, err := db.Exec(ctx, setTransactionProof,
+		arg.ID,
+		arg.State,
+		arg.ProofIssuer,
+		arg.ProofSubject,
+		arg.ProofProvider,
+		arg.ProofEmail,
+		arg.ProofAuthTime,
+		arg.ProofCredential,
+		arg.MemberID,
+	)
+	return err
+}
+
+const setTransactionState = `-- name: SetTransactionState :exec
+UPDATE auth_transactions SET state = $2 WHERE id = $1
+`
+
+type SetTransactionStateParams struct {
+	ID    uuid.UUID
+	State string
+}
+
+func (q *Queries) SetTransactionState(ctx context.Context, db DBTX, arg SetTransactionStateParams) error {
+	_, err := db.Exec(ctx, setTransactionState, arg.ID, arg.State)
+	return err
+}
+
+const supersedeChallenge = `-- name: SupersedeChallenge :exec
+UPDATE auth_challenges SET superseded_at = $2 WHERE id = $1 AND superseded_at IS NULL
+`
+
+type SupersedeChallengeParams struct {
+	ID           uuid.UUID
+	SupersededAt *time.Time
+}
+
+func (q *Queries) SupersedeChallenge(ctx context.Context, db DBTX, arg SupersedeChallengeParams) error {
+	_, err := db.Exec(ctx, supersedeChallenge, arg.ID, arg.SupersededAt)
+	return err
+}
+
+const supersedeMemberChallenges = `-- name: SupersedeMemberChallenges :exec
+UPDATE auth_challenges SET superseded_at = $2
+WHERE member_id = $1 AND consumed_at IS NULL AND superseded_at IS NULL
+`
+
+type SupersedeMemberChallengesParams struct {
+	MemberID     uuid.NullUUID
+	SupersededAt *time.Time
+}
+
+func (q *Queries) SupersedeMemberChallenges(ctx context.Context, db DBTX, arg SupersedeMemberChallengesParams) error {
+	_, err := db.Exec(ctx, supersedeMemberChallenges, arg.MemberID, arg.SupersededAt)
+	return err
+}
+
+const supersedeTransactionChallenges = `-- name: SupersedeTransactionChallenges :exec
+UPDATE auth_challenges SET superseded_at = $2
+WHERE transaction_id = $1 AND consumed_at IS NULL AND superseded_at IS NULL
+`
+
+type SupersedeTransactionChallengesParams struct {
+	TransactionID uuid.UUID
+	SupersededAt  *time.Time
+}
+
+func (q *Queries) SupersedeTransactionChallenges(ctx context.Context, db DBTX, arg SupersedeTransactionChallengesParams) error {
+	_, err := db.Exec(ctx, supersedeTransactionChallenges, arg.TransactionID, arg.SupersededAt)
+	return err
+}
+
+const updateIdentityCredential = `-- name: UpdateIdentityCredential :exec
+UPDATE auth_identities SET credential_version = $2 WHERE id = $1
+`
+
+type UpdateIdentityCredentialParams struct {
+	ID                uuid.UUID
+	CredentialVersion string
+}
+
+func (q *Queries) UpdateIdentityCredential(ctx context.Context, db DBTX, arg UpdateIdentityCredentialParams) error {
+	_, err := db.Exec(ctx, updateIdentityCredential, arg.ID, arg.CredentialVersion)
+	return err
 }

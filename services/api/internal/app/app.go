@@ -9,14 +9,17 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"slices"
 	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/RenzoGT/cubecore/services/api/internal/identity"
+	"github.com/RenzoGT/cubecore/services/api/internal/identity/offlinegrant"
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/config"
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/database"
+	"github.com/RenzoGT/cubecore/services/api/internal/relationships"
 	"github.com/RenzoGT/cubecore/services/api/internal/transport/graphql"
 	"github.com/RenzoGT/cubecore/services/api/internal/transport/httpapi"
 	"github.com/RenzoGT/cubecore/services/api/migrations"
@@ -31,33 +34,97 @@ type App struct {
 	draining atomic.Bool
 }
 
-// New builds the application. auth decides how requests obtain a principal;
-// production passes httpapi.ClosedAuthenticator until BE2.
-func New(ctx context.Context, cfg config.Config, logger *slog.Logger, auth httpapi.Authenticator) (*App, error) {
+// Options are the adapters behind the configuration. The zero value is the
+// production wiring: session cookies authenticate, and the credential
+// provider and mailer are closed because BE2 configures no live provider.
+type Options struct {
+	// Authenticator replaces cookie sessions. Tests only.
+	Authenticator httpapi.Authenticator
+	// Provider verifies primary credentials. Nil means identity.ClosedProvider.
+	Provider identity.CredentialProvider
+	// Mailer delivers challenge codes. Nil means identity.ClosedMailer.
+	Mailer identity.Mailer
+	// Now replaces the clock. Tests only.
+	Now func() time.Time
+}
+
+// New builds the application.
+func New(ctx context.Context, cfg config.Config, logger *slog.Logger, opts Options) (*App, error) {
 	expected, err := database.MigrationsLatestVersion(migrations.FS)
 	if err != nil {
 		return nil, err
+	}
+	grants, err := grantKeys(cfg)
+	if err != nil {
+		return nil, err
+	}
+	now := opts.Now
+	if now == nil {
+		now = time.Now
 	}
 	pool, err := database.OpenPool(ctx, cfg.DatabaseURL, database.PoolOptions{MaxConns: cfg.DatabaseMaxConns})
 	if err != nil {
 		return nil, err
 	}
 	a := &App{cfg: cfg, logger: logger, pool: pool}
-	resolver := &graphql.Resolver{Viewers: identity.NewViewerService(pool)}
+
+	var secret *identity.Secret
+	var cursorKey []byte
+	if cfg.AuthSecret != nil {
+		secret = &identity.Secret{Version: cfg.AuthSecret.Version, Key: cfg.AuthSecret.Key}
+		cursorKey = secret.Derive("cursor")
+	}
+	sessions := identity.NewAuthService(identity.Config{
+		DB: pool, Provider: opts.Provider, Mailer: opts.Mailer, Secret: secret,
+		Grants: grants, Logger: logger, Now: now,
+	})
+	auth := opts.Authenticator
+	if auth == nil {
+		auth = httpapi.SessionAuthenticator{Sessions: sessions}
+	}
+	resolver := &graphql.Resolver{
+		Viewers:       identity.NewViewerService(pool),
+		Relationships: relationships.NewService(pool, cursorKey, now),
+	}
 	a.handler = httpapi.NewRouter(httpapi.Options{
 		Logger: logger,
 		Readiness: database.SchemaChecker{
 			Pool:            pool,
 			ExpectedVersion: expected,
-			Required:        identity.RequiredSchema,
+			Required:        append(slices.Clone(identity.RequiredSchema), relationships.RequiredSchema...),
 		},
 		ReadyTimeout:   cfg.ReadyTimeout,
 		RequestTimeout: cfg.RequestTimeout,
 		Authenticator:  auth,
 		GraphQL:        graphql.NewHandler(resolver, logger),
 		Draining:       &a.draining,
+		PublicOrigin:   cfg.PublicOrigin,
+		Auth: &httpapi.AuthOptions{
+			Service: sessions, PublicOrigin: cfg.PublicOrigin, Logger: logger, Now: now,
+		},
 	})
 	return a, nil
+}
+
+// grantKeys parses the offline grant keys. No signing key keeps enrollment
+// closed.
+func grantKeys(cfg config.Config) (*identity.GrantKeys, error) {
+	if cfg.GrantSigningKey == nil {
+		return nil, nil
+	}
+	key, err := offlinegrant.ParsePrivateKey(cfg.GrantSigningKey.DER)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", config.EnvGrantSigningKey, err)
+	}
+	g := &identity.GrantKeys{Signer: offlinegrant.Signer{KeyID: cfg.GrantSigningKey.KeyID, Key: key}}
+	for _, k := range cfg.GrantVerifyKeys {
+		pub, err := offlinegrant.ParsePublicKey(k.DER)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", config.EnvGrantVerifyKeys, err)
+		}
+		g.Previous = append(g.Previous, offlinegrant.Key{KeyID: k.KeyID, Public: pub})
+	}
+	return g, nil
 }
 
 // Handler exposes the HTTP handler, mainly for tests.

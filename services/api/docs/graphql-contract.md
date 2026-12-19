@@ -40,7 +40,7 @@ type Viewer {
 
 There is **no way to sign in yet**. Application sessions, the auth exchange routes, renewal and logout arrive with BE2. Until then the server treats every request as anonymous, so `me` always answers `UNAUTHENTICATED` outside tests. There is no development header, cookie or default member. The web shell should render its closed sign-in gate for this response and use typed fixtures for the signed-in state.
 
-Planned for BE2, to be confirmed in that contract: a same-origin, `HttpOnly`, `Secure`, `SameSite=Lax` session cookie set by HTTP auth endpoints, 15-minute access lifetime with one coordinated renewal attempt, and no tokens in client storage.
+BE2 publishes sign-in, sessions, offline enrollment and profiles in the [identity contract](identity-contract.md) (revision `be2-identity-1`), which leaves this viewer shape unchanged. The original plan was: a same-origin, `HttpOnly`, `Secure`, `SameSite=Lax` session cookie set by HTTP auth endpoints, 15-minute access lifetime with one coordinated renewal attempt, and no tokens in client storage.
 
 ## Responses
 

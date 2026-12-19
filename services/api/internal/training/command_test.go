@@ -3,6 +3,7 @@ package training
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -288,4 +289,51 @@ func TestAo5(t *testing.T) {
 	// Ao5 of 8, 8, 9, 10, DNF is 9.00 (equal times are distinct attempts).
 	attempts = []AttemptPayload{{RawMs: ms(8_000)}, {RawMs: ms(8_000)}, {RawMs: ms(9_000)}, {RawMs: ms(10_000)}, {RawMs: ms(7_000), Override: penalty("DNF")}}
 	expect(Score{Ms: 9_000})
+}
+
+// incidentList returns n unique incidents in a fixed, non-sorted order.
+func incidentList(n int) []Incident {
+	out := make([]Incident, n)
+	for i := range out {
+		reason, penalty := "FINISH", "PLUS_TWO"
+		if i%3 == 1 {
+			reason = "OTHER"
+		}
+		if i%7 == 6 {
+			penalty = "DNF"
+		}
+		out[i] = Incident{ID: fmt.Sprintf("60000000-0000-4000-8000-%012d", (n-i)*7919%1_000_000), Reason: reason, Penalty: penalty}
+	}
+	return out
+}
+
+// training-v1 sets no incident count: only uniqueness and values are checked.
+func TestAnyNumberOfIncidents(t *testing.T) {
+	for _, n := range []int{0, 21, 200, 1000} {
+		incidents := incidentList(n)
+		raw, _ := json.Marshal(Correction{Incidents: incidents})
+		up := Operation{OperationID: uuid.NewString(), Kind: KindAttempt, EntityID: uuid.NewString(), Action: ActionUpdate, ExpectedRevision: 1, Payload: raw}
+		if err := check(up); err != nil {
+			t.Fatalf("UPDATE with %d incidents: %v", n, err)
+		}
+		create := attemptOp(edit(t, fixtureAttempt, func(m map[string]any) {
+			var list []any
+			_ = json.Unmarshal(mustJSON(incidents), &list)
+			m["incidents"] = list
+		}))
+		if err := check(create); err != nil {
+			t.Fatalf("CREATE with %d incidents: %v", n, err)
+		}
+	}
+	dup := incidentList(21)
+	dup[20].ID = dup[3].ID
+	raw, _ := json.Marshal(Correction{Incidents: dup})
+	if check(Operation{OperationID: uuid.NewString(), Kind: KindAttempt, EntityID: uuid.NewString(), Action: ActionUpdate, ExpectedRevision: 1, Payload: raw}) == nil {
+		t.Fatal("duplicate incident ID accepted among 21")
+	}
+}
+
+func mustJSON(v any) []byte {
+	b, _ := json.Marshal(v)
+	return b
 }

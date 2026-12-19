@@ -28,7 +28,6 @@ const (
 // Limits of the payload rules. See docs/training-contract.md.
 const (
 	MaxBatch          = 50
-	MaxIncidents      = 20
 	MaxNameLength     = 100
 	MaxNotationLength = 1000
 	MaxGeneratorText  = 64
@@ -463,9 +462,8 @@ func validateAttempt(p AttemptPayload) error {
 }
 
 func validateScoring(incidents []Incident, override *string) error {
-	if len(incidents) > MaxIncidents {
-		return invalid("at most %d incidents", MaxIncidents)
-	}
+	// training-v1 sets no incident count: the 256 KiB request body is the
+	// only bound, so a queued correction can always sync.
 	seen := make(map[string]bool, len(incidents))
 	for _, in := range incidents {
 		if !IsCanonicalID(in.ID) || seen[in.ID] {

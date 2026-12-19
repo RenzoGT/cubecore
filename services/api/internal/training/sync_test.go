@@ -619,3 +619,50 @@ func TestErrorsAreClassified(t *testing.T) {
 		t.Fatal("cancellation must map to UNAVAILABLE")
 	}
 }
+
+// A correction with many incidents syncs, keeps their order and replays.
+func TestManyIncidentsSync(t *testing.T) {
+	h := newHarness(t)
+	f := loadFixture(t)
+	initial := f.initial(t)
+	h.sync(h.a, initial[:2], nil)
+	target := initial[1].EntityID
+	revision := 1
+	for _, n := range []int{21, 200} {
+		incidents := incidentList(n)
+		raw, _ := json.Marshal(Correction{Incidents: incidents})
+		op := Operation{OperationID: uuid.NewString(), Kind: KindAttempt, EntityID: target, Action: ActionUpdate, ExpectedRevision: revision, Payload: raw}
+		first := h.sync(h.a, []Operation{op}, nil).Results[0]
+		if !first.Applied || first.Revision != revision+1 {
+			t.Fatalf("%d incidents: %+v (%s)", n, first, first.detail)
+		}
+		replay := h.sync(h.a, []Operation{op}, nil).Results[0]
+		if replay != first {
+			t.Fatalf("%d incidents: replay %+v != %+v", n, replay, first)
+		}
+		var stored []byte
+		if err := h.pool.QueryRow(context.Background(),
+			`SELECT payload FROM training_changes WHERE member_id = $1 AND sequence = $2`, h.a, first.Sequence).Scan(&stored); err != nil {
+			t.Fatal(err)
+		}
+		var p AttemptPayload
+		if err := json.Unmarshal(stored, &p); err != nil {
+			t.Fatal(err)
+		}
+		if fmt.Sprint(p.Incidents) != fmt.Sprint(incidents) {
+			t.Fatalf("%d incidents: order or content changed", n)
+		}
+		revision++
+	}
+	// CREATE with 21 incidents.
+	var m map[string]any
+	_ = json.Unmarshal(initial[2].Payload, &m)
+	var list []any
+	_ = json.Unmarshal(mustJSON(incidentList(21)), &list)
+	m["incidents"] = list
+	op := initial[2]
+	op.Payload = mustJSON(m)
+	if r := h.sync(h.a, []Operation{op}, nil).Results[0]; !r.Applied {
+		t.Fatalf("CREATE with 21 incidents: %+v (%s)", r, r.detail)
+	}
+}

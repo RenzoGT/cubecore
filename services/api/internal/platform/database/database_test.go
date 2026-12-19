@@ -346,6 +346,8 @@ func TestReadinessRejectsIncompatibleViewerSchema(t *testing.T) {
 		"column type changed":   `ALTER TABLE members ALTER COLUMN created_at TYPE text`,
 		"replaced by a view":    `ALTER TABLE members RENAME TO members_old; CREATE VIEW members AS SELECT * FROM members_old`,
 		"foreign members table": `DROP TABLE members; CREATE TABLE members (other_id int)`,
+		"display_name nullable": `ALTER TABLE members ALTER COLUMN display_name DROP NOT NULL`,
+		"created_at nullable":   `ALTER TABLE members ALTER COLUMN created_at DROP NOT NULL`,
 	}
 	for name, ddl := range cases {
 		t.Run(name, func(t *testing.T) {

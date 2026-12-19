@@ -422,3 +422,57 @@ func TestReadyzRejectsForeignAndIncompatibleSchemas(t *testing.T) {
 		})
 	}
 }
+
+// Retest P2: a nullable display_name breaks the viewer projection, so
+// readiness must fail from the catalog alone, before any row holds NULL,
+// and recover once the constraint is restored.
+func TestReadyzRequiresNotNullViewerColumns(t *testing.T) {
+	dbURL := migratedDB(t)
+	srv := startServer(t, dbURL, fixedPrincipal{id: ada.ID})
+	const wantMe = `{"me":{"id":"0b5f1c3e-7a2d-4c1e-9f00-000000000001","handle":"ada","displayName":"Ada Cuber","createdAt":"2026-12-18T12:00:00Z"}}`
+	ready := `{"status":"ready","checks":{"database":"ok","schema":"ok"}}`
+	incompatible := `{"status":"not_ready","checks":{"database":"ok","schema":"incompatible"}}`
+
+	expect := func(step string, status int, body string, meOK bool) {
+		t.Helper()
+		r := get(t, srv, "/readyz")
+		if r.Status != status || strings.TrimSpace(r.Body) != body {
+			t.Fatalf("%s: readyz = %d %s, want %d %s", step, r.Status, r.Body, status, body)
+		}
+		for _, private := range []string{ada.Handle, ada.DisplayName, ada.ID.String(), "suspended", "display_name"} {
+			if strings.Contains(r.Body, private) {
+				t.Fatalf("%s: readyz leaks %q", step, private)
+			}
+		}
+		me := post(t, srv, meQuery, nil)
+		if meOK && (len(me.Errors) != 0 || string(me.Data) != wantMe) {
+			t.Fatalf("%s: me = %s", step, me.Body)
+		}
+		if !meOK && len(me.Errors) == 0 {
+			t.Fatalf("%s: me succeeded with a NULL display name: %s", step, me.Body)
+		}
+	}
+
+	expect("healthy", http.StatusOK, ready, true)
+
+	pgtest.Exec(t, dbURL, `ALTER TABLE members ALTER COLUMN display_name DROP NOT NULL`)
+	expect("constraint dropped, no NULL rows", http.StatusServiceUnavailable, incompatible, true)
+
+	pgtest.Exec(t, dbURL, `UPDATE members SET display_name = NULL WHERE handle = 'ada'`)
+	expect("NULL display name", http.StatusServiceUnavailable, incompatible, false)
+
+	pgtest.Exec(t, dbURL, `UPDATE members SET display_name = 'Ada Cuber' WHERE handle = 'ada';
+		ALTER TABLE members ALTER COLUMN display_name SET NOT NULL`)
+	expect("repaired", http.StatusOK, ready, true)
+}
+
+// Readiness on an empty members table also checks the constraint.
+func TestReadyzRejectsNullableColumnOnEmptyTable(t *testing.T) {
+	dbURL := pgtest.NewDatabase(t)
+	migrate(t, dbURL)
+	pgtest.Exec(t, dbURL, `ALTER TABLE members ALTER COLUMN display_name DROP NOT NULL`)
+	r := get(t, startServer(t, dbURL, httpapi.ClosedAuthenticator{}), "/readyz")
+	if want := `{"status":"not_ready","checks":{"database":"ok","schema":"incompatible"}}`; r.Status != http.StatusServiceUnavailable || strings.TrimSpace(r.Body) != want {
+		t.Fatalf("readyz = %d %s, want 503 %s", r.Status, r.Body, want)
+	}
+}

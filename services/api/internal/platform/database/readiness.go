@@ -14,7 +14,7 @@ const (
 	StatusMissing      = "missing"      // no CubeCore migration history
 	StatusBehind       = "behind"       // pending migrations
 	StatusAhead        = "ahead"        // database migrated by a newer release
-	StatusIncompatible = "incompatible" // version matches but required tables or columns differ
+	StatusIncompatible = "incompatible" // version matches but required tables, columns, types or NOT NULL differ
 	StatusUnknown      = "unknown"      // not evaluated
 )
 
@@ -29,11 +29,18 @@ func (r Readiness) Ready() bool {
 	return r.Database == StatusOK && r.Schema == StatusOK
 }
 
-// TableRequirement is a table the binary reads, with the columns it needs
-// and their types as printed by PostgreSQL's format_type.
+// TableRequirement is a table the binary reads and the columns it needs.
 type TableRequirement struct {
 	Name    string
-	Columns map[string]string
+	Columns map[string]Column
+}
+
+// Column is a required column. Type is printed by PostgreSQL's format_type.
+// NotNull columns must carry a NOT NULL constraint in the catalog, because
+// the code scans them into non-pointer values.
+type Column struct {
+	Type    string
+	NotNull bool
 }
 
 // SchemaChecker verifies connectivity, CubeCore ownership, the exact
@@ -77,7 +84,7 @@ func (c SchemaChecker) Check(ctx context.Context) Readiness {
 
 func (c SchemaChecker) tableMatches(ctx context.Context, want TableRequirement) (bool, error) {
 	rows, err := c.Pool.Query(ctx, `
-		SELECT a.attname, format_type(a.atttypid, a.atttypmod)
+		SELECT a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull
 		  FROM pg_catalog.pg_attribute a
 		  JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
 		  JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -90,19 +97,22 @@ func (c SchemaChecker) tableMatches(ctx context.Context, want TableRequirement) 
 		return false, fmt.Errorf("inspect %s: %w", want.Name, err)
 	}
 	defer rows.Close()
-	actual := make(map[string]string)
+	actual := make(map[string]Column)
 	for rows.Next() {
-		var name, typ string
-		if err := rows.Scan(&name, &typ); err != nil {
+		var name string
+		var col Column
+		if err := rows.Scan(&name, &col.Type, &col.NotNull); err != nil {
 			return false, err
 		}
-		actual[name] = typ
+		actual[name] = col
 	}
 	if err := rows.Err(); err != nil {
 		return false, err
 	}
-	for column, typ := range want.Columns {
-		if actual[column] != typ {
+	// The catalog decides; readiness never scans member rows.
+	for name, col := range want.Columns {
+		got, ok := actual[name]
+		if !ok || got.Type != col.Type || (col.NotNull && !got.NotNull) {
 			return false, nil
 		}
 	}

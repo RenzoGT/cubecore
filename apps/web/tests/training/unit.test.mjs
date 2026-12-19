@@ -1,0 +1,453 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import examples from "../../../../docs/harness/training-v1/examples.json" with { type: "json" };
+import enrollment from "../../../../docs/harness/training-v1/enrollment.json" with { type: "json" };
+import { localAccess } from "../../features/training/access.ts";
+import {
+  average,
+  inspectionPenalty,
+  parseManual,
+  single,
+} from "../../features/training/scoring.ts";
+import { transition } from "../../features/training/timing.ts";
+import { ScrambleRequest } from "../../features/training/scramble.ts";
+import {
+  emptyRecords,
+  projection,
+  saveAttempt,
+  changeAttempt,
+  resolveConflict,
+} from "../../features/training/records.ts";
+import { nextBatch, syncTraining } from "../../features/training/sync.ts";
+import { createPeer } from "./peer.ts";
+
+const { A, B } = examples.members;
+const signal = AbortSignal.timeout(2000);
+const peerFixture = () => createPeer((member) => (member === A ? "a" : "b"));
+const fixtureAttempts = examples.initial.operations
+  .filter(({ kind }) => kind === "ATTEMPT")
+  .map(({ payload }) => payload);
+
+function memoryStore(initial) {
+  let data = structuredClone(initial);
+  return {
+    async read() {
+      return structuredClone(data);
+    },
+    async update(write) {
+      const copy = structuredClone(data);
+      write(copy);
+      data = copy;
+      return structuredClone(data);
+    },
+  };
+}
+
+function stats(records) {
+  const attempts = records
+    .filter(({ kind, payload }) => kind === "ATTEMPT" && payload)
+    .sort((a, b) => a.payload.sourceOrder - b.payload.sourceOrder);
+  const ao5 = average(
+    attempts.map(({ payload }) => single(payload)),
+    5,
+  );
+  return {
+    attempts: attempts.length,
+    ao5Ms: ao5 === "incomplete" ? null : ao5,
+  };
+}
+
+for (const {
+  id,
+  familyDaysRemaining,
+  elapsedSeconds,
+  overrides,
+  expected,
+  apiAuthorized,
+} of enrollment.cases) {
+  test("AUTH-08 " + id, () => {
+    const issuedAt = Date.parse(enrollment.issuedAt);
+    const member = overrides.loggedOut
+      ? null
+      : (overrides.member ?? enrollment.subject);
+    const gate = {
+      member,
+      installation: overrides.installation ?? enrollment.installation,
+      generation: "initial",
+      observedAt: issuedAt,
+    };
+    const grant = {
+      subject: enrollment.subject,
+      installation: enrollment.installation,
+      audience: overrides.audience ?? enrollment.audience,
+      scope: enrollment.scope,
+      kid: "fixture-key",
+      keyKnown: true,
+      proofValid: true,
+      signatureValid: overrides.signatureValid ?? true,
+      issuedAt,
+      expiresAt: issuedAt + 30 * 86_400_000,
+      familyExpiresAt: issuedAt + familyDaysRemaining * 86_400_000,
+    };
+    const access = localAccess(gate, grant, issuedAt + elapsedSeconds * 1000);
+    assert.equal(access?.mode ?? "LOCKED", expected);
+    assert.equal(access?.mode === "ONLINE", apiAuthorized);
+    assert.equal(
+      localAccess(gate, { ...grant, proofValid: false }, issuedAt + 1000),
+      null,
+    );
+    assert.equal(
+      localAccess(gate, { ...grant, keyKnown: false }, issuedAt + 1000),
+      null,
+    );
+    assert.equal(
+      localAccess(
+        { ...gate, observedAt: issuedAt + 1001 },
+        grant,
+        issuedAt + 1000,
+      ),
+      null,
+    );
+  });
+}
+
+test("TIMER-02 consumes one stop and keeps event-time duration across a blocked frame and wall correction", () => {
+  let state = { phase: "ready" };
+  const effects = [];
+  const send = (
+    type,
+    timestamp,
+    now = timestamp,
+    wall = 1000,
+    input = "space",
+  ) => {
+    const [next, effect] = transition(
+      state,
+      { type, edge: { input, timestamp, now, wall } },
+      false,
+    );
+    state = next;
+    if (effect) effects.push(effect);
+  };
+  send("down", 10);
+  send("down", 100);
+  send("up", 310);
+  send("down", 8310, 9200, -10_000);
+  send("down", 8350, 9201);
+  send("up", 8500, 9202);
+  assert.deepEqual(effects, [
+    { type: "start", wall: 1000, inspectionMs: null },
+    { type: "stop", wall: 1000, inspectionMs: null, rawMs: 8000 },
+  ]);
+  assert.equal(state.phase, "blocked");
+});
+
+test("TIMER-03 inspection release edges, short holds, pointer cancellation and fallback clock", () => {
+  for (const [ms, penalty] of [
+    [14999, "OK"],
+    [15000, "PLUS_TWO"],
+    [16999, "PLUS_TWO"],
+    [17000, "DNF"],
+  ]) {
+    const edge = (type, timestamp, input = "pointer:1") => ({
+      type,
+      edge: { input, timestamp, now: timestamp || 1, wall: 0 },
+    });
+    let [state] = transition({ phase: "ready" }, edge("down", 1), true);
+    [state] = transition(state, edge("up", 2), true);
+    [state] = transition(state, edge("down", 3), true);
+    [state] = transition(state, { type: "cancel" }, true);
+    assert.equal(state.hold, undefined);
+    [state] = transition(state, edge("down", 4), true);
+    [state] = transition(state, edge("up", 4, "pointer:2"), true);
+    assert.equal(state.hold.input, "pointer:1");
+    [state] = transition(state, edge("up", 5), true);
+    assert.equal(state.phase, "inspection");
+    [state] = transition(state, edge("down", 2 + ms - 300), true);
+    const [running, effect] = transition(state, edge("up", 2 + ms), true);
+    assert.equal(running.phase, "running");
+    assert.equal(effect.inspectionMs, ms);
+    assert.equal(inspectionPenalty(ms), penalty);
+    const [, interrupted] = transition(running, { type: "interrupt" }, true);
+    assert.equal(interrupted.type, "interrupted");
+  }
+  let [state] = transition(
+    { phase: "ready" },
+    { type: "down", edge: { input: "space", timestamp: 0, now: 1, wall: 0 } },
+    false,
+  );
+  [state] = transition(
+    state,
+    { type: "up", edge: { input: "space", timestamp: 301, now: 401, wall: 0 } },
+    false,
+  );
+  const [, stop] = transition(
+    state,
+    {
+      type: "down",
+      edge: { input: "space", timestamp: 500, now: 601, wall: 99 },
+    },
+    false,
+  );
+  assert.equal(stop.rawMs, 200);
+});
+
+test("TIMER-04 trims equal times and DNF, rounds means, preserves evidence and handles manual input", () => {
+  assert.equal(average(fixtureAttempts.map(single), 5), 10_000);
+  const [first] = fixtureAttempts;
+  const plus = {
+    ...first,
+    rawMs: 8429,
+    inspectionMs: 15000,
+    incidents: [{ id: "one", reason: "FINISH", penalty: "PLUS_TWO" }],
+  };
+  assert.equal(single(plus), 12420);
+  assert.equal(single({ ...plus, override: "OK" }), 8420);
+  assert.equal(single({ ...plus, override: "DNF" }), null);
+  assert.equal(single({ ...first, rawMs: 601999 }), 601000);
+  assert.equal(average([8000, 8000, 9000, 10000, null], 5), 9000);
+  assert.equal(average([8000, 9000, 10000, null, null], 5), "DNF");
+  assert.equal(average([10, 20, 20, 30, 40], 5), 20);
+  assert.equal(parseManual("8,429"), 8429);
+  assert.equal(parseManual("8.429"), 8429);
+  assert.equal(parseManual("0"), null);
+  assert.equal(parseManual("8e2"), null);
+});
+
+test("stale worker success or rejection cannot replace the current presentation", async () => {
+  const manager = new ScrambleRequest();
+  const seen = [];
+  let resolveOld;
+  const old = manager.next(
+    () =>
+      new Promise((resolve) => {
+        resolveOld = resolve;
+      }),
+    (setup) => seen.push(setup.notation),
+    () => seen.push("error"),
+  );
+  await manager.next(
+    async () => ({ notation: "F2 U", version: "0.66.1" }),
+    (setup) => seen.push(setup.notation),
+    () => seen.push("error"),
+  );
+  resolveOld({ notation: "R", version: "0.66.1" });
+  await old;
+  await manager.next(
+    async () => {
+      throw new Error("bad worker");
+    },
+    () => seen.push("unexpected"),
+    () => seen.push("error"),
+  );
+  assert.deepEqual(seen, ["F2 U", "error"]);
+});
+
+test("TIMER-05 shared fixture: lost reply, identical replay twice, parent isolation and pages", () => {
+  const peer = peerFixture();
+  const { operations, after } = examples.initial;
+  peer.write(A, operations, after); // Response deliberately discarded after commit.
+  for (let replay = 0; replay < examples.cases[0].repeat; replay += 1) {
+    assert.deepEqual(
+      peer.write(A, operations, after).results,
+      examples.receipts,
+    );
+  }
+  assert.equal(peer.head(A), "6");
+  assert.deepEqual(stats(peer.read(A)), { attempts: 5, ao5Ms: 10000 });
+  for (const {
+    after: from,
+    first,
+    sequences,
+    nextCursor,
+    hasMore,
+  } of examples.pages) {
+    const page = peer.pull(A, from, first);
+    assert.deepEqual(
+      {
+        sequences: page.changes.map(({ sequence }) => sequence),
+        nextCursor: page.nextCursor,
+        hasMore: page.hasMore,
+      },
+      { sequences, nextCursor, hasMore },
+    );
+  }
+  for (const item of examples.cases.slice(1)) {
+    if (item.step === "EXPIRED" || item.step === "B_CURSOR") {
+      assert.throws(
+        () => peer.pull(item.step === "B_CURSOR" ? B : A, item.after),
+        { message: item.error },
+      );
+      continue;
+    }
+    const member = item.step === "B_NO_PARENT" ? B : A;
+    const { results } = peer.write(member, [item.operation], null);
+    if (item.error) {
+      assert.equal(results[0].reason, item.error);
+      assert.equal(results[0].currentRevision, item.currentRevision);
+    } else {
+      assert.equal(results[0].revision, item.revision ?? item.change.revision);
+      if (item.change)
+        assert.deepEqual(
+          peer
+            .read(A)
+            .find(({ entityId }) => entityId === item.change.entityId),
+          item.change,
+        );
+    }
+    assert.equal(peer.head(member), item.head);
+    if ("ao5Ms" in item) assert.equal(stats(peer.read(A)).ao5Ms, item.ao5Ms);
+  }
+  assert.equal(peer.head(B), "0");
+  assert.equal(
+    peer.read(A).find(({ entityId }) => entityId === operations[1].entityId)
+      .payload.rawMs,
+    8000,
+  );
+  assert.deepEqual(peer.write(A, operations, null).results, examples.receipts);
+});
+
+test("client drains account queue, retains original IDs on loss and recovers expired snapshots with pending work", async () => {
+  const peer = peerFixture();
+  const store = memoryStore({
+    ...emptyRecords(),
+    queue: examples.initial.operations,
+  });
+  const base = peer.transport(A);
+  const batches = [];
+  let lose = true;
+  const adapter = {
+    ...base,
+    async write(operations, after, active) {
+      batches.push(operations.map(({ operationId }) => operationId));
+      const reply = await base.write(operations, after, active);
+      if (lose) {
+        lose = false;
+        throw new Error("UNAVAILABLE");
+      }
+      return reply;
+    },
+  };
+  await assert.rejects(syncTraining(store, adapter, signal), /UNAVAILABLE/u);
+  assert.deepEqual((await store.read()).queue, examples.initial.operations);
+  const synced = await syncTraining(store, adapter, signal);
+  assert.deepEqual(batches[0], [examples.initial.operations[0].operationId]);
+  assert.deepEqual(batches[1], batches[0]);
+  assert.equal(batches[2].length, 5);
+  assert.equal(synced.cursor, "a6");
+  assert.deepEqual(synced.queue, []);
+  assert.deepEqual(stats(Object.values(projection(synced))), {
+    attempts: 5,
+    ao5Ms: 10000,
+  });
+
+  for (const { step, operation } of examples.cases) {
+    if (step === "EDIT" || step === "DELETE") peer.write(A, [operation], null);
+  }
+  const repeated = {
+    ...examples.initial.operations[1],
+    entityId: crypto.randomUUID(),
+    operationId: crypto.randomUUID(),
+    payload: {
+      ...fixtureAttempts[0],
+      sourceOrder: 6,
+      setup: {
+        ...fixtureAttempts[0].setup,
+        presentationId: crypto.randomUUID(),
+      },
+    },
+  };
+  const expired = examples.cases.find(({ step }) => step === "EXPIRED");
+  await store.update((data) => {
+    data.cursor = expired.after;
+    data.queue.push(repeated);
+  });
+  const recovered = await syncTraining(store, base, signal);
+  assert.equal(recovered.cursor, "a9");
+  assert.deepEqual(recovered.queue, []);
+  assert.equal(
+    Object.values(recovered.base).filter(
+      ({ kind, payload }) => kind === "ATTEMPT" && payload?.rawMs === 8000,
+    ).length,
+    2,
+  );
+  assert.equal(
+    Object.values(recovered.base).filter(({ deletedAt }) => deletedAt).length,
+    1,
+  );
+});
+
+test("stale local edit fences dependent edits until explicit rebase with a fresh ID", async () => {
+  const peer = peerFixture();
+  const store = memoryStore({
+    ...emptyRecords(),
+    queue: examples.initial.operations,
+  });
+  await syncTraining(store, peer.transport(A), signal);
+  const edit = examples.cases.find(({ step }) => step === "EDIT").operation;
+  const stale = examples.cases.find(({ step }) => step === "STALE").operation;
+  peer.write(A, [edit], null);
+  await store.update((data) => {
+    data.queue.push(stale);
+    changeAttempt(data, stale.entityId, crypto.randomUUID(), {
+      incidents: [],
+      override: "OK",
+    });
+  });
+  const blocked = await syncTraining(store, peer.transport(A), signal);
+  assert.equal(blocked.conflicts[stale.operationId].reason, "STALE_REVISION");
+  assert.equal(blocked.queue.length, 2);
+  assert.equal(nextBatch(blocked).length, 0);
+  assert.equal(peer.head(A), "7");
+  const newId = crypto.randomUUID();
+  await store.update((data) => resolveConflict(data, stale.operationId, newId));
+  const resolved = await syncTraining(store, peer.transport(A), signal);
+  assert.equal(resolved.queue.length, 0);
+  assert.equal(peer.head(A), "8");
+  assert.equal(
+    peer.read(A).find(({ entityId }) => entityId === stale.entityId).payload
+      .override,
+    "OK",
+  );
+});
+
+test("transaction model allocates unique order for equal durations and consumes each presentation once", async () => {
+  const session = examples.initial.operations[0];
+  const data = { ...emptyRecords(), queue: [session] };
+  const measurement = { ...fixtureAttempts[0] };
+  delete measurement.sourceOrder;
+  delete measurement.sessionId;
+  delete measurement.mode;
+  delete measurement.event;
+  const attempt = {
+    entityId: crypto.randomUUID(),
+    operationId: crypto.randomUUID(),
+    sessionId: session.entityId,
+    measurement,
+  };
+  saveAttempt(data, attempt);
+  saveAttempt(data, attempt);
+  assert.equal(data.queue.length, 2);
+  const other = {
+    ...attempt,
+    entityId: crypto.randomUUID(),
+    operationId: crypto.randomUUID(),
+  };
+  assert.throws(() => saveAttempt(data, other), /PRESENTATION_CONSUMED/u);
+  saveAttempt(data, {
+    ...other,
+    measurement: {
+      ...measurement,
+      setup: { ...measurement.setup, presentationId: crypto.randomUUID() },
+    },
+  });
+  assert.deepEqual(
+    data.queue
+      .slice(1)
+      .map(({ payload }) => [payload.rawMs, payload.sourceOrder]),
+    [
+      [8000, 1],
+      [8000, 2],
+    ],
+  );
+});

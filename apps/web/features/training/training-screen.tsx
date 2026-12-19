@@ -1,0 +1,925 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { Button } from "@repo/ui/button";
+import { TrainingTrend } from "@repo/ui/training-trend";
+import { trainingCopy } from "./copy.ts";
+import type { TrainingCopy, TrainingLocale } from "./copy.ts";
+import type { AccountStore } from "./database.ts";
+import { manualSetup } from "./model.ts";
+import type {
+  Candidate,
+  Correction,
+  Marker,
+  Mode,
+  Penalty,
+  Setup,
+} from "./model.ts";
+import {
+  addSession,
+  changeAttempt,
+  markCapture,
+  projection,
+  resolveConflict,
+  saveAttempt,
+} from "./records.ts";
+import type { AccountRecords } from "./records.ts";
+import {
+  average,
+  chronological,
+  inspectionPenalty,
+  parseManual,
+  personalBest,
+  single,
+} from "./scoring.ts";
+import { generate333, ScrambleRequest } from "./scramble.ts";
+import type { Generate } from "./scramble.ts";
+import { useTimerInput } from "./timer-input.ts";
+
+function display(
+  ms: number | null | "DNF" | "incomplete",
+  locale: TrainingLocale,
+) {
+  if (ms === null || ms === "DNF") return "DNF";
+  if (ms === "incomplete") return "—";
+  const decimals = ms < 600_000 ? 2 : 0;
+  const unit = decimals ? 10 : 1000;
+  const minutes = Math.floor(ms / 60_000);
+  const seconds =
+    (Math.floor((minutes ? ms % 60_000 : ms) / unit) * unit) / 1000;
+  const formatted = seconds.toLocaleString(locale, {
+    minimumIntegerDigits: minutes ? 2 : 1,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+    useGrouping: false,
+  });
+  return minutes ? minutes + ":" + formatted : formatted;
+}
+
+function exportJson(value: unknown) {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "cubecore-training-v1.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function PenaltyEditor({
+  copy,
+  initial,
+  interrupted,
+  submit,
+  cancel,
+}: {
+  copy: TrainingCopy;
+  initial: Correction;
+  interrupted: boolean;
+  submit: (value: Correction) => void;
+  cancel: () => void;
+}) {
+  const [value, setValue] = useState<Correction>(() => ({
+    incidents: initial.incidents,
+    override: initial.override,
+  }));
+  const { incidents, override } = value;
+  return (
+    <form
+      className="training-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit(value);
+      }}
+    >
+      <label>
+        {copy.override}
+        <select
+          value={override ?? ""}
+          disabled={interrupted}
+          onChange={(event) => {
+            setValue({
+              ...value,
+              override: (event.target.value || null) as Penalty | null,
+            });
+          }}
+        >
+          <option value="">{copy.automatic}</option>
+          <option value="OK">{copy.ok}</option>
+          <option value="PLUS_TWO">{copy.plus}</option>
+          <option value="DNF">{copy.dnf}</option>
+        </select>
+      </label>
+      {incidents.map((incident) => (
+        <fieldset key={incident.id} className="training-incident">
+          <label>
+            {copy.edit}
+            <select
+              value={incident.penalty}
+              onChange={(event) => {
+                const penalty = event.target.value as "PLUS_TWO" | "DNF";
+                setValue({
+                  ...value,
+                  incidents: incidents.map((item) =>
+                    item.id === incident.id ? { ...item, penalty } : item,
+                  ),
+                });
+              }}
+            >
+              <option value="PLUS_TWO">{copy.plus}</option>
+              <option value="DNF">{copy.dnf}</option>
+            </select>
+          </label>
+          <label>
+            {copy.addIncident}
+            <select
+              value={incident.reason}
+              onChange={(event) => {
+                const reason = event.target.value as "FINISH" | "OTHER";
+                setValue({
+                  ...value,
+                  incidents: incidents.map((item) =>
+                    item.id === incident.id ? { ...item, reason } : item,
+                  ),
+                });
+              }}
+            >
+              <option value="FINISH">{copy.finish}</option>
+              <option value="OTHER">{copy.other}</option>
+            </select>
+          </label>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setValue({
+                ...value,
+                incidents: incidents.filter(({ id }) => id !== incident.id),
+              });
+            }}
+          >
+            {copy.removeIncident}
+          </Button>
+        </fieldset>
+      ))}
+      <div className="training-actions">
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setValue({
+              ...value,
+              incidents: [
+                ...incidents,
+                {
+                  id: crypto.randomUUID(),
+                  reason: "FINISH",
+                  penalty: "PLUS_TWO",
+                },
+              ],
+            });
+          }}
+        >
+          {copy.addIncident}
+        </Button>
+        <Button type="submit">{copy.saveEdit}</Button>
+        <Button variant="secondary" onClick={cancel}>
+          {copy.cancel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function TrainingScreen({
+  locale,
+  store,
+  initial,
+  offline,
+  onSync,
+  generate = generate333,
+  clock = Date.now,
+}: {
+  locale: TrainingLocale;
+  store: AccountStore;
+  initial: AccountRecords;
+  offline?: "ready" | "failed";
+  onSync?: (signal: AbortSignal) => Promise<AccountRecords>;
+  generate?: Generate;
+  clock?: () => number;
+}) {
+  const copy = trainingCopy[locale];
+  const [records, setRecords] = useState(initial);
+  const [sessionId, setSessionId] = useState(
+    () =>
+      initial.marker?.sessionId ??
+      Object.values(projection(initial)).find(
+        (value) => value.kind === "SESSION" && value.payload.mode === "REGULAR",
+      )?.entityId ??
+      "",
+  );
+  const [setup, setSetup] = useState<Setup | null>(null);
+  const [scrambleError, setScrambleError] = useState(false);
+  const [inspection, setInspection] = useState(true);
+  const [candidate, setCandidate] = useState<Candidate | null>(null);
+  const [interrupted, setInterrupted] = useState<Marker | null>(initial.marker);
+  const [status, setStatus] = useState<
+    "saving" | "saved" | "saveError" | "reportError" | null
+  >(null);
+  const [syncStatus, setSyncStatus] = useState<
+    "syncing" | "syncFailed" | "syncComplete" | null
+  >(null);
+  const [last, setLast] = useState<number | null | undefined>();
+  const [edit, setEdit] = useState<string | null>(null);
+  const [deletion, setDeletion] = useState<string | null>(null);
+  const [invalidTime, setInvalidTime] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const marker = useRef<Marker | null>(initial.marker);
+  const submitInProgress = useRef(false);
+  const syncRequest = useRef<AbortController | null>(null);
+  const generator = useRef(new ScrambleRequest());
+  const all = Object.values(projection(records));
+  const sessions = all.filter((value) => value.kind === "SESSION");
+  const session = sessions.find((value) => value.entityId === sessionId);
+  const attempts = all
+    .flatMap((value) =>
+      value.kind === "ATTEMPT" && value.payload
+        ? [{ id: value.entityId, attempt: value.payload }]
+        : [],
+    )
+    .sort(chronological);
+  const history = attempts.filter(
+    ({ attempt }) => attempt.sessionId === sessionId,
+  );
+  const results = history.map(({ attempt }) => single(attempt));
+  const best = personalBest(attempts);
+  const sessionBest = results.reduce<number | null>(
+    (min, value) =>
+      value !== null && (min === null || value < min) ? value : min,
+    null,
+  );
+
+  function nextScramble(previous?: Setup) {
+    generator.current.cancel();
+    setScrambleError(false);
+    if (previous) {
+      setSetup({ ...previous, presentationId: crypto.randomUUID() });
+      return;
+    }
+    setSetup(null);
+    void generator.current.next(generate, setSetup, () =>
+      setScrambleError(true),
+    );
+  }
+
+  useEffect(() => {
+    const request = generator.current;
+    if (sessionId && !initial.marker)
+      void request.next(generate, setSetup, () => setScrambleError(true));
+    return () => {
+      request.cancel();
+      syncRequest.current?.abort();
+    };
+    // Initial presentation. Subsequent transitions explicitly choose between generation and repetition.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!candidate) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [candidate]);
+
+  async function update(write: Parameters<AccountStore["update"]>[0]) {
+    setBusy(true);
+    try {
+      setRecords(await store.update(write));
+      setStatus(null);
+      return true;
+    } catch {
+      setStatus("reportError");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function commit(next: Candidate) {
+    if (submitInProgress.current) return;
+    submitInProgress.current = true;
+    setCandidate(next);
+    setStatus("saving");
+    try {
+      setRecords(await store.update((data) => saveAttempt(data, next)));
+      marker.current = null;
+      setCandidate(null);
+      setInterrupted(null);
+      setLast(single(next.measurement));
+      setStatus("saved");
+      if (next.measurement.setup || !setup) {
+        const parent = sessions.find(
+          ({ entityId }) => entityId === next.sessionId,
+        );
+        nextScramble(
+          parent?.payload.mode === "REPEAT"
+            ? (next.measurement.setup ?? undefined)
+            : undefined,
+        );
+      }
+      input.reset();
+    } catch {
+      setStatus("saveError");
+    } finally {
+      submitInProgress.current = false;
+    }
+  }
+
+  function makeCandidate(
+    targetSession: string,
+    rawMs: number | null,
+    start: Marker | null,
+    wasInterrupted = false,
+  ): Candidate {
+    return {
+      entityId: crypto.randomUUID(),
+      operationId: crypto.randomUUID(),
+      sessionId: targetSession,
+      measurement: {
+        occurredAt: start?.occurredAt ?? new Date(clock()).toISOString(),
+        rawMs,
+        source: start ? "TIMER" : "MANUAL",
+        inspectionMs: start?.inspectionMs ?? null,
+        incidents: [],
+        override: wasInterrupted ? "DNF" : null,
+        interrupted: wasInterrupted,
+        setup:
+          start?.setup ?? (session?.payload.mode === "REPEAT" ? setup : null),
+      },
+    };
+  }
+
+  const input = useTimerInput(
+    !!setup &&
+      !!session &&
+      !candidate &&
+      !interrupted &&
+      !busy &&
+      syncStatus !== "syncing",
+    inspection,
+    (effect) => {
+      if (effect.type === "interrupted") {
+        setInterrupted(marker.current);
+        return;
+      }
+      if (!setup || !session) return;
+      const progress = {
+        sessionId,
+        setup,
+        occurredAt: new Date(effect.wall).toISOString(),
+        inspectionMs: effect.type === "inspect" ? null : effect.inspectionMs,
+      };
+      if (effect.type === "stop") {
+        void commit(makeCandidate(sessionId, effect.rawMs, progress));
+        return;
+      }
+      marker.current = progress;
+      setStatus(null);
+      void store
+        .update((data) => markCapture(data, progress))
+        .catch(() => {
+          if (
+            marker.current?.setup.presentationId ===
+            progress.setup.presentationId
+          ) {
+            input.interrupt();
+            setStatus("reportError");
+          }
+        });
+    },
+    clock,
+  );
+
+  async function discardCapture() {
+    const current = marker.current;
+    if (
+      await update((data) => {
+        if (data.marker?.setup.presentationId === current?.setup.presentationId)
+          data.marker = null;
+      })
+    ) {
+      marker.current = null;
+      setInterrupted(null);
+      input.reset();
+      if (!setup || sessionId !== current?.sessionId) nextScramble();
+    }
+  }
+
+  function selectSession(id: string, previous?: Setup) {
+    setSessionId(id);
+    setLast(undefined);
+    setStatus(null);
+    setEdit(null);
+    setDeletion(null);
+    input.reset();
+    const recorded = attempts
+      .filter(({ attempt }) => attempt.sessionId === id)
+      .at(-1)?.attempt.setup;
+    const repeat =
+      sessions.find(({ entityId }) => id === entityId)?.payload.mode ===
+      "REPEAT";
+    nextScramble(
+      previous ??
+        (repeat
+          ? (records.repeatSetups?.[id] ?? recorded ?? undefined)
+          : undefined),
+    );
+  }
+
+  async function createSession(name: string, mode: Mode, previous?: Setup) {
+    const id = crypto.randomUUID();
+    if (
+      await update((data) => {
+        addSession(data, id, crypto.randomUUID(), {
+          event: "333",
+          name,
+          mode,
+          createdAt: new Date(clock()).toISOString(),
+        });
+        if (previous) (data.repeatSetups ??= {})[id] = previous;
+      })
+    )
+      selectSession(id, previous);
+  }
+
+  async function synchronize() {
+    if (!onSync || syncRequest.current) return;
+    const controller = new AbortController();
+    syncRequest.current = controller;
+    setSyncStatus("syncing");
+    try {
+      setRecords(await onSync(controller.signal));
+      setSyncStatus("syncComplete");
+    } catch {
+      if (!controller.signal.aborted) setSyncStatus("syncFailed");
+    } finally {
+      syncRequest.current = null;
+    }
+  }
+
+  const unavailable =
+    input.active ||
+    !!candidate ||
+    !!interrupted ||
+    busy ||
+    syncStatus === "syncing";
+  const inspectionMark = inspectionPenalty(input.inspectionElapsed);
+  const hint =
+    input.state.phase === "running"
+      ? copy.running
+      : input.held
+        ? copy.armed
+        : (input.state.phase === "ready" ||
+              input.state.phase === "inspection") &&
+            input.state.hold
+          ? copy.early
+          : input.state.phase === "ready" && inspection
+            ? copy.inspect
+            : copy.hold;
+  const visibleTime =
+    input.state.phase === "running"
+      ? display(input.elapsed, locale)
+      : input.state.phase === "inspection"
+        ? inspectionMark === "OK"
+          ? String(Math.ceil((15_000 - input.inspectionElapsed) / 1000))
+          : inspectionMark === "PLUS_TWO"
+            ? "+2"
+            : "DNF"
+        : display(
+            candidate
+              ? single(candidate.measurement)
+              : last === undefined
+                ? 0
+                : last,
+            locale,
+          );
+  const visibleResults = results.slice(-12);
+
+  return (
+    <main className="training">
+      <header className="training-heading">
+        <h1>{copy.timer}</h1>
+        {offline && (
+          <p role="status">
+            {offline === "ready" ? copy.offlineReady : copy.offlineFailed}
+          </p>
+        )}
+      </header>
+      <section className="training-panel" aria-label={copy.training}>
+        <div className="training-actions">
+          <label>
+            {copy.session}
+            <select
+              value={sessionId}
+              disabled={unavailable}
+              onChange={(event) => selectSession(event.target.value)}
+            >
+              <option value="" disabled>
+                {copy.session}
+              </option>
+              {sessions.map(({ entityId, payload }) => (
+                <option key={entityId} value={entityId}>
+                  {payload.name} ·{" "}
+                  {payload.mode === "REPEAT" ? copy.repeat : copy.regular}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="training-check">
+            <input
+              type="checkbox"
+              checked={inspection}
+              disabled={unavailable}
+              onChange={(event) => setInspection(event.target.checked)}
+            />
+            {copy.inspection}
+          </label>
+        </div>
+        <details>
+          <summary>{copy.newSession}</summary>
+          <form
+            className="training-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const fields = new FormData(event.currentTarget);
+              const name = String(fields.get("name") ?? "").trim();
+              if (name) void createSession(name, "REGULAR");
+            }}
+          >
+            <label>
+              {copy.sessionName}
+              <input required name="name" maxLength={48} />
+            </label>
+            <Button type="submit" disabled={unavailable}>
+              {copy.newSession}
+            </Button>
+          </form>
+        </details>
+        {session && (
+          <>
+            <div
+              className="training-scramble"
+              role="group"
+              aria-label={copy.scramble}
+            >
+              <p>
+                {setup?.notation ??
+                  (scrambleError ? copy.generateFailed : copy.preparing)}
+              </p>
+              {scrambleError && (
+                <Button
+                  variant="secondary"
+                  disabled={unavailable}
+                  onClick={() => nextScramble()}
+                >
+                  {copy.retryScramble}
+                </Button>
+              )}
+              <details>
+                <summary>{copy.manualScramble}</summary>
+                <form
+                  className="training-form"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const notation = String(
+                      new FormData(event.currentTarget).get("notation") ?? "",
+                    );
+                    if (!notation.trim()) return;
+                    generator.current.cancel();
+                    setScrambleError(false);
+                    setSetup(manualSetup(notation));
+                  }}
+                >
+                  <label>
+                    {copy.manualScramble}
+                    <input name="notation" required maxLength={256} />
+                  </label>
+                  <Button type="submit" disabled={unavailable}>
+                    {copy.useScramble}
+                  </Button>
+                </form>
+              </details>
+            </div>
+            <button
+              type="button"
+              className="training-pad"
+              data-timer-pad=""
+              data-phase={input.state.phase}
+              aria-label={copy.time}
+              aria-describedby="training-hint"
+              aria-disabled={
+                !setup ||
+                !!candidate ||
+                !!interrupted ||
+                busy ||
+                syncStatus === "syncing"
+              }
+              {...input.pointer}
+            >
+              <b aria-hidden="true">{visibleTime}</b>
+              <span id="training-hint" role="status">
+                {hint}
+              </span>
+            </button>
+            {input.state.phase === "inspection" && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  void discardCapture();
+                }}
+              >
+                {copy.cancel}
+              </Button>
+            )}
+            {setup && session.payload.mode === "REGULAR" && (
+              <Button
+                variant="secondary"
+                disabled={unavailable}
+                onClick={() => {
+                  void createSession(copy.repeat, "REPEAT", setup);
+                }}
+              >
+                {copy.repeatSetup}
+              </Button>
+            )}
+            <details>
+              <summary>{copy.manualTime}</summary>
+              <form
+                className="training-form"
+                onSubmit={(event: FormEvent<HTMLFormElement>) => {
+                  event.preventDefault();
+                  const form = event.currentTarget;
+                  const time = parseManual(
+                    String(new FormData(form).get("seconds") ?? ""),
+                  );
+                  setInvalidTime(time === null);
+                  if (time !== null && !unavailable) {
+                    void commit(makeCandidate(sessionId, time, null));
+                    form.reset();
+                  }
+                }}
+              >
+                <label>
+                  {copy.seconds}
+                  <input
+                    name="seconds"
+                    inputMode="decimal"
+                    required
+                    aria-invalid={invalidTime}
+                  />
+                </label>
+                {invalidTime && <p role="alert">{copy.invalidTime}</p>}
+                <Button type="submit" disabled={unavailable}>
+                  {copy.saveManual}
+                </Button>
+              </form>
+            </details>
+          </>
+        )}
+        {interrupted && !candidate && (
+          <div>
+            <p role="alert">{copy.interrupted}</p>
+            <div className="training-actions">
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => {
+                  void discardCapture();
+                }}
+              >
+                {copy.discard}
+              </Button>
+              <Button
+                disabled={busy}
+                onClick={() => {
+                  void commit(
+                    makeCandidate(
+                      interrupted.sessionId,
+                      null,
+                      interrupted,
+                      true,
+                    ),
+                  );
+                }}
+              >
+                {copy.recordDnf}
+              </Button>
+            </div>
+          </div>
+        )}
+        {status && (
+          <p role={status.endsWith("Error") ? "alert" : "status"}>
+            {copy[status]}
+            {status === "saved" && last !== undefined
+              ? " · " + display(last, locale)
+              : ""}
+          </p>
+        )}
+        {candidate && status === "saveError" && (
+          <div className="training-actions">
+            <Button
+              onClick={() => {
+                void commit(candidate);
+              }}
+            >
+              {copy.retrySave}
+            </Button>
+            <Button variant="secondary" onClick={() => exportJson(candidate)}>
+              {copy.export}
+            </Button>
+          </div>
+        )}
+      </section>
+
+      <section className="training-panel" aria-label={copy.history}>
+        <p className="training-best">
+          {copy.best} <b>{best === null ? "—" : display(best, locale)}</b>
+        </p>
+        <h2>{copy.last}</h2>
+        <TrainingTrend
+          values={visibleResults}
+          label={
+            copy.last +
+            " · " +
+            visibleResults.map((ms) => display(ms, locale)).join(", ")
+          }
+        />
+        <dl className="training-stats">
+          <div>
+            <dt>Ao5</dt>
+            <dd>{display(average(results, 5), locale)}</dd>
+          </div>
+          <div>
+            <dt>Ao12</dt>
+            <dd>{display(average(results, 12), locale)}</dd>
+          </div>
+          <div>
+            <dt>{copy.sessionBest}</dt>
+            <dd>{sessionBest === null ? "—" : display(sessionBest, locale)}</dd>
+          </div>
+        </dl>
+        {!history.length && <p>{copy.empty}</p>}
+        <ol className="training-history">
+          {[...history].reverse().map(({ id, attempt }) => (
+            <li key={id}>
+              <div className="training-actions">
+                <strong>{display(single(attempt), locale)}</strong>
+                <span>
+                  {copy.raw}{" "}
+                  {attempt.rawMs === null
+                    ? "—"
+                    : (attempt.rawMs / 1000).toLocaleString(locale)}{" "}
+                  s
+                </span>
+                <Button
+                  variant="secondary"
+                  disabled={unavailable}
+                  onClick={() => setEdit(id)}
+                >
+                  {copy.edit}
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={unavailable}
+                  onClick={() => setDeletion(id)}
+                >
+                  {copy.remove}
+                </Button>
+              </div>
+              {attempt.setup && <p>{attempt.setup.notation}</p>}
+              {edit === id && !unavailable && (
+                <PenaltyEditor
+                  copy={copy}
+                  initial={attempt}
+                  interrupted={attempt.interrupted}
+                  cancel={() => setEdit(null)}
+                  submit={(value) => {
+                    void update((data) =>
+                      changeAttempt(data, id, crypto.randomUUID(), value),
+                    ).then((ok) => {
+                      if (ok) setEdit(null);
+                    });
+                  }}
+                />
+              )}
+              {deletion === id && (
+                <div className="training-actions">
+                  <span>{copy.deleteConfirm}</span>
+                  <Button
+                    disabled={unavailable}
+                    onClick={() => {
+                      void update((data) =>
+                        changeAttempt(data, id, crypto.randomUUID(), null),
+                      ).then((ok) => {
+                        if (ok) setDeletion(null);
+                      });
+                    }}
+                  >
+                    {copy.remove}
+                  </Button>
+                  <Button variant="secondary" onClick={() => setDeletion(null)}>
+                    {copy.cancel}
+                  </Button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="training-panel" aria-label={copy.pending}>
+        <p>
+          {copy.pending} <b>{records.queue.length}</b>
+        </p>
+        <div className="training-actions">
+          {onSync && (
+            <Button
+              disabled={unavailable}
+              onClick={() => {
+                void synchronize();
+              }}
+            >
+              {copy.sync}
+            </Button>
+          )}
+          {!!records.queue.length && (
+            <Button
+              variant="secondary"
+              onClick={() => exportJson(records.queue)}
+            >
+              {copy.exportPending}
+            </Button>
+          )}
+        </div>
+        {syncStatus && (
+          <p role={syncStatus === "syncFailed" ? "alert" : "status"}>
+            {copy[syncStatus]}
+          </p>
+        )}
+        {Object.values(records.conflicts).map(
+          ({ operationId, reason, current, local }) => (
+            <div key={operationId}>
+              <p role="alert">
+                {copy.conflict} · {reason}
+              </p>
+              {local?.kind === "ATTEMPT" && (
+                <p>
+                  {copy.local} ·{" "}
+                  {local.payload
+                    ? display(single(local.payload), locale)
+                    : copy.remove}
+                </p>
+              )}
+              {current?.kind === "ATTEMPT" && (
+                <p>
+                  {copy.remote} ·{" "}
+                  {current.payload
+                    ? display(single(current.payload), locale)
+                    : copy.remove}
+                </p>
+              )}
+              <div className="training-actions">
+                <Button
+                  variant="secondary"
+                  disabled={unavailable}
+                  onClick={() => {
+                    void update((data) =>
+                      resolveConflict(data, operationId, null),
+                    );
+                  }}
+                >
+                  {copy.discardEdit}
+                </Button>
+                {reason === "STALE_REVISION" && (
+                  <Button
+                    disabled={unavailable}
+                    onClick={() => {
+                      void update((data) =>
+                        resolveConflict(data, operationId, crypto.randomUUID()),
+                      );
+                    }}
+                  >
+                    {copy.rebase}
+                  </Button>
+                )}
+              </div>
+            </div>
+          ),
+        )}
+      </section>
+    </main>
+  );
+}

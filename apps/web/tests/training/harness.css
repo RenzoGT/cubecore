@@ -1,0 +1,25 @@
+@import "@repo/ui/styles.css";
+@import "../../app/globals.css";
+@import "../../features/training/training.css";
+
+.training-harness {
+  max-inline-size: 39rem;
+  padding: var(--space-12) var(--gutter);
+  margin-inline: auto;
+}
+.training-harness h1 {
+  font: var(--type-title);
+}
+.training-harness .training-actions {
+  margin-block: var(--space-8);
+}
+.training-harness select {
+  min-block-size: var(--target-min);
+  max-inline-size: 100%;
+  font: inherit;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--stroke);
+  padding: var(--space-8);
+}

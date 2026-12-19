@@ -1,0 +1,151 @@
+.training {
+  display: grid;
+  gap: var(--space-16);
+  max-inline-size: 39rem;
+  padding: var(--space-16) var(--gutter)
+    max(var(--space-32), env(safe-area-inset-bottom));
+  margin-inline: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.training-heading,
+.training-actions,
+.training-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.training-heading {
+  justify-content: space-between;
+}
+.training h1 {
+  margin: 0;
+  font: var(--type-title);
+}
+.training h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.training p {
+  margin-block: 0;
+}
+
+.training-panel {
+  display: grid;
+  gap: var(--space-12);
+  min-inline-size: 0;
+  border-block-start: 1px solid var(--divider);
+  padding-block-start: var(--space-16);
+}
+
+.training label,
+.training-form {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+.training .training-check {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+}
+.training input:not([type="checkbox"]),
+.training select {
+  font: inherit;
+  min-block-size: var(--target-min);
+  max-inline-size: 100%;
+  inline-size: 100%;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-control);
+  padding: var(--space-8);
+}
+.training summary {
+  cursor: pointer;
+  min-block-size: var(--target-min);
+  padding-block: var(--space-8);
+}
+.training :is(input, select, summary, button):focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+
+.training-scramble {
+  border-radius: var(--radius-card);
+  background: var(--raised);
+  padding: var(--space-12);
+  text-align: center;
+}
+.training-scramble p {
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+
+.training-pad {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--space-8);
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 9rem;
+  padding: var(--space-12) var(--space-4);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+.training-pad b {
+  font-size: min(7.3125rem, 28vw);
+  line-height: 1;
+  letter-spacing: -0.055em;
+  overflow-wrap: anywhere;
+}
+.training-pad span {
+  color: var(--secondary);
+}
+.training-pad[data-phase="running"] {
+  border-color: var(--link);
+}
+.training-best {
+  justify-self: start;
+  border-radius: var(--radius-control);
+  background: var(--best-surface);
+  color: var(--best-ink);
+  padding: var(--space-8) var(--space-12);
+}
+.training-stats {
+  margin: 0;
+  justify-content: space-between;
+}
+.training-stats dd {
+  margin: 0;
+  font-weight: 700;
+}
+.cc-training-trend {
+  display: block;
+  inline-size: 100%;
+  block-size: 3rem;
+  color: var(--link);
+}
+.training-history {
+  margin: 0;
+  padding-inline-start: 1.5em;
+}
+.training-history li {
+  border-block-start: 1px solid var(--divider);
+  padding-block: var(--space-8);
+}
+.training-incident {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  min-inline-size: 0;
+}

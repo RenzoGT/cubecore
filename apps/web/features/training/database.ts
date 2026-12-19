@@ -1,0 +1,193 @@
+import type { Access, Gate } from "./access.ts";
+import type { AccountRecords } from "./records.ts";
+import { emptyRecords } from "./records.ts";
+
+const gateKey = "current";
+export const databaseName = "cubecore-training-v1";
+
+export function openTrainingDatabase() {
+  return new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open(databaseName, 1);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore("gate");
+      request.result.createObjectStore("accounts");
+    };
+    request.onsuccess = () => {
+      request.result.onversionchange = () => request.result.close();
+      resolve(request.result);
+    };
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error("DATABASE_BLOCKED"));
+  });
+}
+
+function transact<T>(
+  db: IDBDatabase,
+  stores: string[],
+  run: (
+    transaction: IDBTransaction,
+    finish: (value: T) => void,
+    fail: (error: unknown) => void,
+  ) => void,
+) {
+  return new Promise<T>((resolve, reject) => {
+    const transaction = db.transaction(stores, "readwrite");
+    let result: T;
+    let failure: unknown;
+    const fail = (error: unknown) => {
+      failure = error;
+      transaction.abort();
+    };
+    transaction.oncomplete = () => resolve(result);
+    transaction.onabort = () =>
+      reject(failure ?? transaction.error ?? new Error("TRANSACTION_ABORTED"));
+    run(
+      transaction,
+      (value) => {
+        result = value;
+      },
+      fail,
+    );
+  });
+}
+
+export function readGate(db: IDBDatabase) {
+  return transact<Gate | null>(db, ["gate"], (tx, finish) => {
+    const request = tx.objectStore("gate").get(gateKey);
+    request.onsuccess = () => finish(request.result ?? null);
+  });
+}
+
+// Identity owns when this boundary is called. Every transition creates a new fence.
+export function changeGate(
+  db: IDBDatabase,
+  member: string | null,
+  installation: string,
+  now: number,
+) {
+  const gate = {
+    member,
+    installation,
+    generation: crypto.randomUUID(),
+    observedAt: now,
+  };
+  return transact<Gate>(db, ["gate"], (tx, finish) => {
+    tx.objectStore("gate").put(gate, gateKey);
+    finish(gate);
+  });
+}
+
+export function invalidateGate(db: IDBDatabase, access: Access) {
+  return transact<Gate | null>(db, ["gate"], (tx, finish) => {
+    const gates = tx.objectStore("gate");
+    const request = gates.get(gateKey);
+    request.onsuccess = () => {
+      const current: Gate | undefined = request.result;
+      if (!current || current.generation !== access.generation) {
+        finish(null);
+        return;
+      }
+      const locked = {
+        ...current,
+        member: null,
+        generation: crypto.randomUUID(),
+      };
+      gates.put(locked, gateKey);
+      finish(locked);
+    };
+  });
+}
+
+function matchesGate(
+  gate: Gate | undefined,
+  access: Access,
+  now: number,
+): gate is Gate {
+  return (
+    !!gate &&
+    gate.member === access.member &&
+    gate.installation === access.installation &&
+    gate.generation === access.generation &&
+    Number.isFinite(now) &&
+    now < access.until &&
+    now >= gate.observedAt
+  );
+}
+
+export function checkGate(
+  db: IDBDatabase,
+  access: Access,
+  clock: () => number,
+) {
+  return transact<void>(db, ["gate"], (tx, finish, fail) => {
+    const gateStore = tx.objectStore("gate");
+    const request = gateStore.get(gateKey);
+    request.onsuccess = () => {
+      const gate: Gate | undefined = request.result;
+      const now = clock();
+      if (!matchesGate(gate, access, now)) {
+        fail(new Error("ACCESS_LOCKED"));
+        return;
+      }
+      if (now > gate.observedAt)
+        gateStore.put({ ...gate, observedAt: now }, gateKey);
+      finish();
+    };
+  });
+}
+
+export interface AccountStore {
+  read(): Promise<AccountRecords>;
+  update(run: (records: AccountRecords) => void): Promise<AccountRecords>;
+}
+
+export function accountStore(
+  db: IDBDatabase,
+  access: Access,
+  clock: () => number = Date.now,
+): AccountStore {
+  function run(write?: (records: AccountRecords) => void) {
+    return transact<AccountRecords>(
+      db,
+      ["gate", "accounts"],
+      (tx, finish, fail) => {
+        const gateStore = tx.objectStore("gate");
+        const members = tx.objectStore("accounts");
+        const request = gateStore.get(gateKey);
+        request.onsuccess = () => {
+          const gate: Gate | undefined = request.result;
+          const now = clock();
+          if (!matchesGate(gate, access, now)) {
+            fail(new Error("ACCESS_LOCKED"));
+            return;
+          }
+          const read = members.get(access.member);
+          read.onsuccess = () => {
+            try {
+              const committedAt = clock();
+              if (
+                !Number.isFinite(committedAt) ||
+                committedAt < now ||
+                committedAt >= access.until
+              ) {
+                fail(new Error("ACCESS_LOCKED"));
+                return;
+              }
+              const records: AccountRecords = read.result ?? emptyRecords();
+              if (write) {
+                write(records);
+                members.put(records, access.member);
+              }
+              if (committedAt > gate.observedAt)
+                gateStore.put({ ...gate, observedAt: committedAt }, gateKey);
+              finish(records);
+            } catch (error) {
+              fail(error);
+            }
+          };
+        };
+      },
+    );
+  }
+  return { read: () => run(), update: (write) => run(write) };
+}

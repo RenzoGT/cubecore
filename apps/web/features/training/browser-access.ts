@@ -1,0 +1,96 @@
+import type { Access, IdentityAdapter } from "./access.ts";
+import { localAccess } from "./access.ts";
+import { checkGate, changeGate, invalidateGate, readGate } from "./database.ts";
+
+const gateChannel = "cubecore-training-access-v1";
+
+export async function restoreAccess(
+  db: IDBDatabase,
+  identity: IdentityAdapter,
+  now: () => number,
+) {
+  const gate = await readGate(db);
+  if (!gate?.member) return null;
+  const access = localAccess(gate, await identity.verifyEnrollment(), now());
+  if (!access) return null;
+  // Recheck the generation after the asynchronous verification.
+  await checkGate(db, access, now);
+  return access;
+}
+
+export async function transitionAccess(
+  db: IDBDatabase,
+  member: string | null,
+  installation: string,
+  now: number,
+) {
+  const gate = await changeGate(db, member, installation, now);
+  const channel = new BroadcastChannel(gateChannel);
+  channel.postMessage(gate.generation);
+  channel.close();
+  return gate;
+}
+
+export function watchAccess(
+  db: IDBDatabase,
+  access: Access,
+  clock: () => number,
+  onLock: () => void,
+) {
+  const channel = new BroadcastChannel(gateChannel);
+  const events = new AbortController();
+  let probing = false;
+  let locked = false;
+  let observedAt = access.observedAt;
+  const lock = () => {
+    if (locked) return;
+    locked = true;
+    onLock();
+  };
+
+  channel.onmessage = ({ data }) => {
+    if (data !== access.generation) lock();
+  };
+  const check = async () => {
+    if (locked || probing) return;
+    probing = true;
+    try {
+      const now = clock();
+      if (!Number.isFinite(now) || now < observedAt || now >= access.until)
+        throw new Error("ACCESS_LOCKED");
+      observedAt = now;
+      await checkGate(db, access, clock);
+    } catch (error) {
+      if (error instanceof Error && error.message === "ACCESS_LOCKED") {
+        lock();
+        const next = await invalidateGate(db, access).catch(() => null);
+        if (next) {
+          const notify = new BroadcastChannel(gateChannel);
+          notify.postMessage(next.generation);
+          notify.close();
+        }
+      }
+    } finally {
+      probing = false;
+    }
+  };
+  const timer = setInterval(() => {
+    void check();
+  }, 1000);
+  const expiry = setTimeout(
+    () => {
+      void check();
+    },
+    Math.max(0, Math.min(access.until - clock(), 2_147_483_647)),
+  );
+  window.addEventListener("pageshow", check, { signal: events.signal });
+  document.addEventListener("visibilitychange", check, {
+    signal: events.signal,
+  });
+  return () => {
+    channel.close();
+    events.abort();
+    clearInterval(timer);
+    clearTimeout(expiry);
+  };
+}

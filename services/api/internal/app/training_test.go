@@ -544,8 +544,10 @@ func TestTrainingFieldsOncePerDocument(t *testing.T) {
 			}
 			r := a.post("/graphql", body)
 			expectReason(t, r, http.StatusOK, "BAD_USER_INPUT", "QUERY_TOO_COMPLEX")
-			if r.Data != nil {
-				t.Fatalf("data returned: %s", r.Raw)
+			// The exact body documented in training-contract.md.
+			const documented = `{"errors":[{"message":"select at most one training field per request","extensions":{"code":"BAD_USER_INPUT","reason":"QUERY_TOO_COMPLEX"}}],"data":null}`
+			if !reflect.DeepEqual(decodeLoose([]byte(r.Raw)), decodeLoose([]byte(documented))) {
+				t.Fatalf("body = %s", r.Raw)
 			}
 			if after := e.trainingTotals(aID); after != before {
 				t.Fatalf("totals %+v -> %+v", before, after)

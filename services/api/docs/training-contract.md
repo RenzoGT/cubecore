@@ -151,6 +151,10 @@ Request-level errors have `data: null` and HTTP 200 (`QUERY_TOO_COMPLEX`), or HT
 {"errors":[{"message":"cursor expired, recover with trainingSnapshot","path":["trainingChanges"],"locations":[{"line":2,"column":3}],"extensions":{"code":"CONFLICT","reason":"CURSOR_EXPIRED"}}],"data":null}
 ```
 
+```json
+{"errors":[{"message":"select at most one training field per request","extensions":{"code":"BAD_USER_INPUT","reason":"QUERY_TOO_COMPLEX"}}],"data":null}
+```
+
 GraphQL type errors in variables, such as an unknown enum value, are rejected before execution with no write. Always inspect `errors` on HTTP 200 and never acknowledge from a transport status alone.
 
 ## Test vectors
@@ -202,3 +206,4 @@ The web client generates its types from the SDL files, without a running server,
 | Revision | Change |
 | --- | --- |
 | `be3-training-1` | First proposal, published closed at `4d91a32`. Implemented on the same branch without wire changes: every vector in `training-vectors.json` is observed through real sessions against PostgreSQL 17 |
+| `be3-training-2` | No SDL change. `1fe2ccc`: incidents have no count limit (was 20), bounded only by the 256 KiB body, in CREATE and UPDATE. `b7eb940`: a document may select the training fields once in total, else `BAD_USER_INPUT` / `QUERY_TOO_COMPLEX` before execution; a body that is not one JSON request object answers HTTP 400 `BAD_USER_INPUT` instead of `INTERNAL` |

@@ -1,3 +1,8 @@
+import {
+  trainingTextLimits,
+  validTrainingSetup,
+  validTrainingText,
+} from "./entry-text.ts";
 import type {
   Candidate,
   Marker,
@@ -60,7 +65,8 @@ export function addSession(
   operationId: string,
   payload: Session,
 ) {
-  if (!payload.name.trim()) throw new Error("SESSION_NAME");
+  if (!validTrainingText(payload.name, trainingTextLimits.session))
+    throw new Error("SESSION_NAME");
   records.queue.push({
     operationId,
     kind: "SESSION",
@@ -84,6 +90,7 @@ export function saveAttempt(records: AccountRecords, candidate: Candidate) {
     (rawMs !== null && (!Number.isSafeInteger(rawMs) || rawMs <= 0)) ||
     (interrupted && override !== "DNF") ||
     (source === "TIMER" && !setup) ||
+    (setup !== null && !validTrainingSetup(setup)) ||
     (source === "MANUAL" && inspectionMs !== null)
   )
     throw new Error("INVALID_MEASUREMENT");

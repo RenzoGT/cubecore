@@ -1,3 +1,4 @@
+import { LoginArtwork } from "../../components/login-artwork";
 import {
   useEffect,
   useRef,
@@ -322,7 +323,7 @@ export function AuthScreen({
           aria-labelledby="auth-heading"
         >
           {(phase === "login" || phase === "signup") && (
-            <div className="cube-art entry-art" aria-hidden="true" />
+            <LoginArtwork locale={locale} />
           )}
           <div>
             {phase !== "signup" && phase !== "login" && (

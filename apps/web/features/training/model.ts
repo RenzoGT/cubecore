@@ -59,7 +59,9 @@ export type Page = {
   nextCursor: string | null;
   hasMore: boolean;
 };
+export type SnapshotPage = Page & { watermark: string };
 export type Receipt = Entity & {
+  kind?: Operation["kind"];
   operationId: string;
   status: "APPLIED";
   revision: number;

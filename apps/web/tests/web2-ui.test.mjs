@@ -255,7 +255,9 @@ test("keyboard feed reactions, stopped time, optional video and explicit draft c
     );
     await page.getByRole("link", { name: copy.timer, exact: true }).click();
     await button(page, copy.start).press("Space");
-    assert.ok(await button(page, copy.share).isDisabled());
+    await page.locator(".product-timer[data-focus]").waitFor();
+    assert.equal(await page.locator(".cc-bottom-nav").isVisible(), false);
+    assert.equal(await button(page, copy.share).isVisible(), false);
     await button(page, copy.stop).press("Enter");
     await button(page, copy.share).tap();
     await page.getByLabel(copy.caption).fill("Preview caption");
@@ -389,7 +391,13 @@ test("rounded Sune renderer, active move, practice return and reduced-motion 2D 
       assert.equal(await page.locator(".product-cube-face i").count(), 54);
       await page.getByText(copy.fallback).waitFor();
       assert.equal(await button(page, copy.play).count(), 0);
-      assert.ok(await page.getByLabel(copy.speed).isDisabled());
+      assert.ok(
+        await page
+          .getByRole("group", { name: copy.speed })
+          .getByRole("radio")
+          .first()
+          .isDisabled(),
+      );
       await page.locator(".product-moves button").last().press("Enter");
       assert.equal(
         await page
@@ -706,7 +714,13 @@ test(
             await page.keyboard.press("Space");
             await button(page, english.play).waitFor();
           } else {
-            assert.ok(await page.getByLabel(english.speed).isDisabled());
+            assert.ok(
+              await page
+                .getByRole("group", { name: english.speed })
+                .getByRole("radio")
+                .first()
+                .isDisabled(),
+            );
           }
         },
       );

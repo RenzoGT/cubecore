@@ -1,3 +1,4 @@
+import { Choice, Picker } from "@repo/ui/choice";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "@repo/ui/button";
@@ -229,7 +230,7 @@ function Harness() {
           onSync={(signal) => synchronize(open.access, open.store, signal)}
         />
       )}
-      <aside className="training-harness">
+      <aside className="training-harness" data-training-toolbar="">
         <div className="brand-lockup">
           <span className="brand-mark" aria-hidden="true" />
           CubeCore
@@ -238,7 +239,7 @@ function Harness() {
         <div className="training-actions">
           <label>
             {locale === "en" ? "Language" : "Idioma"}{" "}
-            <select
+            <Picker
               value={locale}
               onChange={(event) =>
                 setLocale(event.target.value as TrainingLocale)
@@ -246,25 +247,15 @@ function Harness() {
             >
               <option value="pt-BR">Português</option>
               <option value="en">English</option>
-            </select>
+            </Picker>
           </label>
-          <label>
-            {locale === "en" ? "Theme" : "Tema"}{" "}
-            <select
-              value={theme}
-              onChange={(event) => setTheme(event.target.value)}
-            >
-              <option value="system">
-                {locale === "en" ? "System" : "Sistema"}
-              </option>
-              <option value="light">
-                {locale === "en" ? "Light" : "Claro"}
-              </option>
-              <option value="dark">
-                {locale === "en" ? "Dark" : "Escuro"}
-              </option>
-            </select>
-          </label>
+          <Choice compact name="theme" label={locale === "en" ? "Theme" : "Tema"}
+            value={theme} onChange={setTheme}
+            items={[
+              { value: "system", label: locale === "en" ? "System" : "Sistema" },
+              { value: "light", label: locale === "en" ? "Light" : "Claro" },
+              { value: "dark", label: locale === "en" ? "Dark" : "Escuro" },
+            ]} />
         </div>
         <div className="training-actions">
           <Button

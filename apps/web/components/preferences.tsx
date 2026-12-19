@@ -1,16 +1,9 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
-import { Icon } from "@repo/ui/icon";
+import { PreferenceControls } from "./preference-controls";
 import { updatePreferences } from "../app/preferences-action";
-import {
-  isLocale,
-  isTheme,
-  messages,
-  themes,
-  type Locale,
-  type Theme,
-} from "../lib/i18n";
+import { isLocale, isTheme, type Locale, type Theme } from "../lib/i18n";
 
 export function Preferences({
   locale,
@@ -22,8 +15,6 @@ export function Preferences({
   const [selectedLocale, setLocale] = useOptimistic(locale);
   const [selectedTheme, setTheme] = useOptimistic(theme);
   const [, startTransition] = useTransition();
-  const copy = messages[locale];
-  const themeIcon = { system: "system", light: "sun", dark: "moon" } as const;
 
   function changePreference(key: "locale" | "theme", value: string) {
     startTransition(async () => {
@@ -36,42 +27,11 @@ export function Preferences({
   }
 
   return (
-    <div className="preferences">
-      <div className="preference">
-        <Icon name="globe" />
-        <select
-          name="locale"
-          aria-label={copy.language}
-          value={selectedLocale}
-          onChange={(event) =>
-            changePreference("locale", event.currentTarget.value)
-          }
-        >
-          <option value="pt-BR" lang="pt-BR">
-            Português (Brasil)
-          </option>
-          <option value="en" lang="en">
-            English
-          </option>
-        </select>
-      </div>
-      <div className="preference">
-        <Icon name={themeIcon[selectedTheme]} />
-        <select
-          name="theme"
-          aria-label={copy.appearance}
-          value={selectedTheme}
-          onChange={(event) =>
-            changePreference("theme", event.currentTarget.value)
-          }
-        >
-          {themes.map((value) => (
-            <option key={value} value={value}>
-              {copy[value]}
-            </option>
-          ))}
-        </select>
-      </div>
-    </div>
+    <PreferenceControls
+      locale={selectedLocale}
+      theme={selectedTheme}
+      setLocale={(value) => changePreference("locale", value)}
+      setTheme={(value) => changePreference("theme", value)}
+    />
   );
 }

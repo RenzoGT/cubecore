@@ -2,21 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { Brand } from "../../components/brand";
+import { formatTime, formatRawSeconds } from "./format.ts";
+import { Choice, Picker } from "@repo/ui/choice";
 import { Button } from "@repo/ui/button";
 import { Icon } from "@repo/ui/icon";
 import { TrainingTrend } from "@repo/ui/training-trend";
 import { trainingCopy } from "./copy.ts";
 import type { TrainingCopy, TrainingLocale } from "./copy.ts";
 import type { AccountStore } from "./database.ts";
+import {
+  hasTrainingControl,
+  trainingTextLimits,
+  validTrainingText,
+} from "./entry-text.ts";
 import { manualSetup } from "./model.ts";
-import type {
-  Candidate,
-  Correction,
-  Marker,
-  Mode,
-  Penalty,
-  Setup,
-} from "./model.ts";
+import type { Candidate, Correction, Marker, Mode, Setup } from "./model.ts";
 import {
   addSession,
   changeAttempt,
@@ -37,26 +38,6 @@ import {
 import { generate333, ScrambleRequest } from "./scramble.ts";
 import type { Generate } from "./scramble.ts";
 import { useTimerInput } from "./timer-input.ts";
-
-function display(
-  ms: number | null | "DNF" | "incomplete",
-  locale: TrainingLocale,
-) {
-  if (ms === null || ms === "DNF") return "DNF";
-  if (ms === "incomplete") return "—";
-  const decimals = ms < 600_000 ? 2 : 0;
-  const unit = decimals ? 10 : 1000;
-  const minutes = Math.floor(ms / 60_000);
-  const seconds =
-    (Math.floor((minutes ? ms % 60_000 : ms) / unit) * unit) / 1000;
-  const formatted = seconds.toLocaleString(locale, {
-    minimumIntegerDigits: minutes ? 2 : 1,
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-    useGrouping: false,
-  });
-  return minutes ? minutes + ":" + formatted : formatted;
-}
 
 function exportJson(value: unknown) {
   const url = URL.createObjectURL(
@@ -95,62 +76,60 @@ function PenaltyEditor({
         submit(value);
       }}
     >
-      <label>
-        {copy.override}
-        <select
-          value={override ?? ""}
-          disabled={interrupted}
-          onChange={(event) => {
-            setValue({
-              ...value,
-              override: (event.target.value || null) as Penalty | null,
-            });
-          }}
-        >
-          <option value="">{copy.automatic}</option>
-          <option value="OK">{copy.ok}</option>
-          <option value="PLUS_TWO">{copy.plus}</option>
-          <option value="DNF">{copy.dnf}</option>
-        </select>
-      </label>
+      <Choice
+        label={copy.override}
+        value={override ?? ""}
+        disabled={interrupted}
+        onChange={(override) =>
+          setValue({ ...value, override: override || null })
+        }
+        items={
+          [
+            { value: "", label: copy.automatic },
+            { value: "OK", label: copy.ok },
+            { value: "PLUS_TWO", label: copy.plus },
+            { value: "DNF", label: copy.dnf },
+          ] as const
+        }
+      />
       {incidents.map((incident) => (
         <fieldset key={incident.id} className="training-incident">
-          <label>
-            {copy.edit}
-            <select
-              value={incident.penalty}
-              onChange={(event) => {
-                const penalty = event.target.value as "PLUS_TWO" | "DNF";
-                setValue({
-                  ...value,
-                  incidents: incidents.map((item) =>
-                    item.id === incident.id ? { ...item, penalty } : item,
-                  ),
-                });
-              }}
-            >
-              <option value="PLUS_TWO">{copy.plus}</option>
-              <option value="DNF">{copy.dnf}</option>
-            </select>
-          </label>
-          <label>
-            {copy.addIncident}
-            <select
-              value={incident.reason}
-              onChange={(event) => {
-                const reason = event.target.value as "FINISH" | "OTHER";
-                setValue({
-                  ...value,
-                  incidents: incidents.map((item) =>
-                    item.id === incident.id ? { ...item, reason } : item,
-                  ),
-                });
-              }}
-            >
-              <option value="FINISH">{copy.finish}</option>
-              <option value="OTHER">{copy.other}</option>
-            </select>
-          </label>
+          <Choice
+            label={copy.edit}
+            value={incident.penalty}
+            items={
+              [
+                { value: "PLUS_TWO", label: copy.plus },
+                { value: "DNF", label: copy.dnf },
+              ] as const
+            }
+            onChange={(penalty) =>
+              setValue({
+                ...value,
+                incidents: incidents.map((item) =>
+                  item.id === incident.id ? { ...item, penalty } : item,
+                ),
+              })
+            }
+          />
+          <Choice
+            label={copy.addIncident}
+            value={incident.reason}
+            items={
+              [
+                { value: "FINISH", label: copy.finish },
+                { value: "OTHER", label: copy.other },
+              ] as const
+            }
+            onChange={(reason) =>
+              setValue({
+                ...value,
+                incidents: incidents.map((item) =>
+                  item.id === incident.id ? { ...item, reason } : item,
+                ),
+              })
+            }
+          />
           <Button
             variant="secondary"
             onClick={() => {
@@ -198,6 +177,7 @@ export function TrainingScreen({
   initial,
   offline,
   onSync,
+  syncReadOnly = false,
   generate = generate333,
   clock = Date.now,
 }: {
@@ -206,6 +186,7 @@ export function TrainingScreen({
   initial: AccountRecords;
   offline?: "ready" | "failed";
   onSync?: (signal: AbortSignal) => Promise<AccountRecords>;
+  syncReadOnly?: boolean;
   generate?: Generate;
   clock?: () => number;
 }) {
@@ -228,12 +209,19 @@ export function TrainingScreen({
     "saving" | "saved" | "saveError" | "reportError" | null
   >(null);
   const [syncStatus, setSyncStatus] = useState<
-    "syncing" | "syncFailed" | "syncComplete" | null
+    | "syncing"
+    | "syncFailed"
+    | "syncComplete"
+    | "syncReadComplete"
+    | "syncBlocked"
+    | null
   >(null);
   const [last, setLast] = useState<number | null | undefined>();
   const [edit, setEdit] = useState<string | null>(null);
   const [deletion, setDeletion] = useState<string | null>(null);
   const [invalidTime, setInvalidTime] = useState(false);
+  const [invalidName, setInvalidName] = useState(false);
+  const [invalidNotation, setInvalidNotation] = useState(false);
   const [busy, setBusy] = useState(false);
   const marker = useRef<Marker | null>(initial.marker);
   const submitInProgress = useRef(false);
@@ -408,6 +396,7 @@ export function TrainingScreen({
 
   async function discardCapture() {
     const current = marker.current;
+    if (input.state.phase === "inspection") input.interrupt();
     if (
       await update((data) => {
         if (data.marker?.setup.presentationId === current?.setup.presentationId)
@@ -458,18 +447,31 @@ export function TrainingScreen({
       selectSession(id, previous);
   }
 
+  const onlineSync = !!onSync;
+  useEffect(() => {
+    if (!onlineSync) syncRequest.current?.abort();
+  }, [onlineSync]);
+
   async function synchronize() {
     if (!onSync || syncRequest.current) return;
     const controller = new AbortController();
     syncRequest.current = controller;
     setSyncStatus("syncing");
     try {
-      setRecords(await onSync(controller.signal));
-      setSyncStatus("syncComplete");
-    } catch {
-      if (!controller.signal.aborted) setSyncStatus("syncFailed");
+      const next = await onSync(controller.signal);
+      if (controller.signal.aborted) return;
+      setRecords(next);
+      setSyncStatus(syncReadOnly ? "syncReadComplete" : "syncComplete");
+    } catch (error) {
+      const blocked =
+        error instanceof Error &&
+        ["OPERATION_TOO_LARGE", "PAYLOAD_TOO_LARGE"].includes(error.message);
+      if (!controller.signal.aborted)
+        setSyncStatus(blocked ? "syncBlocked" : "syncFailed");
     } finally {
       syncRequest.current = null;
+      if (controller.signal.aborted)
+        setSyncStatus((status) => (status === "syncing" ? null : status));
     }
   }
 
@@ -479,6 +481,49 @@ export function TrainingScreen({
     !!interrupted ||
     busy ||
     syncStatus === "syncing";
+  const focused =
+    input.state.phase === "inspection" || input.state.phase === "running";
+  const pad = useRef<HTMLButtonElement>(null);
+  const cancelInspection = useRef(discardCapture);
+  useEffect(() => {
+    cancelInspection.current = discardCapture;
+  });
+  useEffect(() => {
+    if (!focused) return;
+    pad.current?.focus({ preventScroll: true });
+    function key(event: KeyboardEvent) {
+      if (event.key === "Tab") {
+        event.preventDefault();
+        pad.current?.focus({ preventScroll: true });
+      }
+      if (
+        event.key === "Escape" &&
+        !event.repeat &&
+        pad.current?.dataset.phase === "inspection"
+      ) {
+        event.preventDefault();
+        void cancelInspection.current();
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [focused]);
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const worker = navigator.serviceWorker;
+    const respond = (event: MessageEvent) => {
+      if (
+        event.data === "training-cache-idle" &&
+        event.source === worker.controller
+      ) {
+        event.ports[0]?.postMessage(!unavailable);
+      }
+    };
+    worker.addEventListener("message", respond);
+    if (offline === "ready" && !unavailable)
+      worker.controller?.postMessage("prune-training-cache");
+    return () => worker.removeEventListener("message", respond);
+  }, [offline, unavailable]);
   const inspectionMark = inspectionPenalty(input.inspectionElapsed);
   const hint =
     input.state.phase === "running"
@@ -494,20 +539,19 @@ export function TrainingScreen({
             : copy.hold;
   const visibleTime =
     input.state.phase === "running"
-      ? display(input.elapsed, locale)
+      ? formatTime(input.elapsed)
       : input.state.phase === "inspection"
         ? inspectionMark === "OK"
           ? String(Math.ceil((15_000 - input.inspectionElapsed) / 1000))
           : inspectionMark === "PLUS_TWO"
             ? "+2"
             : "DNF"
-        : display(
+        : formatTime(
             candidate
               ? single(candidate.measurement)
               : last === undefined
                 ? 0
                 : last,
-            locale,
           );
   const visibleResults = results.slice(-12);
 
@@ -517,7 +561,12 @@ export function TrainingScreen({
   }
 
   return (
-    <main className="training">
+    <main className="training" data-focus={focused || undefined}>
+      {focused && (
+        <div className="training-focus-brand" aria-hidden="true">
+          <Brand />
+        </div>
+      )}
       <header className="training-heading">
         <h1>{copy.timer}</h1>
         <Button
@@ -534,7 +583,7 @@ export function TrainingScreen({
           <Icon name="cube" />
           <span aria-hidden="true">3×3</span>
           <div className="training-session-select">
-            <select
+            <Picker
               aria-label={copy.session}
               value={sessionId}
               disabled={unavailable}
@@ -549,8 +598,7 @@ export function TrainingScreen({
                   {payload.mode === "REPEAT" ? " · " + copy.repeat : ""}
                 </option>
               ))}
-            </select>
-            <Icon name="chevron" />
+            </Picker>
           </div>
         </div>
         {session && (
@@ -582,8 +630,10 @@ export function TrainingScreen({
               <button
                 type="button"
                 className="training-pad"
+                ref={pad}
                 data-timer-pad=""
                 data-phase={input.state.phase}
+                data-armed={input.held || undefined}
                 aria-label={copy.time}
                 aria-describedby="training-hint"
                 aria-disabled={
@@ -596,24 +646,20 @@ export function TrainingScreen({
                 {...input.pointer}
               >
                 <b aria-hidden="true">{visibleTime}</b>
-                <span id="training-hint" role="status">
+                <span
+                  id="training-hint"
+                  className={focused ? "training-visually-hidden" : undefined}
+                  role="status"
+                >
                   {hint}
+                  {input.state.phase === "inspection" &&
+                    " · " + copy.cancel + " (Escape)"}
                 </span>
               </button>
-              {input.state.phase === "inspection" && (
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    void discardCapture();
-                  }}
-                >
-                  {copy.cancel}
-                </Button>
-              )}
 
               <p className="training-best">
                 <Icon name="competitions" />
-                {copy.best} <b>{best === null ? "—" : display(best, locale)}</b>
+                {copy.best} <b>{best === null ? "—" : formatTime(best)}</b>
               </p>
             </div>
           </>
@@ -635,21 +681,21 @@ export function TrainingScreen({
           label={
             copy.last +
             " · " +
-            visibleResults.map((ms) => display(ms, locale)).join(", ")
+            visibleResults.map((ms) => formatTime(ms)).join(", ")
           }
         />
         <dl className="training-stats">
           <div>
             <dt>Ao5</dt>
-            <dd>{display(average(results, 5), locale)}</dd>
+            <dd>{formatTime(average(results, 5))}</dd>
           </div>
           <div>
             <dt>Ao12</dt>
-            <dd>{display(average(results, 12), locale)}</dd>
+            <dd>{formatTime(average(results, 12))}</dd>
           </div>
           <div>
             <dt>{copy.sessionBest}</dt>
-            <dd>{sessionBest === null ? "—" : display(sessionBest, locale)}</dd>
+            <dd>{sessionBest === null ? "—" : formatTime(sessionBest)}</dd>
           </div>
         </dl>
       </section>
@@ -692,13 +738,19 @@ export function TrainingScreen({
             {copy[status]}
             {status === "saved" && last !== undefined && (
               <span className="training-visually-hidden">
-                {" · " + display(last, locale)}
+                {" · " + formatTime(last)}
               </span>
             )}
           </p>
         )}
         {syncStatus && (
-          <p role={syncStatus === "syncFailed" ? "alert" : "status"}>
+          <p
+            role={
+              syncStatus === "syncFailed" || syncStatus === "syncBlocked"
+                ? "alert"
+                : "status"
+            }
+          >
             {copy[syncStatus]}
           </p>
         )}
@@ -746,14 +798,33 @@ export function TrainingScreen({
               onSubmit={(event) => {
                 event.preventDefault();
                 const fields = new FormData(event.currentTarget);
-                const name = String(fields.get("name") ?? "").trim();
-                if (name) void createSession(name, "REGULAR");
+                const name = String(fields.get("name") ?? "");
+                const valid = validTrainingText(
+                  name,
+                  trainingTextLimits.session,
+                );
+                setInvalidName(!valid);
+                if (valid) void createSession(name, "REGULAR");
               }}
             >
               <label>
                 {copy.sessionName}
-                <input required name="name" maxLength={48} />
+                <input
+                  required
+                  name="name"
+                  aria-invalid={invalidName}
+                  onChange={() => setInvalidName(false)}
+                  onPaste={(event) => {
+                    if (
+                      !hasTrainingControl(event.clipboardData.getData("text"))
+                    )
+                      return;
+                    event.preventDefault();
+                    setInvalidName(true);
+                  }}
+                />
               </label>
+              {invalidName && <p role="alert">{copy.invalidName}</p>}
               <Button type="submit" disabled={unavailable}>
                 {copy.newSession}
               </Button>
@@ -771,7 +842,12 @@ export function TrainingScreen({
                     const notation = String(
                       new FormData(event.currentTarget).get("notation") ?? "",
                     );
-                    if (!notation.trim()) return;
+                    const valid = validTrainingText(
+                      notation,
+                      trainingTextLimits.notation,
+                    );
+                    setInvalidNotation(!valid);
+                    if (!valid) return;
                     generator.current.cancel();
                     setScrambleError(false);
                     setSetup(manualSetup(notation));
@@ -779,8 +855,26 @@ export function TrainingScreen({
                 >
                   <label>
                     {copy.manualScramble}
-                    <input name="notation" required maxLength={256} />
+                    <input
+                      name="notation"
+                      required
+                      aria-invalid={invalidNotation}
+                      onChange={() => setInvalidNotation(false)}
+                      onPaste={(event) => {
+                        if (
+                          !hasTrainingControl(
+                            event.clipboardData.getData("text"),
+                          )
+                        )
+                          return;
+                        event.preventDefault();
+                        setInvalidNotation(true);
+                      }}
+                    />
                   </label>
+                  {invalidNotation && (
+                    <p role="alert">{copy.invalidNotation}</p>
+                  )}
                   <Button type="submit" disabled={unavailable}>
                     {copy.useScramble}
                   </Button>
@@ -844,7 +938,7 @@ export function TrainingScreen({
                     void synchronize();
                   }}
                 >
-                  {copy.sync}
+                  {syncReadOnly ? copy.syncRead : copy.sync}
                 </Button>
               )}
               {!!records.queue.length && (
@@ -866,7 +960,7 @@ export function TrainingScreen({
                     <p>
                       {copy.local} ·{" "}
                       {local.payload
-                        ? display(single(local.payload), locale)
+                        ? formatTime(single(local.payload))
                         : copy.remove}
                     </p>
                   )}
@@ -874,7 +968,7 @@ export function TrainingScreen({
                     <p>
                       {copy.remote} ·{" "}
                       {current.payload
-                        ? display(single(current.payload), locale)
+                        ? formatTime(single(current.payload))
                         : copy.remove}
                     </p>
                   )}
@@ -926,13 +1020,13 @@ export function TrainingScreen({
               const raw =
                 attempt.rawMs === null
                   ? "—"
-                  : (attempt.rawMs / 1000).toLocaleString(locale) + " s";
+                  : formatRawSeconds(attempt.rawMs) + " s";
               return (
                 <li key={id}>
                   <div className="training-history-row">
                     <div className="training-history-times">
-                      <strong title={display(single(attempt), locale)}>
-                        {display(single(attempt), locale)}
+                      <strong title={formatTime(single(attempt))}>
+                        {formatTime(single(attempt))}
                       </strong>
                       <span title={copy.raw + " " + raw}>
                         {copy.raw} {raw}

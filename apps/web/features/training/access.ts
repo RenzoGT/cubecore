@@ -17,11 +17,13 @@ export type Gate = {
   installation: string;
   generation: string;
   observedAt: number;
+  logoutPending?: boolean;
 };
 export type Access = Gate & {
   member: string;
   until: number;
   mode: "LOCAL_ONLY" | "ONLINE";
+  grantUntil?: number;
 };
 
 export interface IdentityAdapter {

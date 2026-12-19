@@ -451,3 +451,33 @@ test("transaction model allocates unique order for equal durations and consumes 
     ],
   );
 });
+
+test("a malformed snapshot never replaces the acknowledged base or pending queue", async () => {
+  const peer = peerFixture();
+  const store = memoryStore({
+    ...emptyRecords(),
+    queue: examples.initial.operations,
+  });
+  const base = peer.transport(A);
+  await syncTraining(store, base, signal);
+  const pending = examples.cases.find(({ step }) => step === "EDIT").operation;
+  const expired = examples.cases.find(({ step }) => step === "EXPIRED").after;
+  await store.update((records) => {
+    records.cursor = expired;
+    records.queue.push(pending);
+  });
+  const before = await store.read();
+  const invalid = {
+    ...base,
+    async *snapshot() {
+      const first = (await base.snapshot(signal).next()).value;
+      yield { ...first, nextCursor: "repeated-cursor", hasMore: true };
+      yield { changes: [], nextCursor: "repeated-cursor", hasMore: true };
+    },
+  };
+  await assert.rejects(
+    syncTraining(store, invalid, signal),
+    /INVALID_SNAPSHOT/u,
+  );
+  assert.deepEqual(await store.read(), before);
+});

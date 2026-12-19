@@ -168,7 +168,8 @@ export function createPeer(label: (member: string) => string, pageSize = 3) {
       },
       async *snapshot(signal) {
         const data = state(member);
-        const watermark = cursor(member, data.changes.length);
+        const watermark = data.changes.length;
+        const lastCursor = cursor(member, watermark);
         const records = [...data.records.values()];
         for (
           let index = 0;
@@ -179,7 +180,8 @@ export function createPeer(label: (member: string) => string, pageSize = 3) {
           const hasMore = index + pageSize < records.length;
           yield {
             changes: records.slice(index, index + pageSize),
-            nextCursor: watermark,
+            nextCursor: hasMore ? "snapshot-" + index : lastCursor,
+            watermark: String(watermark),
             hasMore,
           };
         }

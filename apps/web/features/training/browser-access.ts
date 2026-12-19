@@ -23,8 +23,9 @@ export async function transitionAccess(
   member: string | null,
   installation: string,
   now: number,
+  logoutPending = false,
 ) {
-  const gate = await changeGate(db, member, installation, now);
+  const gate = await changeGate(db, member, installation, now, logoutPending);
   const channel = new BroadcastChannel(gateChannel);
   channel.postMessage(gate.generation);
   channel.close();

@@ -1,4 +1,4 @@
-/* global document, getComputedStyle, MediaRecorder, window */
+/* global CSS, document, getComputedStyle, MediaRecorder, window */
 import { Buffer } from "node:buffer";
 import process from "node:process";
 import assert from "node:assert/strict";
@@ -176,6 +176,7 @@ async function withPage(options, run) {
 }
 
 async function checkAxe(page) {
+  await page.waitForFunction(() => document.title.trim().length > 0);
   await page.addScriptTag({ path: axePath });
   const violations = await page.evaluate(async () => {
     const result = await window.axe.run({
@@ -208,7 +209,11 @@ async function save(page, name) {
 }
 
 async function setPreference(page, name, value) {
-  await page.locator(`select[name="${name}"]`).selectOption(value);
+  if (name === "theme")
+    await page
+      .locator('input[name="theme"][value="' + value + '"] + span')
+      .click();
+  else await page.locator(`select[name="${name}"]`).selectOption(value);
   await page.waitForFunction(
     ([key, expected]) => {
       const root = document.documentElement;
@@ -295,7 +300,7 @@ test("entry preferences, labels, keyboard focus and disabled credentials", async
     );
     await page.getByRole("heading", { name: "Sign in to CubeCore" }).waitFor();
     assert.equal(
-      await page.locator('select[name="theme"]').inputValue(),
+      await page.locator('input[name="theme"]:checked').inputValue(),
       "light",
     );
     await setPreference(page, "theme", "system");
@@ -515,4 +520,97 @@ test("keyboard tabs and confirmation, post controls, upload states and error sem
       .waitFor();
     assert.ok(await dialog.getByRole("button", { name: "Cancel" }).isEnabled());
   });
+});
+
+test("UI-03 login cube moves, pauses, resumes and falls back without blocking the form", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    ...(captureDirectory && process.argv.includes("--record")
+      ? {
+          recordVideo: {
+            dir: resolve(captureDirectory),
+            size: { width: 390, height: 844 },
+          },
+        }
+      : {}),
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto(app + "/login");
+    const pause = page.getByRole("button", { name: "Pausar animação do cubo" });
+    await pause.waitFor();
+    const rig = page.locator(".login-cube-rig");
+    const orbit = await rig.getAttribute("style");
+    await page.waitForFunction(
+      (value) =>
+        document.querySelector(".login-cube-rig")?.getAttribute("style") !==
+        value,
+      orbit,
+    );
+    await setTimeout(2400);
+    await pause.click();
+    const paused = await rig.getAttribute("style");
+    await setTimeout(250);
+    assert.equal(await rig.getAttribute("style"), paused);
+    await page
+      .getByRole("button", { name: "Retomar animação do cubo" })
+      .click();
+    await page.waitForFunction(
+      (value) =>
+        document.querySelector(".login-cube-rig")?.getAttribute("style") !==
+        value,
+      paused,
+    );
+    await setTimeout(950);
+    await save(page, "login-motion-390-pt");
+  } finally {
+    const video = page.video();
+    await context.close();
+    if (video) {
+      await video.saveAs(resolve(captureDirectory, "login-animation.webm"));
+      await video.delete();
+    }
+  }
+  await withPage(
+    {
+      viewport: { width: 320, height: 760 },
+      reducedMotion: "reduce",
+      colorScheme: "dark",
+    },
+    async (page) => {
+      await page.goto(app + "/login");
+      await setPreference(page, "locale", "en");
+      assert.equal(await page.locator(".login-cube-rig").count(), 0);
+      assert.equal(
+        await page
+          .getByRole("button", { name: "Pause cube animation" })
+          .count(),
+        0,
+      );
+      assert.ok(
+        await page
+          .getByRole("heading", { name: "Sign in to CubeCore" })
+          .isVisible(),
+      );
+      await save(page, "login-reduced-320-en-dark");
+    },
+  );
+  await withPage(
+    { viewport: { width: 430, height: 844 }, colorScheme: "light" },
+    async (page) => {
+      await page.addInitScript(() => {
+        const supports = CSS.supports.bind(CSS);
+        CSS.supports = (property, value) =>
+          property === "transform-style" ? false : supports(property, value);
+      });
+      await page.goto(app + "/login");
+      assert.ok(
+        await page
+          .getByRole("heading", { name: "Entre no CubeCore" })
+          .isVisible(),
+      );
+      assert.equal(await page.locator(".login-cube-rig").count(), 0);
+      await save(page, "login-renderer-fallback-430-pt-light");
+    },
+  );
 });

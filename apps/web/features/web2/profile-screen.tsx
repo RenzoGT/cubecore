@@ -1,3 +1,4 @@
+import { formatTime } from "../training/format";
 import {
   useState,
   type MouseEvent,
@@ -229,10 +230,6 @@ export function ProfileScreen({
       live
     />
   );
-  const number = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
   let content: ReactNode;
   let headingText = copy.deniedTitle;
 
@@ -368,11 +365,11 @@ export function ProfileScreen({
                 <dl className="web2-stats">
                   <div>
                     <dt>{copy.personalBest}</dt>
-                    <dd>{number.format(details.stats.best)} s</dd>
+                    <dd>{formatTime(Math.round(details.stats.best * 1000))} s</dd>
                   </div>
                   <div>
                     <dt>{copy.average}</dt>
-                    <dd>{number.format(details.stats.average)} s</dd>
+                    <dd>{formatTime(Math.round(details.stats.average * 1000))} s</dd>
                   </div>
                   <div>
                     <dt>{copy.solves}</dt>

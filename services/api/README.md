@@ -46,7 +46,7 @@ curl -s localhost:3002/graphql -H 'Content-Type: application/json' -d '{"query":
 # UNAUTHENTICATED: there is no sign-in until BE2, and no development bypass
 ```
 
-`/readyz` answers 503 with `schema` set to `missing` (no CubeCore history), `behind` or `ahead` when the applied version does not match the binary, `incompatible` when the version matches but a table the code reads is missing or has different columns, `database: unreachable` during an outage and `status: draining` during shutdown. The server never migrates on start.
+`/readyz` answers 503 with `schema` set to `missing` (no CubeCore history), `behind` or `ahead` when the applied version does not match the binary, `incompatible` when the version matches but a table the code reads is missing, is not an ordinary table, or has a missing column, a different type or a dropped NOT NULL constraint (checked in the catalog, never by scanning rows), `database: unreachable` during an outage and `status: draining` during shutdown. The server never migrates on start.
 
 The compose database lives in tmpfs: `docker compose -f services/api/compose.yaml down` discards all Go data. It never touches the root `postgres_data` volume.
 
@@ -96,6 +96,8 @@ go run ./cmd/migrate down    # rolls back one migration; 00001 drops the members
 ```
 
 Each migration runs in its own transaction and a session advisory lock serializes concurrent runs. A failed migration leaves the previous version in place and readiness reports `behind`.
+
+Every connection, for both the server and the migrator, pins `search_path` to the schema PostgreSQL resolves as `current_schema()` for the role. With the default `"$user", public` path and a schema named after the role, that is the role's schema, and an unqualified `members` can never fall through to `public.members`. If the owned table is missing, `down` fails inside its transaction and the history is unchanged.
 
 Ownership rules, checked before Goose runs:
 

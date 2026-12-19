@@ -26,7 +26,7 @@ After WEB1 and the BE1 contract, consume the reviewed operation types. Build ver
 
 ## WEB3 · Timer and offline storage
 
-**Ready** · Use the [WEB3 prompt](prompts/web3.md) and the [training-v1 contract](training-v1/README.md). BE2 runs in parallel. Test the client with isolated adapters until the real session and sync services are available.
+**Changes requested** · [PR #11](https://github.com/RenzoGT/cubecore/pull/11) · [bc66417 review](reviews/web3.md). Functional suites passed. [Correction V1](reviews/web3.md#handoff) restores the approved Timer layout on the same branch. The [BE2 contract](../../services/api/docs/identity-contract.md) is accepted. Keep isolated adapters until the real session and sync services are connected.
 
 Separate measurement, scoring, rendering and storage. Reproduce the [scramble worker experiment](../research/feasibility.md) inside Next. Test Space and touch, inspection boundaries, interruption, raw time, +2, DNF, Ao5, multiple sessions, manual entry and deletion. Persist attempts and pending operations in one account-scoped transaction. Check cold restart offline, worker availability, storage failure, account switching and replay with BE3.
 

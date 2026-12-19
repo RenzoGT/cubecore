@@ -1,6 +1,6 @@
 # GraphQL contract · training-v1 sync
 
-**Proposed for review · revision `be3-training-1`** · [SDL](../schema/training.graphql) · [Vectors](training-vectors.json) · [training-v1](../../../docs/harness/training-v1/README.md) · [Identity contract](identity-contract.md) · [Viewer contract](graphql-contract.md)
+**Proposed for review · revision `be3-training-1` · implemented** · [SDL](../schema/training.graphql) · [Vectors](training-vectors.json) · [training-v1](../../../docs/harness/training-v1/README.md) · [Identity contract](identity-contract.md) · [Viewer contract](graphql-contract.md)
 
 This page is the wire contract between the Go service and the web sync adapter for private 3×3 training. The SDL in [`schema/training.graphql`](../schema/training.graphql) is the source of truth. The data semantics come from [training-v1](../../../docs/harness/training-v1/README.md) and its [examples](../../../docs/harness/training-v1/examples.json); this page fixes the GraphQL shapes, limits, errors and cursor rules on top of them. Every change to the wire format gets a new revision label and is announced with its commit SHA.
 
@@ -154,7 +154,36 @@ GraphQL type errors in variables, such as an unknown enum value, are rejected be
 
 ## Test vectors
 
-[`training-vectors.json`](training-vectors.json) holds the sanitized sequence for the shared fixture: the initial write, two lost-acknowledgement replays, two pages, a changed replay, member B's missing parent and foreign cursor, the +2 edit, the stale edit, the deletion, the delayed edit of the tombstone, the expired cursor, a two-page snapshot at watermark 8 and the resume. Members are fresh accounts signed in through real BE2 sessions. `$fixture:` names a value in the training-v1 examples and `$cursor:<label>` stands for an opaque cursor. The Go integration suite replays the file against PostgreSQL.
+[`training-vectors.json`](training-vectors.json) holds the sanitized sequence for the shared fixture: the initial write, two lost-acknowledgement replays, two pages, a changed replay, member B's missing parent and foreign cursor, the +2 edit, the stale edit, the deletion, the delayed edit of the tombstone, the expired cursor, a two-page snapshot at watermark 8, the resume and a pending edit sent with the recovered cursor. Members are fresh accounts signed in through real BE2 sessions. `$fixture:` names a value in the training-v1 examples and `$cursor:<label>` stands for an opaque cursor. The Go integration suite replays the file against PostgreSQL.
+
+## Local integration server
+
+WEB3-INT can exercise real Go sessions, enrollment and sync on a laptop without a live provider and without any test login in the product. The server below is a Go test (`internal/app/localserver_test.go`), so it is compiled only by `go test` and never into `cmd/api`. It runs the production router, cookie sessions, CSRF checks, offline enrollment and training sync on a fresh disposable database, with the deterministic credential provider and mailbox from the BE2 tests. A second loopback port mints provider proofs and reads codes. Both addresses must be loopback.
+
+```sh
+docker compose -f services/api/compose.yaml up -d --wait
+cd services/api
+CUBECORE_API_TEST_DATABASE_URL='postgres://cubecore_api:cubecore_api@127.0.0.1:5433/postgres?sslmode=disable' \
+CUBECORE_API_LOCAL_SERVER=127.0.0.1:3002 CUBECORE_API_LOCAL_CONTROL=127.0.0.1:3012 \
+CUBECORE_API_LOCAL_ORIGIN=http://localhost:3000 \
+go test -count=1 -timeout 0 -run TestLocalIntegrationServer -v ./internal/app/
+# Ctrl-C stops the API and drops its database.
+```
+
+| Control call | Result |
+| --- | --- |
+| `POST :3012/proof` `{"subject":"local-ana","email":"ana@example.test"}` (optional `"provider":"google"`) | `{"proof":"test-proof-…"}` for `/auth/login/exchange` with method `PASSWORD` (or `GOOGLE`) |
+| `GET :3012/mail?to=ana@example.test` | The latest code sent to that address: `{"To","Purpose","Code","ExpiresAt"}` |
+| `GET :3012/installation` | A fresh canonical installation UUID (one per member and device) |
+
+The browser flow is the one in the [identity contract](identity-contract.md): `login/start`, `login/exchange` with the minted proof, `signup/verify` with the mailed code, `signup/complete`, then `syncTraining`, `trainingChanges` and `trainingSnapshot` with the session cookies, `Origin` and `X-CubeCore-CSRF: 1`. The `__Host-` cookies are `Secure`; browsers and curl accept them on `http://localhost`, not on `127.0.0.1`, so proxy the API through the Next dev server or call `http://localhost:3002`. Signing in as a second account on another browser profile gives the B side of the fixture. Results from this server are emulation with real Go sessions and real PostgreSQL, not provider evidence.
+
+## G1 count and repeatable setup
+
+1. `docker compose -f services/api/compose.yaml down && docker compose -f services/api/compose.yaml up -d --wait` for an empty PostgreSQL 17, then either the local integration server above or `go run ./cmd/migrate up` and `go run ./cmd/api` once a provider exists.
+2. Sign in as A and B, read each member ID with `query { me { id } }`.
+3. After the journey, count A and B with the owner-scoped [`g1-training-count.sql`](g1-training-count.sql): `psql "<database url>" -v member=<id> -f docs/g1-training-count.sql`. With the local integration server, the database name is printed in the test log. For the fixture after two lost-acknowledgement replays expect sessions 1, attempts 5, tombstones 0, changes 6, receipts 6, head 6, and all zeros for B.
+4. Ao5 is not stored. Recompute it from the attempts in training-v1 order, as `TestTrainingVectorsWithRealSessions` does (10.00, 10.33 after the +2, none after the deletion).
 
 ## Generation
 
@@ -171,4 +200,4 @@ The web client generates its types from the SDL files, without a running server,
 
 | Revision | Change |
 | --- | --- |
-| `be3-training-1` | First proposal. Fields are published closed and answer `UNAVAILABLE` until the PostgreSQL implementation lands on this branch |
+| `be3-training-1` | First proposal, published closed at `4d91a32`. Implemented on the same branch without wire changes: every vector in `training-vectors.json` is observed through real sessions against PostgreSQL 17 |

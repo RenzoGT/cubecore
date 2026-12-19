@@ -85,6 +85,8 @@ go test -race ./...     # needs cgo (a C compiler) on the host
 
 BE1 viewer tests inject a principal through their own `Authenticator`. BE2 tests run the real cookie sessions end to end with a fake credential provider, a local mailbox and a controllable clock (`internal/app/harness_test.go`). Production code wires `httpapi.SessionAuthenticator` and has no way to inject a principal.
 
+BE3 training tests run at two levels: `internal/training` calls the service against PostgreSQL (interrupted batches, concurrent devices, cursors, snapshots, payload and scoring rules), and `internal/app/training_test.go` replays [`docs/training-vectors.json`](docs/training-vectors.json) and the shared [training-v1 examples](../../docs/harness/training-v1/examples.json) through real BE2 sessions of two accounts. For local web integration without a live provider, see the [local integration server](docs/training-contract.md#local-integration-server); it exists only in a `_test.go` file.
+
 ## Code generation (API-01)
 
 ```sh
@@ -100,8 +102,9 @@ Tool versions are pinned: gqlgen through the `tool` directive in `go.mod`, sqlc 
 ```sh
 go run ./cmd/migrate status
 go run ./cmd/migrate up
-go run ./cmd/migrate down    # rolls back one migration; 00003 drops follows, 00002 drops the BE2 identity
-                             # tables and member columns, 00001 drops members. Each discards its rows
+go run ./cmd/migrate down    # rolls back one migration; 00004 drops the training sync tables, 00003 drops
+                             # follows, 00002 drops the BE2 identity tables and member columns, 00001 drops
+                             # members. Each discards its rows
 ```
 
 Each migration runs in its own transaction and a session advisory lock serializes concurrent runs. A failed migration leaves the previous version in place and readiness reports `behind`.
@@ -120,6 +123,8 @@ A database migrated by the first BE1 revision (`bcd5842`) recorded history in `g
 
 To roll back BE2 only: stop `cmd/api`, run `down` twice (00003, then 00002), deploy the BE1 binary, and revert the BE2 commits. Every session, challenge, identity binding, follow and installation is discarded and members created through BE2 lose their email key and profile settings, so take a backup first on any database that matters. Offline grants already on devices keep working locally until they expire; nothing on the server accepts them.
 
+To roll back BE3 only: stop `cmd/api`, back up, run `down` once (00004), deploy the BE2 binary and revert the BE3 commits. Every synced session, attempt, change, receipt and tombstone is discarded. Operations still pending on devices stay queued until sync returns. Restore the backup before reopening sync: an empty database has no receipts or tombstones, so old devices could upload attempts that were deleted.
+
 To remove the Go service entirely: stop `cmd/api`, run `docker compose -f services/api/compose.yaml down`, and revert the BE1 commits. Nothing outside `services/api/` changed, so Nest, Next and the root database are unaffected.
 
 ## Layout
@@ -133,6 +138,7 @@ internal/app        composition root and server lifecycle
 internal/identity   principal, viewer, login, challenges, sessions, offline enrollment; sqlc in store/
 internal/identity/offlinegrant  training-v1 grant signing and the reference device verifier
 internal/relationships  profiles, visibility, follows and the audience decision; sqlc in store/
+internal/training   training-v1 sync: commands, receipts, changes, cursors, snapshots; sqlc in store/
 internal/platform   config, database pool, readiness, error codes, request IDs
 internal/transport  httpapi (probes, gate, limits) and graphql (resolvers, generated code)
 internal/testsupport/pgtest  throwaway databases for integration tests

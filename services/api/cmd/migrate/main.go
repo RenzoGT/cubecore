@@ -17,8 +17,6 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/jackc/pgx/v5/stdlib"
-
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/config"
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/database"
 	"github.com/RenzoGT/cubecore/services/api/migrations"
@@ -42,19 +40,12 @@ func run(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := database.OpenPool(ctx, url, database.PoolOptions{MaxConns: 2})
-	if err != nil {
-		return err
-	}
-	defer pool.Close()
-	db := stdlib.OpenDBFromPool(pool)
-	defer db.Close()
-
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
-	m, err := database.NewMigrator(db, migrations.FS, logger)
+	m, err := database.OpenMigrator(ctx, url, migrations.FS, logger)
 	if err != nil {
 		return err
 	}
+	defer m.Close()
 	switch args[0] {
 	case "up":
 		_, err = m.Up(ctx)

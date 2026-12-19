@@ -3,7 +3,6 @@ package app_test
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -61,15 +60,11 @@ func quietLogger() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard
 
 func migrate(t *testing.T, dbURL string) {
 	t.Helper()
-	db, err := sql.Open("pgx", dbURL)
+	m, err := database.OpenMigrator(context.Background(), dbURL, migrations.FS, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
-	m, err := database.NewMigrator(db, migrations.FS, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	defer m.Close()
 	if _, err := m.Up(context.Background()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}

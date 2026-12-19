@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
 
@@ -30,12 +31,13 @@ func openSQL(t *testing.T, url string) *sql.DB {
 	return db
 }
 
-func newMigrator(t *testing.T, db *sql.DB, fsys fs.FS) *database.Migrator {
+func newMigrator(t *testing.T, url string, fsys fs.FS) *database.Migrator {
 	t.Helper()
-	m, err := database.NewMigrator(db, fsys, nil)
+	m, err := database.OpenMigrator(context.Background(), url, fsys, nil)
 	if err != nil {
-		t.Fatalf("NewMigrator: %v", err)
+		t.Fatalf("OpenMigrator: %v", err)
 	}
+	t.Cleanup(m.Close)
 	return m
 }
 
@@ -78,7 +80,7 @@ func TestEmbeddedMigrationsLatestVersion(t *testing.T) {
 func TestMigrationsCleanRepeatedAndReversible(t *testing.T) {
 	url := pgtest.NewDatabase(t)
 	db := openSQL(t, url)
-	m := newMigrator(t, db, migrations.FS)
+	m := newMigrator(t, url, migrations.FS)
 	ctx := context.Background()
 
 	applied, err := m.Up(ctx)
@@ -127,7 +129,7 @@ func TestMigrateRefusesDatabaseWithForeignTables(t *testing.T) {
 	if _, err := db.Exec(`CREATE TABLE "_prisma_migrations" (id text PRIMARY KEY)`); err != nil {
 		t.Fatal(err)
 	}
-	m := newMigrator(t, db, migrations.FS)
+	m := newMigrator(t, url, migrations.FS)
 
 	if _, err := m.Up(context.Background()); !errors.Is(err, database.ErrUnknownDatabase) {
 		t.Fatalf("Up error = %v, want ErrUnknownDatabase", err)
@@ -155,7 +157,7 @@ SELECT 1 / 0;
 DROP TABLE half_applied;
 `)},
 	}
-	m := newMigrator(t, db, broken)
+	m := newMigrator(t, url, broken)
 	if _, err := m.Up(context.Background()); err == nil {
 		t.Fatal("Up succeeded with a failing migration")
 	}
@@ -176,8 +178,7 @@ func TestReadinessReportsMissingAndAheadSchemas(t *testing.T) {
 	if got := check(checker(t, url, 1)); got.Database != database.StatusOK || got.Schema != database.StatusMissing {
 		t.Fatalf("unmigrated readiness = %+v, want database ok, schema missing", got)
 	}
-	db := openSQL(t, url)
-	if _, err := newMigrator(t, db, migrations.FS).Up(context.Background()); err != nil {
+	if _, err := newMigrator(t, url, migrations.FS).Up(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	// A binary built for an older schema must not report ready.
@@ -189,11 +190,9 @@ func TestReadinessReportsMissingAndAheadSchemas(t *testing.T) {
 // API-08 (database): an outage while running turns readiness off.
 func TestReadinessFailsDuringDatabaseOutage(t *testing.T) {
 	url := pgtest.NewDatabase(t)
-	db := openSQL(t, url)
-	if _, err := newMigrator(t, db, migrations.FS).Up(context.Background()); err != nil {
+	if _, err := newMigrator(t, url, migrations.FS).Up(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	_ = db.Close()
 	c := checker(t, url, 1)
 	if got := check(c); !got.Ready() {
 		t.Fatalf("readiness before outage = %+v", got)
@@ -249,7 +248,7 @@ func TestForeignGooseProjectIsRefusedByEveryCommand(t *testing.T) {
 		`CREATE TABLE members (other_id int PRIMARY KEY);`,
 		`INSERT INTO members (other_id) VALUES (7), (8);`)
 	db := openSQL(t, url)
-	m := newMigrator(t, db, migrations.FS)
+	m := newMigrator(t, url, migrations.FS)
 	ctx := context.Background()
 
 	if _, err := m.Down(ctx); !errors.Is(err, database.ErrUnknownDatabase) {
@@ -286,7 +285,7 @@ func TestForeignVersionOneDoesNotSatisfyUpOrReadiness(t *testing.T) {
 	url := pgtest.NewDatabase(t)
 	pgtest.ApplyForeignGoose(t, url, `CREATE TABLE other_project (id int);`, `INSERT INTO other_project VALUES (1);`)
 	db := openSQL(t, url)
-	m := newMigrator(t, db, migrations.FS)
+	m := newMigrator(t, url, migrations.FS)
 
 	if _, err := m.Up(context.Background()); !errors.Is(err, database.ErrUnknownDatabase) {
 		t.Fatalf("Up error = %v, want ErrUnknownDatabase", err)
@@ -302,7 +301,7 @@ func TestForeignVersionOneDoesNotSatisfyUpOrReadiness(t *testing.T) {
 func TestStatusAndDownNeverBootstrapAnEmptySchema(t *testing.T) {
 	url := pgtest.NewDatabase(t)
 	db := openSQL(t, url)
-	m := newMigrator(t, db, migrations.FS)
+	m := newMigrator(t, url, migrations.FS)
 	ctx := context.Background()
 
 	if _, err := m.Status(ctx); !errors.Is(err, database.ErrNoHistory) {
@@ -331,7 +330,7 @@ func TestMigrateRefusesSchemaWithOnlyTypesOrFunctions(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			url := pgtest.NewDatabase(t)
 			pgtest.Exec(t, url, ddl)
-			m := newMigrator(t, openSQL(t, url), migrations.FS)
+			m := newMigrator(t, url, migrations.FS)
 			if _, err := m.Up(context.Background()); !errors.Is(err, database.ErrUnknownDatabase) {
 				t.Fatalf("Up error = %v, want ErrUnknownDatabase", err)
 			}
@@ -351,8 +350,7 @@ func TestReadinessRejectsIncompatibleViewerSchema(t *testing.T) {
 	for name, ddl := range cases {
 		t.Run(name, func(t *testing.T) {
 			url := pgtest.NewDatabase(t)
-			db := openSQL(t, url)
-			m := newMigrator(t, db, migrations.FS)
+			m := newMigrator(t, url, migrations.FS)
 			if _, err := m.Up(context.Background()); err != nil {
 				t.Fatal(err)
 			}
@@ -362,6 +360,93 @@ func TestReadinessRejectsIncompatibleViewerSchema(t *testing.T) {
 			pgtest.Exec(t, url, ddl)
 			if got := check(checker(t, url, m.LatestVersion())); got.Ready() || got.Schema != database.StatusIncompatible {
 				t.Fatalf("readiness = %+v, want schema incompatible", got)
+			}
+		})
+	}
+}
+
+func queryInt(t *testing.T, url, query string) int64 {
+	t.Helper()
+	var v *int64
+	if err := openSQL(t, url).QueryRow(query).Scan(&v); err != nil {
+		t.Fatalf("%s: %v", query, err)
+	}
+	if v == nil {
+		return -1
+	}
+	return *v
+}
+
+// Retest P1: with the default search path ("$user", public), rollback must
+// act only in the schema that owns the CubeCore history, never on a same-named
+// table in public.
+func TestRollbackIsConfinedToTheOwnedSchema(t *testing.T) {
+	for _, drifted := range []bool{true, false} {
+		name := "owned table present"
+		if drifted {
+			name = "owned table missing"
+		}
+		t.Run(name, func(t *testing.T) {
+			url, schema := pgtest.NewRoleWithSchema(t, pgtest.NewDatabase(t))
+			pgtest.Exec(t, url, `CREATE TABLE public.members (other_id int PRIMARY KEY); INSERT INTO public.members VALUES (87)`)
+
+			var current, path string
+			if err := openSQL(t, url).QueryRow(`SELECT current_schema(), current_setting('search_path')`).Scan(&current, &path); err != nil {
+				t.Fatal(err)
+			}
+			if current != schema || path != `"$user", public` {
+				t.Fatalf("current_schema = %q, search_path = %q; want %q with the default path", current, path, schema)
+			}
+
+			m := newMigrator(t, url, migrations.FS)
+			ctx := context.Background()
+			if _, err := m.Up(ctx); err != nil {
+				t.Fatalf("Up: %v", err)
+			}
+			owned := pgx.Identifier{schema}.Sanitize()
+			history := `SELECT max(version_id) FROM ` + owned + `.` + database.VersionTable
+			foreignRow := `SELECT other_id::bigint FROM public.members WHERE other_id = 87`
+			if v := queryInt(t, url, history); v != 1 {
+				t.Fatalf("history after Up = %d, want 1", v)
+			}
+			db := openSQL(t, url)
+			if !tableExists(t, db, schema+".members") || !tableExists(t, db, "public.members") {
+				t.Fatal("expected members in both schemas after Up")
+			}
+
+			if drifted {
+				pgtest.Exec(t, url, `ALTER TABLE `+owned+`.members RENAME TO previous_members`)
+				if got := check(checker(t, url, m.LatestVersion())); got.Schema != database.StatusIncompatible {
+					t.Fatalf("readiness with owned table missing = %+v, want incompatible", got)
+				}
+				if _, err := m.Down(ctx); err == nil {
+					t.Fatal("Down succeeded although the owned members table is missing")
+				}
+				if v := queryInt(t, url, history); v != 1 {
+					t.Fatalf("history after failed Down = %d, want 1", v)
+				}
+				if !tableExists(t, db, schema+".previous_members") {
+					t.Fatal("renamed owned table changed")
+				}
+			} else {
+				if _, err := m.Down(ctx); err != nil {
+					t.Fatalf("Down: %v", err)
+				}
+				if v := queryInt(t, url, history); v != 0 {
+					t.Fatalf("history after Down = %d, want 0", v)
+				}
+				if tableExists(t, db, schema+".members") {
+					t.Fatal("owned members table survived Down")
+				}
+				if _, err := m.Up(ctx); err != nil {
+					t.Fatalf("Up after Down: %v", err)
+				}
+				if !tableExists(t, db, schema+".members") {
+					t.Fatal("owned members table missing after reapply")
+				}
+			}
+			if v := queryInt(t, url, foreignRow); v != 87 {
+				t.Fatalf("public.members row = %d, want 87", v)
 			}
 		})
 	}

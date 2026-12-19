@@ -8,6 +8,8 @@ import (
 	"io/fs"
 	"log/slog"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/lock"
 )
@@ -28,13 +30,30 @@ var (
 
 // Migrator applies the embedded Goose migrations.
 type Migrator struct {
+	pool     *pgxpool.Pool
 	db       *sql.DB
 	provider *goose.Provider
 }
 
-// NewMigrator prepares migrations from fsys. A session-level advisory lock
-// serializes concurrent runs against the same database.
-func NewMigrator(db *sql.DB, fsys fs.FS, logger *slog.Logger) (*Migrator, error) {
+// OpenMigrator connects to url and prepares migrations from fsys. All of its
+// connections are pinned to the owned schema (see PinSchema), so history,
+// ownership checks and migration DDL share one schema. A session-level
+// advisory lock serializes concurrent runs against the same database.
+func OpenMigrator(ctx context.Context, url string, fsys fs.FS, logger *slog.Logger) (*Migrator, error) {
+	pool, err := OpenPool(ctx, url, PoolOptions{MaxConns: 2})
+	if err != nil {
+		return nil, err
+	}
+	m, err := newMigrator(pool, fsys, logger)
+	if err != nil {
+		pool.Close()
+		return nil, err
+	}
+	return m, nil
+}
+
+func newMigrator(pool *pgxpool.Pool, fsys fs.FS, logger *slog.Logger) (*Migrator, error) {
+	db := stdlib.OpenDBFromPool(pool)
 	locker, err := lock.NewPostgresSessionLocker()
 	if err != nil {
 		return nil, fmt.Errorf("database: create migration lock: %w", err)
@@ -50,7 +69,13 @@ func NewMigrator(db *sql.DB, fsys fs.FS, logger *slog.Logger) (*Migrator, error)
 	if err != nil {
 		return nil, fmt.Errorf("database: load migrations: %w", err)
 	}
-	return &Migrator{db: db, provider: provider}, nil
+	return &Migrator{pool: pool, db: db, provider: provider}, nil
+}
+
+// Close releases the migrator's connections.
+func (m *Migrator) Close() {
+	_ = m.db.Close()
+	m.pool.Close()
 }
 
 // LatestVersion is the newest migration version the binary knows about.

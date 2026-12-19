@@ -1,6 +1,6 @@
 # CubeCore delivery harness
 
-**Current checkpoint · WEB2-UI is on main.** The [retest](reviews/web2-ui.md#retest) cleared all four findings in [PR #4](https://github.com/RenzoGT/cubecore/pull/4). WEB3 awaits agreement on the training contract. [BE1 PR #2](https://github.com/RenzoGT/cubecore/pull/2) awaits [database corrections](reviews/be1-web1.md#backend-corrections). Live identity and authorization still require BE2. See the [roadmap](roadmap.md).
+**Current checkpoint · WEB2-UI is on main.** The [retest](reviews/web2-ui.md#retest) cleared all four findings in [PR #4](https://github.com/RenzoGT/cubecore/pull/4). WEB3 awaits agreement on the training contract. [BE1 PR #2](https://github.com/RenzoGT/cubecore/pull/2) awaits [rollback and readiness corrections](reviews/be1-retest.md). Live identity and authorization still require BE2. See the [roadmap](roadmap.md).
 
 ## Start here
 
@@ -20,7 +20,7 @@ The coordinator updates this table after receiving a start, block, review or acc
 
 | ID | Executor | Deliverable | Starts after | State | Revision or evidence |
 | --- | --- | --- | --- | --- | --- |
-| BE1 | Backend | Go service, disposable DB and protected viewer contract | Baseline | Review | [PR #2](https://github.com/RenzoGT/cubecore/pull/2) · [feat/go-bootstrap · bcd5842](reviews/be1-web1.md#backend-corrections) · Fix database ownership and readiness. Viewer contract `be1-viewer-1` reviewed |
+| BE1 | Backend | Go service, disposable DB and protected viewer contract | Baseline | Review | [PR #2](https://github.com/RenzoGT/cubecore/pull/2) · [feat/go-bootstrap · 9a30b5a](reviews/be1-retest.md) · Scope the rollback to its schema and verify viewer nullability. Viewer contract `be1-viewer-1` reviewed |
 | WEB1 | Web | Themes, accessible app shell and closed sign-in gate | Baseline | Accepted | [feat/web-foundations · a758388](reviews/be1-web1.md#web-retest) · All five browser groups passed on Windows |
 | BE2 | Backend | Local identity, sessions and private relationships | BE1 | Waiting | — |
 | WEB2 | Web | Fixture-backed login, account switching and privacy screens | WEB1, BE1 contract | Accepted | [PR #1](https://github.com/RenzoGT/cubecore/pull/1) · [714f262 retest](reviews/web2.md) · Live checks remain with BE2 and G1 |
@@ -42,7 +42,7 @@ Use separate checkouts. Read the current instructions on `origin/main`. Resume B
 
 | Copy this prompt | Task branch | First delivery |
 | --- | --- | --- |
-| [Backend · BE1 corrections](reviews/be1-web1.md#backend-corrections) | `feat/go-bootstrap` | Reject foreign schemas and verify readiness |
+| [Backend · BE1 corrections](reviews/be1-retest.md#handoff) | `feat/go-bootstrap` | Retest cross-schema rollback and required viewer columns |
 
 
 Use the [review template](review.md#executor-report) for every handoff. The coordinator releases the next task as soon as its dependencies are satisfied.

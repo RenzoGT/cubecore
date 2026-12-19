@@ -2,7 +2,7 @@
 
 18 December 2026 · [Board](../README.md) · [Review procedure](../review.md)
 
-**Follow-up · WEB1 accepted after the [Windows retest](#web-retest).** BE1 still needs both corrections. The first review below records the original findings. Only fixture-backed WEB2 work is ready. Live identity and profile integration remain pending.
+**Follow-up · WEB1 accepted after the [Windows retest](#web-retest).** The [BE1 retest](be1-retest.md) cleared both original reproductions and found two further blockers. The findings below are historical.
 
 | Scope | Exact revision | Decision |
 | --- | --- | --- |

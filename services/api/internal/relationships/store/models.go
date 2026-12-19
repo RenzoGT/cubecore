@@ -137,3 +137,68 @@ type SessionRefreshSecret struct {
 	CreatedAt  time.Time
 	UsedAt     *time.Time
 }
+
+type TrainingAttempt struct {
+	MemberID         uuid.UUID
+	ID               uuid.UUID
+	SessionID        uuid.UUID
+	Event            string
+	Mode             string
+	OccurredAt       time.Time
+	SourceOrder      int64
+	Source           string
+	RawMs            *int64
+	InspectionMs     *int64
+	Interrupted      bool
+	PresentationID   uuid.NullUUID
+	SetupSource      *string
+	Notation         *string
+	Generator        *string
+	GeneratorVersion *string
+	Incidents        []byte
+	Override         *string
+	Revision         int32
+	CommittedAt      time.Time
+	DeletedAt        *time.Time
+}
+
+type TrainingChange struct {
+	MemberID    uuid.UUID
+	Sequence    int64
+	Kind        string
+	EntityID    uuid.UUID
+	Revision    int32
+	Payload     []byte
+	DeletedAt   *time.Time
+	CommittedAt time.Time
+}
+
+type TrainingReceipt struct {
+	MemberID    uuid.UUID
+	OperationID uuid.UUID
+	Command     []byte
+	Kind        string
+	EntityID    uuid.UUID
+	Revision    int32
+	Sequence    int64
+	CommittedAt time.Time
+}
+
+type TrainingSession struct {
+	MemberID    uuid.UUID
+	ID          uuid.UUID
+	Event       string
+	Mode        string
+	Name        string
+	CreatedAt   time.Time
+	Revision    int32
+	CommittedAt time.Time
+}
+
+type TrainingSyncHead struct {
+	MemberID     uuid.UUID
+	HeadSequence int64
+	CursorKey    []byte
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}

@@ -20,6 +20,7 @@ import (
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/database"
 	"github.com/RenzoGT/cubecore/services/api/internal/relationships"
 	"github.com/RenzoGT/cubecore/services/api/internal/testsupport/pgtest"
+	"github.com/RenzoGT/cubecore/services/api/internal/training"
 	"github.com/RenzoGT/cubecore/services/api/migrations"
 )
 
@@ -50,7 +51,7 @@ func checker(t *testing.T, url string, expected int64) database.SchemaChecker {
 		t.Fatalf("OpenPool: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	return database.SchemaChecker{Pool: pool, ExpectedVersion: expected, Required: append(slices.Clone(identity.RequiredSchema), relationships.RequiredSchema...)}
+	return database.SchemaChecker{Pool: pool, ExpectedVersion: expected, Required: slices.Concat(identity.RequiredSchema, relationships.RequiredSchema, training.RequiredSchema)}
 }
 
 func check(c database.SchemaChecker) database.Readiness {
@@ -73,8 +74,8 @@ func TestEmbeddedMigrationsLatestVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v != 3 {
-		t.Fatalf("latest version = %d, want 3", v)
+	if v != 4 {
+		t.Fatalf("latest version = %d, want 4", v)
 	}
 }
 
@@ -89,8 +90,8 @@ func TestMigrationsCleanRepeatedAndReversible(t *testing.T) {
 	if err != nil {
 		t.Fatalf("first Up: %v", err)
 	}
-	if len(applied) != 3 {
-		t.Fatalf("first Up applied %d migrations, want 3", len(applied))
+	if len(applied) != 4 {
+		t.Fatalf("first Up applied %d migrations, want 4", len(applied))
 	}
 	if !tableExists(t, db, "members") {
 		t.Fatal("members table missing after Up")
@@ -107,9 +108,9 @@ func TestMigrationsCleanRepeatedAndReversible(t *testing.T) {
 		t.Fatalf("readiness after migrations = %+v, want ready", got)
 	}
 
-	// Down rolls back one migration at a time: follows, then the BE2 identity
-	// tables and columns, then members.
-	for _, gone := range []string{"follows", "session_families", "members"} {
+	// Down rolls back one migration at a time: training sync, follows, then
+	// the BE2 identity tables and columns, then members.
+	for _, gone := range []string{"training_changes", "follows", "session_families", "members"} {
 		if _, err := m.Down(ctx); err != nil {
 			t.Fatalf("Down: %v", err)
 		}
@@ -199,7 +200,7 @@ func TestReadinessFailsDuringDatabaseOutage(t *testing.T) {
 	if _, err := newMigrator(t, url, migrations.FS).Up(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	c := checker(t, url, 3)
+	c := checker(t, url, 4)
 	if got := check(c); !got.Ready() {
 		t.Fatalf("readiness before outage = %+v", got)
 	}
@@ -323,7 +324,7 @@ func TestStatusAndDownNeverBootstrapAnEmptySchema(t *testing.T) {
 		t.Fatalf("Up on empty schema: %v", err)
 	}
 	statuses, err := m.Status(ctx)
-	if err != nil || len(statuses) != 3 || statuses[0].AppliedAt.IsZero() {
+	if err != nil || len(statuses) != 4 || statuses[0].AppliedAt.IsZero() {
 		t.Fatalf("Status after Up = %v, %v", statuses, err)
 	}
 }
@@ -399,7 +400,8 @@ func TestRollbackIsConfinedToTheOwnedSchema(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			url, schema := pgtest.NewRoleWithSchema(t, pgtest.NewDatabase(t))
-			pgtest.Exec(t, url, `CREATE TABLE public.members (other_id int PRIMARY KEY); INSERT INTO public.members VALUES (87)`)
+			pgtest.Exec(t, url, `CREATE TABLE public.members (other_id int PRIMARY KEY); INSERT INTO public.members VALUES (87);
+				CREATE TABLE public.training_changes (other_id int PRIMARY KEY); INSERT INTO public.training_changes VALUES (88)`)
 
 			var current, path string
 			if err := openSQL(t, url).QueryRow(`SELECT current_schema(), current_setting('search_path')`).Scan(&current, &path); err != nil {
@@ -417,8 +419,8 @@ func TestRollbackIsConfinedToTheOwnedSchema(t *testing.T) {
 			owned := pgx.Identifier{schema}.Sanitize()
 			history := `SELECT max(version_id) FROM ` + owned + `.` + database.VersionTable
 			foreignRow := `SELECT other_id::bigint FROM public.members WHERE other_id = 87`
-			if v := queryInt(t, url, history); v != 3 {
-				t.Fatalf("history after Up = %d, want 3", v)
+			if v := queryInt(t, url, history); v != 4 {
+				t.Fatalf("history after Up = %d, want 4", v)
 			}
 			db := openSQL(t, url)
 			if !tableExists(t, db, schema+".members") || !tableExists(t, db, "public.members") {
@@ -430,10 +432,13 @@ func TestRollbackIsConfinedToTheOwnedSchema(t *testing.T) {
 				if got := check(checker(t, url, m.LatestVersion())); got.Schema != database.StatusIncompatible {
 					t.Fatalf("readiness with owned table missing = %+v, want incompatible", got)
 				}
-				// 00003 does not touch members; 00002 alters it and must fail
-				// inside its transaction without reaching public.members.
-				if _, err := m.Down(ctx); err != nil {
-					t.Fatalf("Down of 00003: %v", err)
+				// 00004 and 00003 do not touch members; 00002 alters it and
+				// must fail inside its transaction without reaching
+				// public.members.
+				for _, v := range []string{"00004", "00003"} {
+					if _, err := m.Down(ctx); err != nil {
+						t.Fatalf("Down of %s: %v", v, err)
+					}
 				}
 				if _, err := m.Down(ctx); err == nil {
 					t.Fatal("Down succeeded although the owned members table is missing")
@@ -445,7 +450,7 @@ func TestRollbackIsConfinedToTheOwnedSchema(t *testing.T) {
 					t.Fatal("renamed owned table changed")
 				}
 			} else {
-				for range 3 {
+				for range 4 {
 					if _, err := m.Down(ctx); err != nil {
 						t.Fatalf("Down: %v", err)
 					}
@@ -465,6 +470,9 @@ func TestRollbackIsConfinedToTheOwnedSchema(t *testing.T) {
 			}
 			if v := queryInt(t, url, foreignRow); v != 87 {
 				t.Fatalf("public.members row = %d, want 87", v)
+			}
+			if v := queryInt(t, url, `SELECT other_id::bigint FROM public.training_changes WHERE other_id = 88`); v != 88 {
+				t.Fatalf("public.training_changes row = %d, want 88", v)
 			}
 		})
 	}

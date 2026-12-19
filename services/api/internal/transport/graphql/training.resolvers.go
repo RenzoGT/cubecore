@@ -7,21 +7,41 @@ package graphql
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/RenzoGT/cubecore/services/api/internal/transport/graphql/model"
 )
 
 // SyncTraining is the resolver for the syncTraining field.
 func (r *mutationResolver) SyncTraining(ctx context.Context, operations []model.TrainingOperationInput, after *string) (*model.TrainingSyncResult, error) {
-	return nil, errTrainingClosed
+	res, err := r.Training.Sync(ctx, viewerID(ctx), trainingOperations(operations), after)
+	if err != nil {
+		return nil, err
+	}
+	out := &model.TrainingSyncResult{Results: make([]model.TrainingOperationResult, len(res.Results)), Page: trainingPage(res.Page)}
+	for i, result := range res.Results {
+		out.Results[i] = trainingResult(result)
+	}
+	return out, nil
 }
 
 // TrainingChanges is the resolver for the trainingChanges field.
 func (r *queryResolver) TrainingChanges(ctx context.Context, after *string, first *int) (*model.TrainingChangePage, error) {
-	return nil, errTrainingClosed
+	page, err := r.Training.Changes(ctx, viewerID(ctx), after, first)
+	if err != nil {
+		return nil, err
+	}
+	return trainingPage(page), nil
 }
 
 // TrainingSnapshot is the resolver for the trainingSnapshot field.
 func (r *queryResolver) TrainingSnapshot(ctx context.Context, after *string, first *int) (*model.TrainingSnapshotPage, error) {
-	return nil, errTrainingClosed
+	page, err := r.Training.Snapshot(ctx, viewerID(ctx), after, first)
+	if err != nil {
+		return nil, err
+	}
+	return &model.TrainingSnapshotPage{
+		Watermark: strconv.FormatInt(page.Watermark, 10), Changes: trainingChanges(page.Changes),
+		NextCursor: page.NextCursor, HasMore: page.HasMore,
+	}, nil
 }

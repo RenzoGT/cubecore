@@ -26,7 +26,7 @@ After WEB1 and the BE1 contract, consume the reviewed operation types. Build ver
 
 ## WEB3 · Timer and offline storage
 
-**Changes requested** · [PR #11](https://github.com/RenzoGT/cubecore/pull/11) · [bc66417 review](reviews/web3.md). Functional suites passed. [Correction V1](reviews/web3.md#handoff) restores the approved Timer layout on the same branch. The [BE2 contract](../../services/api/docs/identity-contract.md) is accepted. Keep isolated adapters until the real session and sync services are connected.
+**Accepted** · [PR #11](https://github.com/RenzoGT/cubecore/pull/11) · [5d0ad94 retest](reviews/web3.md#retest). The real BE2 session and grant adapter, BE3 sync and G1 remain. Use one canonical UUID installation per member and device with the [BE2 contract](../../services/api/docs/identity-contract.md).
 
 Separate measurement, scoring, rendering and storage. Reproduce the [scramble worker experiment](../research/feasibility.md) inside Next. Test Space and touch, inspection boundaries, interruption, raw time, +2, DNF, Ao5, multiple sessions, manual entry and deletion. Persist attempts and pending operations in one account-scoped transaction. Check cold restart offline, worker availability, storage failure, account switching and replay with BE3.
 

@@ -1,10 +1,25 @@
-# WEB3 review · Changes requested
+# WEB3 review · Accepted
 
-[PR #11](https://github.com/RenzoGT/cubecore/pull/11) · [Packet](../prompts/web3.md) · [Executor evidence](https://github.com/RenzoGT/cubecore/blob/bc66417d84c6ddd9c4b2d497e829864d84f87d43/apps/web/review/WEB3/README.md) · [Visual standard](../../design/studio/frontend.md) · [Correction prompt](#handoff)
+[PR #11](https://github.com/RenzoGT/cubecore/pull/11) · [Retest](#retest) · [Packet](../prompts/web3.md) · [Executor evidence](https://github.com/RenzoGT/cubecore/blob/bc66417d84c6ddd9c4b2d497e829864d84f87d43/apps/web/review/WEB3/README.md) · [Visual standard](../../design/studio/frontend.md) · [Correction prompt](#handoff)
 
-## Summary
+## Retest
 
-Reviewed [bc66417](https://github.com/RenzoGT/cubecore/commit/bc66417d84c6ddd9c4b2d497e829864d84f87d43) on `feat/offline-training`, based on `b9ef67a`. Timing, scoring, account-scoped storage, the training-v1 queue and the access lock pass every suite. The timer screen does not follow the approved Timer frame. The PR stays in draft until correction V1 passes a retest. No product fix was made by the coordinator.
+Accepted [5d0ad94](https://github.com/RenzoGT/cubecore/commit/5d0ad94e7c130e3329908338e5e36dd30d7ba245), which resolves finding V1. The [merge 7eca947](https://github.com/RenzoGT/cubecore/commit/7eca947626cc13d44178393d7be00d77a9ab0125) has the same tree as the coordinator's local merge of main `6d01695`, which already contains BE2, with the reviewed head. The [PR check](https://github.com/RenzoGT/cubecore/actions/runs/50449159152) and the [main workflow](https://github.com/RenzoGT/cubecore/actions/runs/50449767346) passed.
+
+The correction changes only the render tree, styles, copy, icons and the training browser suite. Component state, measurement, storage, sync and access code are unchanged. The suite now also asserts no horizontal overflow and single-line history rows at 320, 390, 430 and 1440 px.
+
+| Command on the merged tree | Result |
+| --- | --- |
+| `pnpm install --frozen-lockfile`, `docker compose config --quiet`, `pnpm verify` | Exit 0 |
+| Contract and `pnpm --filter web test:training` | 4/4 and 17/17 |
+| WEB1 | 4/5 on the first run with an axe `document-title` violation on the gallery, then 5/5 on three serial reruns. WEB3 changes no WEB1 route or test, and the executor saw the same intermittent assertion on the planning base |
+| WEB2, WEB2-UI and the training browser suite | 11/11, 9/9 and 6/6 |
+
+[Retest capture](web3/retest-pt-BR-light.png) at 390 px. Captures at 320, 430 and 1440 px, both locales and themes and 200% text show the session control, scramble and shuffle action, time and hint, PB pill, Last 12 card with Ao5, Ao12 and best, and the save and offline status in the approved order. Tools and the attempt history sit in disclosures. The non-blocking notes below still apply, except that history rows no longer wrap. Raw times drop trailing zeros, for example `11,1 s`.
+
+## First review
+
+Reviewed [bc66417](https://github.com/RenzoGT/cubecore/commit/bc66417d84c6ddd9c4b2d497e829864d84f87d43) on `feat/offline-training`, based on `b9ef67a`. Timing, scoring, account-scoped storage, the training-v1 queue and the access lock pass every suite. The timer screen does not follow the approved Timer frame. The PR stayed in draft until correction V1 passed the [retest](#retest). No product fix was made by the coordinator.
 
 The coordinator used a clean worktree on Linux with Node 24.24.0, pnpm 9.11.0 and Chrome for Testing 158.0.8127.88 headless, reached through Playwright 1.58.2 `channel: "chrome"`. Test tools were installed outside the checkout as the runbook describes. Phone sizes and touch were emulated.
 

@@ -3,10 +3,83 @@
 package model
 
 import (
+	"bytes"
+	"fmt"
+	"io"
+	"strconv"
 	"time"
 )
 
+type FollowRequest struct {
+	Requester   *MemberSummary `json:"requester"`
+	RequestedAt time.Time      `json:"requestedAt"`
+}
+
+type FollowRequestConnection struct {
+	Nodes    []FollowRequest `json:"nodes"`
+	PageInfo *PageInfo       `json:"pageInfo"`
+}
+
+type MemberConnection struct {
+	Nodes    []MemberSummary `json:"nodes"`
+	PageInfo *PageInfo       `json:"pageInfo"`
+}
+
+// The public part of another member. Never includes account or contact data.
+type MemberSummary struct {
+	ID          string `json:"id"`
+	Handle      string `json:"handle"`
+	DisplayName string `json:"displayName"`
+}
+
+type Mutation struct {
+}
+
+type PageInfo struct {
+	// Opaque cursor bound to the viewer and the list. Null on an empty page.
+	EndCursor   *string `json:"endCursor,omitempty"`
+	HasNextPage bool    `json:"hasNextPage"`
+}
+
+// A member as seen by the current viewer. Private profiles still expose the
+// minimal discovery fields: id, handle, displayName, visibility and follow state.
+type Profile struct {
+	ID          string            `json:"id"`
+	Handle      string            `json:"handle"`
+	DisplayName string            `json:"displayName"`
+	Visibility  ProfileVisibility `json:"visibility"`
+	// True when this is the viewer's own profile.
+	IsViewer bool `json:"isViewer"`
+	// The viewer's follow of this member.
+	ViewerFollowState FollowState `json:"viewerFollowState"`
+	// This member follows the viewer (accepted).
+	FollowsViewer bool `json:"followsViewer"`
+	// Owner, public profile or accepted follower. Rechecked on every request.
+	CanViewContent bool `json:"canViewContent"`
+	// canViewContent and statistics not ONLY_ME. Statistics data arrives with BE3.
+	CanViewStatistics bool `json:"canViewStatistics"`
+	// Null unless canViewContent.
+	FollowerCount *int `json:"followerCount,omitempty"`
+	// Null unless canViewContent.
+	FollowingCount *int `json:"followingCount,omitempty"`
+	// Accepted followers, newest first. Null unless canViewContent.
+	Followers *MemberConnection `json:"followers,omitempty"`
+	// The viewer's own settings. Null on other profiles.
+	Settings *ProfileSettings `json:"settings,omitempty"`
+}
+
+// Settings only the profile owner can read.
+type ProfileSettings struct {
+	StatisticsVisibility StatisticsVisibility `json:"statisticsVisibility"`
+}
+
 type Query struct {
+}
+
+type UpdateProfileInput struct {
+	DisplayName          *string               `json:"displayName,omitempty"`
+	Visibility           *ProfileVisibility    `json:"visibility,omitempty"`
+	StatisticsVisibility *StatisticsVisibility `json:"statisticsVisibility,omitempty"`
 }
 
 // The member behind the current application session. Holds only what the
@@ -21,4 +94,176 @@ type Viewer struct {
 	DisplayName string `json:"displayName"`
 	// When the member account was created.
 	CreatedAt time.Time `json:"createdAt"`
+}
+
+// State of one directed follow.
+type FollowState string
+
+const (
+	FollowStateNone     FollowState = "NONE"
+	FollowStatePending  FollowState = "PENDING"
+	FollowStateAccepted FollowState = "ACCEPTED"
+)
+
+var AllFollowState = []FollowState{
+	FollowStateNone,
+	FollowStatePending,
+	FollowStateAccepted,
+}
+
+func (e FollowState) IsValid() bool {
+	switch e {
+	case FollowStateNone, FollowStatePending, FollowStateAccepted:
+		return true
+	}
+	return false
+}
+
+func (e FollowState) String() string {
+	return string(e)
+}
+
+func (e *FollowState) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = FollowState(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid FollowState", str)
+	}
+	return nil
+}
+
+func (e FollowState) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *FollowState) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e FollowState) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// Who can see a member's content. Public means visible to signed-in members.
+type ProfileVisibility string
+
+const (
+	ProfileVisibilityPublic  ProfileVisibility = "PUBLIC"
+	ProfileVisibilityPrivate ProfileVisibility = "PRIVATE"
+)
+
+var AllProfileVisibility = []ProfileVisibility{
+	ProfileVisibilityPublic,
+	ProfileVisibilityPrivate,
+}
+
+func (e ProfileVisibility) IsValid() bool {
+	switch e {
+	case ProfileVisibilityPublic, ProfileVisibilityPrivate:
+		return true
+	}
+	return false
+}
+
+func (e ProfileVisibility) String() string {
+	return string(e)
+}
+
+func (e *ProfileVisibility) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = ProfileVisibility(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid ProfileVisibility", str)
+	}
+	return nil
+}
+
+func (e ProfileVisibility) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *ProfileVisibility) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e ProfileVisibility) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// Who can see a member's training statistics, within their profile audience.
+type StatisticsVisibility string
+
+const (
+	// Everyone who can see the profile content.
+	StatisticsVisibilityAudience StatisticsVisibility = "AUDIENCE"
+	// Only the member.
+	StatisticsVisibilityOnlyMe StatisticsVisibility = "ONLY_ME"
+)
+
+var AllStatisticsVisibility = []StatisticsVisibility{
+	StatisticsVisibilityAudience,
+	StatisticsVisibilityOnlyMe,
+}
+
+func (e StatisticsVisibility) IsValid() bool {
+	switch e {
+	case StatisticsVisibilityAudience, StatisticsVisibilityOnlyMe:
+		return true
+	}
+	return false
+}
+
+func (e StatisticsVisibility) String() string {
+	return string(e)
+}
+
+func (e *StatisticsVisibility) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = StatisticsVisibility(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid StatisticsVisibility", str)
+	}
+	return nil
+}
+
+func (e StatisticsVisibility) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *StatisticsVisibility) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e StatisticsVisibility) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
 }

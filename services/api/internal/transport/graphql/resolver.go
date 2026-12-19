@@ -2,9 +2,13 @@
 // Resolvers decode input, call one use case and map the result.
 package graphql
 
-import "github.com/RenzoGT/cubecore/services/api/internal/identity"
+import (
+	"github.com/RenzoGT/cubecore/services/api/internal/identity"
+	"github.com/RenzoGT/cubecore/services/api/internal/relationships"
+)
 
 // Resolver is the root resolver. It holds use cases, never database handles.
 type Resolver struct {
-	Viewers *identity.ViewerService
+	Viewers       *identity.ViewerService
+	Relationships *relationships.Service
 }

@@ -28,3 +28,13 @@ models:
   DateTime:
     model:
       - github.com/99designs/gqlgen/graphql.Time
+  Profile:
+    fields:
+      followerCount:
+        resolver: true
+      followingCount:
+        resolver: true
+      followers:
+        resolver: true
+      settings:
+        resolver: true

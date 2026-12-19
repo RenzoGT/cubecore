@@ -2,7 +2,10 @@
 // The codes match the error envelope in docs/architecture/backend.md.
 package apperror
 
-import "errors"
+import (
+	"errors"
+	"time"
+)
 
 // Code is a stable, client-facing error classification.
 type Code string
@@ -13,6 +16,7 @@ const (
 	NotFound        Code = "NOT_FOUND"
 	BadUserInput    Code = "BAD_USER_INPUT"
 	Conflict        Code = "CONFLICT"
+	RateLimited     Code = "RATE_LIMITED"
 	Unavailable     Code = "UNAVAILABLE"
 	Internal        Code = "INTERNAL"
 )
@@ -22,7 +26,11 @@ const (
 type Error struct {
 	Code    Code
 	Message string
-	cause   error
+	// Reason refines Code for clients, for example CODE_REJECTED. Optional.
+	Reason string
+	// RetryAfter is set on RateLimited errors.
+	RetryAfter time.Duration
+	cause      error
 }
 
 func (e *Error) Error() string {
@@ -51,4 +59,24 @@ func CodeOf(err error) Code {
 		return appErr.Code
 	}
 	return Internal
+}
+
+// WithReason returns an error with a safe message and a client-facing reason.
+func WithReason(code Code, reason, message string) *Error {
+	return &Error{Code: code, Reason: reason, Message: message}
+}
+
+// Throttled returns a RateLimited error that tells the client when to retry.
+func Throttled(retryAfter time.Duration) *Error {
+	if retryAfter < time.Second {
+		retryAfter = time.Second
+	}
+	return &Error{Code: RateLimited, Message: "too many requests", RetryAfter: retryAfter}
+}
+
+// As returns the first *Error in the chain.
+func As(err error) (*Error, bool) {
+	var appErr *Error
+	ok := errors.As(err, &appErr)
+	return appErr, ok
 }

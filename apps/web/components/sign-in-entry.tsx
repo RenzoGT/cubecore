@@ -1,3 +1,4 @@
+import { LoginArtwork } from "./login-artwork";
 import { Notice } from "@repo/ui/feedback";
 import { LiveEntry } from "../features/web2/live-entry";
 import { Brand } from "./brand";
@@ -20,7 +21,7 @@ export async function SignInEntry() {
       </header>
       <main className="entry-main" id="sign-in" tabIndex={-1}>
         <section className="entry-login" aria-labelledby="sign-in-title">
-          <div className="cube-art entry-art" aria-hidden="true" />
+          <LoginArtwork locale={locale} />
           <LiveEntry locale={locale} />
           <div id="sign-in-status">
             <Notice

@@ -85,6 +85,8 @@ On logout, offer sync or local export before clearing pending work. Require expl
 
 ## Local records and sync protocol
 
+The [training-v1 handoff](../harness/training-v1/README.md) fixes the initial 3×3 data shapes, scoring inputs, offline boundary and shared examples for WEB3 and BE3. The following architecture covers later capabilities as well.
+
 Use an [IndexedDB read/write transaction](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB) to commit a solve, consume its presentation and add an outbox item together. Treat completion of the transaction as the UI acknowledgement. Keep network work outside that transaction.
 
 | Record | Minimum information |

@@ -26,7 +26,9 @@ After WEB1 and the BE1 contract, consume the reviewed operation types. Build ver
 
 ## WEB3 · Timer and offline storage
 
-After WEB1 and the agreed attempt shape, separate measurement, scoring, rendering and storage. Reproduce the [scramble worker experiment](../research/feasibility.md) inside Next. Test Space and touch, inspection boundaries, interruption, raw time, +2, DNF, Ao5, multiple sessions, manual entry and deletion. Persist attempts and pending operations in one account-scoped transaction. Check cold restart offline, worker availability, storage failure, account switching and replay with BE3.
+**Ready** · Use the [WEB3 prompt](prompts/web3.md) and the [training-v1 contract](training-v1/README.md). BE2 runs in parallel. Test the client with isolated adapters until the real session and sync services are available.
+
+Separate measurement, scoring, rendering and storage. Reproduce the [scramble worker experiment](../research/feasibility.md) inside Next. Test Space and touch, inspection boundaries, interruption, raw time, +2, DNF, Ao5, multiple sessions, manual entry and deletion. Persist attempts and pending operations in one account-scoped transaction. Check cold restart offline, worker availability, storage failure, account switching and replay with BE3.
 
 Use [TIMER-01 through TIMER-07](../../specs/timer/README.md) and the [scoring vectors](../architecture/timer.md). Return the five-attempt evidence for G1. Schedule TIMER-08 with import/export in the beta. Do not show offline readiness until assets and persistence are verified.
 

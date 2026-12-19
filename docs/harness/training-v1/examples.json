@@ -1,0 +1,394 @@
+{
+  "contract": "training-v1",
+  "members": {
+    "A": "10000000-0000-4000-8000-000000000001",
+    "B": "10000000-0000-4000-8000-000000000002"
+  },
+  "initial": {
+    "operations": [
+      {
+        "operationId": "50000000-0000-4000-8000-000000000000",
+        "kind": "SESSION",
+        "entityId": "20000000-0000-4000-8000-000000000001",
+        "action": "CREATE",
+        "expectedRevision": 0,
+        "payload": {
+          "event": "333",
+          "mode": "REGULAR",
+          "name": "Morning",
+          "createdAt": "2026-12-19T12:00:00.000Z"
+        }
+      },
+      {
+        "operationId": "50000000-0000-4000-8000-000000000001",
+        "kind": "ATTEMPT",
+        "entityId": "30000000-0000-4000-8000-000000000001",
+        "action": "CREATE",
+        "expectedRevision": 0,
+        "payload": {
+          "sessionId": "20000000-0000-4000-8000-000000000001",
+          "event": "333",
+          "mode": "REGULAR",
+          "occurredAt": "2026-12-19T12:01:00.000Z",
+          "sourceOrder": 1,
+          "source": "TIMER",
+          "rawMs": 8000,
+          "inspectionMs": 12000,
+          "incidents": [],
+          "override": null,
+          "interrupted": false,
+          "setup": {
+            "presentationId": "40000000-0000-4000-8000-000000000001",
+            "source": "GENERATED",
+            "notation": "R U R'",
+            "generator": "fixture",
+            "version": "1"
+          }
+        }
+      },
+      {
+        "operationId": "50000000-0000-4000-8000-000000000002",
+        "kind": "ATTEMPT",
+        "entityId": "30000000-0000-4000-8000-000000000002",
+        "action": "CREATE",
+        "expectedRevision": 0,
+        "payload": {
+          "sessionId": "20000000-0000-4000-8000-000000000001",
+          "event": "333",
+          "mode": "REGULAR",
+          "occurredAt": "2026-12-19T12:02:00.000Z",
+          "sourceOrder": 2,
+          "source": "TIMER",
+          "rawMs": 9000,
+          "inspectionMs": 12000,
+          "incidents": [],
+          "override": null,
+          "interrupted": false,
+          "setup": {
+            "presentationId": "40000000-0000-4000-8000-000000000002",
+            "source": "GENERATED",
+            "notation": "F2 U2",
+            "generator": "fixture",
+            "version": "1"
+          }
+        }
+      },
+      {
+        "operationId": "50000000-0000-4000-8000-000000000003",
+        "kind": "ATTEMPT",
+        "entityId": "30000000-0000-4000-8000-000000000003",
+        "action": "CREATE",
+        "expectedRevision": 0,
+        "payload": {
+          "sessionId": "20000000-0000-4000-8000-000000000001",
+          "event": "333",
+          "mode": "REGULAR",
+          "occurredAt": "2026-12-19T12:03:00.000Z",
+          "sourceOrder": 3,
+          "source": "TIMER",
+          "rawMs": 10000,
+          "inspectionMs": 12000,
+          "incidents": [],
+          "override": null,
+          "interrupted": false,
+          "setup": {
+            "presentationId": "40000000-0000-4000-8000-000000000003",
+            "source": "GENERATED",
+            "notation": "U R2 F",
+            "generator": "fixture",
+            "version": "1"
+          }
+        }
+      },
+      {
+        "operationId": "50000000-0000-4000-8000-000000000004",
+        "kind": "ATTEMPT",
+        "entityId": "30000000-0000-4000-8000-000000000004",
+        "action": "CREATE",
+        "expectedRevision": 0,
+        "payload": {
+          "sessionId": "20000000-0000-4000-8000-000000000001",
+          "event": "333",
+          "mode": "REGULAR",
+          "occurredAt": "2026-12-19T12:04:00.000Z",
+          "sourceOrder": 4,
+          "source": "TIMER",
+          "rawMs": 11000,
+          "inspectionMs": 12000,
+          "incidents": [],
+          "override": null,
+          "interrupted": false,
+          "setup": {
+            "presentationId": "40000000-0000-4000-8000-000000000004",
+            "source": "GENERATED",
+            "notation": "B2 L U'",
+            "generator": "fixture",
+            "version": "1"
+          }
+        }
+      },
+      {
+        "operationId": "50000000-0000-4000-8000-000000000005",
+        "kind": "ATTEMPT",
+        "entityId": "30000000-0000-4000-8000-000000000005",
+        "action": "CREATE",
+        "expectedRevision": 0,
+        "payload": {
+          "sessionId": "20000000-0000-4000-8000-000000000001",
+          "event": "333",
+          "mode": "REGULAR",
+          "occurredAt": "2026-12-19T12:05:00.000Z",
+          "sourceOrder": 5,
+          "source": "TIMER",
+          "rawMs": 12000,
+          "inspectionMs": 12000,
+          "incidents": [],
+          "override": null,
+          "interrupted": false,
+          "setup": {
+            "presentationId": "40000000-0000-4000-8000-000000000005",
+            "source": "GENERATED",
+            "notation": "R2 D F'",
+            "generator": "fixture",
+            "version": "1"
+          }
+        }
+      }
+    ],
+    "after": null
+  },
+  "receipts": [
+    {
+      "operationId": "50000000-0000-4000-8000-000000000000",
+      "status": "APPLIED",
+      "entityId": "20000000-0000-4000-8000-000000000001",
+      "revision": 1,
+      "sequence": "1"
+    },
+    {
+      "operationId": "50000000-0000-4000-8000-000000000001",
+      "status": "APPLIED",
+      "entityId": "30000000-0000-4000-8000-000000000001",
+      "revision": 1,
+      "sequence": "2"
+    },
+    {
+      "operationId": "50000000-0000-4000-8000-000000000002",
+      "status": "APPLIED",
+      "entityId": "30000000-0000-4000-8000-000000000002",
+      "revision": 1,
+      "sequence": "3"
+    },
+    {
+      "operationId": "50000000-0000-4000-8000-000000000003",
+      "status": "APPLIED",
+      "entityId": "30000000-0000-4000-8000-000000000003",
+      "revision": 1,
+      "sequence": "4"
+    },
+    {
+      "operationId": "50000000-0000-4000-8000-000000000004",
+      "status": "APPLIED",
+      "entityId": "30000000-0000-4000-8000-000000000004",
+      "revision": 1,
+      "sequence": "5"
+    },
+    {
+      "operationId": "50000000-0000-4000-8000-000000000005",
+      "status": "APPLIED",
+      "entityId": "30000000-0000-4000-8000-000000000005",
+      "revision": 1,
+      "sequence": "6"
+    }
+  ],
+  "pages": [
+    {
+      "after": null,
+      "first": 3,
+      "nextCursor": "a3",
+      "hasMore": true,
+      "sequences": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    {
+      "after": "a3",
+      "first": 3,
+      "nextCursor": "a6",
+      "hasMore": false,
+      "sequences": [
+        "4",
+        "5",
+        "6"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "step": "REPLAY_TWICE",
+      "repeat": 2,
+      "attempts": 5,
+      "head": "6",
+      "ao5Ms": 10000
+    },
+    {
+      "step": "CHANGED_REPLAY",
+      "operation": {
+        "operationId": "50000000-0000-4000-8000-000000000001",
+        "kind": "ATTEMPT",
+        "entityId": "30000000-0000-4000-8000-000000000001",
+        "action": "CREATE",
+        "expectedRevision": 0,
+        "payload": {
+          "sessionId": "20000000-0000-4000-8000-000000000001",
+          "event": "333",
+          "mode": "REGULAR",
+          "occurredAt": "2026-12-19T12:01:00.000Z",
+          "sourceOrder": 1,
+          "source": "TIMER",
+          "rawMs": 8001,
+          "inspectionMs": 12000,
+          "incidents": [],
+          "override": null,
+          "interrupted": false,
+          "setup": {
+            "presentationId": "40000000-0000-4000-8000-000000000001",
+            "source": "GENERATED",
+            "notation": "R U R'",
+            "generator": "fixture",
+            "version": "1"
+          }
+        }
+      },
+      "error": "ID_REUSED",
+      "head": "6"
+    },
+    {
+      "step": "B_NO_PARENT",
+      "operation": {
+        "operationId": "50000000-0000-4000-8000-000000000001",
+        "kind": "ATTEMPT",
+        "entityId": "30000000-0000-4000-8000-000000000001",
+        "action": "CREATE",
+        "expectedRevision": 0,
+        "payload": {
+          "sessionId": "20000000-0000-4000-8000-000000000001",
+          "event": "333",
+          "mode": "REGULAR",
+          "occurredAt": "2026-12-19T12:01:00.000Z",
+          "sourceOrder": 1,
+          "source": "TIMER",
+          "rawMs": 8000,
+          "inspectionMs": 12000,
+          "incidents": [],
+          "override": null,
+          "interrupted": false,
+          "setup": {
+            "presentationId": "40000000-0000-4000-8000-000000000001",
+            "source": "GENERATED",
+            "notation": "R U R'",
+            "generator": "fixture",
+            "version": "1"
+          }
+        }
+      },
+      "error": "PARENT_MISSING",
+      "head": "0"
+    },
+    {
+      "step": "B_CURSOR",
+      "after": "a3",
+      "error": "INVALID_CURSOR",
+      "head": "0"
+    },
+    {
+      "step": "EDIT",
+      "operation": {
+        "operationId": "50000000-0000-4000-8000-000000000006",
+        "kind": "ATTEMPT",
+        "entityId": "30000000-0000-4000-8000-000000000001",
+        "action": "UPDATE",
+        "expectedRevision": 1,
+        "payload": {
+          "incidents": [
+            {
+              "id": "60000000-0000-4000-8000-000000000001",
+              "reason": "FINISH",
+              "penalty": "PLUS_TWO"
+            }
+          ],
+          "override": null
+        }
+      },
+      "revision": 2,
+      "head": "7",
+      "ao5Ms": 10330
+    },
+    {
+      "step": "STALE",
+      "operation": {
+        "operationId": "50000000-0000-4000-8000-000000000007",
+        "kind": "ATTEMPT",
+        "entityId": "30000000-0000-4000-8000-000000000001",
+        "action": "UPDATE",
+        "expectedRevision": 1,
+        "payload": {
+          "incidents": [],
+          "override": "DNF"
+        }
+      },
+      "error": "STALE_REVISION",
+      "currentRevision": 2,
+      "head": "7"
+    },
+    {
+      "step": "DELETE",
+      "operation": {
+        "operationId": "50000000-0000-4000-8000-000000000008",
+        "kind": "ATTEMPT",
+        "entityId": "30000000-0000-4000-8000-000000000005",
+        "action": "DELETE",
+        "expectedRevision": 1,
+        "payload": null
+      },
+      "change": {
+        "sequence": "8",
+        "kind": "ATTEMPT",
+        "entityId": "30000000-0000-4000-8000-000000000005",
+        "revision": 2,
+        "deletedAt": "2026-12-19T12:08:00.000Z",
+        "payload": null
+      },
+      "head": "8",
+      "attempts": 4,
+      "ao5Ms": null
+    },
+    {
+      "step": "STALE_AFTER_DELETE",
+      "operation": {
+        "operationId": "50000000-0000-4000-8000-000000000009",
+        "kind": "ATTEMPT",
+        "entityId": "30000000-0000-4000-8000-000000000005",
+        "action": "UPDATE",
+        "expectedRevision": 1,
+        "payload": {
+          "incidents": [],
+          "override": "OK"
+        }
+      },
+      "error": "DELETED",
+      "currentRevision": 2,
+      "head": "8"
+    },
+    {
+      "step": "EXPIRED",
+      "after": "expired-a",
+      "error": "CURSOR_EXPIRED",
+      "snapshotCursor": "a8",
+      "attempts": 4,
+      "head": "8"
+    }
+  ]
+}

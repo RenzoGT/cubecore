@@ -22,6 +22,8 @@ Mark AUTH-09 pending until the isolated provider trial is authorized and measure
 
 ## BE3 · Durable training sync
 
+**Review** · [PR #17](https://github.com/RenzoGT/cubecore/pull/17) · [4d028a5 review](reviews/be3-web3-int.md#contract): changes requested as `be3-training-2`.
+
 Use [training-v1](training-v1/README.md) and its [shared operations and outcomes](training-v1/examples.json) as the minimum interoperability test for the Go implementation.
 
 Publish the [training contract](../architecture/timer.md#local-records-and-sync-protocol) early enough for WEB3-INT. Persist owner-scoped sessions, attempt revisions, operation receipts, deletions and paginated changes. Exercise [TIMER-03 through TIMER-07](../../specs/timer/README.md), API-05 and authorization limits in API-07. Include an interrupted batch, reordered requests, two devices, replay with changed input and cursor recovery. Use real PostgreSQL transactions in integration tests. Return the fixture and count query for G1.

@@ -11,6 +11,11 @@ import { TrainingTrend } from "@repo/ui/training-trend";
 import { trainingCopy } from "./copy.ts";
 import type { TrainingCopy, TrainingLocale } from "./copy.ts";
 import type { AccountStore } from "./database.ts";
+import {
+  hasTrainingControl,
+  trainingTextLimits,
+  validTrainingText,
+} from "./entry-text.ts";
 import { manualSetup } from "./model.ts";
 import type { Candidate, Correction, Marker, Mode, Setup } from "./model.ts";
 import {
@@ -172,6 +177,7 @@ export function TrainingScreen({
   initial,
   offline,
   onSync,
+  syncReadOnly = false,
   generate = generate333,
   clock = Date.now,
 }: {
@@ -180,6 +186,7 @@ export function TrainingScreen({
   initial: AccountRecords;
   offline?: "ready" | "failed";
   onSync?: (signal: AbortSignal) => Promise<AccountRecords>;
+  syncReadOnly?: boolean;
   generate?: Generate;
   clock?: () => number;
 }) {
@@ -202,12 +209,19 @@ export function TrainingScreen({
     "saving" | "saved" | "saveError" | "reportError" | null
   >(null);
   const [syncStatus, setSyncStatus] = useState<
-    "syncing" | "syncFailed" | "syncComplete" | null
+    | "syncing"
+    | "syncFailed"
+    | "syncComplete"
+    | "syncReadComplete"
+    | "syncBlocked"
+    | null
   >(null);
   const [last, setLast] = useState<number | null | undefined>();
   const [edit, setEdit] = useState<string | null>(null);
   const [deletion, setDeletion] = useState<string | null>(null);
   const [invalidTime, setInvalidTime] = useState(false);
+  const [invalidName, setInvalidName] = useState(false);
+  const [invalidNotation, setInvalidNotation] = useState(false);
   const [busy, setBusy] = useState(false);
   const marker = useRef<Marker | null>(initial.marker);
   const submitInProgress = useRef(false);
@@ -433,18 +447,31 @@ export function TrainingScreen({
       selectSession(id, previous);
   }
 
+  const onlineSync = !!onSync;
+  useEffect(() => {
+    if (!onlineSync) syncRequest.current?.abort();
+  }, [onlineSync]);
+
   async function synchronize() {
     if (!onSync || syncRequest.current) return;
     const controller = new AbortController();
     syncRequest.current = controller;
     setSyncStatus("syncing");
     try {
-      setRecords(await onSync(controller.signal));
-      setSyncStatus("syncComplete");
-    } catch {
-      if (!controller.signal.aborted) setSyncStatus("syncFailed");
+      const next = await onSync(controller.signal);
+      if (controller.signal.aborted) return;
+      setRecords(next);
+      setSyncStatus(syncReadOnly ? "syncReadComplete" : "syncComplete");
+    } catch (error) {
+      const blocked =
+        error instanceof Error &&
+        ["OPERATION_TOO_LARGE", "PAYLOAD_TOO_LARGE"].includes(error.message);
+      if (!controller.signal.aborted)
+        setSyncStatus(blocked ? "syncBlocked" : "syncFailed");
     } finally {
       syncRequest.current = null;
+      if (controller.signal.aborted)
+        setSyncStatus((status) => (status === "syncing" ? null : status));
     }
   }
 
@@ -717,7 +744,13 @@ export function TrainingScreen({
           </p>
         )}
         {syncStatus && (
-          <p role={syncStatus === "syncFailed" ? "alert" : "status"}>
+          <p
+            role={
+              syncStatus === "syncFailed" || syncStatus === "syncBlocked"
+                ? "alert"
+                : "status"
+            }
+          >
             {copy[syncStatus]}
           </p>
         )}
@@ -765,14 +798,33 @@ export function TrainingScreen({
               onSubmit={(event) => {
                 event.preventDefault();
                 const fields = new FormData(event.currentTarget);
-                const name = String(fields.get("name") ?? "").trim();
-                if (name) void createSession(name, "REGULAR");
+                const name = String(fields.get("name") ?? "");
+                const valid = validTrainingText(
+                  name,
+                  trainingTextLimits.session,
+                );
+                setInvalidName(!valid);
+                if (valid) void createSession(name, "REGULAR");
               }}
             >
               <label>
                 {copy.sessionName}
-                <input required name="name" maxLength={48} />
+                <input
+                  required
+                  name="name"
+                  aria-invalid={invalidName}
+                  onChange={() => setInvalidName(false)}
+                  onPaste={(event) => {
+                    if (
+                      !hasTrainingControl(event.clipboardData.getData("text"))
+                    )
+                      return;
+                    event.preventDefault();
+                    setInvalidName(true);
+                  }}
+                />
               </label>
+              {invalidName && <p role="alert">{copy.invalidName}</p>}
               <Button type="submit" disabled={unavailable}>
                 {copy.newSession}
               </Button>
@@ -790,7 +842,12 @@ export function TrainingScreen({
                     const notation = String(
                       new FormData(event.currentTarget).get("notation") ?? "",
                     );
-                    if (!notation.trim()) return;
+                    const valid = validTrainingText(
+                      notation,
+                      trainingTextLimits.notation,
+                    );
+                    setInvalidNotation(!valid);
+                    if (!valid) return;
                     generator.current.cancel();
                     setScrambleError(false);
                     setSetup(manualSetup(notation));
@@ -798,8 +855,26 @@ export function TrainingScreen({
                 >
                   <label>
                     {copy.manualScramble}
-                    <input name="notation" required maxLength={256} />
+                    <input
+                      name="notation"
+                      required
+                      aria-invalid={invalidNotation}
+                      onChange={() => setInvalidNotation(false)}
+                      onPaste={(event) => {
+                        if (
+                          !hasTrainingControl(
+                            event.clipboardData.getData("text"),
+                          )
+                        )
+                          return;
+                        event.preventDefault();
+                        setInvalidNotation(true);
+                      }}
+                    />
                   </label>
+                  {invalidNotation && (
+                    <p role="alert">{copy.invalidNotation}</p>
+                  )}
                   <Button type="submit" disabled={unavailable}>
                     {copy.useScramble}
                   </Button>
@@ -863,7 +938,7 @@ export function TrainingScreen({
                     void synchronize();
                   }}
                 >
-                  {copy.sync}
+                  {syncReadOnly ? copy.syncRead : copy.sync}
                 </Button>
               )}
               {!!records.queue.length && (

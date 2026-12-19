@@ -73,6 +73,7 @@ async function identityFixture(context, origin) {
   let member = memberA;
   let access = false;
   let renewals = 0;
+  const pulls = [];
   const installations = new Map();
   await context.route(
     (url) =>
@@ -90,7 +91,22 @@ async function identityFixture(context, origin) {
           headers: { "Cache-Control": "no-store" },
         });
       switch (path) {
-        case "/graphql":
+        case "/graphql": {
+          const { query } = req.postDataJSON();
+          assert.equal(query.startsWith("mutation SyncTraining"), false);
+          if (query.startsWith("query TrainingChanges")) {
+            if (!access) return answer(401, deny);
+            pulls.push(member);
+            return answer(200, {
+              data: {
+                trainingChanges: {
+                  changes: [],
+                  nextCursor: null,
+                  hasMore: false,
+                },
+              },
+            });
+          }
           return access
             ? answer(200, {
                 data: {
@@ -103,6 +119,7 @@ async function identityFixture(context, origin) {
                 },
               })
             : answer(401, deny);
+        }
         case "/auth/refresh":
           if (!member) return answer(401, deny);
           renewals++;
@@ -199,6 +216,7 @@ async function identityFixture(context, origin) {
 
   return {
     renewals: () => renewals,
+    pulls,
     switchToB: () => {
       member = memberB;
       access = true;
@@ -302,6 +320,29 @@ test(
           path: join(captures, "production-shell-offline-en-dark.png"),
           scale: "css",
         });
+
+      assert.equal(
+        await offline
+          .getByRole("button", { name: "Check for updates" })
+          .count(),
+        0,
+      );
+      await context.setOffline(false);
+      await offline.reload();
+      await offline.getByText("Training tools", { exact: true }).click();
+      await offline.getByRole("button", { name: "Check for updates" }).click();
+      await offline
+        .getByText("Updates checked. Local operations are still queued.")
+        .waitFor();
+      assert.deepEqual(fixture.pulls, [memberA]);
+      assert.match(
+        await offline
+          .locator(".training-tools")
+          .getByText("Pending operations", { exact: false })
+          .first()
+          .textContent(),
+        /6/u,
+      );
 
       fixture.switchToB();
       await context.setOffline(false);

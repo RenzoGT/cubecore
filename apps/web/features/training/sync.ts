@@ -1,5 +1,12 @@
 import type { AccountStore } from "./database.ts";
-import type { Change, Operation, Page, Receipt, Rejection } from "./model.ts";
+import type {
+  Change,
+  Operation,
+  Page,
+  Receipt,
+  Rejection,
+  SnapshotPage,
+} from "./model.ts";
 import { applyOperation, recordKey } from "./model.ts";
 import { projection } from "./records.ts";
 import type { AccountRecords } from "./records.ts";
@@ -11,8 +18,10 @@ export interface TrainingTransport {
     signal: AbortSignal,
   ): Promise<{ results: (Receipt | Rejection)[]; page: Page }>;
   pull(after: string | null, signal: AbortSignal): Promise<Page>;
-  snapshot(signal: AbortSignal): AsyncIterable<Page>;
+  snapshot(signal: AbortSignal): AsyncIterable<SnapshotPage>;
 }
+
+const operationBudget = 250 * 1024;
 
 export function nextBatch(records: AccountRecords) {
   const blockedEntities = new Set(
@@ -41,8 +50,11 @@ export function nextBatch(records: AccountRecords) {
       blockedEntities.add(key);
       continue;
     }
-    bytes += encoder.encode(JSON.stringify(operation)).length + 1;
-    if (bytes > 250 * 1024 || batch.length === 50) break;
+    const size = encoder.encode(JSON.stringify(operation)).length + 1;
+    if (size > operationBudget && !batch.length)
+      throw new Error("OPERATION_TOO_LARGE");
+    if (bytes + size > operationBudget || batch.length === 50) break;
+    bytes += size;
     batch.push(operation);
     blockedEntities.add(key);
   }
@@ -125,7 +137,10 @@ function applyResults(
       );
       if (record) records.base[key] = record;
     }
-    (records.receipts ??= {})[result.operationId] = result;
+    (records.receipts ??= {})[result.operationId] = {
+      ...result,
+      kind: sent.kind,
+    };
     records.queue = records.queue.filter(
       (operation) => operation.operationId !== result.operationId,
     );
@@ -143,36 +158,38 @@ async function recover(
   const cursors = new Set<string>();
   const entities = new Set<string>();
   let cursor: string | null = null;
+  let watermark: string | undefined;
   let complete = false;
   for await (const page of transport.snapshot(signal)) {
     signal.throwIfAborted();
     if (
       complete ||
+      !/^(0|[1-9]\d*)$/u.test(page.watermark) ||
+      (watermark !== undefined && page.watermark !== watermark) ||
       (page.hasMore && (!page.nextCursor || cursors.has(page.nextCursor)))
     )
       throw new Error("INVALID_SNAPSHOT");
+    watermark = page.watermark;
     if (page.hasMore && page.nextCursor) cursors.add(page.nextCursor);
     for (const change of page.changes) {
       const key = recordKey(change);
-      if (entities.has(key)) throw new Error("INVALID_SNAPSHOT");
+      if (entities.has(key) || BigInt(change.sequence) > BigInt(watermark))
+        throw new Error("INVALID_SNAPSHOT");
       entities.add(key);
       changes.push(change);
     }
-    cursor = page.nextCursor;
     complete = !page.hasMore;
+    if (complete) cursor = page.nextCursor;
   }
-  if (!complete) throw new Error("INCOMPLETE_SNAPSHOT");
+  if (!complete || watermark === undefined)
+    throw new Error("INCOMPLETE_SNAPSHOT");
   signal.throwIfAborted();
   return store.update((records) => {
     signal.throwIfAborted();
     if (records.cursor !== after) return;
     records.base = {};
-    records.lastSequence = "0";
-    for (const change of changes) {
-      applyChange(records, change);
-      if (BigInt(change.sequence) > BigInt(records.lastSequence))
-        records.lastSequence = change.sequence;
-    }
+    records.lastSequence = watermark;
+    for (const change of changes) applyChange(records, change);
     records.cursor = cursor;
   });
 }
@@ -181,13 +198,14 @@ export async function syncTraining(
   store: AccountStore,
   transport: TrainingTransport,
   signal: AbortSignal,
+  allowWrites = true,
 ) {
   let records = await store.read();
   let snapshotRecovered = false;
   for (;;) {
     signal.throwIfAborted();
     const after = records.cursor;
-    const operations = nextBatch(records);
+    const operations = allowWrites ? nextBatch(records) : [];
     let page: Page;
     let results: (Receipt | Rejection)[] = [];
     try {
@@ -210,6 +228,7 @@ export async function syncTraining(
       applyResults(current, operations, results);
       applyPage(current, page, after);
     });
-    if (!page.hasMore && !nextBatch(records).length) return records;
+    if (!page.hasMore && (!allowWrites || !nextBatch(records).length))
+      return records;
   }
 }

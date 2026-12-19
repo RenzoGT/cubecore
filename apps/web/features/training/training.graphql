@@ -1,0 +1,40 @@
+fragment TrainingChangeFields on TrainingChange {
+  sequence
+  kind
+  entityId
+  revision
+  deletedAt
+  payload
+  committedAt
+}
+
+mutation SyncTraining($operations: [TrainingOperationInput!]!, $after: String) {
+  syncTraining(operations: $operations, after: $after) {
+    results {
+      __typename
+      ... on TrainingReceipt { operationId status entityId revision sequence }
+      ... on TrainingRejection {
+        operationId status code reason currentRevision
+        current { ...TrainingChangeFields }
+      }
+    }
+    page { changes { ...TrainingChangeFields } nextCursor hasMore }
+  }
+}
+
+query TrainingChanges($after: String, $first: Int) {
+  trainingChanges(after: $after, first: $first) {
+    changes { ...TrainingChangeFields }
+    nextCursor
+    hasMore
+  }
+}
+
+query TrainingSnapshot($after: String, $first: Int) {
+  trainingSnapshot(after: $after, first: $first) {
+    watermark
+    changes { ...TrainingChangeFields }
+    nextCursor
+    hasMore
+  }
+}

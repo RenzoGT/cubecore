@@ -9,6 +9,12 @@ import { watchAccess } from "./browser-access.ts";
 import { accountStore, openTrainingDatabase } from "./database.ts";
 import type { AccountStore } from "./database.ts";
 import { verifyOffline } from "./offline.ts";
+import {
+  graphqlTrainingTransport,
+  verifiedTrainingBoundary,
+} from "./graphql-transport.ts";
+import { syncTraining } from "./sync.ts";
+import { trainingWritesEnabled } from "./training-release.ts";
 import { addSession } from "./records.ts";
 import type { AccountRecords } from "./records.ts";
 import {
@@ -21,7 +27,12 @@ import "./training.css";
 
 export type TrainingPreferences = { locale: Locale; theme: Theme };
 
-type Ready = { access: Access; store: AccountStore; initial: AccountRecords };
+type Ready = {
+  access: Access;
+  store: AccountStore;
+  initial: AccountRecords;
+  onSync?: (signal: AbortSignal) => Promise<AccountRecords>;
+};
 type State =
   | { kind: "loading" | "locked" | "failed" }
   | { kind: "ready"; data: Ready };
@@ -102,7 +113,18 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
             setOffline(undefined);
             setState({ kind: "locked" });
           });
-          setState({ kind: "ready", data: { access, store, initial } });
+          const transport =
+            access.mode === "ONLINE"
+              ? graphqlTrainingTransport(
+                  verifiedTrainingBoundary(current, access),
+                  trainingWritesEnabled,
+                )
+              : undefined;
+          const onSync = transport
+            ? (signal: AbortSignal) =>
+                syncTraining(store, transport, signal, trainingWritesEnabled)
+            : undefined;
+          setState({ kind: "ready", data: { access, store, initial, onSync } });
         } catch {
           if (isCurrent()) {
             watching();
@@ -237,6 +259,8 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
           store={ready.store}
           initial={ready.initial}
           offline={offline}
+          onSync={ready.onSync}
+          syncReadOnly={!trainingWritesEnabled}
         />
       ) : (
         <main className="entry-main">

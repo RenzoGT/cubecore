@@ -1,3 +1,4 @@
+import { validTrainingSetup } from "./entry-text.ts";
 import type { Setup } from "./model.ts";
 
 type Generator = { generate333(): Promise<string> };
@@ -59,13 +60,14 @@ export class ScrambleRequest {
         }),
       ]);
       if (generation !== this.generation) return;
-      if (!result.notation.trim()) throw new Error("EMPTY_SCRAMBLE");
-      accept({
+      const setup: Setup = {
         ...result,
         source: "GENERATED",
         generator: "cubing.js",
         presentationId: crypto.randomUUID(),
-      });
+      };
+      if (!validTrainingSetup(setup)) throw new Error("INVALID_SCRAMBLE");
+      accept(setup);
     } catch {
       if (generation === this.generation) fail();
     } finally {

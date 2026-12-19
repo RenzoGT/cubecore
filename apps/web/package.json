@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "node scripts/build-training-assets.mjs && next dev --port 3000",
     "build": "node scripts/build-training-assets.mjs && next build",
-    "test:training": "node --test tests/training/unit.test.mjs tests/training/be2.test.mjs",
+    "test:training": "node --test tests/training/unit.test.mjs tests/training/be2.test.mjs tests/training/graphql-transport.test.mjs",
     "start": "next start",
     "lint": "eslint --max-warnings 0",
-    "check-types": "next typegen && tsc --noEmit"
+    "check-types": "next typegen && tsc --noEmit",
+    "generate:training": "node scripts/generate-training.mjs"
   },
   "dependencies": {
     "@repo/ui": "workspace:*",
@@ -26,6 +27,7 @@
     "@types/react-dom": "19.2.2",
     "esbuild": "0.25.12",
     "eslint": "^9.39.1",
+    "graphql": "16.11.0",
     "typescript": "5.9.2"
   }
 }

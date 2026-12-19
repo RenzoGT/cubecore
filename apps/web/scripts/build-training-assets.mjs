@@ -54,7 +54,12 @@ async function buildOfflineShell(assets) {
     format: "esm",
     target: "es2022",
     minify: true,
-    define: { "process.env.NODE_ENV": '"production"' },
+    define: {
+      "process.env.NODE_ENV": '"production"',
+      "process.env.NEXT_PUBLIC_CUBECORE_TRAINING_CONTRACT": JSON.stringify(
+        process.env.NEXT_PUBLIC_CUBECORE_TRAINING_CONTRACT ?? "",
+      ),
+    },
     outdir: "dist",
     external: ["/fonts/*", "/three-faces*.svg", "/art/*"],
   });

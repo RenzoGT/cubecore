@@ -7,11 +7,13 @@ type Envelope<T> = {
 };
 
 export class IdentityError extends Error {
-  constructor(
-    readonly code: string,
-    readonly retryAfter?: number,
-  ) {
+  readonly code: string;
+  readonly retryAfter?: number;
+
+  constructor(code: string, retryAfter?: number) {
     super(code);
+    this.code = code;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -74,12 +76,19 @@ export async function identityRequest<T>(
 }
 
 // Every operation that rotates or clears cookies uses the same origin-wide lock.
-export function withSessionLock<T>(callback: () => Promise<T>) {
+export async function withSessionLock<T>(
+  callback: () => Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
   if (!navigator.locks) return Promise.reject(new IdentityError("UNAVAILABLE"));
-  return navigator.locks.request("cubecore-identity-session", callback);
+  return navigator.locks.request(
+    "cubecore-identity-session",
+    { signal },
+    callback,
+  );
 }
 
-async function viewer(signal?: AbortSignal) {
+export async function readSessionViewer(signal?: AbortSignal) {
   const result = await identityResponse(
     "/graphql",
     { query: meOperation },
@@ -89,7 +98,7 @@ async function viewer(signal?: AbortSignal) {
 }
 
 export async function viewerUnderLock(signal?: AbortSignal) {
-  const current = await viewer(signal);
+  const current = await readSessionViewer(signal);
   if (current.kind !== "expired") return current;
   try {
     await identityRequest("/auth/refresh", {}, signal);
@@ -98,7 +107,7 @@ export async function viewerUnderLock(signal?: AbortSignal) {
       return current;
     throw error;
   }
-  return viewer(signal);
+  return readSessionViewer(signal);
 }
 
 export function currentViewer(signal?: AbortSignal) {

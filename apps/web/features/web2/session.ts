@@ -1,10 +1,16 @@
 import { meOperation, readViewer } from "./viewer.ts";
 import type { ViewerResponse } from "./viewer.ts";
 
-type Envelope<T> = { data?: T; errors?: { extensions?: { code?: string; reason?: string } }[] };
+type Envelope<T> = {
+  data?: T;
+  errors?: { extensions?: { code?: string; reason?: string } }[];
+};
 
 export class IdentityError extends Error {
-  constructor(readonly code: string, readonly retryAfter?: number) {
+  constructor(
+    readonly code: string,
+    readonly retryAfter?: number,
+  ) {
     super(code);
   }
 }
@@ -13,17 +19,29 @@ export async function identityResponse<T>(
   path: string,
   body?: object,
   signal?: AbortSignal,
-): Promise<{ status: number; body: Envelope<T>; json: { keys?: unknown }; retryAfter?: number }> {
+): Promise<{
+  status: number;
+  body: Envelope<T>;
+  json: { keys?: unknown };
+  retryAfter?: number;
+}> {
   const response = await fetch(path, {
     credentials: "same-origin",
     cache: "no-store",
     redirect: "error",
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12_000)]) : AbortSignal.timeout(12_000),
-    ...(body === undefined ? {} : {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-CubeCore-CSRF": "1" },
-      body: JSON.stringify(body),
-    }),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(12_000)])
+      : AbortSignal.timeout(12_000),
+    ...(body === undefined
+      ? {}
+      : {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CubeCore-CSRF": "1",
+          },
+          body: JSON.stringify(body),
+        }),
   });
   const json = await response.json().catch(() => ({}));
   return {
@@ -34,11 +52,24 @@ export async function identityResponse<T>(
   };
 }
 
-export async function identityRequest<T>(path: string, body?: object, signal?: AbortSignal) {
+export async function identityRequest<T>(
+  path: string,
+  body?: object,
+  signal?: AbortSignal,
+) {
   const response = await identityResponse<T>(path, body, signal);
   const issue = response.body.errors?.[0]?.extensions;
-  if (response.status >= 400 || response.body.errors?.length || !response.body.data)
-    throw new IdentityError(issue?.reason ?? issue?.code ?? (response.status === 401 ? "UNAUTHENTICATED" : "UNAVAILABLE"), response.retryAfter);
+  if (
+    response.status >= 400 ||
+    response.body.errors?.length ||
+    !response.body.data
+  )
+    throw new IdentityError(
+      issue?.reason ??
+        issue?.code ??
+        (response.status === 401 ? "UNAUTHENTICATED" : "UNAVAILABLE"),
+      response.retryAfter,
+    );
   return response.body.data;
 }
 
@@ -49,7 +80,11 @@ export function withSessionLock<T>(callback: () => Promise<T>) {
 }
 
 async function viewer(signal?: AbortSignal) {
-  const result = await identityResponse("/graphql", { query: meOperation }, signal);
+  const result = await identityResponse(
+    "/graphql",
+    { query: meOperation },
+    signal,
+  );
   return readViewer(result as ViewerResponse);
 }
 
@@ -59,7 +94,8 @@ export async function viewerUnderLock(signal?: AbortSignal) {
   try {
     await identityRequest("/auth/refresh", {}, signal);
   } catch (error) {
-    if (error instanceof IdentityError && error.code === "UNAUTHENTICATED") return current;
+    if (error instanceof IdentityError && error.code === "UNAUTHENTICATED")
+      return current;
     throw error;
   }
   return viewer(signal);

@@ -1,60 +1,105 @@
 import { identityRequest, identityResponse } from "../web2/session.ts";
 import type { Gate } from "./access.ts";
 import {
-  createInstallation, encodeBytes, proveInstallation, signProof, thumbprint, verifyGrant,
+  createInstallation,
+  encodeBytes,
+  proveInstallation,
+  signProof,
+  thumbprint,
+  verifyGrant,
 } from "./be2-grant.ts";
 import type { SigningKey } from "./be2-grant.ts";
-import { installationRecord, readGate, setInstallationGrant } from "./database.ts";
+import {
+  installationRecord,
+  readGate,
+  setInstallationGrant,
+} from "./database.ts";
 
 export type Installation = Awaited<ReturnType<typeof createInstallation>> & {
   enrollment?: { generation: string; grant: string; keys: SigningKey[] };
 };
 
 export async function installationFor(db: IDBDatabase, member: string) {
-  return (await installationRecord(db, member)) ??
-    (await installationRecord(db, member, await createInstallation()))!;
+  return (
+    (await installationRecord(db, member)) ??
+    (await installationRecord(db, member, await createInstallation()))!
+  );
 }
 
-function verify(stored: Installation, grant: string, keys: SigningKey[], member: string) {
-  return thumbprint(stored.publicKey).then((jkt) => verifyGrant(grant, keys, {
-    id: stored.id,
-    jkt,
-    prove: () => proveInstallation(stored.privateKey, stored.publicKey),
-  }, member));
+function verify(
+  stored: Installation,
+  grant: string,
+  keys: SigningKey[],
+  member: string,
+) {
+  return thumbprint(stored.publicKey).then((jkt) =>
+    verifyGrant(
+      grant,
+      keys,
+      {
+        id: stored.id,
+        jkt,
+        prove: () => proveInstallation(stored.privateKey, stored.publicKey),
+      },
+      member,
+    ),
+  );
 }
 
 export async function restoreEnrollment(db: IDBDatabase, gate: Gate) {
   if (!gate.member) return null;
   const stored = await installationRecord(db, gate.member);
   const saved = stored?.enrollment;
-  if (!stored || !saved || saved.generation !== gate.generation || stored.id !== gate.installation) return null;
+  if (
+    !stored ||
+    !saved ||
+    saved.generation !== gate.generation ||
+    stored.id !== gate.installation
+  )
+    return null;
   return verify(stored, saved.grant, saved.keys, gate.member);
 }
 
 async function verificationKeys(): Promise<SigningKey[]> {
   const { status, json } = await identityResponse("/auth/offline/keys");
-  if (status !== 200 || !Array.isArray(json?.keys)) throw new Error("INVALID_KEYS");
+  if (status !== 200 || !Array.isArray(json?.keys))
+    throw new Error("INVALID_KEYS");
   return json.keys as SigningKey[];
 }
 
 export async function updateVerificationKeys(db: IDBDatabase, gate: Gate) {
   if (!gate.member) return;
   const stored = await installationRecord(db, gate.member);
-  if (!stored?.enrollment || stored.enrollment.generation !== gate.generation) return;
+  if (!stored?.enrollment || stored.enrollment.generation !== gate.generation)
+    return;
   const keys = await verificationKeys();
   await setInstallationGrant(db, gate, { ...stored.enrollment, keys });
 }
 
 export async function enrollInstallation(db: IDBDatabase, gate: Gate) {
   const member = gate.member;
-  if (!member || (await readGate(db))?.generation !== gate.generation) throw new Error("ACCESS_LOCKED");
+  if (!member || (await readGate(db))?.generation !== gate.generation)
+    throw new Error("ACCESS_LOCKED");
   const stored = await installationFor(db, member);
   if (stored.id !== gate.installation) throw new Error("ACCESS_LOCKED");
-  const { nonce } = await identityRequest<{ nonce: string }>("/auth/offline/nonce", {});
+  const { nonce } = await identityRequest<{ nonce: string }>(
+    "/auth/offline/nonce",
+    {},
+  );
   if (!/^[A-Za-z0-9_-]{43}$/u.test(nonce)) throw new Error("INVALID_NONCE");
   const jkt = await thumbprint(stored.publicKey);
-  const message = ["cubecore-offline-enrollment.v1", nonce, stored.id, member, jkt].join("|");
-  const { grant, keyId, expiresAt } = await identityRequest<{ grant: string; keyId: string; expiresAt: string }>("/auth/offline/enroll", {
+  const message = [
+    "cubecore-offline-enrollment.v1",
+    nonce,
+    stored.id,
+    member,
+    jkt,
+  ].join("|");
+  const { grant, keyId, expiresAt } = await identityRequest<{
+    grant: string;
+    keyId: string;
+    expiresAt: string;
+  }>("/auth/offline/enroll", {
     installationId: stored.id,
     publicKey: stored.publicKey,
     nonce,
@@ -62,7 +107,16 @@ export async function enrollInstallation(db: IDBDatabase, gate: Gate) {
   });
   const keys = await verificationKeys();
   const checked = await verify(stored, grant, keys, member);
-  if (!checked || checked.kid !== keyId || checked.expiresAt !== Date.parse(expiresAt) || Date.now() >= checked.expiresAt)
+  if (
+    !checked ||
+    checked.kid !== keyId ||
+    checked.expiresAt !== Date.parse(expiresAt) ||
+    Date.now() >= checked.expiresAt
+  )
     throw new Error("INVALID_GRANT");
-  await setInstallationGrant(db, gate, { grant, keys, generation: gate.generation });
+  await setInstallationGrant(db, gate, {
+    grant,
+    keys,
+    generation: gate.generation,
+  });
 }

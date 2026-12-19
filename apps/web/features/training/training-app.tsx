@@ -11,14 +11,20 @@ import type { AccountStore } from "./database.ts";
 import { verifyOffline } from "./offline.ts";
 import { addSession } from "./records.ts";
 import type { AccountRecords } from "./records.ts";
-import { enrollTraining, logoutTraining, trainingSession } from "./training-session.ts";
+import {
+  enrollTraining,
+  logoutTraining,
+  trainingSession,
+} from "./training-session.ts";
 import { TrainingScreen } from "./training-screen.tsx";
 import "./training.css";
 
 export type TrainingPreferences = { locale: Locale; theme: Theme };
 
 type Ready = { access: Access; store: AccountStore; initial: AccountRecords };
-type State = { kind: "loading" | "locked" | "failed" } | { kind: "ready"; data: Ready };
+type State =
+  | { kind: "loading" | "locked" | "failed" }
+  | { kind: "ready"; data: Ready };
 
 export function TrainingApp({ locale, theme }: TrainingPreferences) {
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -28,9 +34,30 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
   const db = useRef<IDBDatabase | null>(null);
   const refresh = useRef<() => Promise<void>>(async () => {});
   const ready = state.kind === "ready" ? state.data : null;
-  const message = locale === "pt-BR"
-    ? { loading: "Verificando acesso…", locked: "Treino bloqueado", signIn: "Entrar", failed: "Não foi possível verificar o acesso", retry: "Tentar novamente", enroll: "Ativar treino offline", logout: "Sair", logoutFailed: "A saída do treino foi registrada neste dispositivo. A sessão será encerrada quando a conexão voltar." }
-    : { loading: "Checking access…", locked: "Training locked", signIn: "Sign in", failed: "Could not verify access", retry: "Try again", enroll: "Enable offline training", logout: "Sign out", logoutFailed: "Training is locked on this device. Sign-out will finish when the connection returns." };
+  const message =
+    locale === "pt-BR"
+      ? {
+          loading: "Verificando acesso…",
+          locked: "Treino bloqueado",
+          signIn: "Entrar",
+          failed: "Não foi possível verificar o acesso",
+          retry: "Tentar novamente",
+          enroll: "Ativar treino offline",
+          logout: "Sair",
+          logoutFailed:
+            "A saída do treino foi registrada neste dispositivo. A sessão será encerrada quando a conexão voltar.",
+        }
+      : {
+          loading: "Checking access…",
+          locked: "Training locked",
+          signIn: "Sign in",
+          failed: "Could not verify access",
+          retry: "Try again",
+          enroll: "Enable offline training",
+          logout: "Sign out",
+          logoutFailed:
+            "Training is locked on this device. Sign-out will finish when the connection returns.",
+        };
 
   useEffect(() => {
     const lifetime = new AbortController();
@@ -59,9 +86,12 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
           let initial = await store.read();
           if (!Object.keys(initial.base).length && !initial.queue.length) {
             initial = await store.update((records) => {
-              if (Object.keys(records.base).length || records.queue.length) return;
+              if (Object.keys(records.base).length || records.queue.length)
+                return;
               addSession(records, crypto.randomUUID(), crypto.randomUUID(), {
-                createdAt: new Date().toISOString(), event: "333", mode: "REGULAR",
+                createdAt: new Date().toISOString(),
+                event: "333",
+                mode: "REGULAR",
                 name: locale === "pt-BR" ? "Padrão" : "Default",
               });
             });
@@ -79,7 +109,9 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
             setState({ kind: "failed" });
           }
         }
-      })().finally(() => { inFlight = undefined; });
+      })().finally(() => {
+        inFlight = undefined;
+      });
       return inFlight;
     };
     refresh.current = run;
@@ -88,29 +120,69 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
     window.addEventListener("online", run, { signal });
     window.addEventListener("offline", run, { signal });
     window.addEventListener("pageshow", run, { signal });
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) void run();
-    }, { signal });
+    document.addEventListener(
+      "visibilitychange",
+      () => {
+        if (!document.hidden) void run();
+      },
+      { signal },
+    );
     return () => {
       lifetime.abort();
       watching();
       clearInterval(clock);
       db.current = null;
-      void database.then((current) => current.close(), () => {});
+      void database.then(
+        (current) => current.close(),
+        () => {},
+      );
     };
   }, [locale]);
 
-  const grantReady = ready?.access.mode === "LOCAL_ONLY" || !!ready?.access.grantUntil;
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      localStorage.setItem(
+        "cubecore-offline-preferences",
+        JSON.stringify({ locale, theme }),
+      );
+    } catch {
+      // The offline shell can use defaults when preference storage is unavailable.
+    }
+  }, [locale, theme, ready]);
+
+  const grantReady =
+    ready?.access.mode === "LOCAL_ONLY" || !!ready?.access.grantUntil;
   const grantStore = ready?.store;
   useEffect(() => {
     if (!grantReady || !grantStore) return;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort("OFFLINE_TIMEOUT"), 12_000);
-    void verifyOffline("/training-worker.js", () => grantStore.update(() => {}), controller.signal).then(
-      () => { if (!controller.signal.aborted) setOffline("ready"); },
-      () => { if (controller.signal.reason === undefined || controller.signal.reason === "OFFLINE_TIMEOUT") setOffline("failed"); },
-    ).finally(() => clearTimeout(timeout));
-    return () => { clearTimeout(timeout); controller.abort(); };
+    const timeout = setTimeout(
+      () => controller.abort("OFFLINE_TIMEOUT"),
+      12_000,
+    );
+    void verifyOffline(
+      "/training-worker.js",
+      () => grantStore.update(() => {}),
+      controller.signal,
+    )
+      .then(
+        () => {
+          if (!controller.signal.aborted) setOffline("ready");
+        },
+        () => {
+          if (
+            controller.signal.reason === undefined ||
+            controller.signal.reason === "OFFLINE_TIMEOUT"
+          )
+            setOffline("failed");
+        },
+      )
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
   }, [grantReady, grantStore]);
 
   async function enroll() {
@@ -118,7 +190,6 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
     setWorking(true);
     try {
       await enrollTraining(db.current, ready.access);
-      localStorage.setItem("cubecore-offline-preferences", JSON.stringify({ locale, theme }));
       await refresh.current();
     } catch {
       setOffline("failed");
@@ -149,21 +220,39 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
         {ready && (
           <div className="training-actions">
             {ready.access.mode === "ONLINE" && offline !== "ready" && (
-              <Button variant="secondary" disabled={working} onClick={enroll}>{message.enroll}</Button>
+              <Button variant="secondary" disabled={working} onClick={enroll}>
+                {message.enroll}
+              </Button>
             )}
-            <Button variant="quiet" disabled={working} onClick={logout}>{message.logout}</Button>
+            <Button variant="quiet" disabled={working} onClick={logout}>
+              {message.logout}
+            </Button>
           </div>
         )}
       </header>
       {ready ? (
-        <TrainingScreen key={ready.access.generation} locale={locale} store={ready.store} initial={ready.initial} offline={offline} />
+        <TrainingScreen
+          key={ready.access.generation}
+          locale={locale}
+          store={ready.store}
+          initial={ready.initial}
+          offline={offline}
+        />
       ) : (
         <main className="entry-main">
-          <p role="status">{logoutFailed ? message.logoutFailed : message[state.kind === "ready" ? "loading" : state.kind]}</p>
+          <p role="status">
+            {logoutFailed
+              ? message.logoutFailed
+              : message[state.kind === "ready" ? "loading" : state.kind]}
+          </p>
           {state.kind !== "loading" && (
             <div className="training-actions">
-              <Button onClick={() => void refresh.current()}>{message.retry}</Button>
-              {!logoutFailed && <a href={"/login?returnTo=/training"}>{message.signIn}</a>}
+              <Button onClick={() => void refresh.current()}>
+                {message.retry}
+              </Button>
+              {!logoutFailed && (
+                <a href={"/login?returnTo=/training"}>{message.signIn}</a>
+              )}
             </div>
           )}
         </main>

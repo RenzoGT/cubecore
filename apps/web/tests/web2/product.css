@@ -492,3 +492,35 @@
     max-block-size: 360px;
   }
 }
+
+.cc-shell:has(.product-timer[data-focus]) > :not(.cc-shell-content),
+body:has(.product-timer[data-focus]) .web2-controls,
+.cc-shell:has(.product-timer[data-focus]) .product-toolbar,
+.product-timer[data-focus] > :not(.product-time, .product-focus-brand) {
+  display: none;
+}
+body:has(.product-timer[data-focus]) { overflow: hidden; }
+.product-timer[data-focus] .product-time button {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--surface);
+  font-size: min(7.3125rem, 23vw, 35dvh);
+  font-variant-numeric: tabular-nums;
+  border-radius: 0;
+}
+.product-timer[data-focus] .product-time button:focus-visible { outline: 0; }
+.product-focus-brand {
+  position: fixed;
+  z-index: 11;
+  inset: calc(env(safe-area-inset-top) + var(--space-12)) env(safe-area-inset-right)
+    auto env(safe-area-inset-left);
+  text-align: center;
+  pointer-events: none;
+}

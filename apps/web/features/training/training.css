@@ -142,6 +142,7 @@
   font: inherit;
   cursor: pointer;
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
 .training-pad b {
@@ -410,6 +411,7 @@ body:has(.training[data-focus]) { overflow: hidden; }
   font-variant-numeric: tabular-nums;
   font-size: min(7.3125rem, 23vw, 35dvh);
 }
+.training[data-focus] .training-pad[data-armed] b { color: var(--link); }
 .training-focus-brand {
   position: fixed;
   z-index: 11;
@@ -417,13 +419,4 @@ body:has(.training[data-focus]) { overflow: hidden; }
     auto env(safe-area-inset-left);
   text-align: center;
   pointer-events: none;
-}
-.training-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  clip-path: inset(50%);
-  overflow: hidden;
-  white-space: nowrap;
 }

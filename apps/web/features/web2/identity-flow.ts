@@ -3,7 +3,12 @@ import { transitionAccess } from "../training/browser-access.ts";
 import { safeDestination } from "./viewer.ts";
 import { identityRequest, withSessionLock } from "./session.ts";
 
-export type PrimaryProof = (request: { method: "PASSWORD" | "GOOGLE"; email?: string; password?: string; create?: boolean }) => Promise<string>;
+export type PrimaryProof = (request: {
+  method: "PASSWORD" | "GOOGLE";
+  email?: string;
+  password?: string;
+  create?: boolean;
+}) => Promise<string>;
 
 export type Challenge = {
   id?: string;
@@ -22,36 +27,56 @@ async function closeCurrentTrainingGate() {
   try {
     const gate = await readGate(db);
     if (gate?.logoutPending) await identityRequest("/auth/logout", {});
-    if (gate?.member || gate?.logoutPending) await transitionAccess(db, null, "", Date.now());
+    if (gate?.member || gate?.logoutPending)
+      await transitionAccess(db, null, "", Date.now());
   } finally {
     db.close();
   }
 }
 
-export function startIdentity(provider: PrimaryProof, request: Parameters<PrimaryProof>[0], returnTo?: string) {
+export function startIdentity(
+  provider: PrimaryProof,
+  request: Parameters<PrimaryProof>[0],
+  returnTo?: string,
+) {
   return withSessionLock(async () => {
     await closeCurrentTrainingGate();
-    await identityRequest("/auth/login/start", { returnTo: safeDestination(returnTo) ?? "/training" });
+    await identityRequest("/auth/login/start", {
+      returnTo: safeDestination(returnTo) ?? "/training",
+    });
     const proof = await provider(request);
-    return identityRequest<LoginReply>("/auth/login/exchange", { method: request.method, proof });
+    return identityRequest<LoginReply>("/auth/login/exchange", {
+      method: request.method,
+      proof,
+    });
   });
 }
 
-export function verifyIdentity(step: "SIGN_IN_CODE" | "VERIFY_EMAIL", challengeId: string, code: string) {
+export function verifyIdentity(
+  step: "SIGN_IN_CODE" | "VERIFY_EMAIL",
+  challengeId: string,
+  code: string,
+) {
   return withSessionLock(async () => {
     if (step === "SIGN_IN_CODE") await closeCurrentTrainingGate();
     return identityRequest<LoginReply>(
-    step === "SIGN_IN_CODE" ? "/auth/login/verify" : "/auth/signup/verify",
+      step === "SIGN_IN_CODE" ? "/auth/login/verify" : "/auth/signup/verify",
       { challengeId, code },
     );
   });
 }
 
 export function resendIdentity() {
-  return withSessionLock(() => identityRequest<LoginReply>("/auth/challenge/resend", {}));
+  return withSessionLock(() =>
+    identityRequest<LoginReply>("/auth/challenge/resend", {}),
+  );
 }
 
-export function completeIdentity(fields: { handle: string; displayName: string; ageConfirmed: boolean }) {
+export function completeIdentity(fields: {
+  handle: string;
+  displayName: string;
+  ageConfirmed: boolean;
+}) {
   return withSessionLock(async () => {
     await closeCurrentTrainingGate();
     return identityRequest<LoginReply>("/auth/signup/complete", fields);

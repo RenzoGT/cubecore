@@ -93,6 +93,12 @@ function applyResults(
     if (!queued) continue;
     const key = recordKey(queued);
     if (result.status === "REJECTED") {
+      if (
+        result.current &&
+        (recordKey(result.current) !== key ||
+          result.current.revision !== result.currentRevision)
+      )
+        throw new Error("INVALID_SYNC_RESULT");
       const local = projection(records)[key];
       records.conflicts[result.operationId] = { ...result, local };
       if (
@@ -134,12 +140,24 @@ async function recover(
   signal: AbortSignal,
 ) {
   const changes: Change[] = [];
+  const cursors = new Set<string>();
+  const entities = new Set<string>();
   let cursor: string | null = null;
   let complete = false;
   for await (const page of transport.snapshot(signal)) {
     signal.throwIfAborted();
-    if (complete) throw new Error("INVALID_SNAPSHOT");
-    changes.push(...page.changes);
+    if (
+      complete ||
+      (page.hasMore && (!page.nextCursor || cursors.has(page.nextCursor)))
+    )
+      throw new Error("INVALID_SNAPSHOT");
+    if (page.hasMore && page.nextCursor) cursors.add(page.nextCursor);
+    for (const change of page.changes) {
+      const key = recordKey(change);
+      if (entities.has(key)) throw new Error("INVALID_SNAPSHOT");
+      entities.add(key);
+      changes.push(change);
+    }
     cursor = page.nextCursor;
     complete = !page.hasMore;
   }

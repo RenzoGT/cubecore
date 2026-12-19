@@ -3,12 +3,7 @@
 import { useOptimistic, useTransition } from "react";
 import { PreferenceControls } from "./preference-controls";
 import { updatePreferences } from "../app/preferences-action";
-import {
-  isLocale,
-  isTheme,
-  type Locale,
-  type Theme,
-} from "../lib/i18n";
+import { isLocale, isTheme, type Locale, type Theme } from "../lib/i18n";
 
 export function Preferences({
   locale,
@@ -31,7 +26,12 @@ export function Preferences({
     });
   }
 
-  return <PreferenceControls locale={selectedLocale} theme={selectedTheme}
-    setLocale={(value) => changePreference("locale", value)}
-    setTheme={(value) => changePreference("theme", value)} />;
+  return (
+    <PreferenceControls
+      locale={selectedLocale}
+      theme={selectedTheme}
+      setLocale={(value) => changePreference("locale", value)}
+      setTheme={(value) => changePreference("theme", value)}
+    />
+  );
 }

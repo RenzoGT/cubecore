@@ -12,13 +12,7 @@ import { trainingCopy } from "./copy.ts";
 import type { TrainingCopy, TrainingLocale } from "./copy.ts";
 import type { AccountStore } from "./database.ts";
 import { manualSetup } from "./model.ts";
-import type {
-  Candidate,
-  Correction,
-  Marker,
-  Mode,
-  Setup,
-} from "./model.ts";
+import type { Candidate, Correction, Marker, Mode, Setup } from "./model.ts";
 import {
   addSession,
   changeAttempt,
@@ -77,24 +71,60 @@ function PenaltyEditor({
         submit(value);
       }}
     >
-      <Choice label={copy.override} value={override ?? ""} disabled={interrupted}
-        onChange={(override) => setValue({ ...value, override: override || null })}
-        items={[
-          { value: "", label: copy.automatic }, { value: "OK", label: copy.ok },
-          { value: "PLUS_TWO", label: copy.plus }, { value: "DNF", label: copy.dnf },
-        ] as const} />
+      <Choice
+        label={copy.override}
+        value={override ?? ""}
+        disabled={interrupted}
+        onChange={(override) =>
+          setValue({ ...value, override: override || null })
+        }
+        items={
+          [
+            { value: "", label: copy.automatic },
+            { value: "OK", label: copy.ok },
+            { value: "PLUS_TWO", label: copy.plus },
+            { value: "DNF", label: copy.dnf },
+          ] as const
+        }
+      />
       {incidents.map((incident) => (
         <fieldset key={incident.id} className="training-incident">
-          <Choice label={copy.edit} value={incident.penalty}
-            items={[{ value: "PLUS_TWO", label: copy.plus }, { value: "DNF", label: copy.dnf }] as const}
-            onChange={(penalty) => setValue({ ...value, incidents: incidents.map((item) =>
-              item.id === incident.id ? { ...item, penalty } : item,
-            ) })} />
-          <Choice label={copy.addIncident} value={incident.reason}
-            items={[{ value: "FINISH", label: copy.finish }, { value: "OTHER", label: copy.other }] as const}
-            onChange={(reason) => setValue({ ...value, incidents: incidents.map((item) =>
-              item.id === incident.id ? { ...item, reason } : item,
-            ) })} />
+          <Choice
+            label={copy.edit}
+            value={incident.penalty}
+            items={
+              [
+                { value: "PLUS_TWO", label: copy.plus },
+                { value: "DNF", label: copy.dnf },
+              ] as const
+            }
+            onChange={(penalty) =>
+              setValue({
+                ...value,
+                incidents: incidents.map((item) =>
+                  item.id === incident.id ? { ...item, penalty } : item,
+                ),
+              })
+            }
+          />
+          <Choice
+            label={copy.addIncident}
+            value={incident.reason}
+            items={
+              [
+                { value: "FINISH", label: copy.finish },
+                { value: "OTHER", label: copy.other },
+              ] as const
+            }
+            onChange={(reason) =>
+              setValue({
+                ...value,
+                incidents: incidents.map((item) =>
+                  item.id === incident.id ? { ...item, reason } : item,
+                ),
+              })
+            }
+          />
           <Button
             variant="secondary"
             onClick={() => {
@@ -424,10 +454,13 @@ export function TrainingScreen({
     !!interrupted ||
     busy ||
     syncStatus === "syncing";
-  const focused = input.state.phase === "inspection" || input.state.phase === "running";
+  const focused =
+    input.state.phase === "inspection" || input.state.phase === "running";
   const pad = useRef<HTMLButtonElement>(null);
   const cancelInspection = useRef(discardCapture);
-  useEffect(() => { cancelInspection.current = discardCapture; });
+  useEffect(() => {
+    cancelInspection.current = discardCapture;
+  });
   useEffect(() => {
     if (!focused) return;
     pad.current?.focus({ preventScroll: true });
@@ -436,7 +469,11 @@ export function TrainingScreen({
         event.preventDefault();
         pad.current?.focus({ preventScroll: true });
       }
-      if (event.key === "Escape" && !event.repeat && pad.current?.dataset.phase === "inspection") {
+      if (
+        event.key === "Escape" &&
+        !event.repeat &&
+        pad.current?.dataset.phase === "inspection"
+      ) {
         event.preventDefault();
         void cancelInspection.current();
       }
@@ -448,7 +485,10 @@ export function TrainingScreen({
     if (!("serviceWorker" in navigator)) return;
     const worker = navigator.serviceWorker;
     const respond = (event: MessageEvent) => {
-      if (event.data === "training-cache-idle" && event.source === worker.controller) {
+      if (
+        event.data === "training-cache-idle" &&
+        event.source === worker.controller
+      ) {
         event.ports[0]?.postMessage(!unavailable);
       }
     };
@@ -495,7 +535,11 @@ export function TrainingScreen({
 
   return (
     <main className="training" data-focus={focused || undefined}>
-      {focused && <div className="training-focus-brand" aria-hidden="true"><Brand /></div>}
+      {focused && (
+        <div className="training-focus-brand" aria-hidden="true">
+          <Brand />
+        </div>
+      )}
       <header className="training-heading">
         <h1>{copy.timer}</h1>
         <Button
@@ -562,6 +606,7 @@ export function TrainingScreen({
                 ref={pad}
                 data-timer-pad=""
                 data-phase={input.state.phase}
+                data-armed={input.held || undefined}
                 aria-label={copy.time}
                 aria-describedby="training-hint"
                 aria-disabled={
@@ -574,8 +619,14 @@ export function TrainingScreen({
                 {...input.pointer}
               >
                 <b aria-hidden="true">{visibleTime}</b>
-                <span id="training-hint" className={focused ? "training-sr-only" : undefined} role="status">
-                  {hint}{input.state.phase === "inspection" && " · " + copy.cancel + " (Escape)"}
+                <span
+                  id="training-hint"
+                  className={focused ? "training-visually-hidden" : undefined}
+                  role="status"
+                >
+                  {hint}
+                  {input.state.phase === "inspection" &&
+                    " · " + copy.cancel + " (Escape)"}
                 </span>
               </button>
 

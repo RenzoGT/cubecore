@@ -2,7 +2,15 @@ import { useId } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { Icon } from "./icon";
 
-export function Choice<T extends string>({ label, items, value, onChange, disabled, name, compact }: {
+export function Choice<T extends string>({
+  label,
+  items,
+  value,
+  onChange,
+  disabled,
+  name,
+  compact,
+}: {
   label: string;
   items: readonly { value: T; label: ReactNode }[];
   value: T;
@@ -18,8 +26,13 @@ export function Choice<T extends string>({ label, items, value, onChange, disabl
       <div className="cc-choice-options">
         {items.map((item) => (
           <label key={item.value}>
-            <input type="radio" name={name ?? id} value={item.value}
-              checked={item.value === value} onChange={() => onChange(item.value)} />
+            <input
+              type="radio"
+              name={name ?? id}
+              value={item.value}
+              checked={item.value === value}
+              onChange={() => onChange(item.value)}
+            />
             <span>{item.label}</span>
           </label>
         ))}

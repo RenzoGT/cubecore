@@ -1,9 +1,18 @@
-import { identityRequest, viewerUnderLock, withSessionLock } from "../web2/session.ts";
+import {
+  identityRequest,
+  viewerUnderLock,
+  withSessionLock,
+} from "../web2/session.ts";
 import type { Access, Gate } from "./access.ts";
 import { localAccess } from "./access.ts";
 import { transitionAccess } from "./browser-access.ts";
 import { checkGate, readGate } from "./database.ts";
-import { enrollInstallation, installationFor, restoreEnrollment, updateVerificationKeys } from "./enrollment.ts";
+import {
+  enrollInstallation,
+  installationFor,
+  restoreEnrollment,
+  updateVerificationKeys,
+} from "./enrollment.ts";
 
 async function finishLogout(db: IDBDatabase) {
   await identityRequest("/auth/logout", {});
@@ -21,14 +30,19 @@ export function enrollTraining(db: IDBDatabase, access: Access) {
   return withSessionLock(async () => {
     await checkGate(db, access, Date.now);
     const result = await viewerUnderLock();
-    if (result.kind !== "ready" || result.viewer.id !== access.member) throw new Error("ACCESS_LOCKED");
+    if (result.kind !== "ready" || result.viewer.id !== access.member)
+      throw new Error("ACCESS_LOCKED");
     await enrollInstallation(db, access);
   });
 }
 
 async function restoreLocal(db: IDBDatabase, gate: Gate | null) {
   if (!gate?.member || gate.logoutPending) return null;
-  const access = localAccess(gate, await restoreEnrollment(db, gate), Date.now());
+  const access = localAccess(
+    gate,
+    await restoreEnrollment(db, gate),
+    Date.now(),
+  );
   if (access) await checkGate(db, access, Date.now);
   return access;
 }
@@ -67,17 +81,26 @@ export async function trainingSession(db: IDBDatabase, signal: AbortSignal) {
     }
     const member = result.viewer.id;
     const { id } = await installationFor(db, member);
-    const gate = existing?.member === member && existing.installation === id
-      ? existing
-      : await transitionAccess(db, member, id, now);
+    const gate =
+      existing?.member === member && existing.installation === id
+        ? existing
+        : await transitionAccess(db, member, id, now);
     const previouslyEnrolled = await restoreEnrollment(db, gate);
     if (previouslyEnrolled) await updateVerificationKeys(db, gate);
-    const checked = previouslyEnrolled && localAccess(gate, await restoreEnrollment(db, gate), Date.now());
+    const checked =
+      previouslyEnrolled &&
+      localAccess(gate, await restoreEnrollment(db, gate), Date.now());
     if (previouslyEnrolled && !checked) {
       await transitionAccess(db, null, "", Date.now());
       return null;
     }
-    const access: Access = { ...gate, member, mode: "ONLINE", until: checked?.until ?? now + 120_000, grantUntil: checked?.until };
+    const access: Access = {
+      ...gate,
+      member,
+      mode: "ONLINE",
+      until: checked?.until ?? now + 120_000,
+      grantUntil: checked?.until,
+    };
     await checkGate(db, access, Date.now);
     return access;
   });

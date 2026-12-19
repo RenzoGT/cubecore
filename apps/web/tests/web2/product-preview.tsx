@@ -173,7 +173,8 @@ function Timer({
   const [scramble, setScramble] = useState(0);
   const readings = times.map((value) => timeValue(value));
   return (
-    <section className="product-pad product-timer" aria-label={copy.timer}>
+    <section className="product-pad product-timer" aria-label={copy.timer} data-focus={running || undefined}>
+      {running && <div className="product-focus-brand" aria-hidden="true"><Brand /></div>}
       <span className="product-session">
         3×3 <span>{copy.session}</span>
       </span>
@@ -202,7 +203,7 @@ function Timer({
         </button>
         <span
           role="status"
-          className={running ? "product-clock-status" : "product-medal"}
+          className={running ? "product-visually-hidden" : "product-medal"}
         >
           {!running && <Icon name="competitions" />}
           {running ? (

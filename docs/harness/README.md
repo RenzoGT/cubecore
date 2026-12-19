@@ -1,6 +1,6 @@
 # CubeCore delivery harness
 
-**Next · WEB3-INT transport, then G1.** [BE3](reviews/be3-web3-int.md#be3-retest-at-3c11b8e) is accepted with contract `be3-training-2`. Writes are released. [BE2](reviews/be2.md) and [WEB3](reviews/web3.md) are accepted. Connect real sessions and durable sync for [G1](review.md#review-gates). Apply [UI-01–04](../design/studio/frontend.md#product-ui-rules) in the next web packet. See the [roadmap](roadmap.md).
+**Next · Plan BE4 and WEB4 after G1.** [BE3, WEB3-INT and G1](reviews/be3-web3-int.md) are accepted on local integration. Physical devices and live providers remain open. [BE2](reviews/be2.md) and [WEB3](reviews/web3.md) are accepted. Connect real sessions and durable sync for [G1](review.md#review-gates). Apply [UI-01–04](../design/studio/frontend.md#product-ui-rules) in the next web packet. See the [roadmap](roadmap.md).
 
 ## Start here
 
@@ -27,8 +27,8 @@ The coordinator updates this table after receiving a start, block, review or acc
 | WEB2-UI | Web | Apply approved Three faces screens to existing client and previews | WEB2 preview | Accepted | [PR #4](https://github.com/RenzoGT/cubecore/pull/4) · [14ee865 retest](reviews/web2-ui.md#retest) · All four regressions passed. Live features remain with WEB3–WEB5 |
 | WEB3 | Web | Local 3×3 engine, offline shell and pending records | WEB1, training-v1 | Accepted | [PR #11](https://github.com/RenzoGT/cubecore/pull/11) · [5d0ad94 retest](reviews/web3.md#retest) · Fixture identity and sync peer. Real BE2 adapter, BE3 sync and G1 pending |
 | BE3 | Backend | Account-scoped sync, revisions and replay | BE2 | Accepted | [PR #17](https://github.com/RenzoGT/cubecore/pull/17) · [3c11b8e retest](reviews/be3-web3-int.md#be3-retest-at-3c11b8e) · Contract `be3-training-2` |
-| WEB3-INT | Web | Connect sessions, grants and training, apply UI-01–04 | BE2, WEB3 | Active | [PR #18](https://github.com/RenzoGT/cubecore/pull/18) draft · [cd641c4 review](reviews/be3-web3-int.md#web3-int-evidence) · Bind the reviewed SDL to `TrainingTransport` |
-| G1 | Coordinator | Review integrated login and five offline solves | BE3, WEB3-INT | Waiting | [Two accounts and five attempts](review.md#review-gates) |
+| WEB3-INT | Web | Connect sessions, grants and training, apply UI-01–04 | BE2, WEB3 | Accepted | [PR #18](https://github.com/RenzoGT/cubecore/pull/18) · [96c89d5 retest](reviews/be3-web3-int.md#web3-int-retest-at-96c89d5) · Writes need the `be3-training-2` build setting |
+| G1 | Coordinator | Review integrated login and five offline solves | BE3, WEB3-INT | Accepted | [G1 record](reviews/be3-web3-int.md#g1) on main `79e6e4f` · Real Go and PostgreSQL with synthetic providers. Physical devices and live providers pending |
 | BE4 | Backend | Authorized media, posts, feeds and revocation | G1 | Waiting | — |
 | WEB4 | Web | Draft, video composer, Following and interactions | G1, BE4 contract | Waiting | — |
 | BE5 | Backend | Reviewed lesson projection and WCA source adapter | BE2, scheduling after BE4 for demo | Waiting | — |

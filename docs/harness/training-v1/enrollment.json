@@ -1,0 +1,92 @@
+{
+  "contract": "training-v1",
+  "subject": "10000000-0000-4000-8000-000000000001",
+  "installation": "device-A",
+  "audience": "cubecore-offline",
+  "scope": "training:local",
+  "issuedAt": "2026-12-19T12:00:00.000Z",
+  "cases": [
+    {
+      "id": "access-expired-local-valid",
+      "familyDaysRemaining": 30,
+      "elapsedSeconds": 900,
+      "overrides": {},
+      "expected": "LOCAL_ONLY",
+      "apiAuthorized": false
+    },
+    {
+      "id": "last-valid-second",
+      "familyDaysRemaining": 30,
+      "elapsedSeconds": 604799,
+      "overrides": {},
+      "expected": "LOCAL_ONLY",
+      "apiAuthorized": false
+    },
+    {
+      "id": "seven-day-limit",
+      "familyDaysRemaining": 30,
+      "elapsedSeconds": 604800,
+      "overrides": {},
+      "expected": "LOCKED",
+      "apiAuthorized": false
+    },
+    {
+      "id": "family-limit",
+      "familyDaysRemaining": 2,
+      "elapsedSeconds": 172800,
+      "overrides": {},
+      "expected": "LOCKED",
+      "apiAuthorized": false
+    },
+    {
+      "id": "different-account",
+      "familyDaysRemaining": 30,
+      "elapsedSeconds": 1,
+      "overrides": {
+        "member": "10000000-0000-4000-8000-000000000002"
+      },
+      "expected": "LOCKED",
+      "apiAuthorized": false
+    },
+    {
+      "id": "copied-grant",
+      "familyDaysRemaining": 30,
+      "elapsedSeconds": 1,
+      "overrides": {
+        "installation": "device-B"
+      },
+      "expected": "LOCKED",
+      "apiAuthorized": false
+    },
+    {
+      "id": "invalid-signature",
+      "familyDaysRemaining": 30,
+      "elapsedSeconds": 1,
+      "overrides": {
+        "signatureValid": false
+      },
+      "expected": "LOCKED",
+      "apiAuthorized": false
+    },
+    {
+      "id": "wrong-audience",
+      "familyDaysRemaining": 30,
+      "elapsedSeconds": 1,
+      "overrides": {
+        "audience": "other"
+      },
+      "expected": "LOCKED",
+      "apiAuthorized": false
+    },
+    {
+      "id": "logout",
+      "familyDaysRemaining": 30,
+      "elapsedSeconds": 1,
+      "overrides": {
+        "loggedOut": true
+      },
+      "expected": "LOCKED",
+      "apiAuthorized": false
+    }
+  ]
+}

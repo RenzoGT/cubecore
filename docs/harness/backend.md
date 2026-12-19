@@ -14,11 +14,15 @@ Start with [BE2](#be2--identity-and-relationships). Read the [shared boundaries]
 
 ## BE2 · Identity and relationships
 
+**Ready** · Use the [BE2 prompt](prompts/be2.md) and [training-v1 enrollment boundary](training-v1/README.md). WEB3 uses isolated adapters in parallel. BE3 owns remote training synchronization.
+
 After BE1, implement [AUTH-01 through AUTH-08](../../specs/authentication/README.md) and [PROFILE-01 through PROFILE-06](../../specs/profiles/README.md) in separately reviewable slices. Use fake credential and mail adapters for deterministic tests. Enforce the verified member boundary, challenge expiry and one-use redemption, session rotation, logout, recovery, explicit linking and offline grant expiry. Exercise concurrent handle creation, follow approval by the correct member, removal and nested reads. Supply renewal and account-switch fixtures to the web team.
 
 Mark AUTH-09 pending until the isolated provider trial is authorized and measured. [ADR 0004](../adr/0004-identity.md) describes the candidate and unresolved policies. Record test defaults as provisional.
 
 ## BE3 · Durable training sync
+
+Use [training-v1](training-v1/README.md) and its [shared operations and outcomes](training-v1/examples.json) as the minimum interoperability test for the Go implementation.
 
 Publish the [training contract](../architecture/timer.md#local-records-and-sync-protocol) early enough for WEB3. Persist owner-scoped sessions, attempt revisions, operation receipts, deletions and paginated changes. Exercise [TIMER-03 through TIMER-07](../../specs/timer/README.md), API-05 and authorization limits in API-07. Include an interrupted batch, reordered requests, two devices, replay with changed input and cursor recovery. Use real PostgreSQL transactions in integration tests. Return the fixture and count query for G1.
 

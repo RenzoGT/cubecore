@@ -4,7 +4,7 @@
 
 CubeCore is a social hub for speedcubers. The first beta aims to connect a video in the feed to a 3×3 lesson, offline practice and a post shared with a follower. Members choose what to publish. Official WCA results have their own source and attribution.
 
-**Current state** · The [Next.js client](apps/web/README.md) has a bilingual sign-in screen, light and dark themes, and isolated previews for components, authentication and profile privacy. Credentials are disabled until live authentication is ready. The NestJS starter remains the local API. The Go service is [under review](docs/harness/reviews/be1-web1.md#backend-corrections) on its own branch. The [rounded 3D cube study](docs/design/cube-3d/README.md) runs separately.
+**Current state** · The [Next.js client](apps/web/README.md) has a bilingual sign-in screen, light and dark themes, and isolated previews for components, authentication and profile privacy. Credentials are disabled until live authentication is ready. The NestJS starter remains the local API. The [Go service](services/api/README.md) passed the [BE1 review](docs/harness/reviews/be1-retest.md#acceptance) and runs independently. The [rounded 3D cube study](docs/design/cube-3d/README.md) runs separately.
 
 **Web progress** · [WEB2-UI](docs/harness/reviews/web2-ui.md#retest) is on main. The [delivery board](docs/harness/README.md) tracks WEB3 and the training contract. Preserve the [approved mobile screens](docs/design/studio/README.md) and [frontend standard](docs/design/studio/frontend.md). Live authorization still requires BE2.
 
@@ -45,4 +45,4 @@ docker compose stop
 - [Hosting options](docs/infrastructure/hosting.md) and [monthly budgets in BRL](docs/infrastructure/costs.md)
 - [Working agreement](AGENTS.md) and [CI workflow](.github/workflows/ci.yml)
 
-The current workspaces are `apps/web`, `apps/api` and the shared packages under `packages/`. The proposed Go service will live in `services/api`. Keep the existing API available until the transition checks pass.
+The current workspaces are `apps/web`, `apps/api` and the shared packages under `packages/`. The standalone Go module lives in `services/api`. Keep the existing API available until the transition checks pass.

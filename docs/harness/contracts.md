@@ -23,7 +23,7 @@ Use separate checkouts for simultaneous work. Never switch branches underneath a
 
 ## WEB2 viewer fixtures
 
-The reviewed [be1-viewer-1 reference](https://github.com/RenzoGT/cubecore/blob/bcd5842515c1d17b55875d248043c1909e49586a/services/api/docs/graphql-contract.md) is sufficient for UI work. Its [SDL](https://github.com/RenzoGT/cubecore/tree/bcd5842515c1d17b55875d248043c1909e49586a/services/api/schema) stays on the backend branch. Use `query Me { me { id handle displayName createdAt } }` in test descriptions. Treat the ID as opaque and the timestamp as a UTC string.
+The reviewed [be1-viewer-1 reference](../../services/api/docs/graphql-contract.md) and [viewer SDL](../../services/api/schema/identity.graphql) are on main. Use `query Me { me { id handle displayName createdAt } }` in test descriptions. Treat the ID as opaque and the timestamp as a UTC string.
 
 The following synthetic HTTP cases belong only in a test or isolated preview. No authenticated response is available in the running application yet.
 

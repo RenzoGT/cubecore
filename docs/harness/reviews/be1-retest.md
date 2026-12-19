@@ -1,8 +1,18 @@
 # BE1 · PostgreSQL retest
 
-**Changes requested** · [Draft PR #2](https://github.com/RenzoGT/cubecore/pull/2) · [First review](be1-web1.md#backend-corrections) · [Correction prompt](#handoff)
+**Accepted** · [Final checks](#acceptance) · [First review](be1-web1.md#backend-corrections) · [Archived prompt](#handoff)
 
-Reviewed [9a30b5a](https://github.com/RenzoGT/cubecore/commit/9a30b5a56c0b5d977fbe97b6fb83e52362a36880) on `feat/go-bootstrap` after `bcd5842`. The original reproductions now pass. Two further cases fail on the same ownership and readiness boundaries. Keep the branch in draft and retain the reviewed `be1-viewer-1` contract.
+## Acceptance
+
+[PR #2](https://github.com/RenzoGT/cubecore/pull/2) passed at [fab4665](https://github.com/RenzoGT/cubecore/commit/fab4665570cb3aa7b7b4a7ed735d920601dea21a). The [merge](https://github.com/RenzoGT/cubecore/commit/0a0659b71835567a61efcc1d3965e0851cb2ca25) matches the reviewed tree. The [Go service](../../../services/api/README.md) runs separately from Nest. Live sign-in and account relationships remain with BE2.
+
+- The coordinator repeated the two-schema rollback using the CLI migrator. After the local table was renamed, Down returned an error, version 1 stayed in place and public.members retained row 87. Normal rollback and reapplication also preserved the foreign row.
+- Readiness returned HTTP 503 with schema incompatible when display_name lost NOT NULL, even on an empty table. The authenticated viewer query succeeded before and after repair. The independent HTTP lifecycle returned 503, 200, 200, 503 and 200 for initial state, Up, replay, Down and reapplication.
+- Clean Windows export, Go 1.27.5, PostgreSQL 17.12 on loopback. All 58 submitted tests and subtests passed with database tests required and zero skips. Three additional checks passed. Module verification, go vet, regeneration of gqlgen and sqlc, and Compose configuration validation passed. Race detection remained unavailable with cgo disabled. No deployment or migration of shared data occurred.
+
+## Previous findings
+
+Reviewed [9a30b5a](https://github.com/RenzoGT/cubecore/commit/9a30b5a56c0b5d977fbe97b6fb83e52362a36880) on `feat/go-bootstrap` after `bcd5842`. Two additional cases failed on that revision. The evidence below describes the earlier build.
 
 ## P1 · Rollback can drop a table in a different schema
 
@@ -33,9 +43,11 @@ Reproduced twice on disposable databases with PostgreSQL 17.12 and its default `
 - The original foreign Goose fixture rejected Down, Status and Up, preserved rows 7 and 8 and version 1, and created no CubeCore history. Foreign and incompatible schemas returned HTTP 503. Tests also rejected missing or mistyped columns and a view in place of the table.
 - Three additional tests ran twice with a temporary Go test overlay. The two cases above failed both times. Healthy lifecycle checks passed both times. HTTP readiness was 503 before migration, 200 after Up, 200 after replay, 503 after Down and 200 after reapplying.
 - A separate clean export passed `go generate ./...` with no content differences after normalizing line endings. Race detection was unavailable with cgo disabled. The disposable servers were stopped. No shared database, user records or deployed service were involved.
-- Keep the existing draft open for corrections. No product changes are included in the review commit.
+- The PR remained in draft until the correction retest above.
 
 ## Handoff
+
+Archived after acceptance. Use the [delivery board](../README.md) for current work.
 
 ```text
 You own CubeCore BE1. Correct the two database regressions from the second review. Respond in Brazilian Portuguese. Write code, tests, documentation and commits in English.

@@ -25,6 +25,7 @@ func NewHandler(resolver *Resolver, logger *slog.Logger) *handler.Server {
 		Directives: graph.DirectiveRoot{Authenticated: authenticated},
 	}))
 	srv.AddTransport(transport.POST{})
+	srv.Use(trainingFieldLimit{})
 	srv.SetErrorPresenter(errorPresenter(logger))
 	srv.SetRecoverFunc(func(ctx context.Context, p any) error {
 		logger.ErrorContext(ctx, "graphql resolver panic",
@@ -65,6 +66,10 @@ func errorPresenter(logger *slog.Logger) gql.ErrorPresenterFunc {
 			Path:       presented.Path,
 			Locations:  presented.Locations,
 			Extensions: map[string]any{"code": string(appErr.Code)},
+		}
+		if appErr.Reason != "" {
+			// reason refines code, as on the /auth routes.
+			out.Extensions["reason"] = appErr.Reason
 		}
 		if appErr.Code == apperror.Internal || appErr.Code == apperror.Unavailable {
 			id := requestid.From(ctx)

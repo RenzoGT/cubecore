@@ -8,7 +8,13 @@ import (
 	"io"
 	"strconv"
 	"time"
+
+	"github.com/RenzoGT/cubecore/services/api/internal/transport/graphql/scalar"
 )
+
+type TrainingOperationResult interface {
+	IsTrainingOperationResult()
+}
 
 type FollowRequest struct {
 	Requester   *MemberSummary `json:"requester"`
@@ -74,6 +80,100 @@ type ProfileSettings struct {
 }
 
 type Query struct {
+}
+
+// The state of one entity after a committed write. Changes are ordered by
+// sequence, which is unique and gapless per member.
+type TrainingChange struct {
+	// Decimal string of the member's 64-bit change sequence.
+	Sequence string             `json:"sequence"`
+	Kind     TrainingEntityKind `json:"kind"`
+	EntityID string             `json:"entityId"`
+	Revision int                `json:"revision"`
+	// Server commit time of the deletion. Null while the entity exists.
+	DeletedAt *scalar.Millis `json:"deletedAt,omitempty"`
+	// The full resulting record. Null for a deletion.
+	Payload scalar.JSON `json:"payload,omitempty"`
+	// Server commit time of this change.
+	CommittedAt scalar.Millis `json:"committedAt"`
+}
+
+// A page of changes strictly after the supplied cursor.
+type TrainingChangePage struct {
+	// Ascending by sequence. At most first items.
+	Changes []TrainingChange `json:"changes"`
+	// Pass as after to continue. Points at the last delivered change. An empty
+	// page returns a cursor at the same position as after, reissued so that its
+	// lifetime restarts, or null when after was null.
+	NextCursor *string `json:"nextCursor,omitempty"`
+	// True when more changes exist after nextCursor.
+	HasMore bool `json:"hasMore"`
+}
+
+// One immutable training-v1 command. operationId identifies the command forever
+// for this member: an identical retry returns the original receipt, a changed
+// command under the same ID is rejected with ID_REUSED.
+type TrainingOperationInput struct {
+	// Lowercase canonical UUID generated on the device.
+	OperationID string             `json:"operationId"`
+	Kind        TrainingEntityKind `json:"kind"`
+	// Lowercase canonical UUID, stable across edits.
+	EntityID string         `json:"entityId"`
+	Action   TrainingAction `json:"action"`
+	// 0 for CREATE. The exact current positive revision for UPDATE and DELETE.
+	ExpectedRevision int `json:"expectedRevision"`
+	// The command payload. Send null explicitly for DELETE.
+	Payload scalar.JSON `json:"payload,omitempty"`
+}
+
+// The committed result of one operation. Identical on every replay.
+type TrainingReceipt struct {
+	OperationID string `json:"operationId"`
+	// Always APPLIED.
+	Status   TrainingResultStatus `json:"status"`
+	EntityID string               `json:"entityId"`
+	// The entity revision this operation produced.
+	Revision int `json:"revision"`
+	// Decimal sequence of the change this operation produced.
+	Sequence string `json:"sequence"`
+}
+
+func (TrainingReceipt) IsTrainingOperationResult() {}
+
+// An operation that changed nothing. No receipt or sequence was issued, so the
+// same operation ID can be sent again once the cause is resolved.
+type TrainingRejection struct {
+	OperationID string `json:"operationId"`
+	// Always REJECTED.
+	Status TrainingResultStatus    `json:"status"`
+	Code   TrainingRejectionCode   `json:"code"`
+	Reason TrainingRejectionReason `json:"reason"`
+	// For STALE_REVISION and DELETED: the entity's current revision, 0 when it does not exist.
+	CurrentRevision *int `json:"currentRevision,omitempty"`
+	// For STALE_REVISION and DELETED: the member's current record or tombstone.
+	Current *TrainingChange `json:"current,omitempty"`
+}
+
+func (TrainingRejection) IsTrainingOperationResult() {}
+
+// A page of a consistent account snapshot. Each entity appears once with its
+// latest state at the watermark, tombstones included, ordered by sequence.
+type TrainingSnapshotPage struct {
+	// Decimal sequence the whole snapshot is consistent at. Equal on every page.
+	Watermark string           `json:"watermark"`
+	Changes   []TrainingChange `json:"changes"`
+	// While hasMore, a snapshot cursor for the next trainingSnapshot page. On
+	// the last page, a trainingChanges cursor at the watermark, or null when the
+	// member has no changes.
+	NextCursor *string `json:"nextCursor,omitempty"`
+	HasMore    bool    `json:"hasMore"`
+}
+
+type TrainingSyncResult struct {
+	// One result per submitted operation, in submission order.
+	Results []TrainingOperationResult `json:"results"`
+	// Changes after the supplied cursor, read after the writes. 20 at most.
+	Page *TrainingChangePage `json:"page"`
 }
 
 type UpdateProfileInput struct {
@@ -263,6 +363,296 @@ func (e *StatisticsVisibility) UnmarshalJSON(b []byte) error {
 }
 
 func (e StatisticsVisibility) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type TrainingAction string
+
+const (
+	TrainingActionCreate TrainingAction = "CREATE"
+	TrainingActionUpdate TrainingAction = "UPDATE"
+	TrainingActionDelete TrainingAction = "DELETE"
+)
+
+var AllTrainingAction = []TrainingAction{
+	TrainingActionCreate,
+	TrainingActionUpdate,
+	TrainingActionDelete,
+}
+
+func (e TrainingAction) IsValid() bool {
+	switch e {
+	case TrainingActionCreate, TrainingActionUpdate, TrainingActionDelete:
+		return true
+	}
+	return false
+}
+
+func (e TrainingAction) String() string {
+	return string(e)
+}
+
+func (e *TrainingAction) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = TrainingAction(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid TrainingAction", str)
+	}
+	return nil
+}
+
+func (e TrainingAction) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *TrainingAction) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e TrainingAction) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type TrainingEntityKind string
+
+const (
+	TrainingEntityKindSession TrainingEntityKind = "SESSION"
+	TrainingEntityKindAttempt TrainingEntityKind = "ATTEMPT"
+)
+
+var AllTrainingEntityKind = []TrainingEntityKind{
+	TrainingEntityKindSession,
+	TrainingEntityKindAttempt,
+}
+
+func (e TrainingEntityKind) IsValid() bool {
+	switch e {
+	case TrainingEntityKindSession, TrainingEntityKindAttempt:
+		return true
+	}
+	return false
+}
+
+func (e TrainingEntityKind) String() string {
+	return string(e)
+}
+
+func (e *TrainingEntityKind) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = TrainingEntityKind(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid TrainingEntityKind", str)
+	}
+	return nil
+}
+
+func (e TrainingEntityKind) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *TrainingEntityKind) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e TrainingEntityKind) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type TrainingRejectionCode string
+
+const (
+	// Another write already changed or reserved this entity or operation ID.
+	TrainingRejectionCodeConflict TrainingRejectionCode = "CONFLICT"
+	// The command is invalid or references a parent the member does not own.
+	TrainingRejectionCodeBadUserInput TrainingRejectionCode = "BAD_USER_INPUT"
+)
+
+var AllTrainingRejectionCode = []TrainingRejectionCode{
+	TrainingRejectionCodeConflict,
+	TrainingRejectionCodeBadUserInput,
+}
+
+func (e TrainingRejectionCode) IsValid() bool {
+	switch e {
+	case TrainingRejectionCodeConflict, TrainingRejectionCodeBadUserInput:
+		return true
+	}
+	return false
+}
+
+func (e TrainingRejectionCode) String() string {
+	return string(e)
+}
+
+func (e *TrainingRejectionCode) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = TrainingRejectionCode(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid TrainingRejectionCode", str)
+	}
+	return nil
+}
+
+func (e TrainingRejectionCode) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *TrainingRejectionCode) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e TrainingRejectionCode) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type TrainingRejectionReason string
+
+const (
+	// The operation ID was already applied with a different command.
+	TrainingRejectionReasonIDReused TrainingRejectionReason = "ID_REUSED"
+	// expectedRevision is not the entity's current revision.
+	TrainingRejectionReasonStaleRevision TrainingRejectionReason = "STALE_REVISION"
+	// The entity is a tombstone. Its ID can never be written again.
+	TrainingRejectionReasonDeleted TrainingRejectionReason = "DELETED"
+	// The payload or envelope values break the training-v1 rules.
+	TrainingRejectionReasonInvalidInput TrainingRejectionReason = "INVALID_INPUT"
+	// The attempt's session does not exist for this member.
+	TrainingRejectionReasonParentMissing TrainingRejectionReason = "PARENT_MISSING"
+)
+
+var AllTrainingRejectionReason = []TrainingRejectionReason{
+	TrainingRejectionReasonIDReused,
+	TrainingRejectionReasonStaleRevision,
+	TrainingRejectionReasonDeleted,
+	TrainingRejectionReasonInvalidInput,
+	TrainingRejectionReasonParentMissing,
+}
+
+func (e TrainingRejectionReason) IsValid() bool {
+	switch e {
+	case TrainingRejectionReasonIDReused, TrainingRejectionReasonStaleRevision, TrainingRejectionReasonDeleted, TrainingRejectionReasonInvalidInput, TrainingRejectionReasonParentMissing:
+		return true
+	}
+	return false
+}
+
+func (e TrainingRejectionReason) String() string {
+	return string(e)
+}
+
+func (e *TrainingRejectionReason) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = TrainingRejectionReason(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid TrainingRejectionReason", str)
+	}
+	return nil
+}
+
+func (e TrainingRejectionReason) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *TrainingRejectionReason) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e TrainingRejectionReason) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type TrainingResultStatus string
+
+const (
+	TrainingResultStatusApplied  TrainingResultStatus = "APPLIED"
+	TrainingResultStatusRejected TrainingResultStatus = "REJECTED"
+)
+
+var AllTrainingResultStatus = []TrainingResultStatus{
+	TrainingResultStatusApplied,
+	TrainingResultStatusRejected,
+}
+
+func (e TrainingResultStatus) IsValid() bool {
+	switch e {
+	case TrainingResultStatusApplied, TrainingResultStatusRejected:
+		return true
+	}
+	return false
+}
+
+func (e TrainingResultStatus) String() string {
+	return string(e)
+}
+
+func (e *TrainingResultStatus) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = TrainingResultStatus(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid TrainingResultStatus", str)
+	}
+	return nil
+}
+
+func (e TrainingResultStatus) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *TrainingResultStatus) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e TrainingResultStatus) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

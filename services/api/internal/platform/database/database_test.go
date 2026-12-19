@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/RenzoGT/cubecore/services/api/internal/identity"
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/database"
+	"github.com/RenzoGT/cubecore/services/api/internal/relationships"
 	"github.com/RenzoGT/cubecore/services/api/internal/testsupport/pgtest"
 	"github.com/RenzoGT/cubecore/services/api/migrations"
 )
@@ -48,7 +50,7 @@ func checker(t *testing.T, url string, expected int64) database.SchemaChecker {
 		t.Fatalf("OpenPool: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	return database.SchemaChecker{Pool: pool, ExpectedVersion: expected, Required: identity.RequiredSchema}
+	return database.SchemaChecker{Pool: pool, ExpectedVersion: expected, Required: append(slices.Clone(identity.RequiredSchema), relationships.RequiredSchema...)}
 }
 
 func check(c database.SchemaChecker) database.Readiness {
@@ -71,8 +73,8 @@ func TestEmbeddedMigrationsLatestVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v != 1 {
-		t.Fatalf("latest version = %d, want 1", v)
+	if v != 3 {
+		t.Fatalf("latest version = %d, want 3", v)
 	}
 }
 
@@ -87,8 +89,8 @@ func TestMigrationsCleanRepeatedAndReversible(t *testing.T) {
 	if err != nil {
 		t.Fatalf("first Up: %v", err)
 	}
-	if len(applied) != 1 {
-		t.Fatalf("first Up applied %d migrations, want 1", len(applied))
+	if len(applied) != 3 {
+		t.Fatalf("first Up applied %d migrations, want 3", len(applied))
 	}
 	if !tableExists(t, db, "members") {
 		t.Fatal("members table missing after Up")
@@ -105,11 +107,15 @@ func TestMigrationsCleanRepeatedAndReversible(t *testing.T) {
 		t.Fatalf("readiness after migrations = %+v, want ready", got)
 	}
 
-	if _, err := m.Down(ctx); err != nil {
-		t.Fatalf("Down: %v", err)
-	}
-	if tableExists(t, db, "members") {
-		t.Fatal("members table still present after Down")
+	// Down rolls back one migration at a time: follows, then the BE2 identity
+	// tables and columns, then members.
+	for _, gone := range []string{"follows", "session_families", "members"} {
+		if _, err := m.Down(ctx); err != nil {
+			t.Fatalf("Down: %v", err)
+		}
+		if tableExists(t, db, gone) {
+			t.Fatalf("%s still present after Down", gone)
+		}
 	}
 	if got := check(checker(t, url, m.LatestVersion())); got.Schema != database.StatusBehind {
 		t.Fatalf("schema after Down = %q, want %q", got.Schema, database.StatusBehind)
@@ -193,7 +199,7 @@ func TestReadinessFailsDuringDatabaseOutage(t *testing.T) {
 	if _, err := newMigrator(t, url, migrations.FS).Up(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	c := checker(t, url, 1)
+	c := checker(t, url, 3)
 	if got := check(c); !got.Ready() {
 		t.Fatalf("readiness before outage = %+v", got)
 	}
@@ -317,7 +323,7 @@ func TestStatusAndDownNeverBootstrapAnEmptySchema(t *testing.T) {
 		t.Fatalf("Up on empty schema: %v", err)
 	}
 	statuses, err := m.Status(ctx)
-	if err != nil || len(statuses) != 1 || statuses[0].AppliedAt.IsZero() {
+	if err != nil || len(statuses) != 3 || statuses[0].AppliedAt.IsZero() {
 		t.Fatalf("Status after Up = %v, %v", statuses, err)
 	}
 }
@@ -341,11 +347,14 @@ func TestMigrateRefusesSchemaWithOnlyTypesOrFunctions(t *testing.T) {
 // Review P2: the version can match while the tables do not.
 func TestReadinessRejectsIncompatibleViewerSchema(t *testing.T) {
 	cases := map[string]string{
-		"members dropped":       `DROP TABLE members`,
+		"members dropped":       `DROP TABLE members CASCADE`,
 		"column dropped":        `ALTER TABLE members DROP COLUMN display_name`,
 		"column type changed":   `ALTER TABLE members ALTER COLUMN created_at TYPE text`,
 		"replaced by a view":    `ALTER TABLE members RENAME TO members_old; CREATE VIEW members AS SELECT * FROM members_old`,
-		"foreign members table": `DROP TABLE members; CREATE TABLE members (other_id int)`,
+		"foreign members table": `DROP TABLE members CASCADE; CREATE TABLE members (other_id int)`,
+		"BE2 table dropped":     `DROP TABLE session_access_secrets`,
+		"BE2 column nullable":   `ALTER TABLE auth_challenges ALTER COLUMN mac DROP NOT NULL`,
+		"follows dropped":       `DROP TABLE follows`,
 		"display_name nullable": `ALTER TABLE members ALTER COLUMN display_name DROP NOT NULL`,
 		"created_at nullable":   `ALTER TABLE members ALTER COLUMN created_at DROP NOT NULL`,
 	}
@@ -408,8 +417,8 @@ func TestRollbackIsConfinedToTheOwnedSchema(t *testing.T) {
 			owned := pgx.Identifier{schema}.Sanitize()
 			history := `SELECT max(version_id) FROM ` + owned + `.` + database.VersionTable
 			foreignRow := `SELECT other_id::bigint FROM public.members WHERE other_id = 87`
-			if v := queryInt(t, url, history); v != 1 {
-				t.Fatalf("history after Up = %d, want 1", v)
+			if v := queryInt(t, url, history); v != 3 {
+				t.Fatalf("history after Up = %d, want 3", v)
 			}
 			db := openSQL(t, url)
 			if !tableExists(t, db, schema+".members") || !tableExists(t, db, "public.members") {
@@ -421,18 +430,25 @@ func TestRollbackIsConfinedToTheOwnedSchema(t *testing.T) {
 				if got := check(checker(t, url, m.LatestVersion())); got.Schema != database.StatusIncompatible {
 					t.Fatalf("readiness with owned table missing = %+v, want incompatible", got)
 				}
+				// 00003 does not touch members; 00002 alters it and must fail
+				// inside its transaction without reaching public.members.
+				if _, err := m.Down(ctx); err != nil {
+					t.Fatalf("Down of 00003: %v", err)
+				}
 				if _, err := m.Down(ctx); err == nil {
 					t.Fatal("Down succeeded although the owned members table is missing")
 				}
-				if v := queryInt(t, url, history); v != 1 {
-					t.Fatalf("history after failed Down = %d, want 1", v)
+				if v := queryInt(t, url, history); v != 2 {
+					t.Fatalf("history after failed Down = %d, want 2", v)
 				}
 				if !tableExists(t, db, schema+".previous_members") {
 					t.Fatal("renamed owned table changed")
 				}
 			} else {
-				if _, err := m.Down(ctx); err != nil {
-					t.Fatalf("Down: %v", err)
+				for range 3 {
+					if _, err := m.Down(ctx); err != nil {
+						t.Fatalf("Down: %v", err)
+					}
 				}
 				if v := queryInt(t, url, history); v != 0 {
 					t.Fatalf("history after Down = %d, want 0", v)

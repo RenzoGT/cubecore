@@ -39,12 +39,12 @@ A contract can be reviewed before its implementation. The web team may use expli
 
 ## Handoff messages
 
-Start both tasks from the same accepted main in separate checkouts. BE3 owns services/api and publishes the sync contract early. WEB3-INT starts with the accepted identity contract and UI rules. Connect the actual sync transport after the BE3 schema review. Verify the combined revisions before G1.
+Start both tasks in separate checkouts from [f3e2fc7](https://github.com/RenzoGT/cubecore/commit/f3e2fc77db153fe2f3d11a4ee0c85f8a6024d7d5), including inspection focus from PR #15. BE3 publishes a proposed SDL and contract commit early. The coordinator reviews that revision before WEB3-INT binds the real transport. BE3 owns services/api and publishes the sync contract early. WEB3-INT starts with the accepted identity contract and UI rules. Connect the actual sync transport after the BE3 schema review. Verify the combined revisions before G1.
 
 | Work packet | Suggested branch | First delivery |
 | --- | --- | --- |
-| [Backend · BE3](backend.md#be3--durable-training-sync) | `feat/training-sync` | Publish operations and implement durable PostgreSQL synchronization |
-| [Web · WEB3-INT](web.md#web3-int--connect-identity-and-training) | `feat/training-integration` | Connect identity and enrollment, apply UI-01–04, then integrate BE3 |
+| [Backend · BE3 prompt](prompts/be3.md) | `feat/training-sync` | Publish operations and implement durable PostgreSQL synchronization |
+| [Web · WEB3-INT prompt](prompts/web3-int.md) | `feat/training-integration` | Connect identity and enrollment, apply UI-01–04, then integrate BE3 |
 
 
 Use the [review template](review.md#executor-report) for every handoff. The coordinator releases the next task as soon as its dependencies are satisfied.

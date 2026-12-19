@@ -80,6 +80,8 @@ The bodies below are copied from the integration tests ([app_test.go](../interna
 
 **Body over 256 KiB** · HTTP 413 · `{"errors":[{"message":"request body exceeds 256 KiB","extensions":{"code":"PAYLOAD_TOO_LARGE"}}]}`
 
+**Body that is not one JSON request object** (a batch array, a scalar, a mistyped `query` or `variables`, invalid JSON) · HTTP 400, checked before GraphQL so the body is never echoed or logged · `{"errors":[{"message":"request body must be one JSON object with query, operationName and variables","extensions":{"code":"BAD_USER_INPUT"}}]}`. Before BE3 revision `be3-training-2` this answered HTTP 400 `INTERNAL`.
+
 ## Client handling
 
 | Signal | Meaning | Client action |
@@ -88,7 +90,7 @@ The bodies below are copied from the integration tests ([app_test.go](../interna
 | `UNAVAILABLE` | Transient server or database failure | Bounded backoff with jitter. Show `requestId` in support details |
 | `INTERNAL` | Unexpected failure | Do not retry automatically. Show `requestId` |
 | `GRAPHQL_VALIDATION_FAILED`, `GRAPHQL_PARSE_FAILED` (HTTP 422) | The operation does not match the SDL | Developer error. Regenerate types |
-| HTTP 405, 413, `BAD_REQUEST` | Transport misuse | Developer error |
+| HTTP 405, 413, `BAD_REQUEST`, HTTP 400 `BAD_USER_INPUT` | Transport misuse | Developer error |
 | `FORBIDDEN`, `NOT_FOUND`, `BAD_USER_INPUT`, `CONFLICT` | Reserved by the envelope for later operations | Not emitted in BE1 |
 
 Always inspect `errors` on HTTP 200. `data` can be `null` when a non-null root field fails.

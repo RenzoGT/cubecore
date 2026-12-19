@@ -1,6 +1,6 @@
 # GraphQL contract · training-v1 sync
 
-**Proposed for review · revision `be3-training-1` · implemented** · [SDL](../schema/training.graphql) · [Vectors](training-vectors.json) · [training-v1](../../../docs/harness/training-v1/README.md) · [Identity contract](identity-contract.md) · [Viewer contract](graphql-contract.md)
+**Revision `be3-training-2` · implemented** · SDL shape approved at `be3-training-1` · [SDL](../schema/training.graphql) · [Vectors](training-vectors.json) · [training-v1](../../../docs/harness/training-v1/README.md) · [Identity contract](identity-contract.md) · [Viewer contract](graphql-contract.md)
 
 This page is the wire contract between the Go service and the web sync adapter for private 3×3 training. The SDL in [`schema/training.graphql`](../schema/training.graphql) is the source of truth. The data semantics come from [training-v1](../../../docs/harness/training-v1/README.md) and its [examples](../../../docs/harness/training-v1/examples.json); this page fixes the GraphQL shapes, limits, errors and cursor rules on top of them. Every change to the wire format gets a new revision label and is announced with its commit SHA.
 
@@ -64,7 +64,7 @@ Every listed key is required, including explicit nulls, and no other key is acce
 | Command | Keys and rules |
 | --- | --- |
 | SESSION CREATE, `expectedRevision` 0 | `event` `"333"` · `mode` REGULAR or REPEAT · `name` nonblank plain text, at most 100 characters · `createdAt` timestamp |
-| ATTEMPT CREATE, `expectedRevision` 0 | `sessionId` the member's existing session, else PARENT_MISSING · `event` and `mode` equal to the session's · `occurredAt` timestamp · `sourceOrder` positive · `source` TIMER or MANUAL · `rawMs` positive, or null only when `interrupted` is true and `override` is DNF · `inspectionMs` null or nonnegative, null when `source` is MANUAL · `incidents` array of at most 20 `{id, reason, penalty}` with unique IDs, reason FINISH or OTHER, penalty PLUS_TWO or DNF · `override` null, OK, PLUS_TWO or DNF · `interrupted` boolean, true requires `override` DNF · `setup` see below |
+| ATTEMPT CREATE, `expectedRevision` 0 | `sessionId` the member's existing session, else PARENT_MISSING · `event` and `mode` equal to the session's · `occurredAt` timestamp · `sourceOrder` positive · `source` TIMER or MANUAL · `rawMs` positive, or null only when `interrupted` is true and `override` is DNF · `inspectionMs` null or nonnegative, null when `source` is MANUAL · `incidents` array of `{id, reason, penalty}` with unique IDs, any length within the 256 KiB body, reason FINISH or OTHER, penalty PLUS_TWO or DNF · `override` null, OK, PLUS_TWO or DNF · `interrupted` boolean, true requires `override` DNF · `setup` see below |
 | `setup` | Null only when `source` is MANUAL. Otherwise `{presentationId, source, notation, generator, version}`: `presentationId` not used by any other attempt of the member, deleted ones included · `source` GENERATED or MANUAL · `notation` nonblank plain text, at most 1,000 characters · GENERATED needs nonblank `generator` and `version` of at most 64 characters, MANUAL needs both null |
 | ATTEMPT UPDATE, `expectedRevision` current ≥ 1 | Exactly `{incidents, override}`, a complete replacement pair with the rules above. Measurement, setup, parent and order never change. An interrupted attempt keeps `override` DNF |
 | ATTEMPT DELETE, `expectedRevision` current ≥ 1 | `payload` null. Leaves a tombstone forever |
@@ -134,7 +134,7 @@ If a snapshot cursor expires mid-way, start again from null. Tombstones, changes
 
 ## Request errors
 
-Field errors use the [error envelope](../../../docs/architecture/backend.md#error-envelope) with `extensions.reason` refining `code`. `data` is null because every training field is non-null.
+Request-level errors have `data: null` and HTTP 200 (`QUERY_TOO_COMPLEX`), or HTTP 400 `BAD_USER_INPUT` for a body that is not one JSON request object ([viewer contract](graphql-contract.md#responses)). Field errors use the [error envelope](../../../docs/architecture/backend.md#error-envelope) with `extensions.reason` refining `code`. `data` is null because every training field is non-null.
 
 | `code` / `reason` | When |
 | --- | --- |
@@ -144,6 +144,7 @@ Field errors use the [error envelope](../../../docs/architecture/backend.md#erro
 | `BAD_USER_INPUT` / `INVALID_CURSOR` | See above |
 | `BAD_USER_INPUT` / `INVALID_PAGE` | `first` outside 1 to 50 |
 | `CONFLICT` / `CURSOR_EXPIRED` | See above |
+| `BAD_USER_INPUT` / `QUERY_TOO_COMPLEX` | The document selects `syncTraining`, `trainingChanges` or `trainingSnapshot` more than once in total, counting every operation, alias, fragment and field under `@skip`/`@include`. Checked after validation and before any resolver, so nothing is read or written. Send one training field per request; other fields such as `me` may share it |
 | `UNAVAILABLE` with `requestId` | Database outage, timeout or cancellation. Keep the operations and retry with bounded backoff and jitter |
 
 ```json

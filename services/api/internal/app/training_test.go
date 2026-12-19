@@ -213,7 +213,7 @@ func TestTrainingVectorsWithRealSessions(t *testing.T) {
 	readJSON(t, trainingVector, &vectors)
 	var fixture map[string]any
 	readJSON(t, sharedFixture, &fixture)
-	if vectors.Revision != "be3-training-1" {
+	if vectors.Revision != "be3-training-2" {
 		t.Fatalf("vector revision %s", vectors.Revision)
 	}
 
@@ -486,5 +486,151 @@ func TestReadyzRequiresTrainingSchema(t *testing.T) {
 	pgtest.Exec(t, dbURL, `ALTER TABLE training_changes ALTER COLUMN committed_at SET NOT NULL; ALTER TABLE training_receipts RENAME TO receipts_old`)
 	if got := status(); got != incompatible {
 		t.Fatal(got)
+	}
+}
+
+// API-07: aliases and fragments cannot multiply the training limits. The
+// document is rejected before execution, so nothing is written or read.
+func TestTrainingFieldsOncePerDocument(t *testing.T) {
+	e := newEnv(t)
+	a := e.signup(adaUser, "Ana_Cubes")
+	aID := a.memberID(t)
+	ops := initialOps(t)
+	expect(t, a.gql(syncDoc, map[string]any{"operations": ops[:1]}), http.StatusOK, "")
+	before := e.trainingTotals(aID)
+
+	op := func() map[string]any {
+		return map[string]any{
+			"operationId": uuid.NewString(), "kind": "ATTEMPT", "entityId": uuid.NewString(), "action": "CREATE", "expectedRevision": 0,
+			"payload": map[string]any{
+				"sessionId": "20000000-0000-4000-8000-000000000001", "event": "333", "mode": "REGULAR", "occurredAt": "2026-12-19T12:30:00.000Z",
+				"sourceOrder": 1, "source": "MANUAL", "rawMs": 9000, "inspectionMs": nil, "incidents": []any{}, "override": nil, "interrupted": false, "setup": nil,
+			},
+		}
+	}
+	rejected := map[string]struct {
+		query string
+		vars  map[string]any
+	}{
+		"two aliased syncTraining": {
+			`mutation M($a: [TrainingOperationInput!]!, $b: [TrainingOperationInput!]!) {
+			  x: syncTraining(operations: $a) { page { hasMore } }
+			  y: syncTraining(operations: $b) { page { hasMore } } }`,
+			map[string]any{"a": []any{op()}, "b": []any{op()}},
+		},
+		"syncTraining and trainingChanges": {
+			`mutation M($a: [TrainingOperationInput!]!) { syncTraining(operations: $a) { page { hasMore } } }
+			 query Q { trainingChanges { hasMore } }`,
+			map[string]any{"a": []any{op()}},
+		},
+		"two aliased trainingSnapshot": {
+			`query { a: trainingSnapshot(first: 50) { watermark } b: trainingSnapshot(first: 50) { watermark } }`, nil,
+		},
+		"trainingChanges and trainingSnapshot": {
+			`query { trainingChanges { hasMore } trainingSnapshot { watermark } }`, nil,
+		},
+		"a field hidden in fragments": {
+			`query { ...F ... on Query { trainingChanges { hasMore } } } fragment F on Query { other: trainingChanges(first: 1) { hasMore } }`, nil,
+		},
+		"a skipped duplicate still counts": {
+			`query { trainingChanges { hasMore } again: trainingChanges @skip(if: true) { hasMore } }`, nil,
+		},
+	}
+	for name, c := range rejected {
+		t.Run(name, func(t *testing.T) {
+			body := map[string]any{"query": c.query, "variables": c.vars}
+			if strings.HasPrefix(name, "syncTraining and") {
+				body["operationName"] = "M"
+			}
+			r := a.post("/graphql", body)
+			expectReason(t, r, http.StatusOK, "BAD_USER_INPUT", "QUERY_TOO_COMPLEX")
+			if r.Data != nil {
+				t.Fatalf("data returned: %s", r.Raw)
+			}
+			if after := e.trainingTotals(aID); after != before {
+				t.Fatalf("totals %+v -> %+v", before, after)
+			}
+		})
+	}
+	// Other fields beside one training field, and BE1/BE2 aliases, still work.
+	r := a.gql(`query { me { id } trainingChanges { hasMore } }`, nil)
+	expect(t, r, http.StatusOK, "")
+	expect(t, a.gql(`query { me { id } other: me { handle } }`, nil), http.StatusOK, "")
+	expect(t, a.gql(`query { trainingSnapshot(first: 1) { watermark } }`, nil), http.StatusOK, "")
+	res := a.gql(syncDoc, map[string]any{"operations": []any{op()}})
+	expect(t, res, http.StatusOK, "")
+	if e.trainingTotals(aID).Head != before.Head+1 {
+		t.Fatalf("single field did not write: %s", res.Raw)
+	}
+}
+
+// Only one JSON object per request; anything else is a client error that
+// never reaches GraphQL or the logs.
+func TestGraphQLBodyMustBeOneObject(t *testing.T) {
+	e := newEnv(t)
+	for _, body := range []string{`[{"query":"{ me { id } }"}]`, `"x"`, `{"query": 5}`, `{"query":"{ me { id } }","variables":[1]}`, `{`} {
+		req, _ := http.NewRequest(http.MethodPost, e.srv.URL+"/graphql", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out struct {
+			Errors []struct {
+				Extensions map[string]string `json:"extensions"`
+			} `json:"errors"`
+		}
+		_ = json.NewDecoder(res.Body).Decode(&out)
+		res.Body.Close()
+		if res.StatusCode != http.StatusBadRequest || len(out.Errors) != 1 || out.Errors[0].Extensions["code"] != "BAD_USER_INPUT" {
+			t.Fatalf("%s: HTTP %d %+v", body, res.StatusCode, out)
+		}
+	}
+	if strings.Contains(e.logs.String(), `{ me { id } }`) {
+		t.Fatal("request body reached the logs")
+	}
+}
+
+// A correction with 21 or 200 incidents syncs through real sessions, keeps
+// the order and replays to the same receipt.
+func TestTrainingManyIncidentsWithRealSessions(t *testing.T) {
+	e := newEnv(t)
+	a := e.signup(adaUser, "Ana_Cubes")
+	aID := a.memberID(t)
+	ops := initialOps(t)
+	expect(t, a.gql(syncDoc, map[string]any{"operations": ops[:2]}), http.StatusOK, "")
+	doc := `mutation S($o: [TrainingOperationInput!]!) { syncTraining(operations: $o) {
+	  results { __typename ... on TrainingReceipt { operationId revision sequence } ... on TrainingRejection { code reason } }
+	  page { changes { payload } } } }`
+	revision := 1
+	for _, n := range []int{21, 200} {
+		incidents := make([]any, n)
+		for i := range incidents {
+			incidents[i] = map[string]any{"id": fmt.Sprintf("60000000-0000-4000-8000-%012d", n*1000-i), "reason": "OTHER", "penalty": "PLUS_TWO"}
+		}
+		update := map[string]any{
+			"operationId": uuid.NewString(), "kind": "ATTEMPT", "entityId": "30000000-0000-4000-8000-000000000001",
+			"action": "UPDATE", "expectedRevision": revision, "payload": map[string]any{"incidents": incidents, "override": nil},
+		}
+		first := a.gql(doc, map[string]any{"o": []any{update}})
+		expect(t, first, http.StatusOK, "")
+		results := first.Data["syncTraining"].(map[string]any)["results"].([]any)
+		receipt := results[0].(map[string]any)
+		if receipt["__typename"] != "TrainingReceipt" || receipt["revision"] != float64(revision+1) {
+			t.Fatalf("%d incidents: %v", n, receipt)
+		}
+		replay := a.gql(doc, map[string]any{"o": []any{update}})
+		if got := replay.Data["syncTraining"].(map[string]any)["results"].([]any)[0]; !reflect.DeepEqual(got, receipt) {
+			t.Fatalf("%d incidents: replay %v != %v", n, got, receipt)
+		}
+		changes := first.Data["syncTraining"].(map[string]any)["page"].(map[string]any)["changes"].([]any)
+		last := changes[len(changes)-1].(map[string]any)["payload"].(map[string]any)
+		if !reflect.DeepEqual(last["incidents"], incidents) {
+			t.Fatalf("%d incidents: payload did not round-trip in order", n)
+		}
+		revision++
+	}
+	if c := e.trainingTotals(aID); c.Head != 4 || c.Receipts != 4 {
+		t.Fatalf("totals = %+v", c)
 	}
 }

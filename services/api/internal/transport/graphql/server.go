@@ -25,6 +25,7 @@ func NewHandler(resolver *Resolver, logger *slog.Logger) *handler.Server {
 		Directives: graph.DirectiveRoot{Authenticated: authenticated},
 	}))
 	srv.AddTransport(transport.POST{})
+	srv.Use(trainingFieldLimit{})
 	srv.SetErrorPresenter(errorPresenter(logger))
 	srv.SetRecoverFunc(func(ctx context.Context, p any) error {
 		logger.ErrorContext(ctx, "graphql resolver panic",

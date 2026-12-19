@@ -103,6 +103,10 @@ func graphqlGate(o Options) http.Handler {
 			writeError(w, http.StatusBadRequest, "BAD_REQUEST", "unreadable request body")
 			return
 		}
+		if !isRequestObject(body) {
+			writeError(w, http.StatusBadRequest, string(apperror.BadUserInput), "request body must be one JSON object with query, operationName and variables")
+			return
+		}
 		r.Body = io.NopCloser(bytes.NewReader(body))
 
 		// A request carrying CubeCore cookies is the only kind a cross-site
@@ -130,6 +134,20 @@ func graphqlGate(o Options) http.Handler {
 		}
 		o.GraphQL.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// isRequestObject reports whether body decodes as a single GraphQL request
+// object. Batches, scalars and mistyped members are rejected here, so the
+// GraphQL handler never echoes or logs an undecodable body.
+func isRequestObject(body []byte) bool {
+	var req struct {
+		Query         string         `json:"query"`
+		OperationName string         `json:"operationName"`
+		Variables     map[string]any `json:"variables"`
+		Extensions    map[string]any `json:"extensions"`
+	}
+	trimmed := bytes.TrimLeft(body, " \t\r\n")
+	return len(trimmed) > 0 && trimmed[0] == '{' && json.Unmarshal(body, &req) == nil
 }
 
 func requestIDs(next http.Handler) http.Handler {

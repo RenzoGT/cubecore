@@ -1,6 +1,6 @@
 {
   "contract": "training-v1",
-  "revision": "be3-training-1",
+  "revision": "be3-training-2",
   "about": "Sanitized request and response pairs for the Go training-v1 API. Members A and B are fresh accounts signed in through real BE2 cookie sessions; their IDs never appear. $fixture:<path> names a value in docs/harness/training-v1/examples.json. A string \"$cursor:<label>\" in a response is an opaque cursor, bound to that label; the same string in variables sends the bound cursor. clock is the server time when the request is made. Every request is POST /graphql with the documents below.",
   "documents": {
     "SyncTraining": "mutation SyncTraining($operations: [TrainingOperationInput!]!, $after: String) {\n  syncTraining(operations: $operations, after: $after) {\n    results {\n      __typename\n      ... on TrainingReceipt { operationId status entityId revision sequence }\n      ... on TrainingRejection { operationId status code reason currentRevision current { ...TrainingChangeFields } }\n    }\n    page { changes { ...TrainingChangeFields } nextCursor hasMore }\n  }\n}\nfragment TrainingChangeFields on TrainingChange { sequence kind entityId revision deletedAt payload committedAt }",

@@ -9,7 +9,7 @@ Web scope covers [AUTH-01–08](../../../../specs/authentication/README.md),
 
 - BE2 `be2-identity-1` uses same-origin HTTP with cookie credentials and the CSRF header. The browser serializes cookie rotation with Web Locks and reads the viewer again inside the lock. Production login stays closed while the credential provider is absent. The recovery entry uses the neutral BE2 response. The signed grant is local training evidence. The browser stores the private installation key as a non-exportable CryptoKey in IndexedDB.
 - `training-v1` remains the local operation, receipt, conflict, cursor and snapshot contract. Fixture operations and signed vectors are read from the shared files. The production timer writes an account-scoped pending queue.
-- BE3 proposal `be3-training-1` was inspected at `4d91a32557a02e19ca58cf5876b3fabf813a7e79` and rechecked at `4d028a5054062da0905fb8b22833b2d8e6beb590`. The latter includes the Go implementation and local integration server with the same SDL. The revision is pending coordinator review. After approval, generate operation types from that SHA's SDL, bind `SyncTraining`, `TrainingChanges` and `TrainingSnapshot` to `TrainingTransport`, validate the snapshot watermark across pages, then run G1 against the disposable Go/PostgreSQL integration. Keep the transport under the BE2 session lock when capturing cookie credentials and recheck the identity generation before applying each response.
+- BE3 revision `be3-training-2` supplies writes, pulls and snapshot recovery. The browser derives receipt kind from the matched submitted operation and retains rejected operations and their conflict details. The local snapshot changes only after its final page is validated.
 
 ## Run locally
 
@@ -48,6 +48,31 @@ node apps/web/tests/training/be2-browser.test.mjs $webTools $evidence.FullName
 Use a disposable browser profile with the fixture harness for manual replay. Run `node apps/web/tests/training/server.mjs <unused-port>`, visit `/training`, enroll fixture A and create a regular session. Start inspection with a press and release, release a short hold to stay in inspection, then hold for 300 ms and release to start solving. Press again to stop. Escape cancels inspection. Open history and verify a single new attempt. Reopen the same origin with the same browser profile offline. The production offline entry also launches from `/training`, following successful BE2 enrollment and an **Available offline** confirmation.
 
 
+## Generate and run BE3 locally
+
+The client documents describe one training field per request. They were validated against the SDL approved at `4d028a5054062da0905fb8b22833b2d8e6beb590`. The pinned generation and the checked-in SDL now produce identical bytes. The corresponding BE3 release is `3c11b8ec40db5596bccb7c290065707b7329bde0` and was accepted in `e49caef`.
+
+```sh
+pnpm --filter web generate:training
+pnpm --filter web generate:training --check
+```
+
+Use the [BE3 local integration server](../../../../services/api/docs/training-contract.md#local-integration-server) and point Next at its dedicated loopback API. Set the fixture's exact public origin to the localhost origin that the browser will use. Use the database name printed by the fixture for the read-only owner count query.
+
+```sh
+npm install --prefix "$tools" --no-package-lock --no-audit --no-fund pg@8.16.3
+CUBECORE_GO_ORIGIN=http://127.0.0.1:3002 NEXT_PUBLIC_CUBECORE_TRAINING_CONTRACT=be3-training-2 \
+  pnpm --filter web build
+pnpm --filter web exec next start --hostname 127.0.0.1 --port 3000
+# In a second terminal, set CUBECORE_G1_DATABASE_URL to the disposable database URL.
+node apps/web/tests/training/be3-local.test.mjs "$tools" http://localhost:3000 \
+  http://127.0.0.1:3012 services/api/docs/g1-training-count.sql
+```
+
+PowerShell sets those build variables with `$env:CUBECORE_GO_ORIGIN = 'http://127.0.0.1:3002'` and `$env:NEXT_PUBLIC_CUBECORE_TRAINING_CONTRACT = 'be3-training-2'`. Build without the training contract setting for the BE2 fixture suite, which verifies read-only pulls and ensures the local queue remains untouched. The offline shell uses the same compatibility setting as the Next build. Keep it unset until the configured upstream runs be3-training-2.
+
+The adapter obtains an online viewer from the BE2 session before each request under the session lock. Queued operations use their original IDs and payloads. Acknowledgements are applied only inside the account transaction with the current member and generation. Writes too large for the batch stay visible in the pending queue. An invalid snapshot leaves the existing base, cursor and queue intact.
+
 ## Acceptance evidence
 
 All runs below used Windows, Node 24.13.0, pnpm 9.11.0 and Chrome 159.0.8154.108. Phone widths, landscape safe-area insets, reduced motion and touch were emulated. No physical devices were exercised.
@@ -68,13 +93,14 @@ All runs below used Windows, Node 24.13.0, pnpm 9.11.0 and Chrome 159.0.8154.108
 | `pnpm install --frozen-lockfile` | 0 | Verified the pinned dependency lock. |
 | `pnpm verify` | 0 | Specs, harness, lint, types, Nest tests and builds. |
 | `node --test docs/harness/training-v1/contract.test.mjs` | 0 | 4/4. |
-| `pnpm --filter web test:training` | 0 | 33/33. |
+| `pnpm --filter web test:training` | 0 | 54/54. |
 | WEB1 browser suite | 0 | 6/6, including animation and poster fallback. |
 | WEB2 browser suite | 0 | 11/11. |
 | WEB2-UI browser suite with captures | 0 | 9/9. |
 | Training browser suite with recordings | 0 | 7/7. |
 | BE2 browser suite against the Next production build | 0 | 2/2 with isolated HTTP fixtures. |
-| `docker info` and Go service health probe | 1 and 28 | The Docker daemon was unavailable. Go was absent from PATH and port 3002 did not respond. |
+| `pnpm --filter web generate:training --check` | 0 | Merged schema output is byte-identical to the generated code from the pinned approved SDL. |
+| BE3 local integration browser suite | 0 | 1/1 against Go and disposable PostgreSQL. |
 
 - Inspection, arm, solve and review recordings with [Space](captures/inspection-through-solve-space.webm) and [emulated touch](captures/inspection-through-solve-touch.webm).
 - Focus stills with [inspection at 390 px](captures/inspection-space.png), [solve at 390 px](captures/solve-space.png), [landscape inspection](captures/inspection-touch.png) and [landscape solve](captures/solve-touch.png).
@@ -82,11 +108,22 @@ All runs below used Windows, Node 24.13.0, pnpm 9.11.0 and Chrome 159.0.8154.108
 - Timer layouts at [320 px, Portuguese dark](captures/training-320-pt-BR-dark.png), [390 px, Portuguese light](captures/training-pt-BR-light.png), [390 px, English light](captures/training-en-light.png), [390 px, English dark](captures/training-en-dark.png), [430 px, Portuguese dark](captures/training-430-pt-BR-dark.png) and [desktop](captures/training-1440-pt-BR-dark.png).
 - [200% text](captures/text-200-pt-BR-dark.png), [quota failure](captures/quota-failure-en.png) and [five solves on the neutral Next shell](captures/production-shell-offline-en-dark.png).
 
-## Pending integration
 
-The backend lane's local integration server uses the real Go router and a disposable PostgreSQL database with synthetic proof delivery. It could not run in this environment. Live credential and mail providers, real Go/PostgreSQL and physical device sessions remain unverified here. G1 still depends on coordinator approval of the BE3 contract and an integrated retest.
+## Integrated BE3 retest
 
-At binding time, supply the local receipt kind from the submitted operation because the proposed GraphQL receipt omits it. Normalize nullable rejection fields and validate the fixed snapshot watermark. The proposal also caps corrections at 20 incidents. Current web records can hold more, so reconcile that limit with the coordinator before activating writes and preserve existing pending work.
+The browser test used Windows, Chrome 159.0.8154.108, Go 1.27.5 and PostgreSQL 17.12 on loopback. The real Go test server used synthetic proof and mail delivery and a disposable database. A dedicated Next build declared the upstream as be3-training-2.
+
+| Observation | Device and database |
+| --- | --- |
+| Offline cold restart after closing every tab and Chrome process | Member A saved five measured solves. The server count stayed zero before reconnect. |
+| Lost write acknowledgement, two identical replays | Three responses contained identical receipts. Browser history stayed at five attempts. The owner SQL counted one session, five attempts, zero tombstones, six changes, six receipts and head six. |
+| Penalty and stale revision | A +2 preserved raw milliseconds. A concurrent server edit caused the local operation to remain visible as STALE_REVISION. |
+| Cursor recovery | The test injected one CURSOR_EXPIRED HTTP 200 error. The released transport then pulled the snapshot and resumed changes through real Go requests. Browser history stayed at five, and PostgreSQL counted eight changes and receipts after the two successful edits. |
+| Switch and sign out | B signed in in the same browser profile. The history and owner SQL count both stayed at zero for B. |
+
+The fixture-browser retests cover the write gate, same-member renewal, cold local access, delayed replies, quota and device layout emulation. Unit tests cover exact operation replay, null rejection fields, changing watermarks, a missing snapshot cursor, transport retries, over-budget commands and a 21-incident operation sent unchanged. The merged SDL produced the same generated bytes as the pinned input.
+
+Physical devices and live identity or mail providers remain unverified. The coordinator owns the G1 acceptance record.
 
 ## Rollback
 

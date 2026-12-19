@@ -185,7 +185,14 @@ test(
     let context;
     try {
       context = await open(false);
-      await context.addCookies([{ name: "cc-locale", value: "en", url: app }]);
+      await context.addCookies([
+        {
+          name: "cc-locale",
+          value: "en",
+          url: app,
+          expires: Math.floor(Date.now() / 1000) + 86_400,
+        },
+      ]);
       let page = context.pages()[0];
       await page.goto(app + "/training");
       await page.getByText("Training locked", { exact: true }).waitFor();
@@ -210,7 +217,9 @@ test(
       assert.equal(await (await history(page)).count(), 5);
       assert.deepEqual(await count(Client, sql, memberA), [0, 0, 0, 0, 0, 0]);
 
-      testContext.diagnostic("Five stored offline attempts, zero server attempts before reconnect.");
+      testContext.diagnostic(
+        "Five stored offline attempts, zero server attempts before reconnect.",
+      );
       await context.close();
       context = await open(false);
       page = context.pages()[0];
@@ -257,17 +266,49 @@ test(
         replies.push((await replay.json()).data.syncTraining.results);
         return route.fulfill({ response: replay });
       });
-      await page.goto(app + "/training");
+      const onlineLaunch = await page.goto(app + "/training");
+      assert.equal(onlineLaunch.status(), 200);
+      const probe = await post(page, "/graphql", {
+        query: "query Me { me { id } }",
+      });
+      assert.equal(probe.me.id, memberA);
       await tools(page);
-      const sync = () => page.getByRole("button", { name: "Sync now", exact: true }).click({ timeout: 7500 });
-      await sync();
+      const sync = () =>
+        page
+          .getByRole("button", { name: "Sync now", exact: true })
+          .click({ timeout: 7500 });
+      try {
+        await sync();
+      } catch (error) {
+        testContext.diagnostic(
+          JSON.stringify(
+            await page.evaluate(() => ({
+              online: window.navigator.onLine,
+              language: window.document.documentElement.lang,
+              toolsOpen: window.document.querySelector(".training-tools")?.open,
+              actions: [
+                ...window.document.querySelectorAll(
+                  ".training-panel .training-actions button",
+                ),
+              ].map((button) => button.textContent),
+            })),
+          ),
+        );
+        testContext.diagnostic(
+          "Online navigation used a worker: " +
+            onlineLaunch.fromServiceWorker(),
+        );
+        throw error;
+      }
       await page.getByText("Sync complete", { exact: true }).waitFor();
       assert.equal(replies.length, 3);
       assert.deepEqual(replies[0], replies[1]);
       assert.deepEqual(replies[0], replies[2]);
       assert.equal(await (await history(page)).count(), 5);
       assert.deepEqual(await count(Client, sql, memberA), [1, 5, 0, 6, 6, 6]);
-      testContext.diagnostic("Replay count: 1 session, 5 attempts, 6 changes, 6 receipts, head 6.");
+      testContext.diagnostic(
+        "Replay count: 1 session, 5 attempts, 6 changes, 6 receipts, head 6.",
+      );
 
       let rows = await history(page);
       await selectOverride(page, rows, "PLUS_TWO");
@@ -325,7 +366,9 @@ test(
       rows = await history(page);
       assert.equal(await rows.count(), 0);
       assert.deepEqual(await count(Client, sql, memberB), [0, 0, 0, 0, 0, 0]);
-      testContext.diagnostic("Penalty, stale conflict and snapshot passed. Member B count is zero.");
+      testContext.diagnostic(
+        "Penalty, stale conflict and snapshot passed. Member B count is zero.",
+      );
     } finally {
       await context?.close();
       assert.equal(dirname(resolve(profile)), temp);

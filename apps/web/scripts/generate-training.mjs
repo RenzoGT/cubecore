@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
@@ -18,7 +17,6 @@ import {
   validate,
 } from "graphql";
 
-const revision = "4d028a5054062da0905fb8b22833b2d8e6beb590";
 const root = fileURLToPath(new URL("../../..", import.meta.url));
 const feature = fileURLToPath(
   new URL("../features/training/", import.meta.url),
@@ -31,25 +29,12 @@ const filenames = [
 ];
 const args = process.argv.slice(2);
 const index = args.indexOf("--schema-dir");
-const schemaDir = index < 0 ? null : args[index + 1];
+const schemaDir =
+  index < 0 ? join(root, "services/api/schema") : args[index + 1];
 if (index >= 0 && !schemaDir) throw new Error("Missing --schema-dir path");
 const schema = buildSchema(
   filenames
-    .map((filename) =>
-      schemaDir
-        ? readFileSync(join(schemaDir, filename), "utf8")
-        : execFileSync(
-            "git",
-            [
-              "-c",
-              "safe.directory=" +
-                root.replaceAll("\\", "/").replace(/\/$/u, ""),
-              "show",
-              revision + ":services/api/schema/" + filename,
-            ],
-            { cwd: root, encoding: "utf8" },
-          ),
-    )
+    .map((name) => readFileSync(join(schemaDir, name), "utf8"))
     .join("\n"),
 );
 

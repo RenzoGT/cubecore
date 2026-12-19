@@ -176,6 +176,7 @@ async function withPage(options, run) {
 }
 
 async function checkAxe(page) {
+  await page.waitForFunction(() => document.title.trim().length > 0);
   await page.addScriptTag({ path: axePath });
   const violations = await page.evaluate(async () => {
     const result = await window.axe.run({

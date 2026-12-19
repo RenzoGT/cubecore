@@ -20,6 +20,7 @@ import (
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/config"
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/database"
 	"github.com/RenzoGT/cubecore/services/api/internal/relationships"
+	"github.com/RenzoGT/cubecore/services/api/internal/training"
 	"github.com/RenzoGT/cubecore/services/api/internal/transport/graphql"
 	"github.com/RenzoGT/cubecore/services/api/internal/transport/httpapi"
 	"github.com/RenzoGT/cubecore/services/api/migrations"
@@ -85,13 +86,14 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger, opts Optio
 	resolver := &graphql.Resolver{
 		Viewers:       identity.NewViewerService(pool),
 		Relationships: relationships.NewService(pool, cursorKey, now),
+		Training:      training.NewService(pool, now),
 	}
 	a.handler = httpapi.NewRouter(httpapi.Options{
 		Logger: logger,
 		Readiness: database.SchemaChecker{
 			Pool:            pool,
 			ExpectedVersion: expected,
-			Required:        append(slices.Clone(identity.RequiredSchema), relationships.RequiredSchema...),
+			Required:        slices.Concat(identity.RequiredSchema, relationships.RequiredSchema, training.RequiredSchema),
 		},
 		ReadyTimeout:   cfg.ReadyTimeout,
 		RequestTimeout: cfg.RequestTimeout,

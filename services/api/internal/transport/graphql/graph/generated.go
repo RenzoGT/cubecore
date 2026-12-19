@@ -15,6 +15,7 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/introspection"
 	"github.com/RenzoGT/cubecore/services/api/internal/transport/graphql/model"
+	"github.com/RenzoGT/cubecore/services/api/internal/transport/graphql/scalar"
 	gqlparser "github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 )
@@ -64,6 +65,7 @@ type ComplexityRoot struct {
 		DecideFollow   func(childComplexity int, requesterID string, accept bool) int
 		RemoveFollower func(childComplexity int, memberID string) int
 		RequestFollow  func(childComplexity int, memberID string) int
+		SyncTraining   func(childComplexity int, operations []model.TrainingOperationInput, after *string) int
 		Unfollow       func(childComplexity int, memberID string) int
 		UpdateProfile  func(childComplexity int, input model.UpdateProfileInput) int
 	}
@@ -94,9 +96,56 @@ type ComplexityRoot struct {
 	}
 
 	Query struct {
-		FollowRequests func(childComplexity int, first *int, after *string) int
-		Me             func(childComplexity int) int
-		Profile        func(childComplexity int, handle string) int
+		FollowRequests   func(childComplexity int, first *int, after *string) int
+		Me               func(childComplexity int) int
+		Profile          func(childComplexity int, handle string) int
+		TrainingChanges  func(childComplexity int, after *string, first *int) int
+		TrainingSnapshot func(childComplexity int, after *string, first *int) int
+	}
+
+	TrainingChange struct {
+		CommittedAt func(childComplexity int) int
+		DeletedAt   func(childComplexity int) int
+		EntityID    func(childComplexity int) int
+		Kind        func(childComplexity int) int
+		Payload     func(childComplexity int) int
+		Revision    func(childComplexity int) int
+		Sequence    func(childComplexity int) int
+	}
+
+	TrainingChangePage struct {
+		Changes    func(childComplexity int) int
+		HasMore    func(childComplexity int) int
+		NextCursor func(childComplexity int) int
+	}
+
+	TrainingReceipt struct {
+		EntityID    func(childComplexity int) int
+		OperationID func(childComplexity int) int
+		Revision    func(childComplexity int) int
+		Sequence    func(childComplexity int) int
+		Status      func(childComplexity int) int
+	}
+
+	TrainingRejection struct {
+		Code            func(childComplexity int) int
+		Current         func(childComplexity int) int
+		CurrentRevision func(childComplexity int) int
+		OperationID     func(childComplexity int) int
+		Reason          func(childComplexity int) int
+		Status          func(childComplexity int) int
+	}
+
+	TrainingSnapshotPage struct {
+		Changes    func(childComplexity int) int
+		HasMore    func(childComplexity int) int
+		NextCursor func(childComplexity int) int
+		Watermark  func(childComplexity int) int
+	}
+
+	TrainingSyncResult struct {
+		Page    func(childComplexity int) int
+		Results func(childComplexity int) int
 	}
 
 	Viewer struct {
@@ -117,6 +166,7 @@ type MutationResolver interface {
 	DecideFollow(ctx context.Context, requesterID string, accept bool) (model.FollowState, error)
 	Unfollow(ctx context.Context, memberID string) (*model.Profile, error)
 	RemoveFollower(ctx context.Context, memberID string) (bool, error)
+	SyncTraining(ctx context.Context, operations []model.TrainingOperationInput, after *string) (*model.TrainingSyncResult, error)
 }
 type ProfileResolver interface {
 	FollowerCount(ctx context.Context, obj *model.Profile) (*int, error)
@@ -128,6 +178,8 @@ type QueryResolver interface {
 	Me(ctx context.Context) (*model.Viewer, error)
 	Profile(ctx context.Context, handle string) (*model.Profile, error)
 	FollowRequests(ctx context.Context, first *int, after *string) (*model.FollowRequestConnection, error)
+	TrainingChanges(ctx context.Context, after *string, first *int) (*model.TrainingChangePage, error)
+	TrainingSnapshot(ctx context.Context, after *string, first *int) (*model.TrainingSnapshotPage, error)
 }
 
 // endregion ************************** generated!.gotpl **************************
@@ -239,6 +291,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.RequestFollow(childComplexity, args["memberId"].(string)), true
+	case "Mutation.syncTraining":
+		if e.ComplexityRoot.Mutation.SyncTraining == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_syncTraining_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SyncTraining(childComplexity, args["operations"].([]model.TrainingOperationInput), args["after"].(*string)), true
 	case "Mutation.unfollow":
 		if e.ComplexityRoot.Mutation.Unfollow == nil {
 			break
@@ -395,6 +458,196 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Profile(childComplexity, args["handle"].(string)), true
+	case "Query.trainingChanges":
+		if e.ComplexityRoot.Query.TrainingChanges == nil {
+			break
+		}
+
+		args, err := ec.field_Query_trainingChanges_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.TrainingChanges(childComplexity, args["after"].(*string), args["first"].(*int)), true
+	case "Query.trainingSnapshot":
+		if e.ComplexityRoot.Query.TrainingSnapshot == nil {
+			break
+		}
+
+		args, err := ec.field_Query_trainingSnapshot_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.TrainingSnapshot(childComplexity, args["after"].(*string), args["first"].(*int)), true
+
+	case "TrainingChange.committedAt":
+		if e.ComplexityRoot.TrainingChange.CommittedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingChange.CommittedAt(childComplexity), true
+	case "TrainingChange.deletedAt":
+		if e.ComplexityRoot.TrainingChange.DeletedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingChange.DeletedAt(childComplexity), true
+	case "TrainingChange.entityId":
+		if e.ComplexityRoot.TrainingChange.EntityID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingChange.EntityID(childComplexity), true
+	case "TrainingChange.kind":
+		if e.ComplexityRoot.TrainingChange.Kind == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingChange.Kind(childComplexity), true
+	case "TrainingChange.payload":
+		if e.ComplexityRoot.TrainingChange.Payload == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingChange.Payload(childComplexity), true
+	case "TrainingChange.revision":
+		if e.ComplexityRoot.TrainingChange.Revision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingChange.Revision(childComplexity), true
+	case "TrainingChange.sequence":
+		if e.ComplexityRoot.TrainingChange.Sequence == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingChange.Sequence(childComplexity), true
+
+	case "TrainingChangePage.changes":
+		if e.ComplexityRoot.TrainingChangePage.Changes == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingChangePage.Changes(childComplexity), true
+	case "TrainingChangePage.hasMore":
+		if e.ComplexityRoot.TrainingChangePage.HasMore == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingChangePage.HasMore(childComplexity), true
+	case "TrainingChangePage.nextCursor":
+		if e.ComplexityRoot.TrainingChangePage.NextCursor == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingChangePage.NextCursor(childComplexity), true
+
+	case "TrainingReceipt.entityId":
+		if e.ComplexityRoot.TrainingReceipt.EntityID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingReceipt.EntityID(childComplexity), true
+	case "TrainingReceipt.operationId":
+		if e.ComplexityRoot.TrainingReceipt.OperationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingReceipt.OperationID(childComplexity), true
+	case "TrainingReceipt.revision":
+		if e.ComplexityRoot.TrainingReceipt.Revision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingReceipt.Revision(childComplexity), true
+	case "TrainingReceipt.sequence":
+		if e.ComplexityRoot.TrainingReceipt.Sequence == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingReceipt.Sequence(childComplexity), true
+	case "TrainingReceipt.status":
+		if e.ComplexityRoot.TrainingReceipt.Status == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingReceipt.Status(childComplexity), true
+
+	case "TrainingRejection.code":
+		if e.ComplexityRoot.TrainingRejection.Code == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingRejection.Code(childComplexity), true
+	case "TrainingRejection.current":
+		if e.ComplexityRoot.TrainingRejection.Current == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingRejection.Current(childComplexity), true
+	case "TrainingRejection.currentRevision":
+		if e.ComplexityRoot.TrainingRejection.CurrentRevision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingRejection.CurrentRevision(childComplexity), true
+	case "TrainingRejection.operationId":
+		if e.ComplexityRoot.TrainingRejection.OperationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingRejection.OperationID(childComplexity), true
+	case "TrainingRejection.reason":
+		if e.ComplexityRoot.TrainingRejection.Reason == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingRejection.Reason(childComplexity), true
+	case "TrainingRejection.status":
+		if e.ComplexityRoot.TrainingRejection.Status == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingRejection.Status(childComplexity), true
+
+	case "TrainingSnapshotPage.changes":
+		if e.ComplexityRoot.TrainingSnapshotPage.Changes == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingSnapshotPage.Changes(childComplexity), true
+	case "TrainingSnapshotPage.hasMore":
+		if e.ComplexityRoot.TrainingSnapshotPage.HasMore == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingSnapshotPage.HasMore(childComplexity), true
+	case "TrainingSnapshotPage.nextCursor":
+		if e.ComplexityRoot.TrainingSnapshotPage.NextCursor == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingSnapshotPage.NextCursor(childComplexity), true
+	case "TrainingSnapshotPage.watermark":
+		if e.ComplexityRoot.TrainingSnapshotPage.Watermark == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingSnapshotPage.Watermark(childComplexity), true
+
+	case "TrainingSyncResult.page":
+		if e.ComplexityRoot.TrainingSyncResult.Page == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingSyncResult.Page(childComplexity), true
+	case "TrainingSyncResult.results":
+		if e.ComplexityRoot.TrainingSyncResult.Results == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TrainingSyncResult.Results(childComplexity), true
 
 	case "Viewer.createdAt":
 		if e.ComplexityRoot.Viewer.CreatedAt == nil {
@@ -430,6 +683,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	ec := newExecutionContext(opCtx, e, make(chan graphql.DeferredResult))
 	inputUnmarshalers := func() *graphql.InputUnmarshalerIndex {
 		return graphql.NewInputUnmarshalerIndex(
+			graphql.NewInputUnmarshaler("TrainingOperationInput", ec.unmarshalInputTrainingOperationInput),
 			graphql.NewInputUnmarshaler("UpdateProfileInput", ec.unmarshalInputUpdateProfileInput),
 		)
 	}
@@ -656,6 +910,188 @@ type Query {
   me: Viewer! @authenticated
 }
 `, BuiltIn: false},
+	{Name: "../../../../schema/training.graphql", Input: `# Private 3×3 training synchronization (training-v1). Revision be3-training-1.
+# See services/api/docs/training-contract.md. Every field requires an
+# application session and derives the owner from it. Nothing here is public:
+# a synced attempt stays private and never becomes a post or a WCA result.
+
+"""
+A JSON value carried verbatim. In operations it is the training-v1 payload
+for the operation's kind and action, or null for DELETE. In changes it is the
+full resulting record, or null for a deletion. Object keys are exact and
+case-sensitive, every listed key is required (use explicit null), and unknown
+keys are rejected.
+"""
+scalar TrainingPayload
+
+"""
+A UTC RFC 3339 timestamp with exactly three fractional digits and a Z
+suffix, for example "2026-12-19T12:08:00.000Z".
+"""
+scalar TrainingTimestamp
+
+enum TrainingEntityKind {
+  SESSION
+  ATTEMPT
+}
+
+enum TrainingAction {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+enum TrainingResultStatus {
+  APPLIED
+  REJECTED
+}
+
+enum TrainingRejectionCode {
+  "Another write already changed or reserved this entity or operation ID."
+  CONFLICT
+  "The command is invalid or references a parent the member does not own."
+  BAD_USER_INPUT
+}
+
+enum TrainingRejectionReason {
+  "The operation ID was already applied with a different command."
+  ID_REUSED
+  "expectedRevision is not the entity's current revision."
+  STALE_REVISION
+  "The entity is a tombstone. Its ID can never be written again."
+  DELETED
+  "The payload or envelope values break the training-v1 rules."
+  INVALID_INPUT
+  "The attempt's session does not exist for this member."
+  PARENT_MISSING
+}
+
+"""
+One immutable training-v1 command. operationId identifies the command forever
+for this member: an identical retry returns the original receipt, a changed
+command under the same ID is rejected with ID_REUSED.
+"""
+input TrainingOperationInput {
+  "Lowercase canonical UUID generated on the device."
+  operationId: ID!
+  kind: TrainingEntityKind!
+  "Lowercase canonical UUID, stable across edits."
+  entityId: ID!
+  action: TrainingAction!
+  "0 for CREATE. The exact current positive revision for UPDATE and DELETE."
+  expectedRevision: Int!
+  "The command payload. Send null explicitly for DELETE."
+  payload: TrainingPayload
+}
+
+"""
+The state of one entity after a committed write. Changes are ordered by
+sequence, which is unique and gapless per member.
+"""
+type TrainingChange {
+  "Decimal string of the member's 64-bit change sequence."
+  sequence: String!
+  kind: TrainingEntityKind!
+  entityId: ID!
+  revision: Int!
+  "Server commit time of the deletion. Null while the entity exists."
+  deletedAt: TrainingTimestamp
+  "The full resulting record. Null for a deletion."
+  payload: TrainingPayload
+  "Server commit time of this change."
+  committedAt: TrainingTimestamp!
+}
+
+"A page of changes strictly after the supplied cursor."
+type TrainingChangePage {
+  "Ascending by sequence. At most first items."
+  changes: [TrainingChange!]!
+  """
+  Pass as after to continue. Points at the last delivered change. An empty
+  page returns a cursor at the same position as after, reissued so that its
+  lifetime restarts, or null when after was null.
+  """
+  nextCursor: String
+  "True when more changes exist after nextCursor."
+  hasMore: Boolean!
+}
+
+"""
+A page of a consistent account snapshot. Each entity appears once with its
+latest state at the watermark, tombstones included, ordered by sequence.
+"""
+type TrainingSnapshotPage {
+  "Decimal sequence the whole snapshot is consistent at. Equal on every page."
+  watermark: String!
+  changes: [TrainingChange!]!
+  """
+  While hasMore, a snapshot cursor for the next trainingSnapshot page. On
+  the last page, a trainingChanges cursor at the watermark, or null when the
+  member has no changes.
+  """
+  nextCursor: String
+  hasMore: Boolean!
+}
+
+"The committed result of one operation. Identical on every replay."
+type TrainingReceipt {
+  operationId: ID!
+  "Always APPLIED."
+  status: TrainingResultStatus!
+  entityId: ID!
+  "The entity revision this operation produced."
+  revision: Int!
+  "Decimal sequence of the change this operation produced."
+  sequence: String!
+}
+
+"""
+An operation that changed nothing. No receipt or sequence was issued, so the
+same operation ID can be sent again once the cause is resolved.
+"""
+type TrainingRejection {
+  operationId: ID!
+  "Always REJECTED."
+  status: TrainingResultStatus!
+  code: TrainingRejectionCode!
+  reason: TrainingRejectionReason!
+  "For STALE_REVISION and DELETED: the entity's current revision, 0 when it does not exist."
+  currentRevision: Int
+  "For STALE_REVISION and DELETED: the member's current record or tombstone."
+  current: TrainingChange
+}
+
+union TrainingOperationResult = TrainingReceipt | TrainingRejection
+
+type TrainingSyncResult {
+  "One result per submitted operation, in submission order."
+  results: [TrainingOperationResult!]!
+  "Changes after the supplied cursor, read after the writes. 20 at most."
+  page: TrainingChangePage!
+}
+
+extend type Query {
+  """
+  Changes after a cursor, oldest first. first defaults to 20, maximum 50.
+  Errors: BAD_USER_INPUT INVALID_CURSOR or INVALID_PAGE, CONFLICT CURSOR_EXPIRED.
+  """
+  trainingChanges(after: String, first: Int = 20): TrainingChangePage! @authenticated
+  """
+  A consistent snapshot of the member's training records at a fixed
+  watermark. Start with after null and follow nextCursor while hasMore.
+  """
+  trainingSnapshot(after: String, first: Int = 20): TrainingSnapshotPage! @authenticated
+}
+
+extend type Mutation {
+  """
+  Apply 1 to 50 ordered operations, each in its own transaction, then
+  return their results and the change page after the supplied cursor. The
+  envelope and the cursor are checked before any write.
+  """
+  syncTraining(operations: [TrainingOperationInput!]!, after: String): TrainingSyncResult! @authenticated
+}
+`, BuiltIn: false},
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
@@ -753,6 +1189,62 @@ func (ec *executionContext) childFields_ProfileSettings(ctx context.Context, fie
 		return ec.fieldContext_ProfileSettings_statisticsVisibility(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ProfileSettings", field.Name)
+}
+
+func (ec *executionContext) childFields_TrainingChange(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "sequence":
+		return ec.fieldContext_TrainingChange_sequence(ctx, field)
+	case "kind":
+		return ec.fieldContext_TrainingChange_kind(ctx, field)
+	case "entityId":
+		return ec.fieldContext_TrainingChange_entityId(ctx, field)
+	case "revision":
+		return ec.fieldContext_TrainingChange_revision(ctx, field)
+	case "deletedAt":
+		return ec.fieldContext_TrainingChange_deletedAt(ctx, field)
+	case "payload":
+		return ec.fieldContext_TrainingChange_payload(ctx, field)
+	case "committedAt":
+		return ec.fieldContext_TrainingChange_committedAt(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type TrainingChange", field.Name)
+}
+
+func (ec *executionContext) childFields_TrainingChangePage(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "changes":
+		return ec.fieldContext_TrainingChangePage_changes(ctx, field)
+	case "nextCursor":
+		return ec.fieldContext_TrainingChangePage_nextCursor(ctx, field)
+	case "hasMore":
+		return ec.fieldContext_TrainingChangePage_hasMore(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type TrainingChangePage", field.Name)
+}
+
+func (ec *executionContext) childFields_TrainingSnapshotPage(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "watermark":
+		return ec.fieldContext_TrainingSnapshotPage_watermark(ctx, field)
+	case "changes":
+		return ec.fieldContext_TrainingSnapshotPage_changes(ctx, field)
+	case "nextCursor":
+		return ec.fieldContext_TrainingSnapshotPage_nextCursor(ctx, field)
+	case "hasMore":
+		return ec.fieldContext_TrainingSnapshotPage_hasMore(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type TrainingSnapshotPage", field.Name)
+}
+
+func (ec *executionContext) childFields_TrainingSyncResult(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "results":
+		return ec.fieldContext_TrainingSyncResult_results(ctx, field)
+	case "page":
+		return ec.fieldContext_TrainingSyncResult_page(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type TrainingSyncResult", field.Name)
 }
 
 func (ec *executionContext) childFields_Viewer(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -935,6 +1427,28 @@ func (ec *executionContext) field_Mutation_requestFollow_args(ctx context.Contex
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_syncTraining_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "operations",
+		func(ctx context.Context, v any) ([]model.TrainingOperationInput, error) {
+			return ec.unmarshalNTrainingOperationInput2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingOperationInputᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["operations"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "after",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["after"] = arg1
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_unfollow_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -1032,6 +1546,50 @@ func (ec *executionContext) field_Query_profile_args(ctx context.Context, rawArg
 		return nil, err
 	}
 	args["handle"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_trainingChanges_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "after",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["after"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "first",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["first"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_trainingSnapshot_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "after",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["after"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "first",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["first"] = arg1
 	return args, nil
 }
 
@@ -1646,6 +2204,63 @@ func (ec *executionContext) fieldContext_Mutation_removeFollower(ctx context.Con
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_syncTraining(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_syncTraining(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SyncTraining(ctx, fc.Args["operations"].([]model.TrainingOperationInput), fc.Args["after"].(*string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.TrainingSyncResult
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.TrainingSyncResult) graphql.Marshaler {
+			return ec.marshalNTrainingSyncResult2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingSyncResult(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_syncTraining(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TrainingSyncResult(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_syncTraining_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _PageInfo_endCursor(ctx context.Context, field graphql.CollectedField, obj *model.PageInfo) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -2203,6 +2818,120 @@ func (ec *executionContext) fieldContext_Query_followRequests(ctx context.Contex
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_trainingChanges(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_trainingChanges(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().TrainingChanges(ctx, fc.Args["after"].(*string), fc.Args["first"].(*int))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.TrainingChangePage
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.TrainingChangePage) graphql.Marshaler {
+			return ec.marshalNTrainingChangePage2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingChangePage(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_trainingChanges(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TrainingChangePage(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_trainingChanges_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_trainingSnapshot(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_trainingSnapshot(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().TrainingSnapshot(ctx, fc.Args["after"].(*string), fc.Args["first"].(*int))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.TrainingSnapshotPage
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.TrainingSnapshotPage) graphql.Marshaler {
+			return ec.marshalNTrainingSnapshotPage2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingSnapshotPage(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_trainingSnapshot(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TrainingSnapshotPage(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_trainingSnapshot_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query___type(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -2274,6 +3003,663 @@ func (ec *executionContext) fieldContext_Query___schema(_ context.Context, field
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields___Schema(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TrainingChange_sequence(ctx context.Context, field graphql.CollectedField, obj *model.TrainingChange) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingChange_sequence(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Sequence, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingChange_sequence(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingChange", field, false, false, "String")
+}
+
+func (ec *executionContext) _TrainingChange_kind(ctx context.Context, field graphql.CollectedField, obj *model.TrainingChange) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingChange_kind(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Kind, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.TrainingEntityKind) graphql.Marshaler {
+			return ec.marshalNTrainingEntityKind2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingEntityKind(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingChange_kind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingChange", field, false, false, "TrainingEntityKind")
+}
+
+func (ec *executionContext) _TrainingChange_entityId(ctx context.Context, field graphql.CollectedField, obj *model.TrainingChange) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingChange_entityId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.EntityID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingChange_entityId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingChange", field, false, false, "ID")
+}
+
+func (ec *executionContext) _TrainingChange_revision(ctx context.Context, field graphql.CollectedField, obj *model.TrainingChange) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingChange_revision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Revision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingChange_revision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingChange", field, false, false, "Int")
+}
+
+func (ec *executionContext) _TrainingChange_deletedAt(ctx context.Context, field graphql.CollectedField, obj *model.TrainingChange) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingChange_deletedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DeletedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *scalar.Millis) graphql.Marshaler {
+			return ec.marshalOTrainingTimestamp2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋscalarᚐMillis(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingChange_deletedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingChange", field, false, false, "TrainingTimestamp")
+}
+
+func (ec *executionContext) _TrainingChange_payload(ctx context.Context, field graphql.CollectedField, obj *model.TrainingChange) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingChange_payload(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Payload, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v scalar.JSON) graphql.Marshaler {
+			return ec.marshalOTrainingPayload2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋscalarᚐJSON(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingChange_payload(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingChange", field, false, false, "TrainingPayload")
+}
+
+func (ec *executionContext) _TrainingChange_committedAt(ctx context.Context, field graphql.CollectedField, obj *model.TrainingChange) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingChange_committedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CommittedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v scalar.Millis) graphql.Marshaler {
+			return ec.marshalNTrainingTimestamp2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋscalarᚐMillis(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingChange_committedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingChange", field, false, false, "TrainingTimestamp")
+}
+
+func (ec *executionContext) _TrainingChangePage_changes(ctx context.Context, field graphql.CollectedField, obj *model.TrainingChangePage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingChangePage_changes(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Changes, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []model.TrainingChange) graphql.Marshaler {
+			return ec.marshalNTrainingChange2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingChangeᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingChangePage_changes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TrainingChangePage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TrainingChange(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TrainingChangePage_nextCursor(ctx context.Context, field graphql.CollectedField, obj *model.TrainingChangePage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingChangePage_nextCursor(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NextCursor, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingChangePage_nextCursor(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingChangePage", field, false, false, "String")
+}
+
+func (ec *executionContext) _TrainingChangePage_hasMore(ctx context.Context, field graphql.CollectedField, obj *model.TrainingChangePage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingChangePage_hasMore(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.HasMore, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingChangePage_hasMore(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingChangePage", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _TrainingReceipt_operationId(ctx context.Context, field graphql.CollectedField, obj *model.TrainingReceipt) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingReceipt_operationId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.OperationID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingReceipt_operationId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingReceipt", field, false, false, "ID")
+}
+
+func (ec *executionContext) _TrainingReceipt_status(ctx context.Context, field graphql.CollectedField, obj *model.TrainingReceipt) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingReceipt_status(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Status, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.TrainingResultStatus) graphql.Marshaler {
+			return ec.marshalNTrainingResultStatus2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingResultStatus(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingReceipt_status(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingReceipt", field, false, false, "TrainingResultStatus")
+}
+
+func (ec *executionContext) _TrainingReceipt_entityId(ctx context.Context, field graphql.CollectedField, obj *model.TrainingReceipt) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingReceipt_entityId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.EntityID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingReceipt_entityId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingReceipt", field, false, false, "ID")
+}
+
+func (ec *executionContext) _TrainingReceipt_revision(ctx context.Context, field graphql.CollectedField, obj *model.TrainingReceipt) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingReceipt_revision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Revision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingReceipt_revision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingReceipt", field, false, false, "Int")
+}
+
+func (ec *executionContext) _TrainingReceipt_sequence(ctx context.Context, field graphql.CollectedField, obj *model.TrainingReceipt) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingReceipt_sequence(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Sequence, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingReceipt_sequence(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingReceipt", field, false, false, "String")
+}
+
+func (ec *executionContext) _TrainingRejection_operationId(ctx context.Context, field graphql.CollectedField, obj *model.TrainingRejection) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingRejection_operationId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.OperationID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingRejection_operationId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingRejection", field, false, false, "ID")
+}
+
+func (ec *executionContext) _TrainingRejection_status(ctx context.Context, field graphql.CollectedField, obj *model.TrainingRejection) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingRejection_status(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Status, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.TrainingResultStatus) graphql.Marshaler {
+			return ec.marshalNTrainingResultStatus2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingResultStatus(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingRejection_status(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingRejection", field, false, false, "TrainingResultStatus")
+}
+
+func (ec *executionContext) _TrainingRejection_code(ctx context.Context, field graphql.CollectedField, obj *model.TrainingRejection) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingRejection_code(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Code, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.TrainingRejectionCode) graphql.Marshaler {
+			return ec.marshalNTrainingRejectionCode2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingRejectionCode(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingRejection_code(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingRejection", field, false, false, "TrainingRejectionCode")
+}
+
+func (ec *executionContext) _TrainingRejection_reason(ctx context.Context, field graphql.CollectedField, obj *model.TrainingRejection) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingRejection_reason(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Reason, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.TrainingRejectionReason) graphql.Marshaler {
+			return ec.marshalNTrainingRejectionReason2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingRejectionReason(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingRejection_reason(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingRejection", field, false, false, "TrainingRejectionReason")
+}
+
+func (ec *executionContext) _TrainingRejection_currentRevision(ctx context.Context, field graphql.CollectedField, obj *model.TrainingRejection) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingRejection_currentRevision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CurrentRevision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
+			return ec.marshalOInt2ᚖint(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingRejection_currentRevision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingRejection", field, false, false, "Int")
+}
+
+func (ec *executionContext) _TrainingRejection_current(ctx context.Context, field graphql.CollectedField, obj *model.TrainingRejection) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingRejection_current(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Current, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.TrainingChange) graphql.Marshaler {
+			return ec.marshalOTrainingChange2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingChange(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingRejection_current(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TrainingRejection",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TrainingChange(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TrainingSnapshotPage_watermark(ctx context.Context, field graphql.CollectedField, obj *model.TrainingSnapshotPage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingSnapshotPage_watermark(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Watermark, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingSnapshotPage_watermark(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingSnapshotPage", field, false, false, "String")
+}
+
+func (ec *executionContext) _TrainingSnapshotPage_changes(ctx context.Context, field graphql.CollectedField, obj *model.TrainingSnapshotPage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingSnapshotPage_changes(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Changes, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []model.TrainingChange) graphql.Marshaler {
+			return ec.marshalNTrainingChange2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingChangeᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingSnapshotPage_changes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TrainingSnapshotPage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TrainingChange(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TrainingSnapshotPage_nextCursor(ctx context.Context, field graphql.CollectedField, obj *model.TrainingSnapshotPage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingSnapshotPage_nextCursor(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NextCursor, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingSnapshotPage_nextCursor(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingSnapshotPage", field, false, false, "String")
+}
+
+func (ec *executionContext) _TrainingSnapshotPage_hasMore(ctx context.Context, field graphql.CollectedField, obj *model.TrainingSnapshotPage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingSnapshotPage_hasMore(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.HasMore, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingSnapshotPage_hasMore(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingSnapshotPage", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _TrainingSyncResult_results(ctx context.Context, field graphql.CollectedField, obj *model.TrainingSyncResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingSyncResult_results(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Results, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []model.TrainingOperationResult) graphql.Marshaler {
+			return ec.marshalNTrainingOperationResult2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingOperationResultᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingSyncResult_results(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TrainingSyncResult", field, false, false, "TrainingOperationResult")
+}
+
+func (ec *executionContext) _TrainingSyncResult_page(ctx context.Context, field graphql.CollectedField, obj *model.TrainingSyncResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TrainingSyncResult_page(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Page, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.TrainingChangePage) graphql.Marshaler {
+			return ec.marshalNTrainingChangePage2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingChangePage(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TrainingSyncResult_page(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TrainingSyncResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TrainingChangePage(ctx, field)
 		},
 	}
 	return fc, nil
@@ -3444,6 +4830,83 @@ func (ec *executionContext) fieldContext___Type_isOneOf(_ context.Context, field
 
 // region    **************************** input.gotpl *****************************
 
+func (ec *executionContext) unmarshalInputTrainingOperationInput(ctx context.Context, obj any) (model.TrainingOperationInput, error) {
+	var it model.TrainingOperationInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"operationId", "kind", "entityId", "action", "expectedRevision", "payload"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "operationId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("operationId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.OperationID = data
+		case "kind":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("kind"))
+			data, err := ec.unmarshalNTrainingEntityKind2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingEntityKind(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Kind = data
+		case "entityId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("entityId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EntityID = data
+		case "action":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("action"))
+			data, err := ec.unmarshalNTrainingAction2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingAction(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Action = data
+		case "expectedRevision":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("expectedRevision"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ExpectedRevision = data
+		case "payload":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("payload"))
+			data, err := ec.unmarshalOTrainingPayload2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋscalarᚐJSON(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Payload = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalTrainingOperationInput unmarshals raw into the TrainingOperationInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalTrainingOperationInput(ctx context.Context, raw any) (model.TrainingOperationInput, error) {
+	var out model.TrainingOperationInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "TrainingOperationInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputUpdateProfileInput(ctx context.Context, obj any) (model.UpdateProfileInput, error) {
 	var it model.UpdateProfileInput
 	if obj == nil {
@@ -3503,6 +4966,33 @@ func UnmarshalUpdateProfileInput(ctx context.Context, raw any) (model.UpdateProf
 // endregion **************************** input.gotpl *****************************
 
 // region    ************************** interface.gotpl ***************************
+
+func (ec *executionContext) _TrainingOperationResult(ctx context.Context, sel ast.SelectionSet, obj model.TrainingOperationResult) graphql.Marshaler {
+	switch obj := (obj).(type) {
+	case nil:
+		return graphql.Null
+	case model.TrainingRejection:
+		return ec._TrainingRejection(ctx, sel, &obj)
+	case *model.TrainingRejection:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._TrainingRejection(ctx, sel, obj)
+	case model.TrainingReceipt:
+		return ec._TrainingReceipt(ctx, sel, &obj)
+	case *model.TrainingReceipt:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._TrainingReceipt(ctx, sel, obj)
+	default:
+		if typedObj, ok := obj.(graphql.Marshaler); ok {
+			return typedObj
+		} else {
+			panic(fmt.Errorf("unexpected type %T; non-generated variants of TrainingOperationResult must implement graphql.Marshaler", obj))
+		}
+	}
+}
 
 // endregion ************************** interface.gotpl ***************************
 
@@ -3715,6 +5205,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "removeFollower":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_removeFollower(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "syncTraining":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_syncTraining(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -3941,6 +5438,18 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_followRequests(ctx, field)
 				})
+		case "trainingChanges":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_trainingChanges(ctx, field)
+				})
+		case "trainingSnapshot":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_trainingSnapshot(ctx, field)
+				})
 		case "__type":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Query___type(ctx, field)
@@ -3954,6 +5463,309 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			})
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var trainingChangeImplementors = []string{"TrainingChange"}
+
+func (ec *executionContext) _TrainingChange(ctx context.Context, sel ast.SelectionSet, obj *model.TrainingChange) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, trainingChangeImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("TrainingChange")
+		case "sequence":
+			out.Values[i] = ec._TrainingChange_sequence(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "kind":
+			out.Values[i] = ec._TrainingChange_kind(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "entityId":
+			out.Values[i] = ec._TrainingChange_entityId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "revision":
+			out.Values[i] = ec._TrainingChange_revision(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "deletedAt":
+			out.Values[i] = ec._TrainingChange_deletedAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "payload":
+			out.Values[i] = ec._TrainingChange_payload(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "committedAt":
+			out.Values[i] = ec._TrainingChange_committedAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var trainingChangePageImplementors = []string{"TrainingChangePage"}
+
+func (ec *executionContext) _TrainingChangePage(ctx context.Context, sel ast.SelectionSet, obj *model.TrainingChangePage) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, trainingChangePageImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("TrainingChangePage")
+		case "changes":
+			out.Values[i] = ec._TrainingChangePage_changes(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "nextCursor":
+			out.Values[i] = ec._TrainingChangePage_nextCursor(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "hasMore":
+			out.Values[i] = ec._TrainingChangePage_hasMore(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var trainingReceiptImplementors = []string{"TrainingReceipt", "TrainingOperationResult"}
+
+func (ec *executionContext) _TrainingReceipt(ctx context.Context, sel ast.SelectionSet, obj *model.TrainingReceipt) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, trainingReceiptImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("TrainingReceipt")
+		case "operationId":
+			out.Values[i] = ec._TrainingReceipt_operationId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "status":
+			out.Values[i] = ec._TrainingReceipt_status(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "entityId":
+			out.Values[i] = ec._TrainingReceipt_entityId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "revision":
+			out.Values[i] = ec._TrainingReceipt_revision(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "sequence":
+			out.Values[i] = ec._TrainingReceipt_sequence(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var trainingRejectionImplementors = []string{"TrainingRejection", "TrainingOperationResult"}
+
+func (ec *executionContext) _TrainingRejection(ctx context.Context, sel ast.SelectionSet, obj *model.TrainingRejection) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, trainingRejectionImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("TrainingRejection")
+		case "operationId":
+			out.Values[i] = ec._TrainingRejection_operationId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "status":
+			out.Values[i] = ec._TrainingRejection_status(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "code":
+			out.Values[i] = ec._TrainingRejection_code(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "reason":
+			out.Values[i] = ec._TrainingRejection_reason(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "currentRevision":
+			out.Values[i] = ec._TrainingRejection_currentRevision(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "current":
+			out.Values[i] = ec._TrainingRejection_current(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var trainingSnapshotPageImplementors = []string{"TrainingSnapshotPage"}
+
+func (ec *executionContext) _TrainingSnapshotPage(ctx context.Context, sel ast.SelectionSet, obj *model.TrainingSnapshotPage) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, trainingSnapshotPageImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("TrainingSnapshotPage")
+		case "watermark":
+			out.Values[i] = ec._TrainingSnapshotPage_watermark(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "changes":
+			out.Values[i] = ec._TrainingSnapshotPage_changes(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "nextCursor":
+			out.Values[i] = ec._TrainingSnapshotPage_nextCursor(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "hasMore":
+			out.Values[i] = ec._TrainingSnapshotPage_hasMore(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var trainingSyncResultImplementors = []string{"TrainingSyncResult"}
+
+func (ec *executionContext) _TrainingSyncResult(ctx context.Context, sel ast.SelectionSet, obj *model.TrainingSyncResult) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, trainingSyncResultImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("TrainingSyncResult")
+		case "results":
+			out.Values[i] = ec._TrainingSyncResult_results(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "page":
+			out.Values[i] = ec._TrainingSyncResult_page(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
@@ -4462,6 +6274,20 @@ func (ec *executionContext) marshalNID2string(ctx context.Context, sel ast.Selec
 	return res
 }
 
+func (ec *executionContext) unmarshalNInt2int(ctx context.Context, v any) (int, error) {
+	res, err := graphql.UnmarshalInt(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNInt2int(ctx context.Context, sel ast.SelectionSet, v int) graphql.Marshaler {
+	_ = sel
+	res := graphql.MarshalInt(v)
+	if res == graphql.Null {
+		graphql.AddInvalidNullFromMarshaler(ctx, "Int!")
+	}
+	return res
+}
+
 func (ec *executionContext) marshalNMemberSummary2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐMemberSummary(ctx context.Context, sel ast.SelectionSet, v model.MemberSummary) graphql.Marshaler {
 	return ec._MemberSummary(ctx, sel, &v)
 }
@@ -4538,6 +6364,153 @@ func (ec *executionContext) marshalNString2string(ctx context.Context, sel ast.S
 		graphql.AddInvalidNullFromMarshaler(ctx, "String!")
 	}
 	return res
+}
+
+func (ec *executionContext) unmarshalNTrainingAction2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingAction(ctx context.Context, v any) (model.TrainingAction, error) {
+	var res model.TrainingAction
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNTrainingAction2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingAction(ctx context.Context, sel ast.SelectionSet, v model.TrainingAction) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) marshalNTrainingChange2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingChange(ctx context.Context, sel ast.SelectionSet, v model.TrainingChange) graphql.Marshaler {
+	return ec._TrainingChange(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNTrainingChange2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingChangeᚄ(ctx context.Context, sel ast.SelectionSet, v []model.TrainingChange) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNTrainingChange2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingChange(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNTrainingChangePage2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingChangePage(ctx context.Context, sel ast.SelectionSet, v *model.TrainingChangePage) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "TrainingChangePage!")
+		return graphql.Null
+	}
+	return ec._TrainingChangePage(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNTrainingEntityKind2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingEntityKind(ctx context.Context, v any) (model.TrainingEntityKind, error) {
+	var res model.TrainingEntityKind
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNTrainingEntityKind2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingEntityKind(ctx context.Context, sel ast.SelectionSet, v model.TrainingEntityKind) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNTrainingOperationInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingOperationInput(ctx context.Context, v any) (model.TrainingOperationInput, error) {
+	res, err := ec.unmarshalInputTrainingOperationInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNTrainingOperationInput2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingOperationInputᚄ(ctx context.Context, v any) ([]model.TrainingOperationInput, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]model.TrainingOperationInput, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNTrainingOperationInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingOperationInput(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalNTrainingOperationResult2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingOperationResult(ctx context.Context, sel ast.SelectionSet, v model.TrainingOperationResult) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "TrainingOperationResult!")
+		return graphql.Null
+	}
+	return ec._TrainingOperationResult(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNTrainingOperationResult2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingOperationResultᚄ(ctx context.Context, sel ast.SelectionSet, v []model.TrainingOperationResult) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNTrainingOperationResult2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingOperationResult(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) unmarshalNTrainingRejectionCode2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingRejectionCode(ctx context.Context, v any) (model.TrainingRejectionCode, error) {
+	var res model.TrainingRejectionCode
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNTrainingRejectionCode2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingRejectionCode(ctx context.Context, sel ast.SelectionSet, v model.TrainingRejectionCode) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNTrainingRejectionReason2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingRejectionReason(ctx context.Context, v any) (model.TrainingRejectionReason, error) {
+	var res model.TrainingRejectionReason
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNTrainingRejectionReason2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingRejectionReason(ctx context.Context, sel ast.SelectionSet, v model.TrainingRejectionReason) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNTrainingResultStatus2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingResultStatus(ctx context.Context, v any) (model.TrainingResultStatus, error) {
+	var res model.TrainingResultStatus
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNTrainingResultStatus2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingResultStatus(ctx context.Context, sel ast.SelectionSet, v model.TrainingResultStatus) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) marshalNTrainingSnapshotPage2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingSnapshotPage(ctx context.Context, sel ast.SelectionSet, v *model.TrainingSnapshotPage) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "TrainingSnapshotPage!")
+		return graphql.Null
+	}
+	return ec._TrainingSnapshotPage(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNTrainingSyncResult2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingSyncResult(ctx context.Context, sel ast.SelectionSet, v *model.TrainingSyncResult) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "TrainingSyncResult!")
+		return graphql.Null
+	}
+	return ec._TrainingSyncResult(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNTrainingTimestamp2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋscalarᚐMillis(ctx context.Context, v any) (scalar.Millis, error) {
+	var res scalar.Millis
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNTrainingTimestamp2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋscalarᚐMillis(ctx context.Context, sel ast.SelectionSet, v scalar.Millis) graphql.Marshaler {
+	return v
 }
 
 func (ec *executionContext) unmarshalNUpdateProfileInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUpdateProfileInput(ctx context.Context, v any) (model.UpdateProfileInput, error) {
@@ -4812,6 +6785,45 @@ func (ec *executionContext) marshalOString2ᚖstring(ctx context.Context, sel as
 	_ = ctx
 	res := graphql.MarshalString(*v)
 	return res
+}
+
+func (ec *executionContext) marshalOTrainingChange2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐTrainingChange(ctx context.Context, sel ast.SelectionSet, v *model.TrainingChange) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._TrainingChange(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOTrainingPayload2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋscalarᚐJSON(ctx context.Context, v any) (scalar.JSON, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res scalar.JSON
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOTrainingPayload2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋscalarᚐJSON(ctx context.Context, sel ast.SelectionSet, v scalar.JSON) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
+}
+
+func (ec *executionContext) unmarshalOTrainingTimestamp2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋscalarᚐMillis(ctx context.Context, v any) (*scalar.Millis, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(scalar.Millis)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOTrainingTimestamp2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋscalarᚐMillis(ctx context.Context, sel ast.SelectionSet, v *scalar.Millis) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
 }
 
 func (ec *executionContext) marshalO__EnumValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐEnumValueᚄ(ctx context.Context, sel ast.SelectionSet, v []introspection.EnumValue) graphql.Marshaler {

@@ -27,6 +27,11 @@ sql:
             go_type:
               type: string
               pointer: true
+          - db_type: pg_catalog.int8
+            nullable: true
+            go_type:
+              type: int64
+              pointer: true
   - engine: postgresql
     schema: migrations
     queries: internal/relationships/store/queries.sql
@@ -34,6 +39,16 @@ sql:
       go:
         package: store
         out: internal/relationships/store
+        sql_package: pgx/v5
+        emit_methods_with_db_argument: true
+        overrides: *overrides
+  - engine: postgresql
+    schema: migrations
+    queries: internal/training/store/queries.sql
+    gen:
+      go:
+        package: store
+        out: internal/training/store
         sql_package: pgx/v5
         emit_methods_with_db_argument: true
         overrides: *overrides

@@ -5,10 +5,12 @@ package graphql
 import (
 	"github.com/RenzoGT/cubecore/services/api/internal/identity"
 	"github.com/RenzoGT/cubecore/services/api/internal/relationships"
+	"github.com/RenzoGT/cubecore/services/api/internal/training"
 )
 
 // Resolver is the root resolver. It holds use cases, never database handles.
 type Resolver struct {
 	Viewers       *identity.ViewerService
 	Relationships *relationships.Service
+	Training      *training.Service
 }

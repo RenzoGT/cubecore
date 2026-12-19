@@ -43,12 +43,19 @@ export function LiveEntry({
   const active = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const code = useRef<HTMLInputElement>(null);
+  const focusAfterResend = useRef(false);
   const first = useRef(true);
 
   useEffect(() => {
     if (first.current) first.current = false;
     else heading.current?.focus();
   }, [stage]);
+
+  useEffect(() => {
+    if (stage !== "code" || busy || !focusAfterResend.current) return;
+    focusAfterResend.current = false;
+    code.current?.focus();
+  }, [stage, busy, pending?.challenge.id]);
 
   useEffect(() => {
     if (stage !== "code") return;
@@ -288,8 +295,14 @@ export function LiveEntry({
           disabled={busy || remaining > 0}
           onClick={() =>
             void run(async () => {
-              accept(await resendIdentity());
-              requestAnimationFrame(() => code.current?.focus());
+              const reply = await resendIdentity();
+              if (
+                reply.step === "SIGN_IN_CODE" ||
+                reply.step === "VERIFY_EMAIL"
+              ) {
+                focusAfterResend.current = !!reply.challenge.id;
+              }
+              accept(reply);
             })
           }
         >

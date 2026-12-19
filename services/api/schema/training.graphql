@@ -1,0 +1,181 @@
+# Private 3×3 training synchronization (training-v1). Revision be3-training-1.
+# See services/api/docs/training-contract.md. Every field requires an
+# application session and derives the owner from it. Nothing here is public:
+# a synced attempt stays private and never becomes a post or a WCA result.
+
+"""
+A JSON value carried verbatim. In operations it is the training-v1 payload
+for the operation's kind and action, or null for DELETE. In changes it is the
+full resulting record, or null for a deletion. Object keys are exact and
+case-sensitive, every listed key is required (use explicit null), and unknown
+keys are rejected.
+"""
+scalar TrainingPayload
+
+"""
+A UTC RFC 3339 timestamp with exactly three fractional digits and a Z
+suffix, for example "2026-12-19T12:08:00.000Z".
+"""
+scalar TrainingTimestamp
+
+enum TrainingEntityKind {
+  SESSION
+  ATTEMPT
+}
+
+enum TrainingAction {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+enum TrainingResultStatus {
+  APPLIED
+  REJECTED
+}
+
+enum TrainingRejectionCode {
+  "Another write already changed or reserved this entity or operation ID."
+  CONFLICT
+  "The command is invalid or references a parent the member does not own."
+  BAD_USER_INPUT
+}
+
+enum TrainingRejectionReason {
+  "The operation ID was already applied with a different command."
+  ID_REUSED
+  "expectedRevision is not the entity's current revision."
+  STALE_REVISION
+  "The entity is a tombstone. Its ID can never be written again."
+  DELETED
+  "The payload or envelope values break the training-v1 rules."
+  INVALID_INPUT
+  "The attempt's session does not exist for this member."
+  PARENT_MISSING
+}
+
+"""
+One immutable training-v1 command. operationId identifies the command forever
+for this member: an identical retry returns the original receipt, a changed
+command under the same ID is rejected with ID_REUSED.
+"""
+input TrainingOperationInput {
+  "Lowercase canonical UUID generated on the device."
+  operationId: ID!
+  kind: TrainingEntityKind!
+  "Lowercase canonical UUID, stable across edits."
+  entityId: ID!
+  action: TrainingAction!
+  "0 for CREATE. The exact current positive revision for UPDATE and DELETE."
+  expectedRevision: Int!
+  "The command payload. Send null explicitly for DELETE."
+  payload: TrainingPayload
+}
+
+"""
+The state of one entity after a committed write. Changes are ordered by
+sequence, which is unique and gapless per member.
+"""
+type TrainingChange {
+  "Decimal string of the member's 64-bit change sequence."
+  sequence: String!
+  kind: TrainingEntityKind!
+  entityId: ID!
+  revision: Int!
+  "Server commit time of the deletion. Null while the entity exists."
+  deletedAt: TrainingTimestamp
+  "The full resulting record. Null for a deletion."
+  payload: TrainingPayload
+  "Server commit time of this change."
+  committedAt: TrainingTimestamp!
+}
+
+"A page of changes strictly after the supplied cursor."
+type TrainingChangePage {
+  "Ascending by sequence. At most first items."
+  changes: [TrainingChange!]!
+  """
+  Pass as after to continue. Points at the last delivered change. An empty
+  page returns a cursor at the same position as after, reissued so that its
+  lifetime restarts, or null when after was null.
+  """
+  nextCursor: String
+  "True when more changes exist after nextCursor."
+  hasMore: Boolean!
+}
+
+"""
+A page of a consistent account snapshot. Each entity appears once with its
+latest state at the watermark, tombstones included, ordered by sequence.
+"""
+type TrainingSnapshotPage {
+  "Decimal sequence the whole snapshot is consistent at. Equal on every page."
+  watermark: String!
+  changes: [TrainingChange!]!
+  """
+  While hasMore, a snapshot cursor for the next trainingSnapshot page. On
+  the last page, a trainingChanges cursor at the watermark, or null when the
+  member has no changes.
+  """
+  nextCursor: String
+  hasMore: Boolean!
+}
+
+"The committed result of one operation. Identical on every replay."
+type TrainingReceipt {
+  operationId: ID!
+  "Always APPLIED."
+  status: TrainingResultStatus!
+  entityId: ID!
+  "The entity revision this operation produced."
+  revision: Int!
+  "Decimal sequence of the change this operation produced."
+  sequence: String!
+}
+
+"""
+An operation that changed nothing. No receipt or sequence was issued, so the
+same operation ID can be sent again once the cause is resolved.
+"""
+type TrainingRejection {
+  operationId: ID!
+  "Always REJECTED."
+  status: TrainingResultStatus!
+  code: TrainingRejectionCode!
+  reason: TrainingRejectionReason!
+  "For STALE_REVISION and DELETED: the entity's current revision, 0 when it does not exist."
+  currentRevision: Int
+  "For STALE_REVISION and DELETED: the member's current record or tombstone."
+  current: TrainingChange
+}
+
+union TrainingOperationResult = TrainingReceipt | TrainingRejection
+
+type TrainingSyncResult {
+  "One result per submitted operation, in submission order."
+  results: [TrainingOperationResult!]!
+  "Changes after the supplied cursor, read after the writes. 20 at most."
+  page: TrainingChangePage!
+}
+
+extend type Query {
+  """
+  Changes after a cursor, oldest first. first defaults to 20, maximum 50.
+  Errors: BAD_USER_INPUT INVALID_CURSOR or INVALID_PAGE, CONFLICT CURSOR_EXPIRED.
+  """
+  trainingChanges(after: String, first: Int = 20): TrainingChangePage! @authenticated
+  """
+  A consistent snapshot of the member's training records at a fixed
+  watermark. Start with after null and follow nextCursor while hasMore.
+  """
+  trainingSnapshot(after: String, first: Int = 20): TrainingSnapshotPage! @authenticated
+}
+
+extend type Mutation {
+  """
+  Apply 1 to 50 ordered operations, each in its own transaction, then
+  return their results and the change page after the supplied cursor. The
+  envelope and the cursor are checked before any write.
+  """
+  syncTraining(operations: [TrainingOperationInput!]!, after: String): TrainingSyncResult! @authenticated
+}

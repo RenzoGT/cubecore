@@ -1,0 +1,1531 @@
+{
+  "contract": "training-v1",
+  "revision": "be3-training-1",
+  "about": "Sanitized request and response pairs for the Go training-v1 API. Members A and B are fresh accounts signed in through real BE2 cookie sessions; their IDs never appear. $fixture:<path> names a value in docs/harness/training-v1/examples.json. A string \"$cursor:<label>\" in a response is an opaque cursor, bound to that label; the same string in variables sends the bound cursor. clock is the server time when the request is made. Every request is POST /graphql with the documents below.",
+  "documents": {
+    "SyncTraining": "mutation SyncTraining($operations: [TrainingOperationInput!]!, $after: String) {\n  syncTraining(operations: $operations, after: $after) {\n    results {\n      __typename\n      ... on TrainingReceipt { operationId status entityId revision sequence }\n      ... on TrainingRejection { operationId status code reason currentRevision current { ...TrainingChangeFields } }\n    }\n    page { changes { ...TrainingChangeFields } nextCursor hasMore }\n  }\n}\nfragment TrainingChangeFields on TrainingChange { sequence kind entityId revision deletedAt payload committedAt }",
+    "TrainingChanges": "query TrainingChanges($after: String, $first: Int) {\n  trainingChanges(after: $after, first: $first) { changes { ...TrainingChangeFields } nextCursor hasMore }\n}\nfragment TrainingChangeFields on TrainingChange { sequence kind entityId revision deletedAt payload committedAt }",
+    "TrainingSnapshot": "query TrainingSnapshot($after: String, $first: Int) {\n  trainingSnapshot(after: $after, first: $first) { watermark changes { ...TrainingChangeFields } nextCursor hasMore }\n}\nfragment TrainingChangeFields on TrainingChange { sequence kind entityId revision deletedAt payload committedAt }"
+  },
+  "cases": [
+    {
+      "name": "initial",
+      "actor": "A",
+      "clock": "2026-12-19T12:06:00.000Z",
+      "operationName": "SyncTraining",
+      "variables": {
+        "operations": "$fixture:initial.operations",
+        "after": null
+      },
+      "response": {
+        "data": {
+          "syncTraining": {
+            "results": [
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000000",
+                "status": "APPLIED",
+                "entityId": "20000000-0000-4000-8000-000000000001",
+                "revision": 1,
+                "sequence": "1"
+              },
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000001",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000001",
+                "revision": 1,
+                "sequence": "2"
+              },
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000002",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000002",
+                "revision": 1,
+                "sequence": "3"
+              },
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000003",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000003",
+                "revision": 1,
+                "sequence": "4"
+              },
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000004",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000004",
+                "revision": 1,
+                "sequence": "5"
+              },
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000005",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000005",
+                "revision": 1,
+                "sequence": "6"
+              }
+            ],
+            "page": {
+              "changes": [
+                {
+                  "sequence": "1",
+                  "kind": "SESSION",
+                  "entityId": "20000000-0000-4000-8000-000000000001",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "name": "Morning",
+                    "createdAt": "2026-12-19T12:00:00.000Z"
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                },
+                {
+                  "sequence": "2",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000001",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:01:00.000Z",
+                    "sourceOrder": 1,
+                    "source": "TIMER",
+                    "rawMs": 8000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000001",
+                      "source": "GENERATED",
+                      "notation": "R U R'",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                },
+                {
+                  "sequence": "3",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000002",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:02:00.000Z",
+                    "sourceOrder": 2,
+                    "source": "TIMER",
+                    "rawMs": 9000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000002",
+                      "source": "GENERATED",
+                      "notation": "F2 U2",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                },
+                {
+                  "sequence": "4",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000003",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:03:00.000Z",
+                    "sourceOrder": 3,
+                    "source": "TIMER",
+                    "rawMs": 10000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000003",
+                      "source": "GENERATED",
+                      "notation": "U R2 F",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                },
+                {
+                  "sequence": "5",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000004",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:04:00.000Z",
+                    "sourceOrder": 4,
+                    "source": "TIMER",
+                    "rawMs": 11000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000004",
+                      "source": "GENERATED",
+                      "notation": "B2 L U'",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                },
+                {
+                  "sequence": "6",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000005",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:05:00.000Z",
+                    "sourceOrder": 5,
+                    "source": "TIMER",
+                    "rawMs": 12000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000005",
+                      "source": "GENERATED",
+                      "notation": "R2 D F'",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                }
+              ],
+              "nextCursor": "$cursor:a6",
+              "hasMore": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "lost acknowledgement, first replay",
+      "actor": "A",
+      "clock": "2026-12-19T12:06:00.000Z",
+      "operationName": "SyncTraining",
+      "variables": {
+        "operations": "$fixture:initial.operations",
+        "after": null
+      },
+      "response": {
+        "data": {
+          "syncTraining": {
+            "results": [
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000000",
+                "status": "APPLIED",
+                "entityId": "20000000-0000-4000-8000-000000000001",
+                "revision": 1,
+                "sequence": "1"
+              },
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000001",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000001",
+                "revision": 1,
+                "sequence": "2"
+              },
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000002",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000002",
+                "revision": 1,
+                "sequence": "3"
+              },
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000003",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000003",
+                "revision": 1,
+                "sequence": "4"
+              },
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000004",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000004",
+                "revision": 1,
+                "sequence": "5"
+              },
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000005",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000005",
+                "revision": 1,
+                "sequence": "6"
+              }
+            ],
+            "page": {
+              "changes": [
+                {
+                  "sequence": "1",
+                  "kind": "SESSION",
+                  "entityId": "20000000-0000-4000-8000-000000000001",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "name": "Morning",
+                    "createdAt": "2026-12-19T12:00:00.000Z"
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                },
+                {
+                  "sequence": "2",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000001",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:01:00.000Z",
+                    "sourceOrder": 1,
+                    "source": "TIMER",
+                    "rawMs": 8000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000001",
+                      "source": "GENERATED",
+                      "notation": "R U R'",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                },
+                {
+                  "sequence": "3",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000002",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:02:00.000Z",
+                    "sourceOrder": 2,
+                    "source": "TIMER",
+                    "rawMs": 9000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000002",
+                      "source": "GENERATED",
+                      "notation": "F2 U2",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                },
+                {
+                  "sequence": "4",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000003",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:03:00.000Z",
+                    "sourceOrder": 3,
+                    "source": "TIMER",
+                    "rawMs": 10000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000003",
+                      "source": "GENERATED",
+                      "notation": "U R2 F",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                },
+                {
+                  "sequence": "5",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000004",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:04:00.000Z",
+                    "sourceOrder": 4,
+                    "source": "TIMER",
+                    "rawMs": 11000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000004",
+                      "source": "GENERATED",
+                      "notation": "B2 L U'",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                },
+                {
+                  "sequence": "6",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000005",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:05:00.000Z",
+                    "sourceOrder": 5,
+                    "source": "TIMER",
+                    "rawMs": 12000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000005",
+                      "source": "GENERATED",
+                      "notation": "R2 D F'",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                }
+              ],
+              "nextCursor": "$cursor:a6-replay1",
+              "hasMore": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "lost acknowledgement, second replay",
+      "actor": "A",
+      "clock": "2026-12-19T12:06:00.000Z",
+      "operationName": "SyncTraining",
+      "variables": {
+        "operations": "$fixture:initial.operations",
+        "after": null
+      },
+      "response": {
+        "data": {
+          "syncTraining": {
+            "results": [
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000000",
+                "status": "APPLIED",
+                "entityId": "20000000-0000-4000-8000-000000000001",
+                "revision": 1,
+                "sequence": "1"
+              },
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000001",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000001",
+                "revision": 1,
+                "sequence": "2"
+              },
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000002",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000002",
+                "revision": 1,
+                "sequence": "3"
+              },
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000003",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000003",
+                "revision": 1,
+                "sequence": "4"
+              },
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000004",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000004",
+                "revision": 1,
+                "sequence": "5"
+              },
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000005",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000005",
+                "revision": 1,
+                "sequence": "6"
+              }
+            ],
+            "page": {
+              "changes": [
+                {
+                  "sequence": "1",
+                  "kind": "SESSION",
+                  "entityId": "20000000-0000-4000-8000-000000000001",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "name": "Morning",
+                    "createdAt": "2026-12-19T12:00:00.000Z"
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                },
+                {
+                  "sequence": "2",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000001",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:01:00.000Z",
+                    "sourceOrder": 1,
+                    "source": "TIMER",
+                    "rawMs": 8000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000001",
+                      "source": "GENERATED",
+                      "notation": "R U R'",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                },
+                {
+                  "sequence": "3",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000002",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:02:00.000Z",
+                    "sourceOrder": 2,
+                    "source": "TIMER",
+                    "rawMs": 9000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000002",
+                      "source": "GENERATED",
+                      "notation": "F2 U2",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                },
+                {
+                  "sequence": "4",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000003",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:03:00.000Z",
+                    "sourceOrder": 3,
+                    "source": "TIMER",
+                    "rawMs": 10000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000003",
+                      "source": "GENERATED",
+                      "notation": "U R2 F",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                },
+                {
+                  "sequence": "5",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000004",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:04:00.000Z",
+                    "sourceOrder": 4,
+                    "source": "TIMER",
+                    "rawMs": 11000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000004",
+                      "source": "GENERATED",
+                      "notation": "B2 L U'",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                },
+                {
+                  "sequence": "6",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000005",
+                  "revision": 1,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:05:00.000Z",
+                    "sourceOrder": 5,
+                    "source": "TIMER",
+                    "rawMs": 12000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000005",
+                      "source": "GENERATED",
+                      "notation": "R2 D F'",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:06:00.000Z"
+                }
+              ],
+              "nextCursor": "$cursor:a6-replay2",
+              "hasMore": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "first page",
+      "actor": "A",
+      "clock": "2026-12-19T12:06:00.000Z",
+      "operationName": "TrainingChanges",
+      "variables": {
+        "after": null,
+        "first": 3
+      },
+      "response": {
+        "data": {
+          "trainingChanges": {
+            "changes": [
+              {
+                "sequence": "1",
+                "kind": "SESSION",
+                "entityId": "20000000-0000-4000-8000-000000000001",
+                "revision": 1,
+                "deletedAt": null,
+                "payload": {
+                  "event": "333",
+                  "mode": "REGULAR",
+                  "name": "Morning",
+                  "createdAt": "2026-12-19T12:00:00.000Z"
+                },
+                "committedAt": "2026-12-19T12:06:00.000Z"
+              },
+              {
+                "sequence": "2",
+                "kind": "ATTEMPT",
+                "entityId": "30000000-0000-4000-8000-000000000001",
+                "revision": 1,
+                "deletedAt": null,
+                "payload": {
+                  "sessionId": "20000000-0000-4000-8000-000000000001",
+                  "event": "333",
+                  "mode": "REGULAR",
+                  "occurredAt": "2026-12-19T12:01:00.000Z",
+                  "sourceOrder": 1,
+                  "source": "TIMER",
+                  "rawMs": 8000,
+                  "inspectionMs": 12000,
+                  "incidents": [],
+                  "override": null,
+                  "interrupted": false,
+                  "setup": {
+                    "presentationId": "40000000-0000-4000-8000-000000000001",
+                    "source": "GENERATED",
+                    "notation": "R U R'",
+                    "generator": "fixture",
+                    "version": "1"
+                  }
+                },
+                "committedAt": "2026-12-19T12:06:00.000Z"
+              },
+              {
+                "sequence": "3",
+                "kind": "ATTEMPT",
+                "entityId": "30000000-0000-4000-8000-000000000002",
+                "revision": 1,
+                "deletedAt": null,
+                "payload": {
+                  "sessionId": "20000000-0000-4000-8000-000000000001",
+                  "event": "333",
+                  "mode": "REGULAR",
+                  "occurredAt": "2026-12-19T12:02:00.000Z",
+                  "sourceOrder": 2,
+                  "source": "TIMER",
+                  "rawMs": 9000,
+                  "inspectionMs": 12000,
+                  "incidents": [],
+                  "override": null,
+                  "interrupted": false,
+                  "setup": {
+                    "presentationId": "40000000-0000-4000-8000-000000000002",
+                    "source": "GENERATED",
+                    "notation": "F2 U2",
+                    "generator": "fixture",
+                    "version": "1"
+                  }
+                },
+                "committedAt": "2026-12-19T12:06:00.000Z"
+              }
+            ],
+            "nextCursor": "$cursor:a3",
+            "hasMore": true
+          }
+        }
+      }
+    },
+    {
+      "name": "second page",
+      "actor": "A",
+      "clock": "2026-12-19T12:06:00.000Z",
+      "operationName": "TrainingChanges",
+      "variables": {
+        "after": "$cursor:a3",
+        "first": 3
+      },
+      "response": {
+        "data": {
+          "trainingChanges": {
+            "changes": [
+              {
+                "sequence": "4",
+                "kind": "ATTEMPT",
+                "entityId": "30000000-0000-4000-8000-000000000003",
+                "revision": 1,
+                "deletedAt": null,
+                "payload": {
+                  "sessionId": "20000000-0000-4000-8000-000000000001",
+                  "event": "333",
+                  "mode": "REGULAR",
+                  "occurredAt": "2026-12-19T12:03:00.000Z",
+                  "sourceOrder": 3,
+                  "source": "TIMER",
+                  "rawMs": 10000,
+                  "inspectionMs": 12000,
+                  "incidents": [],
+                  "override": null,
+                  "interrupted": false,
+                  "setup": {
+                    "presentationId": "40000000-0000-4000-8000-000000000003",
+                    "source": "GENERATED",
+                    "notation": "U R2 F",
+                    "generator": "fixture",
+                    "version": "1"
+                  }
+                },
+                "committedAt": "2026-12-19T12:06:00.000Z"
+              },
+              {
+                "sequence": "5",
+                "kind": "ATTEMPT",
+                "entityId": "30000000-0000-4000-8000-000000000004",
+                "revision": 1,
+                "deletedAt": null,
+                "payload": {
+                  "sessionId": "20000000-0000-4000-8000-000000000001",
+                  "event": "333",
+                  "mode": "REGULAR",
+                  "occurredAt": "2026-12-19T12:04:00.000Z",
+                  "sourceOrder": 4,
+                  "source": "TIMER",
+                  "rawMs": 11000,
+                  "inspectionMs": 12000,
+                  "incidents": [],
+                  "override": null,
+                  "interrupted": false,
+                  "setup": {
+                    "presentationId": "40000000-0000-4000-8000-000000000004",
+                    "source": "GENERATED",
+                    "notation": "B2 L U'",
+                    "generator": "fixture",
+                    "version": "1"
+                  }
+                },
+                "committedAt": "2026-12-19T12:06:00.000Z"
+              },
+              {
+                "sequence": "6",
+                "kind": "ATTEMPT",
+                "entityId": "30000000-0000-4000-8000-000000000005",
+                "revision": 1,
+                "deletedAt": null,
+                "payload": {
+                  "sessionId": "20000000-0000-4000-8000-000000000001",
+                  "event": "333",
+                  "mode": "REGULAR",
+                  "occurredAt": "2026-12-19T12:05:00.000Z",
+                  "sourceOrder": 5,
+                  "source": "TIMER",
+                  "rawMs": 12000,
+                  "inspectionMs": 12000,
+                  "incidents": [],
+                  "override": null,
+                  "interrupted": false,
+                  "setup": {
+                    "presentationId": "40000000-0000-4000-8000-000000000005",
+                    "source": "GENERATED",
+                    "notation": "R2 D F'",
+                    "generator": "fixture",
+                    "version": "1"
+                  }
+                },
+                "committedAt": "2026-12-19T12:06:00.000Z"
+              }
+            ],
+            "nextCursor": "$cursor:a6-pull",
+            "hasMore": false
+          }
+        }
+      }
+    },
+    {
+      "name": "changed replay",
+      "actor": "A",
+      "clock": "2026-12-19T12:06:00.000Z",
+      "operationName": "SyncTraining",
+      "variables": {
+        "operations": [
+          {
+            "operationId": "50000000-0000-4000-8000-000000000001",
+            "kind": "ATTEMPT",
+            "entityId": "30000000-0000-4000-8000-000000000001",
+            "action": "CREATE",
+            "expectedRevision": 0,
+            "payload": {
+              "sessionId": "20000000-0000-4000-8000-000000000001",
+              "event": "333",
+              "mode": "REGULAR",
+              "occurredAt": "2026-12-19T12:01:00.000Z",
+              "sourceOrder": 1,
+              "source": "TIMER",
+              "rawMs": 8001,
+              "inspectionMs": 12000,
+              "incidents": [],
+              "override": null,
+              "interrupted": false,
+              "setup": {
+                "presentationId": "40000000-0000-4000-8000-000000000001",
+                "source": "GENERATED",
+                "notation": "R U R'",
+                "generator": "fixture",
+                "version": "1"
+              }
+            }
+          }
+        ],
+        "after": "$cursor:a6"
+      },
+      "response": {
+        "data": {
+          "syncTraining": {
+            "results": [
+              {
+                "__typename": "TrainingRejection",
+                "operationId": "50000000-0000-4000-8000-000000000001",
+                "status": "REJECTED",
+                "code": "CONFLICT",
+                "reason": "ID_REUSED",
+                "currentRevision": null,
+                "current": null
+              }
+            ],
+            "page": {
+              "changes": [],
+              "nextCursor": "$cursor:a6-empty",
+              "hasMore": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "second account cannot reach the first account's parent",
+      "actor": "B",
+      "clock": "2026-12-19T12:06:00.000Z",
+      "operationName": "SyncTraining",
+      "variables": {
+        "operations": [
+          {
+            "operationId": "50000000-0000-4000-8000-000000000001",
+            "kind": "ATTEMPT",
+            "entityId": "30000000-0000-4000-8000-000000000001",
+            "action": "CREATE",
+            "expectedRevision": 0,
+            "payload": {
+              "sessionId": "20000000-0000-4000-8000-000000000001",
+              "event": "333",
+              "mode": "REGULAR",
+              "occurredAt": "2026-12-19T12:01:00.000Z",
+              "sourceOrder": 1,
+              "source": "TIMER",
+              "rawMs": 8000,
+              "inspectionMs": 12000,
+              "incidents": [],
+              "override": null,
+              "interrupted": false,
+              "setup": {
+                "presentationId": "40000000-0000-4000-8000-000000000001",
+                "source": "GENERATED",
+                "notation": "R U R'",
+                "generator": "fixture",
+                "version": "1"
+              }
+            }
+          }
+        ],
+        "after": null
+      },
+      "response": {
+        "data": {
+          "syncTraining": {
+            "results": [
+              {
+                "__typename": "TrainingRejection",
+                "operationId": "50000000-0000-4000-8000-000000000001",
+                "status": "REJECTED",
+                "code": "BAD_USER_INPUT",
+                "reason": "PARENT_MISSING",
+                "currentRevision": null,
+                "current": null
+              }
+            ],
+            "page": {
+              "changes": [],
+              "nextCursor": null,
+              "hasMore": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "second account cannot use the first account's cursor",
+      "actor": "B",
+      "clock": "2026-12-19T12:06:00.000Z",
+      "operationName": "TrainingChanges",
+      "variables": {
+        "after": "$cursor:a3",
+        "first": 3
+      },
+      "response": {
+        "errors": [
+          {
+            "message": "invalid cursor",
+            "path": [
+              "trainingChanges"
+            ],
+            "locations": [
+              {
+                "line": 2,
+                "column": 3
+              }
+            ],
+            "extensions": {
+              "code": "BAD_USER_INPUT",
+              "reason": "INVALID_CURSOR"
+            }
+          }
+        ],
+        "data": null
+      }
+    },
+    {
+      "name": "penalty edit",
+      "actor": "A",
+      "clock": "2026-12-19T12:07:00.000Z",
+      "operationName": "SyncTraining",
+      "variables": {
+        "operations": [
+          {
+            "operationId": "50000000-0000-4000-8000-000000000006",
+            "kind": "ATTEMPT",
+            "entityId": "30000000-0000-4000-8000-000000000001",
+            "action": "UPDATE",
+            "expectedRevision": 1,
+            "payload": {
+              "incidents": [
+                {
+                  "id": "60000000-0000-4000-8000-000000000001",
+                  "reason": "FINISH",
+                  "penalty": "PLUS_TWO"
+                }
+              ],
+              "override": null
+            }
+          }
+        ],
+        "after": "$cursor:a6"
+      },
+      "response": {
+        "data": {
+          "syncTraining": {
+            "results": [
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000006",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000001",
+                "revision": 2,
+                "sequence": "7"
+              }
+            ],
+            "page": {
+              "changes": [
+                {
+                  "sequence": "7",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000001",
+                  "revision": 2,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:01:00.000Z",
+                    "sourceOrder": 1,
+                    "source": "TIMER",
+                    "rawMs": 8000,
+                    "inspectionMs": 12000,
+                    "incidents": [
+                      {
+                        "id": "60000000-0000-4000-8000-000000000001",
+                        "reason": "FINISH",
+                        "penalty": "PLUS_TWO"
+                      }
+                    ],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000001",
+                      "source": "GENERATED",
+                      "notation": "R U R'",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:07:00.000Z"
+                }
+              ],
+              "nextCursor": "$cursor:a7",
+              "hasMore": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "stale edit",
+      "actor": "A",
+      "clock": "2026-12-19T12:07:00.000Z",
+      "operationName": "SyncTraining",
+      "variables": {
+        "operations": [
+          {
+            "operationId": "50000000-0000-4000-8000-000000000007",
+            "kind": "ATTEMPT",
+            "entityId": "30000000-0000-4000-8000-000000000001",
+            "action": "UPDATE",
+            "expectedRevision": 1,
+            "payload": {
+              "incidents": [],
+              "override": "DNF"
+            }
+          }
+        ],
+        "after": "$cursor:a7"
+      },
+      "response": {
+        "data": {
+          "syncTraining": {
+            "results": [
+              {
+                "__typename": "TrainingRejection",
+                "operationId": "50000000-0000-4000-8000-000000000007",
+                "status": "REJECTED",
+                "code": "CONFLICT",
+                "reason": "STALE_REVISION",
+                "currentRevision": 2,
+                "current": {
+                  "sequence": "7",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000001",
+                  "revision": 2,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:01:00.000Z",
+                    "sourceOrder": 1,
+                    "source": "TIMER",
+                    "rawMs": 8000,
+                    "inspectionMs": 12000,
+                    "incidents": [
+                      {
+                        "id": "60000000-0000-4000-8000-000000000001",
+                        "reason": "FINISH",
+                        "penalty": "PLUS_TWO"
+                      }
+                    ],
+                    "override": null,
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000001",
+                      "source": "GENERATED",
+                      "notation": "R U R'",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2026-12-19T12:07:00.000Z"
+                }
+              }
+            ],
+            "page": {
+              "changes": [],
+              "nextCursor": "$cursor:a7-empty",
+              "hasMore": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "delete",
+      "actor": "A",
+      "clock": "2026-12-19T12:08:00.000Z",
+      "operationName": "SyncTraining",
+      "variables": {
+        "operations": [
+          {
+            "operationId": "50000000-0000-4000-8000-000000000008",
+            "kind": "ATTEMPT",
+            "entityId": "30000000-0000-4000-8000-000000000005",
+            "action": "DELETE",
+            "expectedRevision": 1,
+            "payload": null
+          }
+        ],
+        "after": "$cursor:a7"
+      },
+      "response": {
+        "data": {
+          "syncTraining": {
+            "results": [
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000008",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000005",
+                "revision": 2,
+                "sequence": "8"
+              }
+            ],
+            "page": {
+              "changes": [
+                {
+                  "sequence": "8",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000005",
+                  "revision": 2,
+                  "deletedAt": "2026-12-19T12:08:00.000Z",
+                  "payload": null,
+                  "committedAt": "2026-12-19T12:08:00.000Z"
+                }
+              ],
+              "nextCursor": "$cursor:a8",
+              "hasMore": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "delayed edit of a tombstone",
+      "actor": "A",
+      "clock": "2026-12-19T12:08:00.000Z",
+      "operationName": "SyncTraining",
+      "variables": {
+        "operations": [
+          {
+            "operationId": "50000000-0000-4000-8000-000000000009",
+            "kind": "ATTEMPT",
+            "entityId": "30000000-0000-4000-8000-000000000005",
+            "action": "UPDATE",
+            "expectedRevision": 1,
+            "payload": {
+              "incidents": [],
+              "override": "OK"
+            }
+          }
+        ],
+        "after": "$cursor:a8"
+      },
+      "response": {
+        "data": {
+          "syncTraining": {
+            "results": [
+              {
+                "__typename": "TrainingRejection",
+                "operationId": "50000000-0000-4000-8000-000000000009",
+                "status": "REJECTED",
+                "code": "CONFLICT",
+                "reason": "DELETED",
+                "currentRevision": 2,
+                "current": {
+                  "sequence": "8",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000005",
+                  "revision": 2,
+                  "deletedAt": "2026-12-19T12:08:00.000Z",
+                  "payload": null,
+                  "committedAt": "2026-12-19T12:08:00.000Z"
+                }
+              }
+            ],
+            "page": {
+              "changes": [],
+              "nextCursor": "$cursor:a8-empty",
+              "hasMore": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "expired cursor",
+      "actor": "A",
+      "clock": "2027-01-19T12:08:00.000Z",
+      "operationName": "TrainingChanges",
+      "variables": {
+        "after": "$cursor:a3",
+        "first": 3
+      },
+      "response": {
+        "errors": [
+          {
+            "message": "cursor expired, recover with trainingSnapshot",
+            "path": [
+              "trainingChanges"
+            ],
+            "locations": [
+              {
+                "line": 2,
+                "column": 3
+              }
+            ],
+            "extensions": {
+              "code": "CONFLICT",
+              "reason": "CURSOR_EXPIRED"
+            }
+          }
+        ],
+        "data": null
+      }
+    },
+    {
+      "name": "snapshot, first page",
+      "actor": "A",
+      "clock": "2027-01-19T12:08:00.000Z",
+      "operationName": "TrainingSnapshot",
+      "variables": {
+        "after": null,
+        "first": 3
+      },
+      "response": {
+        "data": {
+          "trainingSnapshot": {
+            "watermark": "8",
+            "changes": [
+              {
+                "sequence": "1",
+                "kind": "SESSION",
+                "entityId": "20000000-0000-4000-8000-000000000001",
+                "revision": 1,
+                "deletedAt": null,
+                "payload": {
+                  "event": "333",
+                  "mode": "REGULAR",
+                  "name": "Morning",
+                  "createdAt": "2026-12-19T12:00:00.000Z"
+                },
+                "committedAt": "2026-12-19T12:06:00.000Z"
+              },
+              {
+                "sequence": "3",
+                "kind": "ATTEMPT",
+                "entityId": "30000000-0000-4000-8000-000000000002",
+                "revision": 1,
+                "deletedAt": null,
+                "payload": {
+                  "sessionId": "20000000-0000-4000-8000-000000000001",
+                  "event": "333",
+                  "mode": "REGULAR",
+                  "occurredAt": "2026-12-19T12:02:00.000Z",
+                  "sourceOrder": 2,
+                  "source": "TIMER",
+                  "rawMs": 9000,
+                  "inspectionMs": 12000,
+                  "incidents": [],
+                  "override": null,
+                  "interrupted": false,
+                  "setup": {
+                    "presentationId": "40000000-0000-4000-8000-000000000002",
+                    "source": "GENERATED",
+                    "notation": "F2 U2",
+                    "generator": "fixture",
+                    "version": "1"
+                  }
+                },
+                "committedAt": "2026-12-19T12:06:00.000Z"
+              },
+              {
+                "sequence": "4",
+                "kind": "ATTEMPT",
+                "entityId": "30000000-0000-4000-8000-000000000003",
+                "revision": 1,
+                "deletedAt": null,
+                "payload": {
+                  "sessionId": "20000000-0000-4000-8000-000000000001",
+                  "event": "333",
+                  "mode": "REGULAR",
+                  "occurredAt": "2026-12-19T12:03:00.000Z",
+                  "sourceOrder": 3,
+                  "source": "TIMER",
+                  "rawMs": 10000,
+                  "inspectionMs": 12000,
+                  "incidents": [],
+                  "override": null,
+                  "interrupted": false,
+                  "setup": {
+                    "presentationId": "40000000-0000-4000-8000-000000000003",
+                    "source": "GENERATED",
+                    "notation": "U R2 F",
+                    "generator": "fixture",
+                    "version": "1"
+                  }
+                },
+                "committedAt": "2026-12-19T12:06:00.000Z"
+              }
+            ],
+            "nextCursor": "$cursor:s1",
+            "hasMore": true
+          }
+        }
+      }
+    },
+    {
+      "name": "snapshot, last page",
+      "actor": "A",
+      "clock": "2027-01-19T12:08:00.000Z",
+      "operationName": "TrainingSnapshot",
+      "variables": {
+        "after": "$cursor:s1",
+        "first": 3
+      },
+      "response": {
+        "data": {
+          "trainingSnapshot": {
+            "watermark": "8",
+            "changes": [
+              {
+                "sequence": "5",
+                "kind": "ATTEMPT",
+                "entityId": "30000000-0000-4000-8000-000000000004",
+                "revision": 1,
+                "deletedAt": null,
+                "payload": {
+                  "sessionId": "20000000-0000-4000-8000-000000000001",
+                  "event": "333",
+                  "mode": "REGULAR",
+                  "occurredAt": "2026-12-19T12:04:00.000Z",
+                  "sourceOrder": 4,
+                  "source": "TIMER",
+                  "rawMs": 11000,
+                  "inspectionMs": 12000,
+                  "incidents": [],
+                  "override": null,
+                  "interrupted": false,
+                  "setup": {
+                    "presentationId": "40000000-0000-4000-8000-000000000004",
+                    "source": "GENERATED",
+                    "notation": "B2 L U'",
+                    "generator": "fixture",
+                    "version": "1"
+                  }
+                },
+                "committedAt": "2026-12-19T12:06:00.000Z"
+              },
+              {
+                "sequence": "7",
+                "kind": "ATTEMPT",
+                "entityId": "30000000-0000-4000-8000-000000000001",
+                "revision": 2,
+                "deletedAt": null,
+                "payload": {
+                  "sessionId": "20000000-0000-4000-8000-000000000001",
+                  "event": "333",
+                  "mode": "REGULAR",
+                  "occurredAt": "2026-12-19T12:01:00.000Z",
+                  "sourceOrder": 1,
+                  "source": "TIMER",
+                  "rawMs": 8000,
+                  "inspectionMs": 12000,
+                  "incidents": [
+                    {
+                      "id": "60000000-0000-4000-8000-000000000001",
+                      "reason": "FINISH",
+                      "penalty": "PLUS_TWO"
+                    }
+                  ],
+                  "override": null,
+                  "interrupted": false,
+                  "setup": {
+                    "presentationId": "40000000-0000-4000-8000-000000000001",
+                    "source": "GENERATED",
+                    "notation": "R U R'",
+                    "generator": "fixture",
+                    "version": "1"
+                  }
+                },
+                "committedAt": "2026-12-19T12:07:00.000Z"
+              },
+              {
+                "sequence": "8",
+                "kind": "ATTEMPT",
+                "entityId": "30000000-0000-4000-8000-000000000005",
+                "revision": 2,
+                "deletedAt": "2026-12-19T12:08:00.000Z",
+                "payload": null,
+                "committedAt": "2026-12-19T12:08:00.000Z"
+              }
+            ],
+            "nextCursor": "$cursor:snapshot-a8",
+            "hasMore": false
+          }
+        }
+      }
+    },
+    {
+      "name": "resume after snapshot",
+      "actor": "A",
+      "clock": "2027-01-19T12:08:00.000Z",
+      "operationName": "TrainingChanges",
+      "variables": {
+        "after": "$cursor:snapshot-a8",
+        "first": null
+      },
+      "response": {
+        "data": {
+          "trainingChanges": {
+            "changes": [],
+            "nextCursor": "$cursor:a8-resumed",
+            "hasMore": false
+          }
+        }
+      }
+    }
+  ]
+}

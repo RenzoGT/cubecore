@@ -1,6 +1,6 @@
 # CubeCore Go API
 
-Go modular monolith that will replace the NestJS starter in `apps/api`. See [ADR 0001](../../docs/adr/0001-service.md), [backend design](../../docs/architecture/backend.md), the [GraphQL viewer contract](docs/graphql-contract.md), the [identity, session and profile contract](docs/identity-contract.md) and the [offline grant runbook](docs/offline-grants.md).
+Go modular monolith that will replace the NestJS starter in `apps/api`. See [ADR 0001](../../docs/adr/0001-service.md), [backend design](../../docs/architecture/backend.md), the [GraphQL viewer contract](docs/graphql-contract.md), the [identity, session and profile contract](docs/identity-contract.md), the [offline grant runbook](docs/offline-grants.md) and the [training-v1 sync contract](docs/training-contract.md).
 
 During coexistence the three processes use separate ports and the Go service uses its own database:
 

@@ -36,11 +36,17 @@ func TestViewerExposesOnlyReviewedFields(t *testing.T) {
 
 func TestSchemaHasNoPrivateMemberFields(t *testing.T) {
 	private := []string{"status", "email", "password", "passwordhash", "handlenormalized", "token", "session"}
+	// training-v1 fixes status as the outcome of one sync operation
+	// (APPLIED or REJECTED). It never carries account state.
+	reviewed := []string{"TrainingReceipt.status", "TrainingRejection.status"}
 	for name, def := range schema(t).Types {
 		if strings.HasPrefix(name, "__") {
 			continue
 		}
 		for _, f := range def.Fields {
+			if slices.Contains(reviewed, name+"."+f.Name) {
+				continue
+			}
 			if slices.Contains(private, strings.ToLower(f.Name)) {
 				t.Errorf("%s.%s exposes private data", name, f.Name)
 			}
@@ -103,5 +109,41 @@ func TestMemberSummaryIsMinimal(t *testing.T) {
 	}
 	if want := []string{"id", "handle", "displayName"}; !slices.Equal(got, want) {
 		t.Fatalf("MemberSummary fields = %v, want %v", got, want)
+	}
+}
+
+// training-v1: every training field requires a session and takes no member
+// argument, so the owner can only come from the session.
+func TestTrainingFieldsRequireAuthenticationAndTakeNoOwner(t *testing.T) {
+	s := schema(t)
+	fields := map[string]*ast.FieldDefinition{
+		"syncTraining":     s.Mutation.Fields.ForName("syncTraining"),
+		"trainingChanges":  s.Query.Fields.ForName("trainingChanges"),
+		"trainingSnapshot": s.Query.Fields.ForName("trainingSnapshot"),
+	}
+	for name, f := range fields {
+		if f == nil {
+			t.Fatalf("%s missing", name)
+		}
+		if f.Directives.ForName("authenticated") == nil {
+			t.Errorf("%s is not marked @authenticated", name)
+		}
+		if !f.Type.NonNull {
+			t.Errorf("%s must be non-null", name)
+		}
+		for _, a := range f.Arguments {
+			if l := strings.ToLower(a.Name); strings.Contains(l, "member") || strings.Contains(l, "owner") {
+				t.Errorf("%s takes an owner argument %s", name, a.Name)
+			}
+		}
+	}
+	input := s.Types["TrainingOperationInput"]
+	var got []string
+	for _, f := range input.Fields {
+		got = append(got, f.Name)
+	}
+	want := []string{"operationId", "kind", "entityId", "action", "expectedRevision", "payload"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("TrainingOperationInput fields = %v, want %v", got, want)
 	}
 }

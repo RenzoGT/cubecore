@@ -28,6 +28,12 @@ models:
   DateTime:
     model:
       - github.com/99designs/gqlgen/graphql.Time
+  TrainingPayload:
+    model:
+      - github.com/RenzoGT/cubecore/services/api/internal/transport/graphql/scalar.JSON
+  TrainingTimestamp:
+    model:
+      - github.com/RenzoGT/cubecore/services/api/internal/transport/graphql/scalar.Millis
   Profile:
     fields:
       followerCount:

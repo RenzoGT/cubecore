@@ -66,6 +66,10 @@ func errorPresenter(logger *slog.Logger) gql.ErrorPresenterFunc {
 			Locations:  presented.Locations,
 			Extensions: map[string]any{"code": string(appErr.Code)},
 		}
+		if appErr.Reason != "" {
+			// reason refines code, as on the /auth routes.
+			out.Extensions["reason"] = appErr.Reason
+		}
 		if appErr.Code == apperror.Internal || appErr.Code == apperror.Unavailable {
 			id := requestid.From(ctx)
 			out.Extensions["requestId"] = id

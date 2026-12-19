@@ -2,7 +2,7 @@
 
 Open the timer after sign-in, time with touch or Space and save immediately, including offline. The [timer specification](../../docs/architecture/timer.md) owns scoring, storage, import and synchronization. The client owns transient input and commits an attempt plus pending operation in one IndexedDB transaction. The server validates ownership and replays by immutable operation ID through `syncTraining`.
 
-Keep the displayed scramble fixed during inspection. Measure elapsed time with a monotonic clock. Preserve raw duration and penalty separately. Repeated setups and assisted drills have their own history. A posted result is always opt-in.
+Show the scramble before inspection and keep the exact sequence bound to the attempt. Enter [full-screen focus](../../docs/design/studio/frontend.md#ui-02--focus-while-timing) at inspection start, hiding the scramble and showing only the logo and centered clock through the solve. Without inspection, enter focus at solve start. Measure elapsed time with a monotonic clock. Preserve raw duration and penalty separately. Repeated setups and assisted drills have their own history. A posted result is always opt-in.
 
 ## Acceptance tests
 

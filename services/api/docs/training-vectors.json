@@ -1526,6 +1526,78 @@
           }
         }
       }
+    },
+    {
+      "name": "pending edit after recovery",
+      "actor": "A",
+      "clock": "2027-01-19T12:08:00.000Z",
+      "operationName": "SyncTraining",
+      "variables": {
+        "operations": [
+          {
+            "operationId": "50000000-0000-4000-8000-000000000010",
+            "kind": "ATTEMPT",
+            "entityId": "30000000-0000-4000-8000-000000000002",
+            "action": "UPDATE",
+            "expectedRevision": 1,
+            "payload": {
+              "incidents": [],
+              "override": "DNF"
+            }
+          }
+        ],
+        "after": "$cursor:snapshot-a8"
+      },
+      "response": {
+        "data": {
+          "syncTraining": {
+            "results": [
+              {
+                "__typename": "TrainingReceipt",
+                "operationId": "50000000-0000-4000-8000-000000000010",
+                "status": "APPLIED",
+                "entityId": "30000000-0000-4000-8000-000000000002",
+                "revision": 2,
+                "sequence": "9"
+              }
+            ],
+            "page": {
+              "changes": [
+                {
+                  "sequence": "9",
+                  "kind": "ATTEMPT",
+                  "entityId": "30000000-0000-4000-8000-000000000002",
+                  "revision": 2,
+                  "deletedAt": null,
+                  "payload": {
+                    "sessionId": "20000000-0000-4000-8000-000000000001",
+                    "event": "333",
+                    "mode": "REGULAR",
+                    "occurredAt": "2026-12-19T12:02:00.000Z",
+                    "sourceOrder": 2,
+                    "source": "TIMER",
+                    "rawMs": 9000,
+                    "inspectionMs": 12000,
+                    "incidents": [],
+                    "override": "DNF",
+                    "interrupted": false,
+                    "setup": {
+                      "presentationId": "40000000-0000-4000-8000-000000000002",
+                      "source": "GENERATED",
+                      "notation": "F2 U2",
+                      "generator": "fixture",
+                      "version": "1"
+                    }
+                  },
+                  "committedAt": "2027-01-19T12:08:00.000Z"
+                }
+              ],
+              "nextCursor": "$cursor:a9",
+              "hasMore": false
+            }
+          }
+        }
+      }
     }
   ]
 }

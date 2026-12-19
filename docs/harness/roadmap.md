@@ -6,7 +6,7 @@ The two-week demo is an estimate. Schedule by evidence and dependencies. Keep th
 
 ## First demonstration
 
-The [WEB2-UI refresh](reviews/web2-ui.md#retest) is on main. Reuse its visual components in later packets. The [BE1 retest](reviews/be1-retest.md) cleared the database blockers for BE2. G1 still requires live account isolation and durable sync.
+The next parallel tasks are [BE3](backend.md#be3--durable-training-sync) and [WEB3-INT](web.md#web3-int--connect-identity-and-training). Check [UI-01–04](../design/studio/frontend.md#product-ui-rules) during web review. G1 still requires integrated account isolation and durable sync before social publishing.
 
 | Target window | Coordinated work | What Renzo can verify |
 | --- | --- | --- |

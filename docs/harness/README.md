@@ -1,14 +1,14 @@
 # CubeCore delivery harness
 
-**BE2 and WEB3 accepted.** [BE2](reviews/be2.md) merged in [PR #10](https://github.com/RenzoGT/cubecore/pull/10) and [WEB3](reviews/web3.md) in [PR #11](https://github.com/RenzoGT/cubecore/pull/11) after the Timer layout correction. BE3 can be released next. The first live five-attempt check requires BE3 and G1. See the [roadmap](roadmap.md).
+**Next · BE3 and WEB3-INT in parallel.** [BE2](reviews/be2.md) and [WEB3](reviews/web3.md) are accepted. Connect real sessions and durable sync for [G1](review.md#review-gates). Apply [UI-01–04](../design/studio/frontend.md#product-ui-rules) in the next web packet. See the [roadmap](roadmap.md).
 
 ## Start here
 
 | Role | First action | Responsibility |
 | --- | --- | --- |
 | Coordinator | Read the [review procedure](review.md) and confirm each executor's base revision | Own planning, scope, contracts, reviews, evidence, Git integration and release decisions with Renzo. Route implementation and fixes to the executors |
-| Backend | Open [BE2](prompts/be2.md) | Go, GraphQL schema, PostgreSQL migrations, authorization, durable writes and provider adapters |
-| Web | Open [WEB3](prompts/web3.md) | Next.js, design system, bilingual UI, timer, offline persistence, 3D and client tests |
+| Backend | Open [BE3](backend.md#be3--durable-training-sync) | Go, GraphQL, PostgreSQL and durable training sync |
+| Web | Open [WEB3-INT](web.md#web3-int--connect-identity-and-training) | Identity, offline enrollment, timer UI and sync adapter |
 
 Task IDs follow the work. BE identifies backend tasks, WEB identifies client tasks and G identifies integration reviews. Renzo can reassign a role without changing the task, its branch or its acceptance criteria.
 
@@ -26,8 +26,9 @@ The coordinator updates this table after receiving a start, block, review or acc
 | WEB2 | Web | Fixture-backed login, account switching and privacy screens | WEB1, BE1 contract | Accepted | [PR #1](https://github.com/RenzoGT/cubecore/pull/1) · [714f262 retest](reviews/web2.md) · Live checks remain with BE2 and G1 |
 | WEB2-UI | Web | Apply approved Three faces screens to existing client and previews | WEB2 preview | Accepted | [PR #4](https://github.com/RenzoGT/cubecore/pull/4) · [14ee865 retest](reviews/web2-ui.md#retest) · All four regressions passed. Live features remain with WEB3–WEB5 |
 | WEB3 | Web | Local 3×3 engine, offline shell and pending records | WEB1, training-v1 | Accepted | [PR #11](https://github.com/RenzoGT/cubecore/pull/11) · [5d0ad94 retest](reviews/web3.md#retest) · Fixture identity and sync peer. Real BE2 adapter, BE3 sync and G1 pending |
-| BE3 | Backend | Account-scoped sync, revisions and replay | BE2 | Waiting | BE2 accepted. Packet not yet released. Implement [training-v1](training-v1/README.md) |
-| G1 | Coordinator | Review integrated login and five offline solves | BE2, WEB2, WEB3, BE3 | Waiting | — |
+| BE3 | Backend | Account-scoped sync, revisions and replay | BE2 | Ready | [Server packet](backend.md#be3--durable-training-sync) · [training-v1](training-v1/README.md) |
+| WEB3-INT | Web | Connect sessions, grants and training, apply UI-01–04 | BE2, WEB3 | Ready | [Web packet](web.md#web3-int--connect-identity-and-training) · Final sync depends on BE3 |
+| G1 | Coordinator | Review integrated login and five offline solves | BE3, WEB3-INT | Waiting | [Two accounts and five attempts](review.md#review-gates) |
 | BE4 | Backend | Authorized media, posts, feeds and revocation | G1 | Waiting | — |
 | WEB4 | Web | Draft, video composer, Following and interactions | G1, BE4 contract | Waiting | — |
 | BE5 | Backend | Reviewed lesson projection and WCA source adapter | BE2, scheduling after BE4 for demo | Waiting | — |
@@ -38,12 +39,12 @@ A contract can be reviewed before its implementation. The web team may use expli
 
 ## Handoff messages
 
-Start both chats from the same fetched `origin/main` in separate checkouts. Record the base SHA. Neither branch depends on the other's work in progress. BE2 owns `services/api/`. WEB3 owns `apps/web/`, `packages/ui/` and only necessary matching web dependency changes in the pnpm lockfile. Review each PR independently. Verify the session and grant adapter against the accepted BE2 contract before connecting the real client. BE3 supplies server sync. G1 remains pending until the integrated journey passes.
+Start both tasks from the same accepted main in separate checkouts. BE3 owns services/api and publishes the sync contract early. WEB3-INT starts with the accepted identity contract and UI rules. Connect the actual sync transport after the BE3 schema review. Verify the combined revisions before G1.
 
 | Work packet | Suggested branch | First delivery |
 | --- | --- | --- |
-| [Backend · BE2](prompts/be2.md) | `feat/identity-sessions` | Document session and enrollment examples, then implement identity and relationships |
-| [Web · WEB3](prompts/web3.md) | `feat/offline-training` | Implement local timing, account isolation and the durable queue with test adapters |
+| [Backend · BE3](backend.md#be3--durable-training-sync) | `feat/training-sync` | Publish operations and implement durable PostgreSQL synchronization |
+| [Web · WEB3-INT](web.md#web3-int--connect-identity-and-training) | `feat/training-integration` | Connect identity and enrollment, apply UI-01–04, then integrate BE3 |
 
 
 Use the [review template](review.md#executor-report) for every handoff. The coordinator releases the next task as soon as its dependencies are satisfied.

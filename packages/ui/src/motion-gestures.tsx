@@ -158,6 +158,7 @@ export function PullToRefresh({
           }
           if (!pulling) {
             setPulling(true);
+            document.getSelection()?.removeAllRanges();
             scroller.current?.setPointerCapture(event.pointerId);
           }
           const pull = Math.min(140, dy * gesture.pullResistance);

@@ -25,6 +25,10 @@
 }
 /* At the top a downward finger is a pull, not a scroll: the browser keeps
    scrolling down and sideways, and hands the pull to the pointer handlers. */
+/* A mouse pull must not select the text it starts on. */
+.cc-ptr[data-pulling] {
+  user-select: none;
+}
 .cc-ptr-scroller[data-top] {
   touch-action: pan-x pan-down;
 }
@@ -58,12 +62,15 @@
   position: relative;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: minmax(0, 1fr);
   justify-self: center;
   min-inline-size: min(100%, 16rem);
 }
 .cc-pages-tabs button {
+  min-inline-size: 0;
   min-block-size: var(--target-min);
+  padding-inline: var(--space-4);
+  overflow-wrap: break-word;
   border: 0;
   background: transparent;
   color: var(--secondary);
@@ -90,6 +97,10 @@
   order: 2;
   inline-size: 100%;
   border-block-start: 1px solid var(--divider);
+}
+.cc-pages[data-variant="destinations"] .cc-pages-tabs button {
+  padding-inline: 0;
+  font: var(--type-detail);
 }
 .cc-pages[data-variant="destinations"] .cc-pages-indicator {
   inset-block: 0 auto;

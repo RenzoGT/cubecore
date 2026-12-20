@@ -1,0 +1,428 @@
+[
+ {
+  "id": "loader",
+  "title": "Cubo · embaralha e desfaz",
+  "tag": "ESSENCIAL · IDENTIDADE · INTENSIDADE 2",
+  "w": 190,
+  "desc": "Quatro voltas aleatórias, pausa, e o inverso exato. Câmera fixa na vista da marca, 3,5 voltas por segundo. O último quadro é sempre o cubo resolvido.",
+  "frames": [
+   [
+    40,
+    "Resolvido; a primeira volta começa",
+    "turn 220 ms"
+   ],
+   [
+    400,
+    "Cada volta é uma camada real",
+    "turn"
+   ],
+   [
+    760,
+    "Faces aleatórias, nunca o mesmo eixo duas vezes",
+    ""
+   ],
+   [
+    1240,
+    "Embaralhado: pausa de 320 ms",
+    "hold"
+   ],
+   [
+    1840,
+    "O inverso começa pela última volta",
+    "turn"
+   ],
+   [
+    2080,
+    "Volta de 180° dura 1,5×",
+    "half 330 ms"
+   ],
+   [
+    2440,
+    "Falta uma volta",
+    ""
+   ],
+   [
+    2680,
+    "Resolvido: pausa e o laço recomeça com outro embaralhamento",
+    "hold"
+   ]
+  ]
+ },
+ {
+  "id": "splash",
+  "title": "Splash · o cubo vira a marca",
+  "tag": "ESSENCIAL · IDENTIDADE · INTENSIDADE 3",
+  "w": 200,
+  "desc": "Só aparece se o app demora mais de 400 ms. Quando fica pronto, o laço termina em até 250 ms e o cubo resolvido encolhe até o logo do cabeçalho.",
+  "frames": [
+   [
+    50,
+    "Cubo resolvido no centro",
+    ""
+   ],
+   [
+    650,
+    "Embaralha com voltas reais",
+    "turn"
+   ],
+   [
+    1250,
+    "App pronto: o resto do laço cabe em 250 ms",
+    "exitBudget"
+   ],
+   [
+    1850,
+    "Resolvido; o nome aparece",
+    ""
+   ],
+   [
+    2150,
+    "Marca viaja até o cabeçalho",
+    "gentle"
+   ],
+   [
+    2750,
+    "Feed no lugar; nada pisca",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "upload",
+  "title": "Upload · o progresso resolve o cubo",
+  "tag": "ESSENCIAL · PROGRESSO · INTENSIDADE 2",
+  "w": 230,
+  "desc": "Um embaralhamento de 8 voltas é desfeito uma volta a cada 12,5% de bytes enviados. Sem progresso, o cubo para. Processamento roda o laço curto; pronto é o cubo resolvido.",
+  "frames": [
+   [
+    50,
+    "0%: cubo embaralhado",
+    ""
+   ],
+   [
+    850,
+    "15%: uma volta desfeita",
+    "1 volta / 12,5%"
+   ],
+   [
+    1650,
+    "45%",
+    ""
+   ],
+   [
+    2450,
+    "77%",
+    ""
+   ],
+   [
+    3250,
+    "Processando: laço até o servidor responder",
+    "laço"
+   ],
+   [
+    4850,
+    "Processando",
+    ""
+   ],
+   [
+    5650,
+    "Pronto: cubo resolvido",
+    "bouncy"
+   ],
+   [
+    7250,
+    "Vídeo pronto",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "pb",
+  "title": "Recorde pessoal no Timer",
+  "tag": "ESSENCIAL · CELEBRAÇÃO · INTENSIDADE 3",
+  "w": 200,
+  "desc": "Inspeção entra em foco no quadro do toque. O relógio não anima. A celebração só começa depois do salvamento, dura até 900 ms e qualquer toque a cancela. Relógio acelerado na demo.",
+  "frames": [
+   [
+    50,
+    "Pronto para inspecionar",
+    ""
+   ],
+   [
+    800,
+    "Inspeção: foco em 0 ms, sem fade",
+    "instant"
+   ],
+   [
+    1800,
+    "Resolvendo: tempo do relógio, sem animação",
+    ""
+   ],
+   [
+    3300,
+    "Parado e salvo; nada ainda",
+    "instant"
+   ],
+   [
+    3550,
+    "Brilho dourado atrás do tempo",
+    "emphasis"
+   ],
+   [
+    3800,
+    "Selo e diferença com bouncy",
+    "bouncy"
+   ],
+   [
+    4300,
+    "Assentado; próximo toque sempre aceito",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "like",
+  "title": "Curtida com duplo toque",
+  "tag": "ESSENCIAL · FEEDBACK · INTENSIDADE 2",
+  "w": 200,
+  "desc": "O coração nasce onde o dedo tocou. O botão salta e o dígito rola. Um segundo duplo toque não descurte.",
+  "frames": [
+   [
+    40,
+    "Antes do toque",
+    ""
+   ],
+   [
+    560,
+    "Duplo toque: coração nasce no ponto",
+    "bouncy"
+   ],
+   [
+    640,
+    "Botão 1 → 1,25 e cor heart",
+    "bouncy"
+   ],
+   [
+    1000,
+    "Fica 280 ms; o contador já mostra 125",
+    "snappy"
+   ],
+   [
+    1480,
+    "Sobe 30 px",
+    ""
+   ],
+   [
+    1600,
+    "Some em 240 ms",
+    "exit"
+   ],
+   [
+    1840,
+    "Estado curtido",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "reactions",
+  "title": "Reações · segurar, arrastar, soltar",
+  "tag": "ESSENCIAL · FEEDBACK · INTENSIDADE 2",
+  "w": 200,
+  "desc": "Toque curto curte. Segurar 350 ms abre a bandeja a partir do botão. O item sob o dedo cresce e mostra o nome; soltar escolhe, soltar fora cancela.",
+  "frames": [
+   [
+    40,
+    "Antes",
+    ""
+   ],
+   [
+    680,
+    "350 ms: a bandeja abre do botão",
+    "bouncy · 30 ms"
+   ],
+   [
+    1000,
+    "Dedo sobre Curtir",
+    "snappy"
+   ],
+   [
+    1320,
+    "Arrasta até Fogo",
+    ""
+   ],
+   [
+    1800,
+    "Aplausos",
+    ""
+   ],
+   [
+    2280,
+    "Volta para Fogo",
+    ""
+   ],
+   [
+    2440,
+    "Soltar: a escolhida pousa no botão",
+    "exit 150 ms"
+   ],
+   [
+    2760,
+    "Reação registrada; contador 125",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "timer2composer",
+  "title": "Do Timer ao composer",
+  "tag": "ESSENCIAL · ORIENTAÇÃO · INTENSIDADE 2",
+  "w": 200,
+  "desc": "Compartilhar tempo abre o composer como folha. O tempo viaja junto com a folha, mirando a cada quadro o lugar do cartão, então nunca passa à frente nem cruza o título. O valor nunca muda nem conta.",
+  "frames": [
+   [
+    40,
+    "Tempo salvo; Compartilhar tempo",
+    ""
+   ],
+   [
+    760,
+    "Toque: a folha começa a subir e o selo do Timer some",
+    "exit 120 ms"
+   ],
+   [
+    880,
+    "O tempo viaja com a folha",
+    "gentle"
+   ],
+   [
+    960,
+    "Escala 92 → 40 px no caminho",
+    ""
+   ],
+   [
+    1040,
+    "O tempo chega ao cartão",
+    ""
+   ],
+   [
+    1120,
+    "A folha assenta",
+    ""
+   ],
+   [
+    1240,
+    "Rótulo do cartão volta",
+    "enter 120 ms"
+   ],
+   [
+    1400,
+    "Campos entram em escada",
+    "40 ms · enter 240 ms"
+   ]
+  ]
+ },
+ {
+  "id": "fullscreen",
+  "title": "Vídeo em tela cheia",
+  "tag": "ESSENCIAL · ORIENTAÇÃO · GESTO · INTENSIDADE 2",
+  "w": 200,
+  "desc": "O vídeo cresce a partir do card. O fundo escurece em 200 ms e os controles entram depois. Arrastar para baixo encolhe o vídeo de volta ao card quando passa do limite.",
+  "frames": [
+   [
+    40,
+    "Toque no vídeo do post",
+    ""
+   ],
+   [
+    560,
+    "Retângulo e raio crescem",
+    "gentle"
+   ],
+   [
+    640,
+    "Fundo escurece",
+    "dialog 200 ms"
+   ],
+   [
+    840,
+    "Tela cheia",
+    ""
+   ],
+   [
+    1240,
+    "Controles entram 120 ms depois",
+    "select 180 ms"
+   ],
+   [
+    1840,
+    "Arrastar para baixo: segue o dedo 1:1",
+    ""
+   ],
+   [
+    2120,
+    "Passou de 120 px: solta",
+    "release"
+   ],
+   [
+    2280,
+    "O vídeo volta ao card",
+    ""
+   ],
+   [
+    2640,
+    "Feed como estava",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "newpost",
+  "title": "Publicação aparecendo no feed",
+  "tag": "ESSENCIAL · ORIENTAÇÃO · FEEDBACK · INTENSIDADE 2",
+  "w": 200,
+  "desc": "Só depois que o servidor confirma: a prévia sai, o espaço abre no topo, o post entra com fundo tingido que some em 1,2 s, e o aviso confirma a audiência.",
+  "frames": [
+   [
+    50,
+    "Prévia: Publicar",
+    ""
+   ],
+   [
+    900,
+    "Servidor confirmou",
+    ""
+   ],
+   [
+    1050,
+    "A prévia sai",
+    "exit 210 ms"
+   ],
+   [
+    1150,
+    "Feed por baixo",
+    ""
+   ],
+   [
+    1250,
+    "O espaço abre no topo",
+    "gentle"
+   ],
+   [
+    1450,
+    "Post entra tingido",
+    ""
+   ],
+   [
+    1850,
+    "Aviso com a audiência",
+    "gentle"
+   ],
+   [
+    2650,
+    "Tinta some; post no lugar",
+    "linear 1,2 s"
+   ]
+  ]
+ }
+]

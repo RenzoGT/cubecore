@@ -1,6 +1,6 @@
 # Social experience · Design proposal
 
-**Status · Proposal for founder review.** This package explores and specifies the social experience that BE4 and WEB4 will implement. It does not change production code, the approved [Studio screens](../studio/README.md), the [design system file](../system/README.md) or the delivery board. Product rules still come from the [PRD](../../product/prd.md), the [social spec](../../../specs/social/README.md) and the [profile spec](../../../specs/profiles/README.md).
+**Status · Proposal for founder review. Six open questions were answered on 2026-12-20; see [decisions](decisions.md#founder-answers--2026-12-20).** This package explores and specifies the social experience that BE4 and WEB4 will implement. It does not change production code, the approved [Studio screens](../studio/README.md), the [design system file](../system/README.md) or the delivery board. Product rules still come from the [PRD](../../product/prd.md), the [social spec](../../../specs/social/README.md) and the [profile spec](../../../specs/profiles/README.md).
 
 UI copy is Brazilian Portuguese. Everything else in this folder is English.
 
@@ -8,7 +8,7 @@ UI copy is Brazilian Portuguese. Everything else in this folder is English.
 
 | File or folder | What it holds |
 | --- | --- |
-| `CubeCore-Social.fig` | Editable OpenPencil document. See [the source note](#editable-source) if the file is missing |
+| `CubeCore-Social.fig` | Editable OpenPencil document with the six pages below |
 | [research.md](research.md) | Reference products, the two design-skill repositories and the principles taken from them |
 | [decisions.md](decisions.md) | Recommended directions, rationale, proposals that change accepted rules and open questions |
 | [components.md](components.md) | Component inventory, variants and states |
@@ -56,4 +56,4 @@ The document was built directly in OpenPencil 0.18 through its local MCP server.
 
 ## Editable source
 
-OpenPencil asks the person before it writes a file. If `CubeCore-Social.fig` is absent from this folder, the save prompt was not approved yet. The [source scripts](source/README.md) regenerate the whole document in a running OpenPencil, so the design is never only in a screenshot.
+The [source scripts](source/README.md) regenerate the whole document in a running OpenPencil, so the design is never only in a screenshot.

@@ -34,13 +34,13 @@ These hold for any direction the founder picks. See [accessibility.md](../design
 - Every essential animation has a reduced-motion and an economy alternative.
 - No artificial waits or minimum display times.
 
-## For the web executor, after approval
+## For the web executor · [WEB-MOTION](prompts/web-motion.md)
 
 - Ship the essential set listed in the [catalog](../design/motion/README.md#catalog); optional items only when time allows.
 - Use `tokens.css` as the starting point for custom properties in `packages/ui`.
 - Use CSS transitions for most UI, View Transitions for shared elements, and a small spring engine for gestures that hand off velocity. See [performance.md](../design/motion/performance.md#implementation-options).
-- Lazy-load the 3D cube after first paint and never on the Timer route; use the flat SVG cube for small sizes and economy mode.
-- `three@0.170.0` is already in the lockfile through `cubing`. A direct import is an engineering decision, not a new package. The Motion library is listed only for comparison and is not required.
+- Lazy-load the 3D cube after first paint and never on the Timer route; use the rounded animated mini cube at small sizes in normal mode. Keep flat SVG for economy and fallback.
+- `three@0.170.0` is already in the lockfile through `cubing`. Declare a direct runtime dependency in its owning manifest if imported directly. The Motion library is listed only for comparison and is not required.
 - Evidence: short recordings of each essential animation in light and dark, reduced motion captures, and frame timing on a mid-range Android phone.
 
 ## For the backend executor

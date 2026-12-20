@@ -75,7 +75,7 @@ export function activeFrames() {
  * Fixtures only: drive time by hand. Production code never calls this.
  * Returns a stepper that advances every subscriber by ms in sub-steps.
  */
-export function useManualClock() {
+export function manualClock() {
   manual = true;
   if (handle) scheduler?.cancel(handle);
   handle = 0;
@@ -106,6 +106,40 @@ export function animate(
       const p = Math.min(1, t / duration);
       update(p);
       if (p === 1) {
+        resolve(true);
+        return false;
+      }
+    });
+    signal?.addEventListener(
+      "abort",
+      () => {
+        stop();
+        resolve(false);
+      },
+      { once: true },
+    );
+  });
+}
+
+/**
+ * Drive a spring on the shared loop until it rests on its target. Retarget the
+ * same SpringValue to interrupt; the promise resolves false when aborted.
+ */
+export function runSpring(
+  value: import("./easing.ts").SpringValue,
+  update: (value: number, velocity: number) => void,
+  signal?: AbortSignal,
+) {
+  return new Promise<boolean>((resolve) => {
+    if (signal?.aborted) return resolve(false);
+    const stop = onFrame((dt) => {
+      if (signal?.aborted) {
+        resolve(false);
+        return false;
+      }
+      const done = value.step(dt);
+      update(value.value, value.velocity);
+      if (done) {
         resolve(true);
         return false;
       }

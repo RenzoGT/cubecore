@@ -165,7 +165,14 @@ export function MotionCube({
     let stop: (() => void) | null = null;
     const frames: number[] = [];
     const start = () => {
-      if (stop || !director.busy) return;
+      if (stop) return;
+      if (!director.busy) {
+        // A gesture pose or an instant change still needs one frame.
+        mounted.current?.draw();
+        host.dataset.motion = director.solved ? "solved" : "still";
+        return;
+      }
+      host.dataset.motion = "moving";
       stop = onFrame((dt) => {
         director.step(dt);
         mounted.current?.draw();
@@ -178,6 +185,7 @@ export function MotionCube({
         }
         if (!director.busy) {
           stop = null;
+          host.dataset.motion = director.solved ? "solved" : "still";
           return false;
         }
       });

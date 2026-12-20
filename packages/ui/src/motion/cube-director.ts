@@ -58,6 +58,7 @@ export class CubeDirector {
   private loopDone: Move[] = [];
   private fast = 1;
   private jamming: Jam | null = null;
+  private manual: { info: MoveInfo; move: Move; ratio: number } | null = null;
   private finishers: (() => void)[] = [];
   private settling: { from: number; to: number; t: number; dur: number; done: () => void } | null = null;
   private listeners = new Set<(event: CubeEvent) => void>();
@@ -257,6 +258,26 @@ export class CubeDirector {
     });
   }
 
+  /** Follow a gesture: show a partial turn (0–1) without committing it. */
+  pose(move: Move, ratio: number) {
+    this.manual = { info: moveInfo(move), move, ratio: Math.max(0, Math.min(1.02, ratio)) };
+    this.wake();
+  }
+  /** End a gesture pose. A committed pose becomes a real move. */
+  release(commit: boolean) {
+    const manual = this.manual;
+    this.manual = null;
+    if (manual && commit) {
+      apply(this.state, manual.move);
+      this.history.push(manual.move);
+      this.emit({ type: "move", move: manual.move, solved: this.solved });
+    }
+    this.wake();
+  }
+  get posing() {
+    return this.manual?.ratio ?? null;
+  }
+
   /** Turn an orbiting camera back to the brand view by the shortest forward turn. */
   settle(dur: number = C.settle) {
     this.orbit = false;
@@ -385,6 +406,9 @@ export class CubeDirector {
           ? ease.turn(p)
           : a.reverseFrom * (1 - ease.standard(p));
       turn = { info: a.info, angle: (-a.info.q * Math.PI * ratio) / 2 };
+    } else if (this.manual) {
+      const m = this.manual;
+      turn = { info: m.info, angle: (-m.info.q * Math.PI * m.ratio) / 2 };
     } else if (this.jamming) {
       const j = this.jamming;
       const ratio = j.back

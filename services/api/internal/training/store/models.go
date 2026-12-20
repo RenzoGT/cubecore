@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type AuthChallenge struct {
@@ -136,6 +137,106 @@ type SessionRefreshSecret struct {
 	Generation int32
 	CreatedAt  time.Time
 	UsedAt     *time.Time
+}
+
+type SocialBlock struct {
+	BlockerID uuid.UUID
+	BlockedID uuid.UUID
+}
+
+type SocialComment struct {
+	ID        uuid.UUID
+	PostID    uuid.UUID
+	AuthorID  uuid.UUID
+	ParentID  uuid.NullUUID
+	Body      string
+	CreatedAt time.Time
+}
+
+type SocialLocalObject struct {
+	MediaID uuid.UUID
+	Video   []byte
+}
+
+type SocialMediaEvent struct {
+	ID        uuid.UUID
+	MediaID   uuid.UUID
+	Digest    []byte
+	CreatedAt time.Time
+}
+
+type SocialMedium struct {
+	ID              uuid.UUID
+	OwnerID         uuid.UUID
+	MediaType       string
+	BytesExpected   int32
+	BytesReceived   int32
+	State           string
+	Failure         *string
+	DurationMs      pgtype.Int4
+	Width           pgtype.Int4
+	Height          pgtype.Int4
+	UploadExpiresAt time.Time
+	RetainUntil     time.Time
+	LeaseID         uuid.NullUUID
+	LeaseUntil      *time.Time
+	Attempts        int32
+}
+
+type SocialOutbox struct {
+	ID          uuid.UUID
+	PostID      uuid.UUID
+	ActorID     uuid.UUID
+	Kind        string
+	CreatedAt   time.Time
+	DeliveredAt *time.Time
+	LeaseID     uuid.NullUUID
+	LeaseUntil  *time.Time
+}
+
+type SocialPost struct {
+	ID              uuid.UUID
+	AuthorID        uuid.UUID
+	Revision        int32
+	PublishedAt     time.Time
+	EditedAt        *time.Time
+	DeletedAt       *time.Time
+	Caption         string
+	Audience        string
+	RequestFeedback bool
+	MediaID         uuid.NullUUID
+	Snapshot        []byte
+	LessonID        *string
+	LessonRevision  pgtype.Int4
+}
+
+type SocialPreview struct {
+	ID        uuid.UUID
+	MemberID  uuid.UUID
+	Digest    []byte
+	CreatedAt time.Time
+	ExpiresAt time.Time
+}
+
+type SocialReaction struct {
+	PostID   uuid.UUID
+	MemberID uuid.UUID
+	Kind     string
+}
+
+type SocialReceipt struct {
+	MemberID    uuid.UUID
+	Operation   string
+	OperationID uuid.UUID
+	Digest      []byte
+	EntityID    uuid.UUID
+	Revision    int32
+	CreatedAt   time.Time
+}
+
+type SocialSafe struct {
+	MemberID uuid.UUID
+	PostID   uuid.UUID
 }
 
 type TrainingAttempt struct {

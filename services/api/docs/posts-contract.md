@@ -1,10 +1,10 @@
 # BE4 social GraphQL · be4-posts-1
 
-Proposed client contract. The initial revision compiles with closed resolvers. The coordinator pins the approved SHA for WEB4. The [SDL](../schema/posts.graphql) owns names, scalar types and nullability. See [posts-v1](../../../docs/harness/posts-v1/README.md), [shared examples](../../../docs/harness/posts-v1/examples.json), [WEB4-DRAFT](../../../apps/web/features/post-drafts/preview.ts) and the [BE4 examples](posts-examples.json).
+The initial proposal was published at 8320572 with closed resolvers. This branch implements the same SDL. [Local integration runbook](posts-local-integration.md). The coordinator pins the approved SHA for WEB4. The [SDL](../schema/posts.graphql) owns names, scalar types and nullability. See [posts-v1](../../../docs/harness/posts-v1/README.md), [shared examples](../../../docs/harness/posts-v1/examples.json), [WEB4-DRAFT](../../../apps/web/features/post-drafts/preview.ts) and the [BE4 examples](posts-examples.json).
 
 ## Transport
 
-Use one social root field per document, including across aliases, fragments and operations. Use POST /graphql, BE2 session cookies, Origin and X-CubeCore-CSRF: 1 as described in the [identity contract](identity-contract.md). Applications must inspect GraphQL errors on HTTP 200. Expired sessions may produce HTTP 401. All social queries are private and return Cache-Control: no-store. Generate client types from schema/*.graphql without introspection, as in the [viewer contract](graphql-contract.md#generating-client-types). The service uses the pinned Go toolchain. From services/api run go generate ./... twice and verify the second pass leaves no diff.
+Use one social root field per document, including across aliases, fragments and operations. A social root and its expanded subtree may have at most 128 field selections. Use POST /graphql, BE2 session cookies, Origin and X-CubeCore-CSRF: 1 as described in the [identity contract](identity-contract.md). Applications must inspect GraphQL errors on HTTP 200. Expired sessions may produce HTTP 401. All social queries are private and return Cache-Control: no-store. Generate client types from schema/*.graphql without introspection, as in the [viewer contract](graphql-contract.md#generating-client-types). The service uses the pinned Go toolchain. From services/api run go generate ./... twice and verify the second pass leaves no diff.
 
 ## Compose and confirm
 
@@ -33,7 +33,7 @@ Operation IDs and idempotency keys are lowercase canonical, non-nil UUIDs. On am
 3. Poll uploadStatus at bounded intervals. A whole-file upload advances bytesReceived atomically. UPLOADING and PROCESSING are private. READY can be previewed. FAILED has a stable failure enum. EXPIRED or FAILED requires a new operation ID and upload. abandonUpload cancels an unlinked upload.
 4. Request postMediaGrant with POSTER or PLAYBACK when needed. The server reauthorizes the containing post on issuance. An issued grant expires after 60 seconds. Use it as an opaque URL, keep it in memory and refresh authorization when expired. Local playback supports byte ranges. Requests starting after expiry fail. A transfer already started can finish.
 
-A private, public or deleted post never includes a storage address. Post.media is metadata. Old media capability requests can succeed until expiry if the object still exists. Removal of followers, privacy changes, blocks, audience edits and post deletion deny fresh grants immediately after commit. A scope with a future provider must preserve that bound. Upload and playback responses are uncached. The deterministic local adapter processes only shipped synthetic clips.
+A private, public or deleted post never includes a storage address. Post.media is metadata. Old media capability requests can succeed until expiry if the object still exists. Removal of followers, privacy changes, blocks, audience edits and post deletion deny fresh grants immediately after commit. A scope with a future provider must preserve that bound. Upload and playback responses are uncached. The deterministic local adapter processes only shipped synthetic clips. Use the sample files and actual file sizes in the [runbook](posts-local-integration.md).
 
 ## Read and interact
 
@@ -54,7 +54,7 @@ setPostReaction changes or clears one reaction. setPostSaved takes a desired boo
 | STALE_PREVIEW | Reload current state and ask the member to review again. |
 | MEDIA_NOT_READY / MEDIA_FAILED | Poll or replace the attachment. Keep the private draft. |
 | IDEMPOTENCY_CONFLICT | The operation ID already committed different arguments. Resolve the original operation before issuing another. |
-| RATE_LIMITED | Back off. Limits are per member and operation family. |
+| RATE_LIMITED | Back off for extensions.retryAfterSeconds when present. Limits are per member and operation family. |
 | RETRY_LATER | Retry with jitter and the same arguments if the request can have committed. This is also the initial closed-resolver response. |
 
 GraphQL rejects unknown fields, enum values and structural errors before invoking social code. An over-budget document returns BAD_USER_INPUT / QUERY_TOO_COMPLEX. A wrong origin or missing CSRF header gets the existing BE2 transport error. Treat direct transfer 400 as a malformed request, 404 as an invalid or expired grant, 409 as a transfer conflict, 413 as exceeding the grant, 415 as a type mismatch and 503 as retryable. Keep upload capabilities and private content out of telemetry.

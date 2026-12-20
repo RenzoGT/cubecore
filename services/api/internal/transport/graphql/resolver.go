@@ -5,6 +5,7 @@ package graphql
 import (
 	"github.com/RenzoGT/cubecore/services/api/internal/identity"
 	"github.com/RenzoGT/cubecore/services/api/internal/relationships"
+	"github.com/RenzoGT/cubecore/services/api/internal/social"
 	"github.com/RenzoGT/cubecore/services/api/internal/training"
 )
 
@@ -13,4 +14,5 @@ type Resolver struct {
 	Viewers       *identity.ViewerService
 	Relationships *relationships.Service
 	Training      *training.Service
+	Social        *social.Service
 }

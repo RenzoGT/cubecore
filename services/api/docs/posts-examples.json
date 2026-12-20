@@ -2,7 +2,7 @@
   "revision": "be4-posts-1",
   "beginUpload": {
     "query": "mutation Begin($input: BeginUploadInput!) { beginUpload(input: $input) { upload { mediaId state bytesExpected bytesReceived uploadExpiresAt failure } capability { url expiresAt contentType } } }",
-    "variables": {"input":{"operationId":"80000000-0000-4000-8000-000000000001","bytes":1024,"mediaType":"MP4","durationMs":1000}}
+    "variables": {"input":{"operationId":"80000000-0000-4000-8000-000000000001","bytes":1790,"mediaType":"MP4","durationMs":1000}}
   },
   "previewPost": {
     "query":"mutation Preview($candidate: PostCandidateInput!) { previewPost(candidate: $candidate) { previewId expiresAt caption audience requestFeedback shared excluded result { source event rawMs penalty effectiveMs } solve } }",

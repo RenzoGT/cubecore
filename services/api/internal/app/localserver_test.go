@@ -21,6 +21,7 @@ import (
 
 	"github.com/RenzoGT/cubecore/services/api/internal/app"
 	"github.com/RenzoGT/cubecore/services/api/internal/identity"
+	"github.com/RenzoGT/cubecore/services/api/internal/testsupport/mediadata"
 )
 
 // Environment of the local server. Unset means the test is skipped.
@@ -52,7 +53,7 @@ func TestLocalIntegrationServer(t *testing.T) {
 	}
 	provider, mail := newFakeProvider(), &mailbox{}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
-	a, err := app.New(context.Background(), cfg, logger, app.Options{Provider: provider, Mailer: mail})
+	a, err := app.New(context.Background(), cfg, logger, app.Options{Provider: provider, Mailer: mail, MediaProcessor: mediadata.Processor{}, Lessons: mediadata.Lessons{}})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -23,6 +23,7 @@ import (
 	"github.com/RenzoGT/cubecore/services/api/internal/app"
 	"github.com/RenzoGT/cubecore/services/api/internal/identity"
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/config"
+	"github.com/RenzoGT/cubecore/services/api/internal/testsupport/mediadata"
 	"github.com/RenzoGT/cubecore/services/api/internal/testsupport/testkeys"
 )
 
@@ -235,7 +236,7 @@ func newEnv(t *testing.T) *env {
 // start runs another API instance over the same database and adapters.
 func (e *env) start(cfg config.Config) *httptest.Server {
 	logger := slog.New(slog.NewJSONHandler(e.logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	a, err := app.New(context.Background(), cfg, logger, app.Options{Provider: e.provider, Mailer: e.mail, Now: e.clock.Now})
+	a, err := app.New(context.Background(), cfg, logger, app.Options{Provider: e.provider, Mailer: e.mail, Now: e.clock.Now, MediaProcessor: mediadata.Processor{}, Lessons: mediadata.Lessons{}})
 	if err != nil {
 		e.t.Fatalf("app.New: %v", err)
 	}

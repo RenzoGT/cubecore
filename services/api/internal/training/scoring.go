@@ -23,6 +23,12 @@ const (
 // Effective applies the final decision once and truncates the single to
 // 10 ms below ten minutes and to whole seconds otherwise.
 func Effective(p AttemptPayload) Score {
+	score, _ := EffectiveWithPenaltyCount(p)
+	return score
+}
+
+// EffectiveWithPenaltyCount also returns the number of final +2 penalties.
+func EffectiveWithPenaltyCount(p AttemptPayload) (Score, int) {
 	dnf := false
 	plusTwos := 0
 	if p.InspectionMs != nil {
@@ -48,26 +54,30 @@ func Effective(p AttemptPayload) Score {
 		}
 	}
 	if dnf || p.RawMs == nil {
-		return Score{DNF: true}
+		return Score{DNF: true}, 0
 	}
 	ms := *p.RawMs + int64(plusTwos)*plusTwoMs
 	if ms < longResultMs {
-		return Score{Ms: ms / 10 * 10}
+		return Score{Ms: ms / 10 * 10}, plusTwos
 	}
-	return Score{Ms: ms / 1000 * 1000}
+	return Score{Ms: ms / 1000 * 1000}, plusTwos
 }
 
 // Ao5 averages the last five attempts given in training-v1 order. It drops
 // exactly one best and one worst, sorts DNF last and rounds the mean half up
 // to 10 ms below ten minutes and to whole seconds otherwise. ok is false
 // with fewer than five attempts.
-func Ao5(attempts []AttemptPayload) (score Score, ok bool) {
-	if len(attempts) < 5 {
+func Ao5(attempts []AttemptPayload) (Score, bool) {
+	return Average(attempts, 5)
+}
+
+// Average computes the training-v1 Ao5 or Ao12 at the last supplied attempt.
+func Average(attempts []AttemptPayload, count int) (score Score, ok bool) {
+	if (count != 5 && count != 12) || len(attempts) < count {
 		return Score{}, false
 	}
-	last := attempts[len(attempts)-5:]
-	singles := make([]Score, 0, 5)
-	for _, a := range last {
+	singles := make([]Score, 0, count)
+	for _, a := range attempts[len(attempts)-count:] {
 		singles = append(singles, Effective(a))
 	}
 	sort.SliceStable(singles, func(i, j int) bool {
@@ -77,14 +87,17 @@ func Ao5(attempts []AttemptPayload) (score Score, ok bool) {
 		return singles[i].Ms < singles[j].Ms
 	})
 	var sum int64
-	for _, s := range singles[1:4] {
+	for _, s := range singles[1 : count-1] {
 		if s.DNF {
 			return Score{DNF: true}, true
 		}
 		sum += s.Ms
 	}
-	if sum < 3*longResultMs {
-		return Score{Ms: (sum + 15) / 30 * 10}, true
+	divisor := int64(count - 2)
+	unit := int64(10)
+	if sum >= divisor*longResultMs {
+		unit = 1000
 	}
-	return Score{Ms: (sum + 1500) / 3000 * 1000}, true
+	step := divisor * unit
+	return Score{Ms: (sum + step/2) / step * unit}, true
 }

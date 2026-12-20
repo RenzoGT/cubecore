@@ -20,6 +20,7 @@ import (
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/config"
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/database"
 	"github.com/RenzoGT/cubecore/services/api/internal/relationships"
+	"github.com/RenzoGT/cubecore/services/api/internal/social"
 	"github.com/RenzoGT/cubecore/services/api/internal/training"
 	"github.com/RenzoGT/cubecore/services/api/internal/transport/graphql"
 	"github.com/RenzoGT/cubecore/services/api/internal/transport/httpapi"
@@ -33,6 +34,7 @@ type App struct {
 	pool     *pgxpool.Pool
 	handler  http.Handler
 	draining atomic.Bool
+	social   *social.Service
 }
 
 // Options are the adapters behind the configuration. The zero value is the
@@ -47,6 +49,9 @@ type Options struct {
 	Mailer identity.Mailer
 	// Now replaces the clock. Tests only.
 	Now func() time.Time
+	// MediaProcessor and Lessons are local adapters wired by the integration tests.
+	MediaProcessor social.MediaProcessor
+	Lessons        social.Lessons
 }
 
 // New builds the application.
@@ -83,7 +88,13 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger, opts Optio
 	if auth == nil {
 		auth = httpapi.SessionAuthenticator{Sessions: sessions}
 	}
+	var socialKey []byte
+	if secret != nil {
+		socialKey = secret.Derive("be4-social")
+	}
+	a.social = social.New(pool, socialKey, now, opts.MediaProcessor, opts.Lessons)
 	resolver := &graphql.Resolver{
+		Social:        a.social,
 		Viewers:       identity.NewViewerService(pool),
 		Relationships: relationships.NewService(pool, cursorKey, now),
 		Training:      training.NewService(pool, now),
@@ -93,12 +104,13 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger, opts Optio
 		Readiness: database.SchemaChecker{
 			Pool:            pool,
 			ExpectedVersion: expected,
-			Required:        slices.Concat(identity.RequiredSchema, relationships.RequiredSchema, training.RequiredSchema),
+			Required:        slices.Concat(identity.RequiredSchema, relationships.RequiredSchema, training.RequiredSchema, social.RequiredSchema),
 		},
 		ReadyTimeout:   cfg.ReadyTimeout,
 		RequestTimeout: cfg.RequestTimeout,
 		Authenticator:  auth,
 		GraphQL:        graphql.NewHandler(resolver, logger),
+		Media:          a.social.MediaHandler(),
 		Draining:       &a.draining,
 		PublicOrigin:   cfg.PublicOrigin,
 		Auth: &httpapi.AuthOptions{
@@ -146,6 +158,16 @@ func (a *App) Serve(ctx context.Context, ln net.Listener) error {
 		ErrorLog:          slog.NewLogLogger(a.logger.Handler(), slog.LevelWarn),
 	}
 	defer a.pool.Close()
+	workerCtx, cancelWorker := context.WithCancel(ctx)
+	workerDone := make(chan struct{})
+	go func() {
+		defer close(workerDone)
+		a.runSocial(workerCtx)
+	}()
+	defer func() {
+		cancelWorker()
+		<-workerDone
+	}()
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- srv.Serve(ln) }()
@@ -170,4 +192,31 @@ func (a *App) Serve(ctx context.Context, ln net.Listener) error {
 	}
 	a.logger.Info("shutdown complete")
 	return nil
+}
+
+func (a *App) runSocial(ctx context.Context) {
+	poll := time.NewTicker(time.Second)
+	defer poll.Stop()
+	cleanup := time.NewTicker(time.Minute)
+	defer cleanup.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-poll.C:
+			run, cancel := context.WithTimeout(ctx, a.cfg.RequestTimeout)
+			_, err := a.social.ProcessOne(run)
+			cancel()
+			if err != nil && ctx.Err() == nil {
+				a.logger.WarnContext(ctx, "media processing will be retried")
+			}
+		case <-cleanup.C:
+			run, cancel := context.WithTimeout(ctx, a.cfg.RequestTimeout)
+			err := a.social.Cleanup(run)
+			cancel()
+			if err != nil && ctx.Err() == nil {
+				a.logger.WarnContext(ctx, "social cleanup will be retried")
+			}
+		}
+	}
 }

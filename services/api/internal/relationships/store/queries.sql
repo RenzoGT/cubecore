@@ -11,6 +11,9 @@ FROM members WHERE id = $1 AND status = 'active';
 -- Serializes follow decisions against visibility changes for one member.
 SELECT id, visibility FROM members WHERE id = $1 AND status = 'active' FOR UPDATE;
 
+-- name: PairUnblocked :one
+SELECT social_unblocked(sqlc.arg(viewer)::uuid, sqlc.arg(member)::uuid)::boolean;
+
 -- name: GetFollowState :one
 SELECT state FROM follows WHERE follower_id = $1 AND followed_id = $2;
 
@@ -35,28 +38,28 @@ DELETE FROM follows WHERE follower_id = $1 AND followed_id = $2;
 -- name: CountFollows :one
 SELECT
   (SELECT count(*) FROM follows f JOIN members m ON m.id = f.follower_id
-    WHERE f.followed_id = $1 AND f.state = 'accepted' AND m.status = 'active')::int AS followers,
+    WHERE f.followed_id = sqlc.arg(followed_id)::uuid AND f.state = 'accepted' AND m.status = 'active' AND social_unblocked(sqlc.arg(viewer)::uuid, m.id))::int AS followers,
   (SELECT count(*) FROM follows f JOIN members m ON m.id = f.followed_id
-    WHERE f.follower_id = $1 AND f.state = 'accepted' AND m.status = 'active')::int AS following;
+    WHERE f.follower_id = sqlc.arg(followed_id)::uuid AND f.state = 'accepted' AND m.status = 'active' AND social_unblocked(sqlc.arg(viewer)::uuid, m.id))::int AS following;
 
 -- name: ListFollowers :many
 -- Keyset page of accepted followers, newest request first.
 SELECT m.id, m.handle, m.display_name, f.requested_at
 FROM follows f JOIN members m ON m.id = f.follower_id
-WHERE f.followed_id = $1 AND f.state = 'accepted' AND m.status = 'active'
+WHERE f.followed_id = sqlc.arg(followed_id)::uuid AND f.state = 'accepted' AND m.status = 'active' AND social_unblocked(sqlc.arg(viewer)::uuid, m.id)
   AND (sqlc.narg('after_time')::timestamptz IS NULL
        OR (f.requested_at, f.follower_id) < (sqlc.narg('after_time')::timestamptz, sqlc.narg('after_id')::uuid))
 ORDER BY f.requested_at DESC, f.follower_id DESC
-LIMIT $2;
+LIMIT sqlc.arg(page_limit)::int;
 
 -- name: ListPendingRequests :many
 SELECT m.id, m.handle, m.display_name, f.requested_at
 FROM follows f JOIN members m ON m.id = f.follower_id
-WHERE f.followed_id = $1 AND f.state = 'pending' AND m.status = 'active'
+WHERE f.followed_id = sqlc.arg(followed_id)::uuid AND f.state = 'pending' AND m.status = 'active' AND social_unblocked(f.followed_id, m.id)
   AND (sqlc.narg('after_time')::timestamptz IS NULL
        OR (f.requested_at, f.follower_id) < (sqlc.narg('after_time')::timestamptz, sqlc.narg('after_id')::uuid))
 ORDER BY f.requested_at DESC, f.follower_id DESC
-LIMIT $2;
+LIMIT sqlc.arg(page_limit)::int;
 
 -- name: UpdateProfile :exec
 UPDATE members

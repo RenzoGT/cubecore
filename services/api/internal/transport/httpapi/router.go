@@ -10,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -35,6 +36,7 @@ type Options struct {
 	RequestTimeout time.Duration
 	Authenticator  Authenticator
 	GraphQL        http.Handler
+	Media          http.Handler
 	// Draining turns readiness off while the server shuts down.
 	Draining *atomic.Bool
 	// Auth serves /auth/*. Nil leaves the routes unregistered (BE1 tests).
@@ -52,6 +54,9 @@ func NewRouter(o Options) http.Handler {
 	})
 	mux.HandleFunc("GET /readyz", readyHandler(o))
 	mux.Handle("/graphql", graphqlGate(o))
+	if o.Media != nil {
+		mux.Handle("/media/", o.Media)
+	}
 	if o.Auth != nil {
 		authRoutes{AuthOptions: *o.Auth}.register(mux)
 	}
@@ -174,10 +179,14 @@ func accessLog(logger *slog.Logger, next http.Handler) http.Handler {
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rec, r)
+		path := r.URL.Path
+		if strings.HasPrefix(path, "/media/") {
+			path = "/media/"
+		}
 		logger.InfoContext(r.Context(), "http request",
 			slog.String("request_id", requestid.From(r.Context())),
 			slog.String("method", r.Method),
-			slog.String("path", r.URL.Path),
+			slog.String("path", path),
 			slog.Int("status", rec.status),
 			slog.Duration("duration", time.Since(start)))
 	})

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -45,6 +46,7 @@ func TestPostsRequireSessionAndRejectAliases(t *testing.T) {
 	}{
 		{"{ postFeed(kind: SAVED) { pageInfo { hasNextPage } } }", "UNAUTHENTICATED", false},
 		{"{ postFeed(kind: SAVED) { pageInfo { hasNextPage } } }", "RETRY_LATER", true},
+		{"{ post(id: \"one\") {" + strings.Repeat(" id", 130) + " } }", "QUERY_TOO_COMPLEX", true},
 		{"{ a: post(id: \"one\") { id } ...Again } fragment Again on Query { b: post(id: \"two\") { id } }", "QUERY_TOO_COMPLEX", true},
 	} {
 		body, _ := json.Marshal(map[string]string{"query": tc.query})

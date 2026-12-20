@@ -127,6 +127,10 @@ To roll back BE3 only: stop `cmd/api`, back up, run `down` once (00004), deploy 
 
 To remove the Go service entirely: stop `cmd/api`, run `docker compose -f services/api/compose.yaml down`, and revert the BE1 commits. Nothing outside `services/api/` changed, so Nest, Next and the root database are unaffected.
 
+## BE4 social integration
+
+Schema version 00005 adds social availability, posts, private media and interactions. See the [GraphQL contract](docs/posts-contract.md) and [local integration runbook](docs/posts-local-integration.md) for the synthetic fixture, verification and rollback to BE3.
+
 ## Layout
 
 ```text

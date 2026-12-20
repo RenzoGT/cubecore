@@ -153,7 +153,13 @@ func (s *Service) view(ctx context.Context, q store.DBTX, viewer uuid.UUID, row 
 		Visibility: row.Visibility, StatisticsVisibility: row.StatisticsVisibility, ViewerFollow: FollowNone,
 	}
 	if viewer != row.ID {
-		var err error
+		allowed, err := s.q.PairUnblocked(ctx, q, store.PairUnblockedParams{Viewer: viewer, Member: row.ID})
+		if err != nil {
+			return Profile{}, err
+		}
+		if !allowed {
+			return Profile{}, errNotFound
+		}
 		if p.ViewerFollow, err = s.followState(ctx, q, viewer, row.ID); err != nil {
 			return Profile{}, err
 		}
@@ -209,7 +215,7 @@ func (s *Service) Counts(ctx context.Context, viewer, owner uuid.UUID) (*Counts,
 	if err != nil || !d.CanViewContent {
 		return nil, err
 	}
-	row, err := s.q.CountFollows(ctx, s.db, owner)
+	row, err := s.q.CountFollows(ctx, s.db, store.CountFollowsParams{FollowedID: owner, Viewer: viewer})
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -317,7 +323,7 @@ func (s *Service) Followers(ctx context.Context, viewer, owner uuid.UUID, first 
 	if err != nil || !d.CanViewContent {
 		return nil, err
 	}
-	params := store.ListFollowersParams{FollowedID: owner, Limit: int32(n + 1)}
+	params := store.ListFollowersParams{FollowedID: owner, Viewer: viewer, PageLimit: int32(n + 1)}
 	if c != nil {
 		params.AfterTime, params.AfterID = &c.At, uuid.NullUUID{UUID: c.ID, Valid: true}
 	}
@@ -339,7 +345,7 @@ func (s *Service) FollowRequests(ctx context.Context, viewer uuid.UUID, first *i
 	if err != nil {
 		return Page{}, err
 	}
-	params := store.ListPendingRequestsParams{FollowedID: viewer, Limit: int32(n + 1)}
+	params := store.ListPendingRequestsParams{FollowedID: viewer, PageLimit: int32(n + 1)}
 	if c != nil {
 		params.AfterTime, params.AfterID = &c.At, uuid.NullUUID{UUID: c.ID, Valid: true}
 	}
@@ -411,6 +417,13 @@ func (s *Service) RequestFollow(ctx context.Context, viewer, target uuid.UUID) (
 		t, err := s.q.LockProfile(ctx, q, target)
 		if err != nil {
 			return err
+		}
+		allowed, err := s.q.PairUnblocked(ctx, q, store.PairUnblockedParams{Viewer: viewer, Member: target})
+		if err != nil {
+			return err
+		}
+		if !allowed {
+			return errNotFound
 		}
 		state := statePending
 		if t.Visibility == VisibilityPublic {

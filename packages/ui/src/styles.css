@@ -1,4 +1,5 @@
 @import "./tokens.css";
+@import "./motion.css";
 
 .cc-button,
 .cc-field input,
@@ -44,9 +45,7 @@
   background: var(--primary);
   color: var(--on-primary);
   cursor: pointer;
-  transition:
-    background-color var(--motion-reaction) ease,
-    transform var(--motion-reaction) ease;
+  transition: background-color var(--motion-reaction) ease;
 }
 
 .cc-button[data-variant="secondary"] {
@@ -71,12 +70,6 @@
   .cc-button[data-variant="quiet"]:not(:disabled):hover {
     background: var(--raised);
     border-color: transparent;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .cc-button:not(:disabled):active {
-    transform: scale(0.98);
   }
 }
 
@@ -663,4 +656,29 @@
   inline-size: 1rem;
   block-size: 1rem;
   pointer-events: none;
+}
+
+/* Touch feedback: pressed in 90 ms on pointer down, snappy release. Keyboard activation does not animate. */
+@media (prefers-reduced-motion: no-preference) {
+  .cc-button {
+    transition:
+      background-color var(--motion-reaction) ease,
+      scale var(--motion-spring-snappy-duration) var(--motion-spring-snappy);
+  }
+  .cc-button:not(:disabled):active:not(:focus-visible) {
+    scale: 0.97;
+    transition:
+      background-color var(--motion-reaction) ease,
+      scale var(--motion-duration-press) var(--motion-ease-standard);
+  }
+  .cc-button[data-variant="quiet"]:not(:disabled):active:not(:focus-visible) {
+    scale: 1;
+  }
+  .cc-button[data-variant="quiet"] .cc-icon {
+    transition: scale var(--motion-spring-snappy-duration) var(--motion-spring-snappy);
+  }
+  .cc-button[data-variant="quiet"]:not(:disabled):active:not(:focus-visible) .cc-icon {
+    scale: 0.88;
+    transition: scale var(--motion-duration-press) var(--motion-ease-standard);
+  }
 }

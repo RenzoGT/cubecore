@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { LoopingCube } from "./cube-loader";
 import { Button } from "./button";
 import { Icon } from "./icon";
 
@@ -30,7 +31,9 @@ export function Notice({
       role={live ? (tone === "error" ? "alert" : "status") : undefined}
     >
       {tone === "loading" ? (
-        <span className="cc-spinner" aria-hidden="true" />
+        <span className="cc-notice-cube" aria-hidden="true">
+          <LoopingCube size={20} />
+        </span>
       ) : (
         <Icon name={noticeIcons[tone]} />
       )}

@@ -47,7 +47,7 @@ Use the [standalone packet](prompts/web4-draft.md) and [posts-v1](posts-v1/READM
 
 ## WEB4 · From timer to feed
 
-After WEB4-DRAFT, approved design and the reviewed BE4 contract, integrate the draft library, explicit publication preview, video attachment, upload retry and the Following experience. Show one post model. Explain which data is shared and keep session details private. Test [SOCIAL-01 through SOCIAL-05](../../specs/social/README.md), revocation, reactions, comment and save. Verify empty and failure states with keyboard and touch.
+Use the [social](design-social.md) and [motion](design-motion.md) handoffs. After BE4 schema review, integrate the draft library, explicit publication preview, video attachment, upload retry and the Following experience. Show one post model. Explain which data is shared and keep session details private. Test [SOCIAL-01 through SOCIAL-05](../../specs/social/README.md), revocation, reactions, comment and save. Verify empty and failure states with keyboard and touch.
 
 ## WEB5 · Practice and provenance
 

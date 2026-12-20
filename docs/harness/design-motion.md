@@ -2,7 +2,7 @@
 
 [Motion package](../design/motion/README.md) · [Interactive gallery](../design/motion/index.html) · [Social handoff](design-social.md) · [Delivery board](README.md)
 
-**Status · Direction chosen by the founder.** This handoff does not change the delivery board. The founder tried the gallery and reviewed every card on 2026-12-20. After approval, the coordinator decides which packets take the essential set; the [social package](design-social.md) remains the visual reference for WEB4.
+**Status · Accepted motion reference.** [Coordinator retest](reviews/social-motion.md) passed. Follow the founder choices in the [motion package](../design/motion/README.md) over gallery alternatives. Production integration is pending.
 
 ## What the package contains
 

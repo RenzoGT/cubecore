@@ -1,6 +1,6 @@
-# Social experience · Design proposal
+# Social experience · Design reference
 
-**Status · Proposal for founder review. All ten open questions were answered on 2026-12-20; see [decisions](decisions.md#founder-answers--2026-12-20).** This package explores and specifies the social experience that BE4 and WEB4 will implement. It does not change production code, the approved [Studio screens](../studio/README.md), the [design system file](../system/README.md) or the delivery board. Product rules still come from the [PRD](../../product/prd.md), the [social spec](../../../specs/social/README.md) and the [profile spec](../../../specs/profiles/README.md).
+**Status · [Accepted design reference](../../harness/reviews/social-motion.md). All ten open questions were answered on 2026-12-20; see [decisions](decisions.md#founder-answers--2026-12-20).** This package explores and specifies the social experience that BE4 and WEB4 will implement. It does not change production code, the approved [Studio screens](../studio/README.md), the [design system file](../system/README.md) or the delivery board. Product rules still come from the [PRD](../../product/prd.md), the [social spec](../../../specs/social/README.md) and the [profile spec](../../../specs/profiles/README.md).
 
 UI copy is Brazilian Portuguese. Everything else in this folder is English.
 

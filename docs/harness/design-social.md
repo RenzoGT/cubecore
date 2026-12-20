@@ -2,7 +2,7 @@
 
 [Design package](../design/social/README.md) · [Decisions](../design/social/decisions.md) · [Implementation notes](../design/social/implementation.md) · [Delivery board](README.md)
 
-**Status · Proposal awaiting founder review.** This handoff does not change the delivery board. The coordinator decides whether and when it enters the BE4 and WEB4 packets. Until the founder accepts it, the [approved Studio](../design/studio/README.md) remains the visual reference and this package is input for planning.
+**Status · Accepted design reference.** [Coordinator retest](reviews/social-motion.md) closed the visual review. Use the social screens alongside the [Studio](../design/studio/README.md). The [posts-v1 contract](posts-v1/README.md) governs data and privacy.
 
 ## What the package contains
 

@@ -45,3 +45,7 @@ Keep the gate closed on missing or invalid viewer data. Simulate renewal, logout
 - A timer draft stays private until confirmed. A Solve badge requires event, time and ready video. Timer or Manual describes origin. Only dated, attributable WCA imports can appear as official results.
 - Every lookup including nested fields, feeds, saved posts, media and messages rechecks access. Previously signed URLs have bounded exposure until expiry. Record that interval and test both old and new requests.
 - No live credentials, billing, public rollout or retirement of Nest is required for these first tasks. Track any missing external proof separately from local results.
+
+## Posts and video
+
+[posts-v1](posts-v1/README.md) owns local drafts and publication semantics. BE4 proposes the wire revision. [Video options](../infrastructure/video-beta.md) remain unprovisioned.

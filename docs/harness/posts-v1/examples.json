@@ -1,0 +1,105 @@
+{
+  "version": "posts-v1",
+  "draft": {
+    "schemaVersion": 1,
+    "ownerId": "10000000-0000-4000-8000-000000000001",
+    "draftId": "60000000-0000-4000-8000-000000000001",
+    "revision": 1,
+    "updatedAt": "2026-12-20T10:00:00.000Z",
+    "caption": "",
+    "requestFeedback": false,
+    "audience": "APPROVED_FOLLOWERS",
+    "attempt": {
+      "attemptId": "30000000-0000-4000-8000-000000000001",
+      "revision": null
+    },
+    "share": [],
+    "lesson": null,
+    "video": null
+  },
+  "candidate": {
+    "caption": "First solve",
+    "requestFeedback": false,
+    "audience": "APPROVED_FOLLOWERS",
+    "attempt": {
+      "attemptId": "30000000-0000-4000-8000-000000000001",
+      "revision": 1
+    },
+    "share": [],
+    "lesson": null,
+    "mediaId": null
+  },
+  "readyVideoCandidate": {
+    "caption": "First solve",
+    "requestFeedback": false,
+    "audience": "APPROVED_FOLLOWERS",
+    "attempt": {
+      "attemptId": "30000000-0000-4000-8000-000000000001",
+      "revision": 1
+    },
+    "share": [],
+    "lesson": null,
+    "mediaId": "70000000-0000-4000-8000-000000000001"
+  },
+  "result": {
+    "source": "TIMER",
+    "event": "333",
+    "rawMs": 8000,
+    "penalty": "OK",
+    "effectiveMs": 8000
+  },
+  "cases": [
+    [
+      "offline restart A",
+      "one private draft, no network"
+    ],
+    [
+      "switch to B mid-read",
+      "no A data"
+    ],
+    [
+      "unacknowledged attempt",
+      "SYNC_REQUIRED"
+    ],
+    [
+      "ordinary time card",
+      "solve=false"
+    ],
+    [
+      "ready owned video + result",
+      "solve=true"
+    ],
+    [
+      "ready video + DNF",
+      "solve=true, effectiveMs=null"
+    ],
+    [
+      "PLUS_TWO on 8000",
+      "effectiveMs=10000"
+    ],
+    [
+      "processing",
+      "MEDIA_NOT_READY"
+    ],
+    [
+      "foreign video",
+      "UNAVAILABLE"
+    ],
+    [
+      "changed attempt after preview",
+      "STALE_PREVIEW"
+    ],
+    [
+      "retry after lost response",
+      "same post, one notification event"
+    ],
+    [
+      "changed caption on same key",
+      "IDEMPOTENCY_CONFLICT"
+    ],
+    [
+      "removed follower on restricted post",
+      "omitted from saves, new grant denied"
+    ]
+  ]
+}

@@ -5,7 +5,7 @@ export function inspectionPenalty(ms: number | null): Penalty {
   return ms < 17_000 ? "PLUS_TWO" : "DNF";
 }
 
-export function single(attempt: Measurement): number | null {
+export function timedScore(attempt: Measurement) {
   const penalties =
     attempt.override === null
       ? [
@@ -13,13 +13,20 @@ export function single(attempt: Measurement): number | null {
           ...attempt.incidents.map(({ penalty }) => penalty),
         ]
       : [attempt.override];
-  if (attempt.rawMs === null || penalties.includes("DNF")) return null;
-  const effective =
-    BigInt(attempt.rawMs) +
-    BigInt(penalties.filter((penalty) => penalty === "PLUS_TWO").length) *
-      2000n;
+  const plusTwos = penalties.filter((penalty) => penalty === "PLUS_TWO").length;
+  if (attempt.rawMs === null || penalties.includes("DNF"))
+    return { penalty: "DNF" as const, plusTwos, effectiveMs: null };
+  const effective = BigInt(attempt.rawMs) + BigInt(plusTwos) * 2000n;
   const unit = effective < 600_000n ? 10n : 1000n;
-  return Number((effective / unit) * unit);
+  return {
+    penalty: plusTwos ? ("PLUS_TWO" as const) : ("OK" as const),
+    plusTwos,
+    effectiveMs: Number((effective / unit) * unit),
+  };
+}
+
+export function single(attempt: Measurement): number | null {
+  return timedScore(attempt).effectiveMs;
 }
 
 export type Average = number | "DNF" | "incomplete";

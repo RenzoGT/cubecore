@@ -56,7 +56,7 @@ Each item should be demonstrated in light and dark, at 390 px and 1280 px, with 
 8. While media processes, the post is visible to the author with a cancel option, and invisible to others.
 9. The feed renders text, video, lesson, solve and time-card posts with one post component, Seguindo and Para você tabs, skeleton, empty and offline states.
 10. Video autoplays muted under the visibility rules, one at a time, with a global sound toggle.
-11. Tap likes, long-press opens reactions, choosing again replaces, tapping the active reaction removes. Replies render one level deep. Saves are private (SOCIAL-04).
+11. Tap likes, long-press opens reactions, choosing again replaces, tapping the active reaction removes. Only the post author can open the list of who reacted. Replies render one level deep. Saves are private (SOCIAL-04).
 12. Removing a follower shows the confirmation, and that member loses the post in every surface listed in SOCIAL-05, including saved items, which then read **Indisponível**.
 13. Deleted, revoked and unknown posts show the same unavailable screen.
 14. Closing the composer with changes asks to save or discard. Drafts are listed and resumable.

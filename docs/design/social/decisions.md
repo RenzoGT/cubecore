@@ -96,10 +96,9 @@ Pushed screens with a persistent text field, such as post details, hide the bott
 | Video limits | **None for now.** The UI states no duration or format limit. BE4 may still enforce technical safeguards and report them as errors |
 | Do only public posts enter For you and Explore? | **Yes.** Posts from public profiles with audience "Todos os membros" |
 | Messages icon before B4 | **Show it in the frontend now.** Integrate with the backend when messaging ships |
+| Image export | **Yes, after WEB4.** A secondary "Salvar como imagem" action in the preview |
+| Session summary posts | **Yes, after WEB4.** Same composer and field selection |
+| Who reacted | **Only the post author sees the list for now.** Others see the total |
+| Editing after publish | **Yes.** Caption and audience are editable; the shared solve snapshot is not. Deleting a post never deletes training |
 
-## Open questions for the founder
-
-1. **Image export.** The PRD lists image export in the share flow. Proposal: a secondary action in the preview, delivered after WEB4.
-2. **Session summary posts.** The PRD mentions sharing a training session summary. Proposal: after WEB4, through the same composer and field selection.
-3. **Who reacted.** Proposal: the author sees a list of reactions on their own post; others see totals only.
-4. **Editing after publish.** Proposal: caption and audience are editable; the shared solve snapshot is not. Deleting a post never deletes training.
+No founder questions remain open for WEB4.

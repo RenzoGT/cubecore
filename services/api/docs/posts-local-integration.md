@@ -1,6 +1,6 @@
 # BE4 local integration
 
-[GraphQL contract](posts-contract.md) · [Examples](posts-examples.json) · [BE2 identity](identity-contract.md) · [BE3 training](training-contract.md) · [Video planning estimates](../../../docs/infrastructure/video-beta.md)
+[GraphQL contract](posts-contract.md) · [Examples](posts-examples.json) · [Executor evidence](posts-evidence.md) · [BE2 identity](identity-contract.md) · [BE3 training](training-contract.md) · [Video planning estimates](../../../docs/infrastructure/video-beta.md)
 
 Use Go 1.27.5 with the module pins and a disposable PostgreSQL 17 server. The existing local integration harness runs the real router, CSRF rules, sessions, training and social backend. It enables a deterministic synthetic-media adapter and a labeled Sune lesson fixture. The harness is compiled by go test. The normal server leaves media processing and the lesson adapter closed without configured adapters.
 

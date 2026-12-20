@@ -4,7 +4,34 @@ import type { AccountRecords } from "./records.ts";
 import { emptyRecords } from "./records.ts";
 
 const gateKey = "current";
+const gateWriteLock = "cubecore-training-gate-write-v1";
 export const databaseName = "cubecore-training-v1";
+
+async function writeGate<T>(run: () => Promise<T>): Promise<T> {
+  const locks = navigator.locks;
+  return locks ? locks.request(gateWriteLock, run) : run();
+}
+
+// Keep a gate transition from committing between authorization and a write
+// to another database. Callers must finish local work inside this lock.
+export function withGateWriteFence<T>(
+  db: IDBDatabase,
+  access: Access,
+  clock: () => number,
+  run: (assertCurrentTime: () => number) => Promise<T>,
+) {
+  if (!navigator.locks) return Promise.reject(new Error("ACCESS_LOCKED"));
+  return writeGate(async () => {
+    const checkedAt = clock();
+    await checkGate(db, access, () => checkedAt);
+    return run(() => {
+      const now = clock();
+      if (!Number.isFinite(now) || now < checkedAt || now >= access.until)
+        throw new Error("ACCESS_LOCKED");
+      return now;
+    });
+  });
+}
 
 export function openTrainingDatabase() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -77,31 +104,35 @@ export function changeGate(
     observedAt: now,
     logoutPending,
   };
-  return transact<Gate>(db, ["gate"], (tx, finish) => {
-    tx.objectStore("gate").put(gate, gateKey);
-    finish(gate);
-  });
+  return writeGate(() =>
+    transact<Gate>(db, ["gate"], (tx, finish) => {
+      tx.objectStore("gate").put(gate, gateKey);
+      finish(gate);
+    }),
+  );
 }
 
 export function invalidateGate(db: IDBDatabase, access: Access) {
-  return transact<Gate | null>(db, ["gate"], (tx, finish) => {
-    const gates = tx.objectStore("gate");
-    const request = gates.get(gateKey);
-    request.onsuccess = () => {
-      const current: Gate | undefined = request.result;
-      if (!current || current.generation !== access.generation) {
-        finish(null);
-        return;
-      }
-      const locked = {
-        ...current,
-        member: null,
-        generation: crypto.randomUUID(),
+  return writeGate(() =>
+    transact<Gate | null>(db, ["gate"], (tx, finish) => {
+      const gates = tx.objectStore("gate");
+      const request = gates.get(gateKey);
+      request.onsuccess = () => {
+        const current: Gate | undefined = request.result;
+        if (!current || current.generation !== access.generation) {
+          finish(null);
+          return;
+        }
+        const locked = {
+          ...current,
+          member: null,
+          generation: crypto.randomUUID(),
+        };
+        gates.put(locked, gateKey);
+        finish(locked);
       };
-      gates.put(locked, gateKey);
-      finish(locked);
-    };
-  });
+    }),
+  );
 }
 
 function matchesGate(
@@ -111,6 +142,7 @@ function matchesGate(
 ): gate is Gate {
   return (
     !!gate &&
+    !gate.logoutPending &&
     gate.member === access.member &&
     gate.installation === access.installation &&
     gate.generation === access.generation &&

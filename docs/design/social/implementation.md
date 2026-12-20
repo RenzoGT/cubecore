@@ -7,7 +7,7 @@ This file lists what each screen needs, what BE4 must provide and how WEB4 can b
 | Screen | Data |
 | --- | --- |
 | Feed Seguindo (01, 03) | Page of eligible posts from followed accounts, newest first, with a stable cursor. Per post: id, author (display name, handle, avatar), created time, event, method if shared, post kind, caption, hashtags, mentions, media (ready state, poster, duration, playback URL with expiry), result snapshot (value, penalty, source, PB flag), feedback flag, viewer's reaction, reaction total, comment count, viewer saved flag |
-| Feed Para você (02) | The same post shape plus a short reason string ("Popular em 3×3 nesta semana") and the viewer's follow state for each author. No duplicates across pages |
+| Feed Para você (02) | Only posts from public profiles with audience "Todos os membros". The same post shape plus a short reason string ("Popular em 3×3 nesta semana") and the viewer's follow state for each author. No duplicates across pages |
 | Feed empty (05) | Suggested members with handle, avatar and a short descriptor |
 | Post details (07) | Post as above; comments page ordered by relevance or time; each comment with author, text, time, like count, viewer liked flag, reply count and first replies; whether the author of the comment is the post author |
 | Resolution details (08) | Snapshot facts: source (Timer or Manual), inspection setting if shared, recorded date, video duration, shared scramble, shared optional fields; official WCA result reference if one exists for the same event, with import date |
@@ -28,7 +28,7 @@ This file lists what each screen needs, what BE4 must provide and how WEB4 can b
 
 ## Backend dependencies for BE4
 
-1. **Authorized upload** · Issue an upload ticket bound to the author, the draft and a size and type limit. Report bytes received so the client can show real progress. Support resume or restart after interruption.
+1. **Authorized upload** · Issue an upload ticket bound to the author and the draft. The founder set no product limit on duration or format for now; any technical safeguard must surface as a clear error. Report bytes received so the client can show real progress. Support resume or restart after interruption.
 2. **Media processing state** · Pending, ready, failed, with a reason the client can show. Poster frame and duration on ready.
 3. **Draft persistence** · Drafts belong to the author only. The Timer attempt stays private; the draft references an attempt revision.
 4. **Publish once** · One idempotent publish operation that revalidates actor, audience, attempt revision, selected fields and media ownership, and computes badge eligibility on the server (SOCIAL-02, SOCIAL-03). A retry after timeout returns the same post.
@@ -48,10 +48,10 @@ Each item should be demonstrated in light and dark, at 390 px and 1280 px, with 
 
 1. After a solve, the Timer offers **Compartilhar tempo** and nothing else is shared. Opening it creates a private draft prefilled with event, time, penalty and source, locked.
 2. Going offline in the composer keeps the draft. **Publicar** becomes **Aguardando conexão**. Reconnecting does not publish; the member publishes explicitly (SOCIAL-01).
-3. The composer shows the three Solve requirements. A solve without a ready video publishes as a standard post with a time card and no badge, and the preview says so (SOCIAL-02).
+3. The composer shows the three Solve requirements. A DNF with video qualifies. A solve without a ready video publishes as a standard post with a time card and no badge, and the preview says so (SOCIAL-02).
 4. Video uploads while the member edits, with real progress, cancel, failure, **Tentar de novo** and **Remover**. A failure never deletes the draft.
 5. Optional fields start unchecked. Notes and session history are not offered. The preview lists shared and private fields.
-6. Audience offers **Todos os membros** and **Seguidores aprovados** as radio rows, defaulting as decided by the founder.
+6. Audience offers **Todos os membros** and **Seguidores aprovados** as radio rows, defaulting to the profile setting (private profile: approved followers; public profile: all members).
 7. A linked solve cannot be published without the preview. **Publicar** in the preview creates exactly one post, even after a timeout and retry (SOCIAL-03).
 8. While media processes, the post is visible to the author with a cancel option, and invisible to others.
 9. The feed renders text, video, lesson, solve and time-card posts with one post component, Seguindo and Para você tabs, skeleton, empty and offline states.
@@ -75,4 +75,4 @@ Each item should be demonstrated in light and dark, at 390 px and 1280 px, with 
 | Follow requests, remove follower, unavailable state | Close-friends lists, muted words |
 | Notifications for social events and PBs | Push notifications, email digests |
 | Profile with posts, solves, training, WCA tabs and private saves | Compact activity list in the Treino tab (direction B) |
-| Header inbox entry when B4 messaging ships | Group chat and attachments in messages |
+| Header inbox entry in the frontend now, connected when B4 messaging ships | Group chat and attachments in messages |

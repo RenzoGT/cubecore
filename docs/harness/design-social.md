@@ -29,6 +29,6 @@ Read [implementation.md](../design/social/implementation.md#backend-dependencies
 
 Use the light and dark screens as the reference for the social scope, in addition to the Studio. Map components to `packages/ui` before adding new ones; [components.md](../design/social/components.md) lists the sets and states. Implement the motion and accessibility rules in [interactions.md](../design/social/interactions.md). Demonstrate the [WEB4 acceptance criteria](../design/social/implementation.md#web4-acceptance-criteria) alongside SOCIAL-01 to SOCIAL-05.
 
-## Founder decisions needed before WEB4 starts
+## Founder decisions
 
-The ten [open questions](../design/social/decisions.md#open-questions-for-the-founder). The ones that change behavior are DNF with video, time without video, the default audience, video limits and which posts enter For you.
+Answered on 2026-12-20 and recorded in [decisions.md](../design/social/decisions.md#founder-answers--2026-12-20): a DNF with video can be a Solve, a time without video is a standard post with a time card, the default audience follows the profile setting, there is no product limit on video for now, For you takes only public posts, and the inbox icon appears in the frontend now and connects when messaging ships. Four smaller [open questions](../design/social/decisions.md#open-questions-for-the-founder) remain and do not block WEB4.

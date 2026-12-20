@@ -104,7 +104,7 @@ S['F02-rascunho'] = d=> screen('F02 · Publicar · Rascunho preenchido',{dark:d,
 S['F03-adicionar-video'] = d=> screen('F03 · Publicar · Adicionar vídeo',{dark:d,children:`${draftTop()}${pad(`${authorLine()}${solveCard()}${sp(12)}${capField(false)}${sp(12)}${videoAdd}`)}`,overlay:sheet(`
   ${listRow('Gravar agora',{icon:'camera',detail:'Abre a câmera do dispositivo'})}${listRow('Escolher da galeria',{icon:'image',detail:'Vídeos salvos no dispositivo'})}${sp(10)}
   ${notice('Use um vídeo seu desta resolução. O vídeo mostra como foi, mas não torna o tempo oficial.',{icon:'info',kind:'tint'})}${sp(10)}
-  ${tx('Até 60 s, em MP4 ou MOV. Limites provisórios até o contrato do BE4.',{size:13,color:'secondary',fill:true})}`,{title:'Adicionar vídeo',top:436})});
+  ${tx('Use o vídeo completo da resolução, do início da inspeção até parar o tempo.',{size:13,color:'secondary',fill:true})}`,{title:'Adicionar vídeo',top:436})});
 S['F04-enviando'] = d=> screen('F04 · Publicar · Vídeo enviando',{dark:d,children:`${draftTop()}${pad(`${authorLine()}${solveCard({video:vidAttached({state:'uploading'})})}${checklist('wait')}${sp(12)}${capField(true)}${sp(4)}${settingsRows()}`)}`,overlay:bottomBar(`${btn('Revisar post')}${saved('O envio continua enquanto você revisa','cloud')}`)});
 S['F05-o-que-compartilhar'] = d=> screen('F05 · Publicar · O que compartilhar',{dark:d,children:`${draftTop()}${pad(`${authorLine()}${solveCard({video:vidAttached({state:'ready'})})}`)}`,overlay:sheet(`
   ${checkRow('Tempo e modalidade',{locked:true,detail:'Sempre aparecem em um post de resolução',value:'8.42 · 3×3'})}

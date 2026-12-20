@@ -8,7 +8,7 @@
 | --- | --- |
 | Login is mandatory | Every screen assumes a signed-in member. Shared links resume after login and recheck access ([PROFILE-06](../../../specs/profiles/README.md)) |
 | Everything is a post | Text, media, lesson and solve posts share one anatomy and one composer |
-| Solve badge needs video, event and result | The badge sits on the video only when all three exist and the video is ready. The composer shows the three requirements ([F02](light/F02-rascunho.png)) |
+| Solve badge needs video, event and result | The badge sits on the video only when all three exist and the video is ready. A DNF counts as a result. The composer shows the three requirements ([F02](light/F02-rascunho.png)) |
 | Publishing a solve is always explicit | The Timer offers **Compartilhar tempo** only. A linked solve always passes through **Revisar post**, a preview and **Publicar** |
 | Training data is private by default | Optional fields start unchecked. Notes, other attempts and session history are not selectable ([F05](light/F05-o-que-compartilhar.png)) |
 | Times use a decimal point (UI-01) | `8.42`, `11.02`, `1:02.34` everywhere, including notifications |
@@ -58,7 +58,7 @@ Keep the five-item bottom bar from the approved Studio: Início, Explorar, Timer
 | --- | --- | --- |
 | Criar | `+` in the Home header, **Compartilhar tempo** in the Timer, share actions in lessons | Creating is a task, not a place. Entry points sit next to their context |
 | Notificações | Bell in the Home header with an orange dot | Matches the approved header and the PRD's direct access requirement |
-| Mensagens | Inbox icon in the Home header | **Proposal.** The approved header has `+` and bell only. The PRD asks for direct inbox access. Hide the icon until messaging (B4 in the roadmap) ships |
+| Mensagens | Inbox icon in the Home header | The approved header has `+` and bell only. The PRD asks for direct inbox access. **Founder decision:** show it in the frontend now and connect it when messaging (B4 in the roadmap) ships |
 | Buscar | Inside Explorar | Search is discovery |
 | Salvos | Bookmark tab in the own profile | Private, low frequency |
 | Configurações | Gear in the own profile header | Low frequency |
@@ -81,20 +81,25 @@ Pushed screens with a persistent text field, such as post details, hide the bott
 
 | Proposal | Approved state | Reason |
 | --- | --- | --- |
-| Add an inbox icon to the Home header | `+` and bell | PRD asks for direct inbox access. Show only when messaging ships |
+| Add an inbox icon to the Home header | `+` and bell | PRD asks for direct inbox access. Accepted by the founder: visible now, integrated later |
 | Move the method (CFOP) from the result row to the author meta line | Method right-aligned in the result row | The row must also hold a penalty and PB chip at 320 px |
 | Add a feedback chip **Pede feedback** | Not in the Studio | Speedcubers routinely ask for reconstruction feedback. Optional, off by default |
 | Penalty chip always visible when a penalty exists | Not specified | The member chooses optional fields, but a time without its penalty misrepresents the result |
 
+## Founder answers · 2026-12-20
+
+| Question | Answer |
+| --- | --- |
+| May a DNF solve with video carry the Solve badge? | **Yes.** A DNF with video, event and result is a Solve. The post shows the DNF chip next to the result |
+| Does a time without video become a standard post with a time card? | **Yes.** No Solve badge ([F12](light/F12-sem-video.png)) |
+| Does the default audience follow the profile setting? | **Yes.** Private profile means approved followers; public profile means all members |
+| Video limits | **None for now.** The UI states no duration or format limit. BE4 may still enforce technical safeguards and report them as errors |
+| Do only public posts enter For you and Explore? | **Yes.** Posts from public profiles with audience "Todos os membros" |
+| Messages icon before B4 | **Show it in the frontend now.** Integrate with the backend when messaging ships |
+
 ## Open questions for the founder
 
-1. **DNF with video.** May a DNF solve carry the Solve badge? Proposal: no badge; the post shows the DNF chip and the video.
-2. **Time without video.** Confirm the PRD proposal: a standard post with a time card and no badge ([F12](light/F12-sem-video.png)).
-3. **Default audience.** Proposal: new posts default to the profile setting. Private profile means approved followers; public profile means all members.
-4. **Video limits.** The UI says up to 60 s, MP4 or MOV. BE4 must confirm duration, size and formats.
-5. **For you.** Proposal: only posts from public profiles with audience "Todos os membros" enter For you and Explore.
-6. **Messages icon.** Hide until B4, or show with an empty state?
-7. **Image export.** The PRD lists image export in the share flow. Proposal: a secondary action in the preview, delivered after WEB4.
-8. **Session summary posts.** The PRD mentions sharing a training session summary. Proposal: after WEB4, through the same composer and field selection.
-9. **Who reacted.** Proposal: the author sees a list of reactions on their own post; others see totals only.
-10. **Editing after publish.** Proposal: caption and audience are editable; the shared solve snapshot is not. Deleting a post never deletes training.
+1. **Image export.** The PRD lists image export in the share flow. Proposal: a secondary action in the preview, delivered after WEB4.
+2. **Session summary posts.** The PRD mentions sharing a training session summary. Proposal: after WEB4, through the same composer and field selection.
+3. **Who reacted.** Proposal: the author sees a list of reactions on their own post; others see totals only.
+4. **Editing after publish.** Proposal: caption and audience are editable; the shared solve snapshot is not. Deleting a post never deletes training.

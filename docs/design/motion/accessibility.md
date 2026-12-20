@@ -36,7 +36,8 @@ Toggle "Reduzido" in the gallery to see every card in this state.
 ## Vestibular safety
 
 - No parallax, zoom-through or large full-screen rotations. The biggest moving area is the full-screen video, which grows from where the person tapped.
-- Camera orbit on the cube is limited to the splash and login, at 24 s per turn, and never on reduced motion.
+- Camera orbit on the cube is limited to the splash, page loading and login, at 24 s per turn, and never on reduced motion.
+- Page slides (feed tabs and bottom navigation) move one page width at most and become a 150 ms cross-fade on reduced motion.
 - No flashing: nothing alternates more than twice per second at high contrast. The skeleton pulse is 1.6 s.
 - Looping motion longer than 5 s that runs next to other content gets a pause control (login cube, per UI-03) or stops by itself (loaders end with the work).
 

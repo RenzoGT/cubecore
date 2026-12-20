@@ -50,38 +50,43 @@
  },
  {
   "id": "splash",
-  "title": "Splash · o cubo vira a marca",
+  "title": "Splash · nome acima do cubo, em órbita",
   "tag": "ESSENCIAL · IDENTIDADE · INTENSIDADE 3",
   "w": 200,
-  "desc": "Só aparece se o app demora mais de 400 ms. Quando fica pronto, o laço termina em até 250 ms e o cubo resolvido encolhe até o logo do cabeçalho.",
+  "desc": "Escolhido pelo fundador. Só ganha vida se o app demora mais de 400 ms. A câmera orbita devagar enquanto o Sune gira; quando o app fica pronto, o cubo volta à vista da marca e voa até o cabeçalho, e o nome sobe e some.",
   "frames": [
    [
     50,
-    "Cubo resolvido no centro",
+    "Splash nativo: nome 40 px acima da marca",
     ""
    ],
    [
-    650,
-    "Embaralha com voltas reais",
+    700,
+    "O cubo ganha vida e a câmera orbita",
+    "orbit 24 s"
+   ],
+   [
+    1300,
+    "O Sune gira com voltas reais",
     "turn"
    ],
    [
-    1250,
+    1650,
     "App pronto: o resto do laço cabe em 250 ms",
     "exitBudget"
    ],
    [
     1850,
-    "Resolvido; o nome aparece",
-    ""
+    "De volta à vista da marca",
+    "360 ms"
    ],
    [
-    2150,
-    "Marca viaja até o cabeçalho",
+    1980,
+    "A marca voa ao cabeçalho; o nome sobe e some",
     "gentle"
    ],
    [
-    2750,
+    2450,
     "Feed no lugar; nada pisca",
     ""
    ]

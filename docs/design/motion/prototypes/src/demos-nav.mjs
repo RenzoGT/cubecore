@@ -4,49 +4,92 @@ import { h, $, $$, M, to, sp, num, icon, phone, post, placeIndicator, placeNavMa
 import { wait, settings, spring, tween, ease } from "./engine.mjs"
 
 const S = "Navegação e transições"
+// Pages that sit side by side: a tap slides the whole page with the gentle spring, as if dragged;
+// a drag follows the finger 1:1 and the release carries its velocity.
+function slide(old, next, dir, W, { velocity = 0, from = 0 } = {}) {
+  M(next, { x: dir * W * (1 - from) }); M(old, { x: -dir * W * from })
+  return spring({ from, to: 1, preset: from ? "release" : "gentle", velocity, onUpdate: v => { M(old, { x: -dir * W * v }); M(next, { x: dir * W * (1 - v) }) } }).then(() => old.remove())
+}
 const rel = (el, root) => { const a = el.getBoundingClientRect(), b = root.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height } }
 
 demo({
   id: "tabs", section: S, title: "Seguindo e Para você",
-  desc: "O indicador amarelo desliza e muda de largura com spring. No toque, o conteúdo troca com um deslize curto de 16 px na direção da aba. No gesto de arrastar, a página acompanha o dedo inteira.",
-  purpose: "Orientação", intensity: 1, tier: "Essencial",
-  alts: [{ k: "short", label: "Deslize curto", rec: true }, { k: "pager", label: "Página inteira" }],
-  spec: [["Indicador", "posição e largura com spring snappy"], ["Conteúdo", "sai em 120 ms, entra em 180 ms, 16 px"], ["Rolagem", "cada aba guarda a sua"], ["Reduzido", "indicador salta; conteúdo troca em 150 ms"]],
+  desc: "Escolhido pelo fundador: a página inteira desliza, como se fosse arrastada, também no toque. Arraste o feed para o lado: a página acompanha o dedo, o indicador amarelo vai junto, e soltar decide pela distância ou pela velocidade.",
+  purpose: "Orientação", intensity: 2, tier: "Essencial",
+  alts: [{ k: "pager", label: "Página arrastada", rec: true, chosen: true }, { k: "short", label: "Deslize curto" }],
+  spec: [["Toque", "a página inteira desliza com spring gentle (≈ 420 ms)"], ["Arrastar", "1:1 com o dedo; troca se passar de 35 % da largura ou de 500 px/s; spring release com a velocidade do dedo"], ["Indicador", "acompanha o arrasto; posição e largura com spring snappy"], ["Rolagem", "cada aba guarda a sua"], ["Reduzido", "indicador salta; conteúdo troca em 150 ms"]],
   build(stage, alt) {
+    const names = ["Seguindo", "Para você"]
     const lists = { Seguindo: post() + post({ who: "rafa", v: "11.02", pb: false, text: "Treino de OH hoje." }), "Para você": post({ who: "ada", v: "7.98", meta: "3×3 · ZZ · há 1 h", text: "Primeira vez sub-8 em competição de treino." }) + post({ who: "lu", v: "1:02.34", meta: "4×4 · Yau · há 3 h", pb: false, text: "Paridade de OLL saiu limpa." }) }
     const ph = phone({ body: "" })
     stage.append(ph)
     let cur = "Seguindo"
-    const pane = n => { const p = h(`<div style="position:absolute;inset:0">${lists[n]}</div>`); ph.scroller.append(p); return p }
+    const pane = n => { const p = h(`<div style="position:absolute;inset:0;background:var(--surface)">${lists[n]}</div>`); ph.scroller.append(p); return p }
     let view = pane(cur)
-    async function go(n) {
+    const ind = $(ph, ".tabs .ind")
+    function indicator(n, k = null) {
+      const t = placeIndicator(ph, n)
+      if (k !== null) { const a = placeIndicator(ph, cur); M(ind, { x: a.x + (t.x - a.x) * k }); ind.style.width = a.w + (t.w - a.w) * k + "px"; return }
+      const fromX = ind._m.x, fromW = parseFloat(ind.style.width) || ind._w
+      spring({ from: 0, to: 1, preset: "snappy", onUpdate: v => { const q = settings.reduced ? 1 : v; M(ind, { x: fromX + (t.x - fromX) * q }); ind.style.width = fromW + (t.w - fromW) * q + "px" } }).then(() => (ind._w = t.w))
+    }
+    async function go(n, { from = 0, velocity = 0, next = null } = {}) {
       if (n === cur) return
-      const dir = n === "Para você" ? 1 : -1
+      const dir = names.indexOf(n) > names.indexOf(cur) ? 1 : -1
       $$(ph, ".tabs button").forEach(b => b.classList.toggle("on", b.textContent === n))
-      const ind = $(ph, ".tabs .ind"), t = placeIndicator(ph, n), fromX = ind._m.x, fromW = ind._w
-      spring({ from: 0, to: 1, preset: "snappy", onUpdate: v => { const k = settings.reduced ? 1 : v; M(ind, { x: fromX + (t.x - fromX) * k }); ind.style.width = fromW + (t.w - fromW) * k + "px" } }).then(() => (ind._w = t.w))
-      const old = view, next = pane(n)
+      indicator(n)
+      const old = view
+      next = next || pane(n)
       view = next; cur = n
-      if (alt === "pager" && !settings.reduced) {
-        const W = ph.offsetWidth
-        M(next, { x: dir * W })
-        spring({ from: 0, to: 1, preset: "gentle", onUpdate: v => { M(old, { x: -dir * W * v }); M(next, { x: dir * W * (1 - v) }) } }).then(() => old.remove())
-      } else {
+      if (alt === "pager" && !settings.reduced) await slide(old, next, dir, ph.offsetWidth, { from, velocity })
+      else {
         M(next, { o: 0, x: dir * 16 })
         to(old, { o: 0, x: -dir * 16 }, { dur: 120, e: "exit", kind: "functional" }).then(() => old.remove())
         await to(next, { o: 1, x: 0 }, { dur: 180, delay: 60, e: "enter", kind: "functional" })
       }
     }
     $$(ph, ".tabs button").forEach(b => (b.onclick = () => go(b.textContent)))
+    // Drag between the pages: 1:1 with the finger, rubber band at the edges.
+    let drag = null
+    const area = ph.content
+    area.style.touchAction = "pan-y"
+    area.addEventListener("pointerdown", e => { if (alt !== "pager" || settings.reduced) return; drag = { x: e.clientX, y: e.clientY, t: performance.now(), last: e.clientX, v: 0, on: false }; area.setPointerCapture(e.pointerId) })
+    area.addEventListener("pointermove", e => {
+      if (!drag) return
+      const dx = e.clientX - drag.x, W = ph.offsetWidth
+      if (!drag.on) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return; drag.on = true }
+      const now = performance.now()
+      drag.v = (e.clientX - drag.last) / Math.max(1, now - drag.t) * 1000; drag.last = e.clientX; drag.t = now
+      const dir = dx < 0 ? 1 : -1, target = names[names.indexOf(cur) + dir]
+      if (!target) { M(view, { x: dx * 0.25 }); drag.edge = true; return }
+      drag.edge = false
+      if (!drag.next || drag.target !== target) { if (drag.next) drag.next.remove(); drag.next = pane(target); drag.target = target; drag.dir = dir }
+      M(view, { x: dx }); M(drag.next, { x: dir * W + dx })
+      indicator(target, Math.min(1, Math.abs(dx) / W))
+    })
+    area.addEventListener("pointerup", async () => {
+      if (!drag) return
+      const d = drag
+      drag = null
+      if (!d.on) return
+      const W = ph.offsetWidth, k = Math.min(1, Math.abs(d.last - d.x) / W), fling = (d.dir || 1) * -d.v
+      if (d.next && !d.edge && (k > 0.35 || fling > 500)) return go(d.target, { from: k, velocity: Math.max(0, fling) / W, next: d.next })
+      // Not far enough: everything springs back.
+      const back = d.edge ? null : d.next, dir = d.dir || 1, x0 = view._m ? view._m.x : 0
+      if (back) indicator(cur)
+      await spring({ from: 1, to: 0, preset: "release", onUpdate: v => { M(view, { x: x0 * v }); if (back) M(back, { x: dir * W + x0 * v }) } })
+      if (back) back.remove()
+      M(view, { x: 0 })
+    })
     return { async play() { await wait(600); await go("Para você"); await wait(1100); await go("Seguindo") } }
   },
 })
 
 demo({
   id: "bottomnav", section: S, title: "Navegação inferior",
-  desc: "Destinos da barra são irmãos: o conteúdo troca por esmaecimento rápido, sem deslizar. O ícone afunda no toque e a marca desliza até o novo destino. O Timer abre sem nenhum atraso.",
-  purpose: "Orientação · Feedback", intensity: 1, tier: "Essencial",
-  spec: [["Toque", "ícone 0,88 em 90 ms (press), volta com spring snappy"], ["Marca", "spring snappy"], ["Conteúdo", "esmaece em 150 ms; Timer troca em 0 ms"], ["Reduzido", "só a cor muda"]],
+  desc: "Escolhido pelo fundador: os destinos deslizam como páginas lado a lado, na ordem da barra, igual a Seguindo e Para você. O ícone afunda no toque e a marca desliza até o novo destino. O Timer continua abrindo sem nenhum atraso.",
+  purpose: "Orientação · Feedback", intensity: 2, tier: "Essencial",
+  spec: [["Toque", "ícone 0,88 em 90 ms (press), volta com spring snappy"], ["Marca", "spring snappy"], ["Conteúdo", "a página inteira desliza na direção do destino, spring gentle; o Timer troca em 0 ms"], ["Reduzido", "só a cor muda; conteúdo troca em 150 ms"]],
   build(stage) {
     const pages = {
       Início: post(), Explorar: `<div style="padding:16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px">${Array.from({ length: 9 }, (_, i) => `<div class="media" style="height:120px;border-radius:6px"><img src="../studio/turn.png" style="width:70px" alt=""></div>`).join("")}</div>`,
@@ -56,7 +99,8 @@ demo({
     const ph = phone({ tabsOn: null, body: "" })
     stage.append(ph)
     let cur = "Início"
-    let view = h(`<div style="position:absolute;inset:0">${pages[cur]}</div>`); ph.scroller.append(view)
+    const order = ["Início", "Explorar", "Timer", "Aprender", "Perfil"]
+    let view = h(`<div style="position:absolute;inset:0;background:var(--surface)">${pages[cur]}</div>`); ph.scroller.append(view)
     async function go(n) {
       if (n === cur) return
       const btn = $$(ph, ".nav button").find(b => b.dataset.tab === n), ic = $(btn, "svg")
@@ -64,12 +108,15 @@ demo({
       if (!settings.reduced) to(ic, { s: 0.88 }, { dur: 90 }).then(() => sp(ic, { s: 1 }, { preset: "snappy" }))
       const mark = $(ph, ".nav .mark"), x = placeNavMark(ph, n)
       sp(mark, { x }, { preset: "snappy" })
-      const old = view; view = h(`<div style="position:absolute;inset:0">${pages[n]}</div>`); ph.scroller.append(view)
+      const old = view; view = h(`<div style="position:absolute;inset:0;background:var(--surface)">${pages[n]}</div>`); ph.scroller.append(view)
       $(ph, ".hdr").style.visibility = n === "Início" ? "visible" : "hidden"
+      const prev = cur
       cur = n
+      const dir = order.indexOf(n) > order.indexOf(prev) ? 1 : -1
+      // Timer precision: the Timer opens in the same frame, with nothing in flight.
       if (n === "Timer") { old.remove(); return }
-      M(view, { o: 0 }); to(old, { o: 0 }, { dur: 100, e: "exit" }).then(() => old.remove())
-      await to(view, { o: 1 }, { dur: 150, e: "standard" })
+      if (settings.reduced) { M(view, { o: 0 }); old.remove(); await to(view, { o: 1 }, { dur: 150, e: "standard" }); return }
+      await slide(old, view, dir, ph.offsetWidth)
     }
     $$(ph, ".nav button").forEach(b => (b.onclick = () => go(b.dataset.tab)))
     return { async play() { for (const n of ["Explorar", "Timer", "Perfil", "Início"]) { await wait(700); await go(n) } } }

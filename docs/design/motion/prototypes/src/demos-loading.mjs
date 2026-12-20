@@ -51,57 +51,59 @@ demo({
 
 demo({
   id: "splash", section: S, title: "Splash",
-  desc: "O splash nativo mostra a marca parada. Só se a inicialização passar de 400 ms a marca ganha vida e vira o cubo. Quando o app fica pronto, o laço termina em até 250 ms e a marca assume o lugar no cabeçalho.",
+  desc: "Escolhido pelo fundador: o nome fica acima do cubo, com folga, e a câmera orbita devagar. O splash nativo mostra a marca parada; só se a inicialização passar de 400 ms ela ganha vida e vira o cubo. Quando o app fica pronto, o cubo volta à vista da marca e voa para o cabeçalho, e o nome sobe e dá lugar ao do cabeçalho.",
   purpose: "Identidade · Carregamento", intensity: 3, tier: "Essencial",
-  alts: [{ k: "mark", label: "Cubo vira a marca", rec: true }, { k: "word", label: "Cubo com o nome" }],
-  controls: [["load", [["300", "Pronto em 0,3 s"], ["1500", "1,5 s"], ["4000", "4 s"]], "1500"], ["camera", [["fixed", "Câmera fixa ★"], ["orbit", "Órbita lenta"]], "fixed"]],
-  spec: [["Aparece", `só após ${C.showAfter} ms`], ["Câmera", "fixa na vista da marca; a órbita lenta (24 s por volta) é a alternativa em aberto e volta à vista da marca antes de encolher"], ["Saída", `termina o laço em até ${C.exitBudget} ms; marca até o cabeçalho em 360 ms (spring gentle)`], ["Reduzido", "marca parada, troca direta para o app"]],
+  alts: [{ k: "word", label: "Nome acima do cubo", rec: true, chosen: true }, { k: "mark", label: "Só o cubo" }],
+  controls: [["load", [["300", "Pronto em 0,3 s"], ["1500", "1,5 s"], ["4000", "4 s"]], "1500"], ["camera", [["orbit", "Órbita lenta (escolhida)"], ["fixed", "Câmera fixa"]], "orbit"]],
+  spec: [["Aparece", `só após ${C.showAfter} ms`], ["Composição", "nome de 28 px acima do cubo, 40 px de folga"], ["Câmera", "órbita lenta, uma volta a cada 24 s; volta à vista da marca em 360 ms antes de encolher"], ["Saída", `termina o laço em até ${C.exitBudget} ms; a marca voa até o cabeçalho (spring gentle) e o nome sobe e some em 150 ms`], ["Reduzido", "marca parada, troca direta para o app"]],
   build(stage, alt, card) {
-    const load = Number(card.value("load")), camera = card.value("camera") || "fixed"
+    const load = Number(card.value("load")), camera = card.value("camera") || "orbit"
     const ph = phone({ body: post() + post({ who: "rafa", v: "11.02", pb: false, text: "Treino de OH hoje." }) })
     stage.append(ph)
     const app = [...ph.children].filter(c => !c.classList.contains("sb"))
     app.forEach(c => M(c, { o: 0 }))
-    const layer = h(`<div class="center" style="z-index:10"><img src="${LOGO}" alt="" style="width:110px;height:110px"><div class="word" style="font-weight:700;font-size:26px;letter-spacing:-.04em;opacity:0">CubeCore</div></div>`)
+    const word = alt === "word" ? `<div class="word" style="font-weight:700;font-size:28px;letter-spacing:-.04em;line-height:1">CubeCore</div>` : ""
+    const layer = h(`<div class="center" style="z-index:10;gap:40px">${word}<img src="${LOGO}" alt="" style="width:110px;height:110px"></div>`)
     ph.append(layer)
-    const logo = $(layer, "img"), word = $(layer, ".word")
-    if (alt === "word") M(word, { o: 0, y: 6 })
+    const logo = $(layer, "img"), wordEl = $(layer, ".word")
     return {
       async play() {
         let ready = false
         wait(load).then(() => (ready = true))
-        let cube = null
         await wait(Math.min(load, C.showAfter))
         if (!ready && !settings.reduced) {
-          const host = h(`<div style="position:absolute;inset:0;display:grid;place-items:center"></div>`)
-          layer.prepend(host)
-          // Same orientation and size as the mark, so the hand-off reads as the logo coming alive.
-          cube = makeCube(host, { size: 150, camera, framing: "tight" })
-          M(host, { y: alt === "word" ? -21 : 0 })
+          // Same orientation and size as the mark, centred on it, so the hand-off reads as the logo coming alive.
+          const host = h(`<div style="position:absolute;left:${logo.offsetLeft + 55 - 75}px;top:${logo.offsetTop + 55 - 75}px;width:150px;height:150px;display:grid;place-items:center"></div>`)
+          layer.append(host)
+          const cube = makeCube(host, { size: 150, camera, framing: "tight" })
           M(cube.el, { o: 0 })
           await to(cube.el, { o: 1 }, { dur: 120, e: "linear" })
           M(logo, { o: 0 })
-          if (alt === "word") to(word, { o: 1, y: 0 }, { dur: 280, e: "enter" })
           cube.play()
           while (!ready) await wait(16)
           await Promise.all([cube.finish(C.exitBudget), cube.settle?.()])
-          M(logo, { o: 1 }); M(cube.el, { o: 0 })
+          M(logo, { o: 1 }); host.remove()
         }
-        // Hand-off to the real header.
-        const target = $(ph, ".hdr .word img").getBoundingClientRect(), src = logo.getBoundingClientRect()
-        if (alt === "mark" && !settings.reduced) {
-          to(word, { o: 0 }, { dur: 120 })
-          const s = target.width / src.width
-          sp(logo, { x: (target.left + target.width / 2) - (src.left + src.width / 2), y: (target.top + target.height / 2) - (src.top + src.height / 2), s }, { preset: "gentle" })
-          await wait(140)
-          app.forEach((c, i) => to(c, { o: 1 }, { dur: 240, delay: i * 30, e: "enter" }))
-          await wait(260)
-          layer.remove()
-        } else {
-          to(layer, { o: 0, s: 0.98 }, { dur: 150, e: "exit", kind: "functional" })
-          app.forEach(c => to(c, { o: 1 }, { dur: 200, delay: 80, e: "enter", kind: "functional" }))
-          await wait(220); layer.remove()
+        if (settings.reduced) {
+          to(layer, { o: 0 }, { dur: 150, e: "exit", kind: "functional" })
+          app.forEach(c => to(c, { o: 1 }, { dur: 150, e: "enter", kind: "functional" }))
+          await wait(160); layer.remove(); return
         }
+        // Hand-off: the mark and the name fly to their places in the real header.
+        const hw = $(ph, ".hdr .word"), himg = $(hw, "img")
+        const fly = (el, target) => {
+          const a = el.getBoundingClientRect(), s = target.height / a.height
+          return sp(el, { x: (target.left + target.width / 2) - (a.left + a.width / 2), y: (target.top + target.height / 2) - (a.top + a.height / 2), s }, { preset: "gentle" })
+        }
+        // The mark flies; the name lifts away so it never crosses the mark, and the header's own name fades in with the app.
+        himg.style.visibility = "hidden"
+        const flight = fly(logo, himg.getBoundingClientRect())
+        if (wordEl) to(wordEl, { o: 0, y: -12 }, { dur: 150, e: "exit" })
+        await wait(140)
+        app.forEach((c, i) => to(c, { o: 1 }, { dur: 240, delay: i * 30, e: "enter" }))
+        await Promise.all([flight, wait(260)])
+        himg.style.visibility = ""
+        layer.remove()
       },
     }
   },
@@ -109,11 +111,11 @@ demo({
 
 demo({
   id: "page", section: S, title: "Carregamento de página",
-  desc: "Layout conhecido usa skeleton imediato, sem brilho correndo. Se passar de 1 s, um cubo pequeno avisa que ainda está vindo. Telas sem layout previsível, como uma lição 3D, usam o cubo centralizado.",
-  purpose: "Carregamento", intensity: 1, tier: "Essencial",
-  alts: [{ k: "skel", label: "Skeleton" }, { k: "both", label: "Skeleton + cubo após 1 s", rec: true }, { k: "cube", label: "Só o cubo" }],
+  desc: "Escolhido pelo fundador: o carregamento de página repete o splash. Sem skeleton; depois de 400 ms o cubo aparece no centro do conteúdo, orbitando devagar, e volta à vista da marca antes de sair. Cabeçalho, abas e barra ficam no lugar.",
+  purpose: "Carregamento", intensity: 2, tier: "Essencial",
+  alts: [{ k: "splash", label: "Como o splash", rec: true, chosen: true }, { k: "both", label: "Skeleton + cubo após 1 s" }, { k: "skel", label: "Skeleton" }],
   controls: [["load", [["600", "0,6 s"], ["2500", "2,5 s"]], "2500"]],
-  spec: [["Skeleton", "aparece em 0 ms; pulso de opacidade 1 → 0,6 a cada 1,6 s"], ["Conteúdo", "troca em 180 ms (select), sem deslocamento de layout"], ["Cubo", "40 px, só depois de 1 s"]],
+  spec: [["Cubo", `96 px no centro do conteúdo, só após ${C.showAfter} ms; órbita lenta como no splash`], ["Saída", `termina o laço em até ${C.exitBudget} ms, volta à vista da marca, esmaece em 120 ms`], ["Conteúdo", "entra em 180 ms (enter), sem deslocamento de layout"], ["Reduzido", "cubo parado; troca direta"]],
   build(stage, alt, card) {
     const load = Number(card.value("load"))
     const ph = phone({ body: "" })
@@ -125,21 +127,21 @@ demo({
         let ready = false
         wait(load).then(() => (ready = true))
         let sk = null, pulse = null, cube = null
-        if (alt !== "cube") {
+        if (alt !== "splash") {
           sk = h(`<div>${skel()}${skel()}</div>`); sc.append(sk)
           if (!settings.reduced) { let t = 0; pulse = onFrame(dt => { t += dt; M(sk, { o: 0.8 + 0.2 * Math.cos(t / 1600 * Math.PI * 2) }); if (ready) return false }) }
         }
-        const delay = alt === "cube" ? C.showAfter : 1000
+        const delay = alt === "splash" ? C.showAfter : 1000
         await Promise.race([wait(delay), new Promise(r => onFrame(() => { if (ready) { r(); return false } }))])
         if (!ready) {
           const host = h(`<div class="center" style="${alt === "both" ? "position:absolute;inset:auto 0 0 0;height:84px;top:auto;justify-content:center;background:linear-gradient(transparent,var(--surface) 40%)" : ""}"></div>`)
           sc.append(host)
-          cube = makeCube(host, { size: alt === "both" ? 40 : 72, camera: "fixed" })
-          if (alt === "cube") host.append(h(`<div class="note">Carregando a lição</div>`))
+          cube = makeCube(host, { size: alt === "both" ? 40 : 96, camera: alt === "splash" ? "orbit" : "fixed", framing: alt === "splash" ? "tight" : "normal" })
           M(host, { o: 0 }); to(host, { o: 1 }, { dur: 180 })
           cube.play()
           while (!ready) await wait(16)
-          await cube.finish()
+          await Promise.all([cube.finish(), cube.settle?.()])
+          await to(host, { o: 0, s: 0.96 }, { dur: 120, e: "exit", kind: "functional" })
           host.remove()
         }
         while (!ready) await wait(16)
@@ -153,16 +155,16 @@ demo({
 
 demo({
   id: "inline", section: S, title: "Carregamento inline",
-  desc: "Em botões e linhas, o cubo plano de 20 px troca o ícone sem mudar a largura. O rótulo diz o que está acontecendo; o cubo só confirma que há trabalho.",
+  desc: "Escolhido pelo fundador: o mini cubo com as voltas animadas, arredondado como o cubo grande, no lugar do ícone e sem mudar a largura. O rótulo diz o que está acontecendo; o cubo só confirma que há trabalho.",
   purpose: "Carregamento", intensity: 1, tier: "Essencial",
-  alts: [{ k: "cube", label: "Mini cubo", rec: true }, { k: "ring", label: "Anel (referência)" }],
-  spec: [["Tamanho", "16–24 px, cubo plano em SVG"], ["Ritmo", "um movimento a cada 380 ms, sem interpolação"], ["Reduzido", "cubo parado; o rótulo continua mudando"]],
+  alts: [{ k: "cube", label: "Mini cubo animado", rec: true, chosen: true }, { k: "flat", label: "Mini cubo plano" }, { k: "ring", label: "Anel (referência)" }],
+  spec: [["Tamanho", "20–24 px, o mesmo cubo 3D arredondado, enquadramento justo"], ["Ritmo", "o laço Sune no ritmo padrão, com cada volta interpolada"], ["Econômico", "cai para o cubo plano em SVG"], ["Reduzido", "cubo parado; o rótulo continua mudando"]],
   build(stage, alt) {
     const panel = h(`<div class="phone short" style="height:300px;padding:56px 20px 20px;display:flex;flex-direction:column;gap:16px">
       <div style="font-weight:650">Comentários · 18</div>
-      <button class="btn" data-more style="justify-content:center;height:44px"><span class="ic" style="width:20px;height:20px;display:none"></span><span class="t">Carregar mais 12 comentários</span></button>
+      <button class="btn" data-more style="justify-content:center;height:44px"><span class="ic" style="width:22px;height:22px;display:none"></span><span class="t">Carregar mais 12 comentários</span></button>
       <div style="flex:1"></div>
-      <button class="pbtn" data-pub><span class="ic" style="width:22px;height:22px;display:none"></span><span class="t">Publicar</span></button></div>`)
+      <button class="pbtn" data-pub><span class="ic" style="width:24px;height:24px;display:none"></span><span class="t">Publicar</span></button></div>`)
     stage.append(panel)
     const spinner = host => {
       host.style.display = "block"
@@ -173,16 +175,16 @@ demo({
         return { stop() {} }
       }
       host.innerHTML = ""
-      const c = makeCube(host, { size: parseFloat(host.style.width), flat: true, rate: 1.35 })
+      const c = alt === "flat" ? makeCube(host, { size: parseFloat(host.style.width), flat: true, rate: 1.35 }) : makeCube(host, { size: parseFloat(host.style.width) + 4, framing: "tight", camera: "fixed" })
       c.play()
-      return { stop() { c.stop(); c.finish() } }
+      return { stop() { c.stop?.(); return c.finish() } }
     }
     async function busy(btn, label, done, ms) {
       const ic = $(btn, ".ic"), t = $(btn, ".t")
       t.textContent = label
       const s = spinner(ic)
       await wait(ms)
-      s.stop()
+      await s.stop()
       ic.style.display = "none"
       t.textContent = done
     }
@@ -249,18 +251,18 @@ demo({
 
 demo({
   id: "pagination", section: S, title: "Paginação do feed",
-  desc: "Ao chegar perto do fim, um card skeleton com um cubo de 28 px ocupa o lugar dos próximos posts. Quando chegam, os novos posts substituem o skeleton com uma escada curta de 30 ms.",
+  desc: "Escolhido pelo fundador: só o cubo, sem skeleton. Ao chegar perto do fim, um cubo de 32 px aparece logo abaixo do último post, numa faixa de 72 px. Quando os próximos chegam, entram no lugar dele com uma escada curta de 30 ms.",
   purpose: "Carregamento", intensity: 1, tier: "Essencial",
-  alts: [{ k: "cube", label: "Skeleton + cubo", rec: true }, { k: "skel", label: "Só skeleton" }],
-  spec: [["Gatilho", "a 1,5 tela do fim, antes de a pessoa ver o vazio"], ["Entrada", "180 ms enter, 30 ms entre itens, no máximo 6"], ["Reduzido", "sem escada; troca em 150 ms"]],
+  alts: [{ k: "cube", label: "Só o cubo", rec: true, chosen: true }, { k: "skel", label: "Só skeleton" }],
+  spec: [["Gatilho", "a 1,5 tela do fim, antes de a pessoa ver o vazio"], ["Cubo", "32 px, centrado numa faixa de 72 px colada ao último post"], ["Entrada", "180 ms enter, 30 ms entre itens, no máximo 6"], ["Reduzido", "sem escada; troca em 150 ms"]],
   build(stage, alt) {
     const ph = phone({ body: post() + post({ who: "rafa", v: "11.02", pb: false, text: "Treino de OH hoje." }) })
     stage.append(ph)
     const sc = ph.scroller
-    const tail = h(`<div style="position:relative">${skel()}<div class="center" style="justify-content:flex-start;padding-top:54px"></div></div>`)
+    const tail = alt === "cube" ? h(`<div style="height:72px;display:grid;place-items:center"></div>`) : h(`<div>${skel()}</div>`)
     sc.append(tail)
     let cube = null
-    if (alt === "cube") cube = makeCube($(tail, ".center"), { size: 28, flat: true })
+    if (alt === "cube") cube = makeCube(tail, { size: 32, framing: "tight", camera: "fixed" })
     return {
       async play() {
         await wait(500)

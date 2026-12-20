@@ -8,8 +8,8 @@ const state = (name, inner, spec, o) => `<Frame name="${name}" flex="col" gap={8
 const group = (title, desc, states) => `<Frame name="${title}" w={${W}} flex="col" gap={16}>${eyebrow(title.toUpperCase())}${desc ? tx(desc, { size: 15, color: "boardMuted", fill: true }) : ""}<Frame flex="row" gap={20} items="start" wrap rowGap={24} w="fill">${states}</Frame></Frame>`
 const label = (s, col = "secondary") => tx(s, { size: 12, w: 600, color: col })
 
-const sizes = [["20 px · plano", "flat-solved", 20], ["28 px", "cube-solved", 28], ["40 px", "cube-solved", 40], ["64 px", "cube-solved", 64], ["96 px", "cube-solved", 96], ["160 px", "cube-solved", 128]]
-  .map(([n, k, s]) => state(n, img(k, s, s), s <= 24 ? "Botões e linhas; SVG, 1 movimento a cada 380 ms" : s <= 48 ? "Paginação, página, puxar, sincronização" : "Splash, upload, sucesso e erro")).join("")
+const sizes = [["20 px", "cube-solved", 20], ["28 px", "cube-solved", 28], ["40 px", "cube-solved", 40], ["64 px", "cube-solved", 64], ["96 px", "cube-solved", 96], ["160 px", "cube-solved", 128]]
+  .map(([n, k, s]) => state(n, img(k, s, s), s <= 24 ? "Botões e linhas; 3D com voltas animadas" : s <= 48 ? "Paginação, puxar, sincronização" : "Splash, página, upload, sucesso e erro")).join("")
 const states = [
   state("Antes de 400 ms", label("nada aparece"), "Trabalho rápido não mostra carregamento"),
   state("Carregando", img("cube-turn", 96, 96), "Laço de movimentos reais, 3,5 voltas/s"),
@@ -71,7 +71,7 @@ const tabsState = (x, w) => `<Frame w={150} flex="col" gap={6}><Frame w="fill" f
 const nav = [
   state("Aba ativa", tabsState(6, 56), "Indicador amarelo"),
   state("Trocando", tabsState(48, 76), "Posição e largura com snappy"),
-  state("Outra aba", tabsState(82, 62), "Conteúdo entra 180 ms, 16 px"),
+  state("Outra aba", tabsState(82, 62), "A página inteira desliza com gentle"),
   state("Toque na barra", `<Frame flex="col" items="center" gap={4}>${vec("timer", 21, "link")}${tx("Timer", { size: 11, w: 600, color: "link" })}<Frame w={26} h={3} rounded={2} bg=${c("navMark")} /></Frame>`, "Ícone 0,88 em 90 ms; Timer abre em 0 ms"),
 ].join("")
 const body = board("Componentes", `${head("Estados e componentes de movimento", "Cada componente aparece estado por estado, com o token que leva de um ao outro. O cubo usa o mesmo renderizador da galeria; os demais são vetores do kit social.", W)}

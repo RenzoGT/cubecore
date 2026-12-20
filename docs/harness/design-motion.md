@@ -2,7 +2,7 @@
 
 [Motion package](../design/motion/README.md) · [Interactive gallery](../design/motion/index.html) · [Social handoff](design-social.md) · [Delivery board](README.md)
 
-**Status · Proposal with founder decisions, one question open.** This handoff does not change the delivery board. The founder tried the gallery and chose the signature, the personal best and the reduced-motion approach on 2026-12-20. After approval, the coordinator decides which packets take the essential set; the [social package](design-social.md) remains the visual reference for WEB4.
+**Status · Direction chosen by the founder.** This handoff does not change the delivery board. The founder tried the gallery and reviewed every card on 2026-12-20. After approval, the coordinator decides which packets take the essential set; the [social package](design-social.md) remains the visual reference for WEB4.
 
 ## What the package contains
 
@@ -16,11 +16,11 @@
 
 | Area | Recommendation |
 | --- | --- |
-| Signature | The rounded 3×3 plays the Sune, pauses and plays its exact inverse, from the fixed brand view, at about 3.5 turns per second. An early exit takes the shorter way home, at most 7 turns in 250 ms |
-| Loading | Nothing under 400 ms, skeleton first where the layout is known, cube leaves within 250 ms, progress drives moves |
+| Signature | The rounded 3×3 plays the Sune, pauses and plays its exact inverse at about 3.5 turns per second: slow camera orbit on the splash and page loading, the fixed brand view on small loaders. An early exit takes the shorter way home, at most 7 turns in 250 ms |
+| Loading | Nothing under 400 ms; page loading looks like the splash (no skeleton); pagination shows only a cube below the last post; inline loaders use the animated 3D mini cube; the cube leaves within 250 ms; progress drives moves |
 | UI motion | Short, interruptible, composite-only; springs bounce only on marks under 48 px |
 | Social | Heart at the tap point, hold-and-drag reactions, rolling digits, bookmark hop, new post enters at the top after the server confirms |
-| Navigation | Short tab slide, fade between bottom-nav siblings, video grows from its card, the time card travels into the composer |
+| Navigation | Feed tabs and bottom-nav destinations slide as whole pages (the feed tabs also follow a drag), the Timer opens in 0 ms, video grows from its card, the time card travels into the composer |
 | Celebration | Personal best after save, gold glow and chip, at most 900 ms, cancelled by any timer input |
 
 ## Non-negotiable rules
@@ -51,4 +51,4 @@ Motion only needs what the social design already asks for: real upload progress,
 
 Answered on 2026-12-20 and recorded in the [package README](../design/motion/README.md#founder-decisions--2026-12-20): the cube loader always plays the Sune and its exact inverse, the personal best uses the gold glow, and reduced motion follows only the system preference, with no CubeCore setting.
 
-**Still open:** slow camera orbit on the splash, or always the fixed brand view. The recommendation is the fixed view.
+The founder then reviewed every card the same day. The splash keeps the slow orbit with the name above the cube; page loading looks like the splash, with no skeleton; the inline loader is the animated 3D mini cube; feed pagination shows only the cube below the last post; the feed tabs and the bottom navigation slide as whole pages. Everything else was approved as proposed, the duration tokens included. The full list is in the package README.

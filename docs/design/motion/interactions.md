@@ -21,7 +21,9 @@ Every gesture tracks the finger 1:1, can be grabbed mid-animation and hands its 
 | Pull to refresh | 72 px pulled (0.5 resistance) | Commits and runs the loader | Springs back |
 | Drag to close full-screen video | 120 px or 0.8 px/ms | Video shrinks back into its card | Springs back |
 | Sheets (composer, reactions list) | 30% of height or 0.8 px/ms | Closes | Springs back |
-| Swipe between feed tabs | Not recommended: horizontal swipes fight video scrubbing and carousels. Tabs are tapped |
+| Swipe between Following and For you | 35% of the width or 500 px/s; the page follows 1:1 and the indicator moves with it (founder decision) | Slides to the other tab with `release` and the finger's velocity | Springs back; rubber band at the edges |
+
+The tab swipe locks direction after 8 px, so vertical scrolling is untouched. A drag that starts on a video scrubber or a carousel belongs to that element, never to the tabs.
 
 ## Social
 
@@ -39,8 +41,8 @@ Counters never animate solve times, averages or any result value: a time is data
 
 | Experience | Recommended | Alternative | Tier |
 | --- | --- | --- | --- |
-| [Following / For you](index.html?only=tabs) | The yellow indicator moves and changes width with `snappy`. Content leaves in 120 ms and enters in 180 ms with 16 px toward the chosen tab. Each tab keeps its own scroll | Full-page slide | Essential |
-| [Bottom navigation](index.html?only=bottomnav) | Destinations are siblings: content swaps with a fast fade, no slide. The icon dips on press and the mark slides to the new tab. **The Timer appears in 0 ms** | — | Essential |
+| [Following / For you](index.html?only=tabs) | **Decided:** the whole page slides as if dragged, with `gentle` on tap and `release` after a drag. The yellow indicator follows the drag and settles with `snappy`. Each tab keeps its own scroll | Full-page slide | Essential |
+| [Bottom navigation](index.html?only=bottomnav) | **Decided:** destinations slide like side-by-side pages in bar order, with `gentle`. The icon dips on press and the mark slides to the new tab. **The Timer still appears in 0 ms** | — | Essential |
 | [Open a profile](index.html?only=profile) | The tapped avatar becomes the profile avatar (shared element, `gentle`). The rest enters in two groups with a 40 ms stagger. Back reverses the path | Standard push | Optional |
 | [Full-screen video](index.html?only=fullscreen) | The video grows from its card (rect and radius with `gentle`), the background darkens in 200 ms, controls enter 120 ms later. Drag down to close | Sheet from the bottom | Essential |
 | [Timer → composer](index.html?only=timer2composer) | "Compartilhar tempo" opens the composer as a sheet. The time card travels from the center to the composer header, connecting the two screens. The value never changes or counts | Plain sheet | Essential |

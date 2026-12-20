@@ -211,8 +211,10 @@ export class CubeView {
     const factor = Math.max(1, remaining / Math.max(1, budget))
     this.queue = rest
     for (const q of this.queue) q.scale = 1 / factor
-    if (this.anim) { const left = this.anim.dur - this.anim.t; this.anim.dur = this.anim.t + left / factor }
+    if (this.anim) { const left = this.anim.dur - this.anim.t; this.anim.dur = this.anim.t + left / factor; this.anim.scale = 1 / factor }
     this.fast = factor
+    // A pause in progress (the mid-loop or end-of-loop hold) is cut short, so it never eats the exit budget.
+    this.gap = Math.min(this.gap || 0, C.gap / factor)
     return new Promise(resolve => {
       if (!this.anim && !this.queue.length) { this.fast = 1; resolve(true); return }
       onFrame(() => { if (!this.anim && !this.queue.length) { this.fast = 1; resolve(true); return false } })

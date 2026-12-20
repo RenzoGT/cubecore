@@ -22,7 +22,7 @@ The player reference rounds each cubie with high segment counts. That detail is 
 | --- | --- | --- |
 | 4 / 5 (current player) | 103,680 | Lessons and the player at full size |
 | 3 | 47,040 | Splash and upload card (64–160 px) |
-| 2 | 24,000 | Loaders from 28 to 48 px |
+| 2 | 24,000 | Loaders from 16 to 48 px, including the inline mini cube |
 | 1 | 8,640 | Not recommended: corners look cut |
 
 ### Rules

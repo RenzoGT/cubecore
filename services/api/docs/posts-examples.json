@@ -1,0 +1,26 @@
+{
+  "revision": "be4-posts-1",
+  "beginUpload": {
+    "query": "mutation Begin($input: BeginUploadInput!) { beginUpload(input: $input) { upload { mediaId state bytesExpected bytesReceived uploadExpiresAt failure } capability { url expiresAt contentType } } }",
+    "variables": {"input":{"operationId":"80000000-0000-4000-8000-000000000001","bytes":1024,"mediaType":"MP4","durationMs":1000}}
+  },
+  "previewPost": {
+    "query":"mutation Preview($candidate: PostCandidateInput!) { previewPost(candidate: $candidate) { previewId expiresAt caption audience requestFeedback shared excluded result { source event rawMs penalty effectiveMs } solve } }",
+    "variables":{"candidate":{"caption":"First solve","requestFeedback":false,"audience":"APPROVED_FOLLOWERS","attempt":{"attemptId":"30000000-0000-4000-8000-000000000001","revision":1},"share":[],"lesson":null,"mediaId":null}},
+    "expectedCard":{"caption":"First solve","audience":"APPROVED_FOLLOWERS","requestFeedback":false,"shared":[],"excluded":["SCRAMBLE","METHOD","EQUIPMENT","AO5","AO12"],"result":{"source":"TIMER","event":"333","rawMs":8000,"penalty":"OK","effectiveMs":8000},"solve":false}
+  },
+  "createPost": {
+    "query":"mutation Create($candidate: PostCandidateInput!, $previewId: ID!, $key: ID!) { createPost(candidate: $candidate, previewId: $previewId, idempotencyKey: $key) { postId revision deleted } }",
+    "variables":{"candidate":{"caption":"First solve","requestFeedback":false,"audience":"APPROVED_FOLLOWERS","attempt":{"attemptId":"30000000-0000-4000-8000-000000000001","revision":1},"share":[],"lesson":null,"mediaId":null},"previewId":"90000000-0000-4000-8000-000000000001","key":"80000000-0000-4000-8000-000000000002"},
+    "data":{"createPost":{"postId":"a0000000-0000-4000-8000-000000000001","revision":1,"deleted":false}}
+  },
+  "following": {
+    "query":"query Feed($after: String) { postFeed(kind: FOLLOWING, after: $after) { nodes { id revision caption author { id handle displayName } solve viewerReaction viewerSaved } pageInfo { endCursor hasNextPage } } }",
+    "variables":{"after":null},
+    "data":{"postFeed":{"nodes":[],"pageInfo":{"endCursor":null,"hasNextPage":false}}}
+  },
+  "errors": {
+    "foreignMedia":{"data":null,"errors":[{"message":"resource unavailable","path":["previewPost"],"extensions":{"code":"UNAVAILABLE"}}]},
+    "stackedPenalty":{"data":null,"errors":[{"message":"attempt cannot be shared","path":["previewPost"],"extensions":{"code":"INVALID_INPUT","reason":"ATTEMPT_INELIGIBLE"}}]}
+  }
+}

@@ -1,0 +1,247 @@
+# be4-posts-1. See services/api/docs/posts-contract.md.
+
+enum PostAudience {
+  APPROVED_FOLLOWERS
+  MEMBERS
+}
+
+enum PostShareField {
+  SCRAMBLE
+  METHOD
+  EQUIPMENT
+  AO5
+  AO12
+}
+
+enum PostResultSource {
+  TIMER
+  MANUAL
+}
+
+enum PostResultPenalty {
+  OK
+  PLUS_TWO
+  DNF
+}
+
+enum PostFeedKind {
+  FOLLOWING
+  DISCOVERY
+  SAVED
+}
+
+enum PostReactionKind {
+  LIKE
+  LOVE
+  FIRE
+  CLAP
+}
+
+enum PostMediaKind {
+  VIDEO
+}
+
+enum UploadMediaType {
+  MP4
+  WEBM
+}
+
+enum UploadState {
+  UPLOADING
+  PROCESSING
+  READY
+  FAILED
+  EXPIRED
+}
+
+enum UploadFailure {
+  INVALID_VIDEO
+  LIMIT_EXCEEDED
+  PROCESSING_FAILED
+}
+
+enum PostMediaPurpose {
+  POSTER
+  PLAYBACK
+}
+
+input PostAttemptInput {
+  attemptId: ID!
+  revision: Int!
+}
+
+input PostLessonInput {
+  lessonId: ID!
+  revision: Int!
+}
+
+input PostCandidateInput {
+  caption: String!
+  requestFeedback: Boolean!
+  audience: PostAudience!
+  mediaId: ID
+  attempt: PostAttemptInput
+  share: [PostShareField!]!
+  lesson: PostLessonInput
+}
+
+input EditPostCandidateInput {
+  caption: String!
+  audience: PostAudience!
+}
+
+input BeginUploadInput {
+  operationId: ID!
+  bytes: Int!
+  mediaType: UploadMediaType!
+  durationMs: Int
+}
+
+type UploadStatus {
+  mediaId: ID!
+  state: UploadState!
+  bytesExpected: Int!
+  bytesReceived: Int!
+  uploadExpiresAt: DateTime!
+  failure: UploadFailure
+}
+
+type UploadCapability {
+  url: String!
+  expiresAt: DateTime!
+  contentType: String!
+}
+
+type BeginUploadPayload {
+  upload: UploadStatus!
+  capability: UploadCapability
+}
+
+type PostMedia {
+  id: ID!
+  kind: PostMediaKind!
+  durationMs: Int!
+  width: Int!
+  height: Int!
+}
+
+type PostMediaGrant {
+  url: String!
+  expiresAt: DateTime!
+}
+
+type PostLesson {
+  lessonId: ID!
+  revision: Int!
+  fixture: Boolean!
+}
+
+type PostAverage {
+  effectiveMs: Float
+  dnf: Boolean!
+}
+
+type PostResult {
+  source: PostResultSource!
+  event: String!
+  rawMs: Float
+  penalty: PostResultPenalty!
+  effectiveMs: Float
+  scramble: String
+  method: String
+  equipment: String
+  ao5: PostAverage
+  ao12: PostAverage
+}
+
+type PostPreview {
+  previewId: ID!
+  expiresAt: DateTime!
+  caption: String!
+  audience: PostAudience!
+  requestFeedback: Boolean!
+  shared: [PostShareField!]!
+  excluded: [PostShareField!]!
+  lesson: PostLesson
+  media: PostMedia
+  result: PostResult
+  solve: Boolean!
+}
+
+type PostReceipt {
+  postId: ID!
+  revision: Int!
+  deleted: Boolean!
+}
+
+type Post {
+  id: ID!
+  revision: Int!
+  author: MemberSummary!
+  authorFollowState: FollowState!
+  publishedAt: DateTime!
+  editedAt: DateTime
+  caption: String!
+  audience: PostAudience!
+  requestFeedback: Boolean!
+  lesson: PostLesson
+  media: PostMedia
+  result: PostResult
+  solve: Boolean!
+  reactionCount: Int!
+  commentCount: Int!
+  viewerReaction: PostReactionKind
+  viewerSaved: Boolean!
+}
+
+type PostConnection {
+  nodes: [Post!]!
+  pageInfo: PageInfo!
+}
+
+type PostComment {
+  id: ID!
+  author: MemberSummary!
+  text: String!
+  createdAt: DateTime!
+  parentId: ID
+  replyCount: Int!
+}
+
+type PostCommentConnection {
+  nodes: [PostComment!]!
+  pageInfo: PageInfo!
+}
+
+type PostReaction {
+  member: MemberSummary!
+  kind: PostReactionKind!
+}
+
+type PostReactionConnection {
+  nodes: [PostReaction!]!
+  pageInfo: PageInfo!
+}
+
+extend type Query {
+  uploadStatus(mediaId: ID!): UploadStatus! @authenticated
+  post(id: ID!): Post @authenticated
+  postFeed(kind: PostFeedKind!, first: Int = 20, after: String): PostConnection! @authenticated
+  postComments(postId: ID!, parentId: ID, first: Int = 20, after: String): PostCommentConnection! @authenticated
+  postReactions(postId: ID!, first: Int = 20, after: String): PostReactionConnection! @authenticated
+  postMediaGrant(postId: ID!, purpose: PostMediaPurpose!): PostMediaGrant! @authenticated
+}
+
+extend type Mutation {
+  beginUpload(input: BeginUploadInput!): BeginUploadPayload! @authenticated
+  abandonUpload(mediaId: ID!, operationId: ID!): UploadStatus! @authenticated
+  previewPost(candidate: PostCandidateInput!): PostPreview! @authenticated
+  createPost(candidate: PostCandidateInput!, previewId: ID!, idempotencyKey: ID!): PostReceipt! @authenticated
+  previewPostEdit(postId: ID!, expectedRevision: Int!, candidate: EditPostCandidateInput!): PostPreview! @authenticated
+  editPost(postId: ID!, expectedRevision: Int!, candidate: EditPostCandidateInput!, previewId: ID!, operationId: ID!): PostReceipt! @authenticated
+  deletePost(postId: ID!, expectedRevision: Int!, operationId: ID!): PostReceipt! @authenticated
+  setPostReaction(postId: ID!, reaction: PostReactionKind, operationId: ID!): Post! @authenticated
+  setPostSaved(postId: ID!, saved: Boolean!, operationId: ID!): Post! @authenticated
+  addPostComment(postId: ID!, parentId: ID, text: String!, operationId: ID!): PostComment! @authenticated
+  setMemberBlocked(memberId: ID!, blocked: Boolean!, operationId: ID!): Boolean! @authenticated
+}

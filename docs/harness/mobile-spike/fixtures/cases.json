@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "holdMs": 300,
+  "inspection": [
+    {
+      "ms": 14999,
+      "expected": "OK"
+    },
+    {
+      "ms": 15000,
+      "expected": "PLUS_TWO"
+    },
+    {
+      "ms": 16999,
+      "expected": "PLUS_TWO"
+    },
+    {
+      "ms": 17000,
+      "expected": "DNF"
+    }
+  ],
+  "hold": [
+    {
+      "ms": 299,
+      "starts": false
+    },
+    {
+      "ms": 300,
+      "starts": true
+    }
+  ],
+  "singles": [
+    {
+      "rawMs": 8429,
+      "plusTwos": 0,
+      "effectiveMs": 8420
+    },
+    {
+      "rawMs": 8429,
+      "plusTwos": 1,
+      "effectiveMs": 10420
+    },
+    {
+      "rawMs": 8429,
+      "plusTwos": 2,
+      "effectiveMs": 12420
+    },
+    {
+      "rawMs": 600999,
+      "plusTwos": 0,
+      "effectiveMs": 600000
+    }
+  ],
+  "ao5": {
+    "rawMs": [
+      8000,
+      9000,
+      10000,
+      11000,
+      12000
+    ],
+    "expectedMs": 10000,
+    "afterPlusTwoAtIndex0Ms": 10330,
+    "afterDnfAtIndices1And2": "DNF"
+  },
+  "sune": "R U R' U R U2 R'",
+  "inverse": "R U2 R' U' R U' R'",
+  "clips": [
+    {
+      "file": "clip-0.mp4",
+      "sha256": "40b971d73c4e1bb6c152df46a49ad35873a5d731298c0f8fc190aae38815a867"
+    },
+    {
+      "file": "clip-1.mp4",
+      "sha256": "c4fb12f3e5ce4c932e22a72b63c5518fb93d86e3f1609f70ae7b97d21138e378"
+    }
+  ],
+  "feed": [
+    {
+      "id": "p1",
+      "handle": "@ada",
+      "event": "333",
+      "rawMs": 8420,
+      "clip": 0
+    },
+    {
+      "id": "p2",
+      "handle": "@lu",
+      "event": "333",
+      "rawMs": 8520,
+      "clip": 1
+    },
+    {
+      "id": "p3",
+      "handle": "@rafa",
+      "event": "333",
+      "rawMs": 8620,
+      "clip": 0
+    },
+    {
+      "id": "p4",
+      "handle": "@ada",
+      "event": "333",
+      "rawMs": 8720,
+      "clip": 1
+    },
+    {
+      "id": "p5",
+      "handle": "@lu",
+      "event": "333",
+      "rawMs": 8820,
+      "clip": 0
+    },
+    {
+      "id": "p6",
+      "handle": "@rafa",
+      "event": "333",
+      "rawMs": 8920,
+      "clip": 1
+    },
+    {
+      "id": "p7",
+      "handle": "@ada",
+      "event": "333",
+      "rawMs": 9020,
+      "clip": 0
+    },
+    {
+      "id": "p8",
+      "handle": "@lu",
+      "event": "333",
+      "rawMs": 9120,
+      "clip": 1
+    },
+    {
+      "id": "p9",
+      "handle": "@rafa",
+      "event": "333",
+      "rawMs": 9220,
+      "clip": 0
+    },
+    {
+      "id": "p10",
+      "handle": "@ada",
+      "event": "333",
+      "rawMs": 9320,
+      "clip": 1
+    },
+    {
+      "id": "p11",
+      "handle": "@lu",
+      "event": "333",
+      "rawMs": 9420,
+      "clip": 0
+    },
+    {
+      "id": "p12",
+      "handle": "@rafa",
+      "event": "333",
+      "rawMs": 9520,
+      "clip": 1
+    }
+  ]
+}

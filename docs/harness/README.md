@@ -2,6 +2,8 @@
 
 **Next · [BE4 and WEB-MOTION in parallel](be4-web-motion.md).** Start both from 46aa247. [WEB4-DRAFT](reviews/web4-draft.md) and [social and motion design](reviews/social-motion.md) are accepted. Full WEB4 waits for contract review. Physical devices and live providers remain open.
 
+**Parallel experiment · [MOBILE-SPIKE-01](mobile-spike/README.md).** Independent of BE4 and WEB-MOTION. Android first, no framework decision yet.
+
 ## Start here
 
 | Role | First action | Responsibility |
@@ -30,6 +32,9 @@ The coordinator updates this table after receiving a start, block, review or acc
 | WEB3-INT | Web | Connect sessions, grants and training, apply UI-01–04 | BE2, WEB3 | Accepted | [PR #18](https://github.com/RenzoGT/cubecore/pull/18) · [96c89d5 retest](reviews/be3-web3-int.md#web3-int-retest-at-96c89d5) · Writes need the `be3-training-2` build setting |
 | G1 | Coordinator | Review integrated login and five offline solves | BE3, WEB3-INT | Accepted | [G1 record](reviews/be3-web3-int.md#g1) on main `79e6e4f` · Real Go and PostgreSQL with synthetic providers. Physical devices and live providers pending |
 | WEB4-DRAFT | Web | Private draft storage and preview projection | G1 | Accepted | [PR #24](https://github.com/RenzoGT/cubecore/pull/24) · [Review](reviews/web4-draft.md) |
+| MOBILE-RN | Mobile | React Native + Expo | Shared fixtures | Ready | [Prompt](prompts/mobile-rn.md) |
+| MOBILE-FLUTTER | Mobile | Flutter | Shared fixtures | Ready | [Prompt](prompts/mobile-flutter.md) |
+| MOBILE-KOTLIN | Mobile | Android native reference | Shared fixtures | Ready | [Prompt](prompts/mobile-kotlin.md) |
 | BE4 | Backend | Authorized media, posts, feeds and revocation | G1 | Ready | [Packet](prompts/be4.md) |
 | WEB-MOTION | Web | Shared motion, loaders and timer-safe integration | DESIGN-SOCIAL, WEB4-DRAFT | Ready | [Packet](prompts/web-motion.md) |
 | DESIGN-SOCIAL | Design | Social screens and motion references | G1 | Accepted | [PR #22](https://github.com/RenzoGT/cubecore/pull/22) · [Retest](reviews/social-motion.md) |
@@ -41,5 +46,7 @@ The coordinator updates this table after receiving a start, block, review or acc
 A contract can be reviewed before its implementation. The web team may use explicit test fixtures until the matching service is integrated. The coordinator tracks WCA registration requirements, video limits and identity quotas from day one, without making a live provider a dependency of BE1 or WEB1.
 
 ## Handoff messages
+
+For mobile, assign [React Native](prompts/mobile-rn.md), [Flutter](prompts/mobile-flutter.md) and [Kotlin](prompts/mobile-kotlin.md) from one planning SHA. Review using the [comparison protocol](mobile-spike/protocol.md).
 
 Use the [parallel handoff](be4-web-motion.md) with the [backend prompt](prompts/be4.md) or [web prompt](prompts/web-motion.md). The [roadmap](roadmap.md) tracks later work. Use the [review template](review.md#executor-report).

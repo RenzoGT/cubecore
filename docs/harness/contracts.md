@@ -49,3 +49,7 @@ Keep the gate closed on missing or invalid viewer data. Simulate renewal, logout
 ## Posts and video
 
 [posts-v1](posts-v1/README.md) owns local drafts and publication semantics. BE4 proposes the wire revision. The [parallel handoff](be4-web-motion.md) specifies ownership, proof and WEB4 release conditions. [Video options](../infrastructure/video-beta.md) remain unprovisioned.
+
+## Mobile experiment
+
+[All three lanes](mobile-spike/README.md) own disjoint standalone subtrees in experiments/mobile. Read fixtures from the shared planning revision. Keep locks inside each prototype, never the web workspace. No production API, real credentials or independent product decisions. The coordinator compares evidence before proposing an ADR.

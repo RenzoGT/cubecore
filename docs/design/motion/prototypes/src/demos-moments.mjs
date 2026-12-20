@@ -11,7 +11,7 @@ demo({
   id: "pb", section: S, wide: true, title: "Recorde pessoal no Timer",
   desc: "A inspeção entra em foco no mesmo quadro do toque, sem transição. Durante a resolução nada anima além dos dígitos. A celebração só começa depois que o tempo foi salvo e nunca segura o próximo toque.",
   purpose: "Celebração", intensity: 3, tier: "Essencial",
-  alts: [{ k: "glow", label: "Brilho dourado", rec: true }, { k: "stickers", label: "Adesivos" }, { k: "cube", label: "Cubo resolve" }],
+  alts: [{ k: "glow", label: "Brilho dourado", rec: true, chosen: true }, { k: "stickers", label: "Adesivos" }, { k: "cube", label: "Cubo resolve" }],
   spec: [["Foco", "0 ms: o layout troca no quadro do toque; nenhum fade"], ["Dígitos", "sem animação; renderizados do tempo decorrido"], ["Celebração", "começa após o salvamento; total ≤ 900 ms; toque seguinte sempre aceito"], ["Reduzido", "selo aparece em 150 ms; sem brilho, adesivos ou salto"], ["Demo", "tempo acelerado para caber na gravação"]],
   build(stage, alt) {
     const ph = phone({ hdr: false, tabsOn: null, navOn: "Timer", body: "" })

@@ -70,7 +70,7 @@ function card(d) {
       st.ctrls = []
       const list = st.compare ? alts : alts.filter(a => a.k === st.alt)
       for (const a of list) {
-        const box = h(`<div class="stagebox" ${d.wide && !st.compare ? 'style="flex:1;width:100%"' : ""}>${alts.length > 1 ? `<div class="label">${a.label}${a.rec ? `<span class="rec">Recomendado</span>` : ""}</div>` : ""}<div class="inner" style="display:flex;justify-content:center;width:100%"></div></div>`)
+        const box = h(`<div class="stagebox" ${d.wide && !st.compare ? 'style="flex:1;width:100%"' : ""}>${alts.length > 1 ? `<div class="label">${a.label}${a.rec ? `<span class="rec">${a.chosen ? "Escolhido" : "Recomendado"}</span>` : ""}</div>` : ""}<div class="inner" style="display:flex;justify-content:center;width:100%"></div></div>`)
         stages.append(box)
         st.ctrls.push(d.build($(box, ".inner"), a.k, api))
       }

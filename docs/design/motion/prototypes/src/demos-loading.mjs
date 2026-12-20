@@ -10,12 +10,12 @@ const prime = s => s.replace("'", "′")
 
 demo({
   id: "cube-lab", section: S, wide: true, title: "Laboratório do cubo",
-  desc: "Compare sequências, ritmo, câmera, enquadramento e luz. Cada movimento é uma volta real de camada; a fita mostra o algoritmo e o selo confirma quando o cubo volta ao resolvido.",
+  desc: "A assinatura escolhida é o Sune e o seu inverso. Compare com as outras sequências, ritmo, câmera, enquadramento e luz. Cada movimento é uma volta real de camada; a fita mostra o algoritmo e o selo confirma quando o cubo volta ao resolvido.",
   purpose: "Identidade", intensity: 2, tier: "Essencial",
-  spec: [["Volta de 90°", `${C.quarter} ms, curva turn (0.45, 0, 0.2, 1)`], ["Volta de 180°", `${C.half} ms`], ["Intervalo", `${C.gap} ms entre voltas e ${C.hold} ms no meio e no fim do laço`], ["Ritmo padrão", "≈ 3,5 voltas por segundo, alinhado ao UI-03 (≈ 3)"]],
+  spec: [["Volta de 90°", `${C.quarter} ms, curva turn (0.45, 0, 0.2, 1)`], ["Volta de 180°", `${C.half} ms`], ["Intervalo", `${C.gap} ms entre voltas e ${C.hold} ms no meio e no fim do laço`], ["Ritmo padrão", "≈ 3,5 voltas por segundo, alinhado ao UI-03 (≈ 3)"], ["Saída", "o caminho mais curto de volta: desfaz o que o laço fez ou termina o resto, no máximo 7 voltas em 250 ms"]],
   build(stage) {
     const q = new URLSearchParams(location.search)
-    const o = { seq: q.get("seq") || "palindrome", tempo: q.get("tempo") || "default", camera: q.get("camera") || "fixed", framing: q.get("framing") || "normal", light: q.get("light") || "studio" }
+    const o = { seq: q.get("seq") || "sune", tempo: q.get("tempo") || "default", camera: q.get("camera") || "fixed", framing: q.get("framing") || "normal", light: q.get("light") || "studio" }
     const box = h(`<div class="lab" style="width:100%"><div class="view"></div><div class="row2">
       <label>Sequência</label>${seg("seq", Object.entries(SEQUENCES).map(([k, s]) => [k, s.label]), o.seq)}<div class="note" data-note>${SEQUENCES[o.seq].note}</div>
       <label>Ritmo</label>${seg("tempo", [["calm", "Calmo · 2,5/s"], ["default", "Padrão · 3,5/s"], ["fast", "Rápido · 5/s"]], o.tempo)}
@@ -54,10 +54,10 @@ demo({
   desc: "O splash nativo mostra a marca parada. Só se a inicialização passar de 400 ms a marca ganha vida e vira o cubo. Quando o app fica pronto, o laço termina em até 250 ms e a marca assume o lugar no cabeçalho.",
   purpose: "Identidade · Carregamento", intensity: 3, tier: "Essencial",
   alts: [{ k: "mark", label: "Cubo vira a marca", rec: true }, { k: "word", label: "Cubo com o nome" }],
-  controls: [["load", [["300", "Pronto em 0,3 s"], ["1500", "1,5 s"], ["4000", "4 s"]], "1500"]],
-  spec: [["Aparece", `só após ${C.showAfter} ms`], ["Saída", `termina o laço em até ${C.exitBudget} ms; marca até o cabeçalho em 360 ms (spring gentle)`], ["Reduzido", "marca parada, troca direta para o app"]],
+  controls: [["load", [["300", "Pronto em 0,3 s"], ["1500", "1,5 s"], ["4000", "4 s"]], "1500"], ["camera", [["fixed", "Câmera fixa ★"], ["orbit", "Órbita lenta"]], "fixed"]],
+  spec: [["Aparece", `só após ${C.showAfter} ms`], ["Câmera", "fixa na vista da marca; a órbita lenta (24 s por volta) é a alternativa em aberto e volta à vista da marca antes de encolher"], ["Saída", `termina o laço em até ${C.exitBudget} ms; marca até o cabeçalho em 360 ms (spring gentle)`], ["Reduzido", "marca parada, troca direta para o app"]],
   build(stage, alt, card) {
-    const load = Number(card.value("load"))
+    const load = Number(card.value("load")), camera = card.value("camera") || "fixed"
     const ph = phone({ body: post() + post({ who: "rafa", v: "11.02", pb: false, text: "Treino de OH hoje." }) })
     stage.append(ph)
     const app = [...ph.children].filter(c => !c.classList.contains("sb"))
@@ -76,7 +76,7 @@ demo({
           const host = h(`<div style="position:absolute;inset:0;display:grid;place-items:center"></div>`)
           layer.prepend(host)
           // Same orientation and size as the mark, so the hand-off reads as the logo coming alive.
-          cube = makeCube(host, { size: 150, camera: "fixed", framing: "tight" })
+          cube = makeCube(host, { size: 150, camera, framing: "tight" })
           M(host, { y: alt === "word" ? -21 : 0 })
           M(cube.el, { o: 0 })
           await to(cube.el, { o: 1 }, { dur: 120, e: "linear" })
@@ -84,7 +84,7 @@ demo({
           if (alt === "word") to(word, { o: 1, y: 0 }, { dur: 280, e: "enter" })
           cube.play()
           while (!ready) await wait(16)
-          await cube.finish(C.exitBudget)
+          await Promise.all([cube.finish(C.exitBudget), cube.settle?.()])
           M(logo, { o: 1 }); M(cube.el, { o: 0 })
         }
         // Hand-off to the real header.
@@ -324,7 +324,7 @@ demo({
     async function processing() {
       label.textContent = "Processando vídeo"
       bar.parentElement.style.opacity = 0.35
-      if (cube) { cube.set({ seq: "palindrome" }); cube.play(); await wait(1600); await cube.finish() } else await wait(1600)
+      if (cube) { cube.set({ seq: "sune" }); cube.play(); await wait(1600); await cube.finish() } else await wait(1600)
       label.textContent = "Vídeo pronto"
       bar.parentElement.style.opacity = 0
       if (cube && !settings.reduced) { await to(cube.el, { s: 1.08 }, { dur: 110, e: "standard" }); await sp(cube.el, { s: 1 }, { preset: "bouncy" }) }

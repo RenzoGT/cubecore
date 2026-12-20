@@ -27,7 +27,7 @@ URL parameters, useful for reviews and recordings:
 | File | Role |
 | --- | --- |
 | [src/cube-core.mjs](src/cube-core.mjs) | Exact 3×3 state model: 26 cubies, integer positions, sticker normals; moves, inverses, scrambles and the loader sequences |
-| [check-sequences.mjs](check-sequences.mjs) | `node check-sequences.mjs` proves every loop returns to solved and never passes through solved early (705 cases) |
+| [check-sequences.mjs](check-sequences.mjs) | `node check-sequences.mjs` proves every loop returns to solved, never passes through solved early, and that every early exit takes at most half a loop (804 cases) |
 | [src/tokens.mjs](src/tokens.mjs) | The single source of motion tokens |
 | [src/engine.mjs](src/engine.mjs) | One shared frame loop, tweens, interruptible springs, speed and reduced settings |
 | [src/cube-view.mjs](src/cube-view.mjs) | 3D cube on one shared WebGL renderer, reusing the [player reference](../../cube-3d/README.md) shader and rounded geometry |

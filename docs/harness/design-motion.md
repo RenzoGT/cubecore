@@ -2,12 +2,12 @@
 
 [Motion package](../design/motion/README.md) · [Interactive gallery](../design/motion/index.html) · [Social handoff](design-social.md) · [Delivery board](README.md)
 
-**Status · Proposal awaiting founder review.** This handoff does not change the delivery board. The founder asked to try the animations before approving a direction. After approval, the coordinator decides which packets take the essential set; the [social package](design-social.md) remains the visual reference for WEB4.
+**Status · Proposal with founder decisions, one question open.** This handoff does not change the delivery board. The founder tried the gallery and chose the signature, the personal best and the reduced-motion approach on 2026-12-20. After approval, the coordinator decides which packets take the essential set; the [social package](design-social.md) remains the visual reference for WEB4.
 
 ## What the package contains
 
 - An interactive gallery that runs from the file system: 26 cards with alternatives, side-by-side comparison, light and dark, reduced motion, speed control and a 3D or economy cube.
-- A cube loader built on an exact 3×3 state model. Every loop is made of valid layer turns and returns to solved; [check-sequences.mjs](../design/motion/prototypes/check-sequences.mjs) proves it for 705 cases.
+- A cube loader built on an exact 3×3 state model. Every loop is made of valid layer turns and returns to solved; [check-sequences.mjs](../design/motion/prototypes/check-sequences.mjs) proves it for 804 cases, including every early exit.
 - Tokens for durations, easing, springs and cube timing in one source, with generated CSS and JSON.
 - GIF recordings of the main alternatives and an OpenPencil file with storyboards, key states and motion components.
 - Rules for timer precision, reduced motion, economy rendering, render cost and implementation options.
@@ -16,7 +16,7 @@
 
 | Area | Recommendation |
 | --- | --- |
-| Signature | The rounded 3×3 scrambles with four random turns, pauses and plays the exact inverse, from the fixed brand view, at about 3.5 turns per second |
+| Signature | The rounded 3×3 plays the Sune, pauses and plays its exact inverse, from the fixed brand view, at about 3.5 turns per second. An early exit takes the shorter way home, at most 7 turns in 250 ms |
 | Loading | Nothing under 400 ms, skeleton first where the layout is known, cube leaves within 250 ms, progress drives moves |
 | UI motion | Short, interruptible, composite-only; springs bounce only on marks under 48 px |
 | Social | Heart at the tap point, hold-and-drag reactions, rolling digits, bookmark hop, new post enters at the top after the server confirms |
@@ -47,9 +47,8 @@ These hold for any direction the founder picks. See [accessibility.md](../design
 
 Motion only needs what the social design already asks for: real upload progress, processing states, a publish confirmation before the post appears in the feed, and sync confirmations per item. No new operations.
 
-## Open questions for the founder
+## Founder decisions
 
-1. Signature loop: always-different palindrome, or one recognizable algorithm such as the Sune?
-2. Personal best: quiet gold glow, or a festive sticker burst in the cube colors?
-3. A CubeCore "Reduzir movimento" setting in addition to the system preference?
-4. Slow orbit on the splash, or always the fixed brand view?
+Answered on 2026-12-20 and recorded in the [package README](../design/motion/README.md#founder-decisions--2026-12-20): the cube loader always plays the Sune and its exact inverse, the personal best uses the gold glow, and reduced motion follows only the system preference, with no CubeCore setting.
+
+**Still open:** slow camera orbit on the splash, or always the fixed brand view. The recommendation is the fixed view.

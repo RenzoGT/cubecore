@@ -4,8 +4,8 @@
 // can hold many loaders without running out of contexts.
 import { WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, ShaderMaterial, Vector3, Quaternion, Matrix4, Color, SRGBColorSpace } from "three"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
-import { FACES, moveInfo, solved, apply, isSolved, SEQUENCES, rng } from "./cube-core.mjs"
-import { onFrame, settings, ease, onSettings, spring } from "./engine.mjs"
+import { FACES, moveInfo, solved, apply, isSolved, SEQUENCES, rng, inverse } from "./cube-core.mjs"
+import { onFrame, settings, ease, onSettings, spring, tween } from "./engine.mjs"
 import { cube as C } from "./tokens.mjs"
 
 const COLORS = { U: 0xffc31a, R: 0x007dc0, F: 0xff5e16, D: 0xf7f9ff, L: 0x11b86d, B: 0xe21e3d }
@@ -94,7 +94,7 @@ export class CubeView {
   constructor(canvas, options = {}) {
     this.canvas = canvas
     this.ctx = canvas.getContext("2d")
-    this.o = { camera: "orbit", framing: "normal", light: "studio", tempo: "default", seq: "palindrome", seed: 3, angle: ISO, loop: false, ...options }
+    this.o = { camera: "orbit", framing: "normal", light: "studio", tempo: "default", seq: "sune", seed: 3, angle: ISO, loop: false, ...options }
     this.scene = new Scene()
     this.camera = new PerspectiveCamera(21, 1, 0.1, 50)
     this.camera.position.set(0, 0, 23)
@@ -181,6 +181,7 @@ export class CubeView {
     this.anim = null
     this.scrubbing = null
     this.history = []
+    this.loopDone = []
     this.build()
     this.render()
   }
@@ -202,7 +203,10 @@ export class CubeView {
   /** Stop looping. Remaining moves of the current loop finish within the exit budget, so the cube always ends solved. */
   finish(budget = C.exitBudget) {
     this.o.loop = false
-    const rest = this.queue.filter(q => q.move)
+    let rest = this.queue.filter(q => q.move)
+    // Take the shorter way home: finish the loop, or undo what this loop has done so far.
+    const done = [...(this.loopDone || []), ...(this.anim?.loop ? [this.anim.move] : [])]
+    if (rest.every(q => q.loop) && done.length < rest.length) rest = inverse(done).map(move => ({ move, scale: 1 }))
     const remaining = rest.reduce((s, q) => s + this.durationOf(q.move) + C.gap, 0) + (this.anim ? this.anim.dur * (1 - this.anim.t / this.anim.dur) : 0)
     const factor = Math.max(1, remaining / Math.max(1, budget))
     this.queue = rest
@@ -219,9 +223,10 @@ export class CubeView {
     const seq = SEQUENCES[this.o.seq]
     const { moves, holdAt } = seq.build(this.random)
     this.emit("loop", { moves, holdAt })
+    this.loopDone = []
     moves.forEach((m, i) => {
       if (holdAt && i === holdAt) this.queue.push({ hold: C.hold })
-      this.queue.push({ move: m, scale: 1 })
+      this.queue.push({ move: m, scale: 1, loop: true })
     })
     this.queue.push({ hold: C.hold })
   }
@@ -278,6 +283,7 @@ export class CubeView {
         this.turnLayer(this.anim.move, 1, true)
         apply(this.state, this.anim.move)
         this.history.push(this.anim.move)
+        if (this.anim.loop) this.loopDone.push(this.anim.move)
         const done = this.anim
         this.anim = null
         this.gap = C.gap * done.scale
@@ -288,7 +294,7 @@ export class CubeView {
       } else if (this.queue.length) {
         const next = this.queue.shift()
         if (next.hold) { this.gap = this.fast > 1 ? 0 : next.hold; next.resolve?.(true); continue }
-        this.anim = { move: next.move, t: 0, dur: this.durationOf(next.move) * next.scale, pose: this.pose(), resolve: next.resolve, scale: next.scale }
+        this.anim = { move: next.move, t: 0, dur: this.durationOf(next.move) * next.scale, pose: this.pose(), resolve: next.resolve, scale: next.scale, loop: next.loop }
         this.emit("start", next.move)
       } else if (this.o.loop) {
         this.refill()
@@ -298,6 +304,14 @@ export class CubeView {
     if (!this.busy()) { this.ticking = false; return false }
   }
 
+  /** Bring an orbiting camera back to the brand view by the shortest forward turn, then hold it there. */
+  async settle(dur = 360) {
+    if (this.o.camera !== "orbit") return
+    this.o.camera = "fixed"
+    const turn = Math.PI * 2, from = this.yaw, to = Math.ceil(from / turn - 0.02) * turn
+    await tween({ from, to, dur, ease: ease.standard, onUpdate: v => { this.yaw = v; this.render() } })
+    this.yaw = 0; this.render()
+  }
   angles() {
     const [x, y] = this.o.angle
     let bob = 0, tilt = 0

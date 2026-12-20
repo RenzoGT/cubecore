@@ -52,7 +52,7 @@ Under reduced motion all of the above become 150 ms fades or instant swaps; shar
 
 | Experience | Recommended | Alternatives | Tier |
 | --- | --- | --- | --- |
-| [Personal best](index.html?only=pb) | After the attempt is saved: a gold glow behind the time, the "Recorde pessoal" chip pops with `bouncy`, the previous best appears below with the difference. Total ≤ 900 ms | Sticker burst in the cube colors; the cube solves itself above the time | Essential |
+| [Personal best](index.html?only=pb) | **Founder decision: gold glow.** After the attempt is saved: a gold glow behind the time, the "Recorde pessoal" chip pops with `bouncy`, the previous best appears below with the difference. Total ≤ 900 ms | Sticker burst in the cube colors; the cube solves itself above the time | Essential |
 | [Lesson completion](index.html?only=lesson) | The lesson cube makes the last move of the algorithm, the progress ring closes in 520 ms, the check pops. Actions are clickable from the first frame | Quiet: check and text | Optional |
 
 Rules for celebrations:

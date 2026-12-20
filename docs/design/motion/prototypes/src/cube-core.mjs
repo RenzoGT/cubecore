@@ -82,12 +82,14 @@ export function scramble(n, random) {
 }
 
 /** Loops the loader can play. Every entry returns the cube to its solved state; check-sequences.mjs proves it. */
+// The signature is the Sune and its exact inverse (founder decision, 2026-12-20). The others stay in the lab for comparison.
+const SUNE = "R U R' U R U2 R'"
 export const SEQUENCES = {
+  sune: { label: "Sune e inverso", note: "R U R′ U R U2 R′, pausa, e o inverso R U2 R′ U′ R U′ R′", build: () => { const s = parse(SUNE); return { moves: [...s, ...inverse(s)], holdAt: s.length } } },
   palindrome: { label: "Embaralha e desfaz", note: "4 movimentos aleatórios e o inverso exato", build: random => { const s = scramble(4, random); return { moves: [...s, ...inverse(s)], holdAt: s.length } } },
-  sune: { label: "Sune × 6", note: "R U R′ U R U2 R′ tem ordem 6", build: () => ({ moves: repeat("R U R' U R U2 R'", 6) }) },
+  suneOrder: { label: "Sune × 6", note: "R U R′ U R U2 R′ tem ordem 6", build: () => ({ moves: repeat(SUNE, 6) }) },
   sexy: { label: "R U R′ U′ × 6", note: "O gatilho mais comum do 3×3 tem ordem 6", build: () => ({ moves: repeat("R U R' U'", 6) }) },
   checker: { label: "Xadrez", note: "M2 E2 S2 forma o xadrez e repetir desfaz", build: () => ({ moves: repeat("M2 E2 S2", 2), holdAt: 3 }) },
-  r2u2: { label: "R2 U2 × 6", note: "Meias-voltas lentas e simétricas", build: () => ({ moves: repeat("R2 U2", 6) }) },
 }
 
 /** A scramble whose inverse is played in proportion to real progress (upload, sync). */

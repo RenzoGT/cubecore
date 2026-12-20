@@ -21,7 +21,7 @@ const CELLS = {
 }
 
 export class FlatCube {
-  constructor(host, { seq = "palindrome", seed = 5, loop = false, rate = 1.35, body = true } = {}) {
+  constructor(host, { seq = "sune", seed = 5, loop = false, rate = 1.35, body = true } = {}) {
     this.o = { seq, loop, rate }
     this.random = rng(seed)
     this.state = solved()

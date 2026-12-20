@@ -23,7 +23,7 @@ const body = `<Frame name="Capa" w="hug" flex="row" gap={64} p={72} rounded={36}
    ${item("03", "Tokens", "Durações, curvas, springs e o laço do cubo, desenhados a partir de prototypes/src/tokens.mjs.")}</Frame>
   <Frame name="Princípios" w="fill" flex="col" gap={14}>${eyebrow("SETE REGRAS")}${rules.map(([t, d], i) => rule(String(i + 1), t, d)).join("")}</Frame>
  </Frame>
- <Frame name="Cubo" w={520} h={760} rounded={32} bg=${c("surface")} flex="col" justify="center" items="center" gap={24}>${img("cube-solved", 360, 360)}${tx("Embaralha e desfaz · 4 voltas e o inverso exato", { size: 16, w: 600, color: "secondary" })}</Frame>
+ <Frame name="Cubo" w={520} h={760} rounded={32} bg=${c("surface")} flex="col" justify="center" items="center" gap={24}>${img("cube-solved", 360, 360)}${tx("Sune e inverso · R U R′ U R U2 R′ e o inverso exato", { size: 16, w: 600, color: "secondary" })}</Frame>
 </Frame>`
 const id = await put(PG, "Capa", body)
 console.log("scale", await exportPng(PG, id, new URL("../exports/cover.png", import.meta.url).pathname.slice(1)))

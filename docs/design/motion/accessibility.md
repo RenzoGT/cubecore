@@ -16,7 +16,7 @@ The [PB demo](index.html?only=pb) shows the order: instant focus, unanimated clo
 
 ## Reduced motion
 
-`prefers-reduced-motion: reduce` and a CubeCore setting ("Reduzir movimento", default following the system) both enable it. Reduced motion is not "no feedback": state changes stay visible, they just stop travelling.
+`prefers-reduced-motion: reduce` enables it. By founder decision (2026-12-20) CubeCore has no setting of its own; people use the system preference. Reduced motion is not "no feedback": state changes stay visible, they just stop travelling.
 
 | Motion | Full | Reduced |
 | --- | --- | --- |

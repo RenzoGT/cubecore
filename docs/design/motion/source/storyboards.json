@@ -1,49 +1,49 @@
 [
  {
   "id": "loader",
-  "title": "Cubo · embaralha e desfaz",
+  "title": "Cubo · Sune e inverso",
   "tag": "ESSENCIAL · IDENTIDADE · INTENSIDADE 2",
   "w": 190,
-  "desc": "Quatro voltas aleatórias, pausa, e o inverso exato. Câmera fixa na vista da marca, 3,5 voltas por segundo. O último quadro é sempre o cubo resolvido.",
+  "desc": "Assinatura escolhida: R U R′ U R U2 R′, pausa, e o inverso exato. Câmera fixa na vista da marca, 3,5 voltas por segundo. Se o trabalho termina antes, o cubo volta pelo caminho mais curto, e o último quadro é sempre o cubo resolvido.",
   "frames": [
    [
     40,
-    "Resolvido; a primeira volta começa",
+    "Resolvido; a primeira volta (R) começa",
     "turn 220 ms"
    ],
    [
-    400,
-    "Cada volta é uma camada real",
+    330,
+    "U: só a camada de cima gira",
     "turn"
    ],
    [
-    760,
-    "Faces aleatórias, nunca o mesmo eixo duas vezes",
+    900,
+    "R U R′ U: o Sune que todo cuber aprende primeiro",
     ""
    ],
    [
-    1240,
-    "Embaralhado: pausa de 320 ms",
-    "hold"
-   ],
-   [
-    1840,
-    "O inverso começa pela última volta",
-    "turn"
-   ],
-   [
-    2080,
-    "Volta de 180° dura 1,5×",
+    1500,
+    "U2, a meia-volta, dura 1,5×",
     "half 330 ms"
    ],
    [
-    2440,
-    "Falta uma volta",
+    2250,
+    "Sune completo: pausa de 320 ms",
+    "hold"
+   ],
+   [
+    2900,
+    "O inverso começa: R U2 R′",
+    "turn"
+   ],
+   [
+    3700,
+    "U′ R U′ R′ desfazem o resto",
     ""
    ],
    [
-    2680,
-    "Resolvido: pausa e o laço recomeça com outro embaralhamento",
+    4500,
+    "Resolvido: pausa e o laço recomeça",
     "hold"
    ]
   ]

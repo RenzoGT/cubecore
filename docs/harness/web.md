@@ -45,6 +45,10 @@ Use [TIMER-01 through TIMER-07](../../specs/timer/README.md) and the [scoring ve
 
 Use the [standalone packet](prompts/web4-draft.md) and [posts-v1](posts-v1/README.md). No visual or service dependency.
 
+## WEB-MOTION · Shared motion and app integration
+
+**Ready.** [Execution prompt](prompts/web-motion.md) · [Parallel handoff](be4-web-motion.md). Work from 46aa247 in feat/web-motion. Integrate existing surfaces now and demonstrate future social interactions in isolation. Record production and fixture coverage separately.
+
 ## WEB4 · From timer to feed
 
 Use the [social](design-social.md) and [motion](design-motion.md) handoffs. After BE4 schema review, integrate the draft library, explicit publication preview, video attachment, upload retry and the Following experience. Show one post model. Explain which data is shared and keep session details private. Test [SOCIAL-01 through SOCIAL-05](../../specs/social/README.md), revocation, reactions, comment and save. Verify empty and failure states with keyboard and touch.

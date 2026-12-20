@@ -265,8 +265,9 @@
   font-variant-numeric: tabular-nums;
 }
 .cc-best-chip .cc-icon {
-  inline-size: 18px;
-  block-size: 18px;
+  /* Grows with the label at 200% text. */
+  inline-size: 1.125em;
+  block-size: 1.125em;
 }
 
 @media (prefers-reduced-motion: reduce) {

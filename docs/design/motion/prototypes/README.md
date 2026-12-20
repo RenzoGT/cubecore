@@ -49,3 +49,9 @@ node docs/design/motion/prototypes/check-sequences.mjs
 ```
 
 The bundle includes Three.js r170 under the MIT license; see [THREE-LICENSE.txt](THREE-LICENSE.txt).
+
+The build strips trailing whitespace from the bundle, so `git diff --check` stays clean. Three.js shader sources are template strings, and GLSL ignores those spaces.
+
+## Responsive check
+
+The gallery has to fit at 320, 390, 430 and 1440 CSS px, in both themes and with reduced motion. At each size, `document.documentElement.scrollWidth` must not exceed `clientWidth`. Below 980 px the page drops the side index and the lab stacks. Below 460 px the phones are 300 px wide, or narrower when the card is. Segmented controls wrap instead of scrolling, so every option stays reachable with Tab.

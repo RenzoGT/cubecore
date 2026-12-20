@@ -11,13 +11,16 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const modules = path.resolve(process.argv[2] || "node_modules")
 const esbuild = createRequire(path.join(modules, "noop.js"))("esbuild")
 
-await esbuild.build({
+const bundle = await esbuild.build({
   entryPoints: [path.join(here, "src/gallery.mjs")],
-  outfile: path.join(here, "gallery.js"),
   bundle: true, minify: true, format: "iife", target: "es2020", legalComments: "inline",
-  nodePaths: [modules],
+  nodePaths: [modules], write: false,
   banner: { js: "/*! CubeCore motion gallery. Includes Three.js r170 (MIT), see THREE-LICENSE.txt. */" },
 })
+// The minifier keeps Three.js shader sources as template literals, whose lines can end in spaces.
+// GLSL ignores them, so strip trailing whitespace here and keep `git diff --check` clean.
+const js = bundle.outputFiles[0].text.replace(/[ \t]+$/gm, "").replace(/\n*$/, "\n")
+writeFileSync(path.join(here, "gallery.js"), js)
 
 const css = [":root {"]
 for (const [k, v] of Object.entries(duration)) css.push(`  --motion-duration-${k}: ${v}ms;`)

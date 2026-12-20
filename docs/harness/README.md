@@ -1,14 +1,14 @@
 # CubeCore delivery harness
 
-**Next · Plan BE4 and WEB4 after G1.** [BE3, WEB3-INT and G1](reviews/be3-web3-int.md) are accepted on local integration. Physical devices and live providers remain open. [BE2](reviews/be2.md) and [WEB3](reviews/web3.md) are accepted. Connect real sessions and durable sync for [G1](review.md#review-gates). Apply [UI-01–04](../design/studio/frontend.md#product-ui-rules) in the next web packet. See the [roadmap](roadmap.md).
+**Next · Private drafts after G1.** [G1](reviews/be3-web3-int.md) passed locally. Devices and live providers remain open. Start [WEB4-DRAFT](prompts/web4-draft.md) independently. Review [posts-v1](posts-v1/README.md) and the [video comparison](../infrastructure/video-beta.md) before BE4 integration.
 
 ## Start here
 
 | Role | First action | Responsibility |
 | --- | --- | --- |
 | Coordinator | Read the [review procedure](review.md) and confirm each executor's base revision | Own planning, scope, contracts, reviews, evidence, Git integration and release decisions with Renzo. Route implementation and fixes to the executors |
-| Backend | Open [BE3](backend.md#be3--durable-training-sync) | Go, GraphQL, PostgreSQL and durable training sync |
-| Web | Open [WEB3-INT](web.md#web3-int--connect-identity-and-training) | Identity, offline enrollment, timer UI and sync adapter |
+| Backend | Review [BE4](backend.md#be4--private-media-and-posts) | Propose SDL and private media lifecycle |
+| Web | [WEB4-DRAFT](prompts/web4-draft.md) | Private device records and tests |
 
 Task IDs follow the work. BE identifies backend tasks, WEB identifies client tasks and G identifies integration reviews. Renzo can reassign a role without changing the task, its branch or its acceptance criteria.
 
@@ -29,8 +29,9 @@ The coordinator updates this table after receiving a start, block, review or acc
 | BE3 | Backend | Account-scoped sync, revisions and replay | BE2 | Accepted | [PR #17](https://github.com/RenzoGT/cubecore/pull/17) · [3c11b8e retest](reviews/be3-web3-int.md#be3-retest-at-3c11b8e) · Contract `be3-training-2` |
 | WEB3-INT | Web | Connect sessions, grants and training, apply UI-01–04 | BE2, WEB3 | Accepted | [PR #18](https://github.com/RenzoGT/cubecore/pull/18) · [96c89d5 retest](reviews/be3-web3-int.md#web3-int-retest-at-96c89d5) · Writes need the `be3-training-2` build setting |
 | G1 | Coordinator | Review integrated login and five offline solves | BE3, WEB3-INT | Accepted | [G1 record](reviews/be3-web3-int.md#g1) on main `79e6e4f` · Real Go and PostgreSQL with synthetic providers. Physical devices and live providers pending |
+| WEB4-DRAFT | Web | Private draft storage and preview projection | G1 | Ready | [Packet](prompts/web4-draft.md) |
 | BE4 | Backend | Authorized media, posts, feeds and revocation | G1 | Waiting | — |
-| WEB4 | Web | Draft, video composer, Following and interactions | G1, BE4 contract | Waiting | — |
+| WEB4 | Web | Draft, video composer, Following and interactions | WEB4-DRAFT, reviewed BE4 contract and visual handoff | Waiting | — |
 | BE5 | Backend | Reviewed lesson projection and WCA source adapter | BE2, scheduling after BE4 for demo | Waiting | — |
 | WEB5 | Web | Sune lesson, practice return and WCA presentation | WEB4, BE5 contract | Waiting | — |
 | G2 | Coordinator | Review connected demo and identify release blockers | BE4, WEB4, BE5, WEB5 | Waiting | — |
@@ -39,12 +40,4 @@ A contract can be reviewed before its implementation. The web team may use expli
 
 ## Handoff messages
 
-Start both tasks in separate checkouts from [f3e2fc7](https://github.com/RenzoGT/cubecore/commit/f3e2fc77db153fe2f3d11a4ee0c85f8a6024d7d5), including inspection focus from PR #15. BE3 publishes a proposed SDL and contract commit early. The coordinator reviews that revision before WEB3-INT binds the real transport. BE3 owns services/api and publishes the sync contract early. WEB3-INT starts with the accepted identity contract and UI rules. Connect the actual sync transport after the BE3 schema review. Verify the combined revisions before G1.
-
-| Work packet | Suggested branch | First delivery |
-| --- | --- | --- |
-| [Backend · BE3 prompt](prompts/be3.md) | `feat/training-sync` | Publish operations and implement durable PostgreSQL synchronization |
-| [Web · WEB3-INT prompt](prompts/web3-int.md) | `feat/training-integration` | Connect identity and enrollment, apply UI-01–04, then integrate BE3 |
-
-
-Use the [review template](review.md#executor-report) for every handoff. The coordinator releases the next task as soon as its dependencies are satisfied.
+Start [WEB4-DRAFT](prompts/web4-draft.md) from G1 main 164d4ef on feat/private-post-drafts. Read the contract separately. Full WEB4 consumes the reviewed draft library, approved social design and BE4 SDL. The [roadmap](roadmap.md) tracks later work. Use the [review template](review.md#executor-report).

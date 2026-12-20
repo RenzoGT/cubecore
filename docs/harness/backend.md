@@ -30,7 +30,7 @@ Publish the [training contract](../architecture/timer.md#local-records-and-sync-
 
 ## BE4 · Private media and posts
 
-After G1, issue bounded upload tickets and validate ownership, processing state and audience at publication. Attach immutable training snapshots only with consent. Support Following, reactions, one reply level and saves. Test [SOCIAL-01 through SOCIAL-05](../../specs/social/README.md), API-03, API-04, API-06 and API-07. Exercise a revoked follower against a nested post, saved link, fresh ticket and old signed URL. Measure processing with synthetic video before recommending hosting. Keep messaging and moderation scheduled in the [MVP plan](roadmap.md).
+Review [posts-v1](posts-v1/README.md) and the [video test plan](../infrastructure/video-beta.md). Publish a buildable SDL revision and vectors before web transport integration. After G1, issue bounded upload tickets and validate ownership, processing state and audience at publication. Attach immutable training snapshots only with consent. Support Following, reactions, one reply level and saves. Test [SOCIAL-01 through SOCIAL-05](../../specs/social/README.md), API-03, API-04, API-06 and API-07. Exercise a revoked follower against a nested post, saved link, fresh ticket and old signed URL. Measure processing with synthetic video before recommending hosting. Keep messaging and moderation scheduled in the [MVP plan](roadmap.md).
 
 ## BE5 · Reviewed lesson and WCA
 

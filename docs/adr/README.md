@@ -11,3 +11,4 @@ Accepted records describe the chosen direction. Each record identifies implement
 | [0003 · Offline training](0003-training.md) | Accepted direction | Cold start, account isolation and duplicate replay on a phone |
 | [0004 · Credential ownership](0004-identity.md) | Proposed | Check login, recovery, revocation and delivery quotas |
 | [0005 · Closed beta hosting](0005-hosting.md) | Proposed | Measure video and WCA workloads, recovery and total spend |
+| [0006 · Private video](0006-video.md) | Proposed | Test signed access, startup and measured spend |

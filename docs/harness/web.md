@@ -41,9 +41,13 @@ Use [TIMER-01 through TIMER-07](../../specs/timer/README.md) and the [scoring ve
 3. Use the [training-v1 examples](training-v1/README.md) until BE3 publishes reviewed operations. Then regenerate client bindings and connect the durable sync transport. Keep synthetic peers confined to tests. Confirm queue survival, idempotency, conflict recovery, same-owner reauthentication and two-device isolation. Record pending provider checks separately.
 4. Run the existing WEB1, WEB2, WEB2-UI and training suites, training unit tests, contract vectors and pnpm verify. Attach the UI-01–04 evidence to the web review. G1 requires the [integrated journey](review.md#review-gates). A simulated server cannot prove durable synchronization. Track AUTH-09 separately for an authorized real provider and mail trial. Do not select a vendor, deploy or expose a test login.
 
+## WEB4-DRAFT · Private local drafts
+
+Use the [standalone packet](prompts/web4-draft.md) and [posts-v1](posts-v1/README.md). No visual or service dependency.
+
 ## WEB4 · From timer to feed
 
-After G1 and the BE4 contract, implement a private draft, explicit publication preview, video attachment, upload retry and the Following experience. Show one post model. Explain which data is shared and keep session details private. Test [SOCIAL-01 through SOCIAL-05](../../specs/social/README.md), revocation, reactions, comment and save. Verify empty and failure states with keyboard and touch.
+After WEB4-DRAFT, approved design and the reviewed BE4 contract, integrate the draft library, explicit publication preview, video attachment, upload retry and the Following experience. Show one post model. Explain which data is shared and keep session details private. Test [SOCIAL-01 through SOCIAL-05](../../specs/social/README.md), revocation, reactions, comment and save. Verify empty and failure states with keyboard and touch.
 
 ## WEB5 · Practice and provenance
 

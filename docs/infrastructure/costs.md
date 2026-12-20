@@ -2,7 +2,7 @@
 
 18 December 2026 · USD list prices · [Architecture and release plan](hosting.md)
 
-**Budget decision.** A single DigitalOcean VPS with private R2 storage is the only modeled package below R$150 per month for 100 and 1,000 active members. The estimate is **R$77.48** and **R$125.99** respectively. The latter leaves only R$11.41 after a 10% contingency. If the application needs a bigger host or a dedicated encoder, revisit the budget before scaling. None of these packages fits the original budget at 10,000 MAU.
+See the [updated video comparison](video-beta.md) for managed alternatives on the same VPS base. **Original three-package comparison.** A single DigitalOcean VPS with private R2 storage is the only modeled package below R$150 per month for 100 and 1,000 active members. The estimate is **R$77.48** and **R$125.99** respectively. The latter leaves only R$11.41 after a 10% contingency. If the application needs a bigger host or a dedicated encoder, revisit the budget before scaling. None of these packages fits the original budget at 10,000 MAU.
 
 All figures are planning estimates for one 30-day month. They are neither capacity guarantees nor invoices. No resources were provisioned. One monthly active user (MAU) means one distinct signed-in member active that month. MAU alone cannot predict concurrency or viewing habits.
 

@@ -57,11 +57,11 @@ Every component that loads, fails or changes ownership has the states below some
 
 | State | Where |
 | --- | --- |
-| Loading | 04 skeleton, F04 upload, F08 processing |
+| Loading | 04 skeleton, F04 upload, F08 processing in the draft |
 | Empty | 05 Following empty, 18 private profile, 21 saved with an unavailable item |
 | Error | 06 feed offline, F11 upload failure, 11 unavailable post |
 | Offline | 06, F10 |
-| Pending | 18 follow requested, F08 publishing, 19 follow requests |
+| Pending | 18 follow requested, F08 waiting for the video, 19 follow requests |
 | Disabled | F10 **Aguardando conexão** |
 | Selected | 09 reaction, 05 actions saved, F05 checks, F06 radio |
 | Destructive | 14 discard, 20 remove follower |

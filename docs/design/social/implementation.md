@@ -17,10 +17,11 @@ This file lists what each screen needs, what BE4 must provide and how WEB4 can b
 | Composer (12, F02) | Draft id, author audience default, linked attempt summary (event, value, penalty, source, PB flag, timestamp, revision), attachments, upload state per attachment, local save time |
 | Link solve (13) | Recent attempts of the viewer's own sessions with event, value, penalty, date, PB flag and whether a video is already attached |
 | Drafts (15) | Viewer's drafts with last edit time, kind, linked time, upload state, offline flag |
-| What to share (F05) | Which optional fields exist for this attempt (scramble, method, cube model, Ao5, Ao12) and their values |
+| What to share (F05) | Which optional fields exist for this attempt (scramble, method, cube model, Ao5, Ao12) and their values. All start unselected |
 | Audience (F06) | Profile privacy, allowed audiences |
 | Preview (F07) | Server-side validation result: badge eligibility, missing requirements, final audience, shared and private field lists |
-| Publishing (F08) | Post state (pending media, ready, failed) visible only to the author; cancel availability |
+| Video processing (F08) | Media state of the draft (uploading, processing, ready, failed) visible only to the author. Publish is enabled only when the media is ready |
+| Post preview (23) | Same validation as F07 for text and media posts: final audience and post kind |
 | Profile (16, 17, 18) | Display name, handle, avatar, bio, cover, follower and following counts, favorite events, WCA link state and id, best training time per event (if visible), official WCA bests with competition and date, posts and solve posts, viewer relationship (none, requested, following, follows you), privacy |
 | Followers (19) | Followers page with search, pending requests count and first names |
 | Saved (21) | Viewer's saved items with availability per item |
@@ -32,7 +33,7 @@ This file lists what each screen needs, what BE4 must provide and how WEB4 can b
 2. **Media processing state** · Pending, ready, failed, with a reason the client can show. Poster frame and duration on ready.
 3. **Draft persistence** · Drafts belong to the author only. The Timer attempt stays private; the draft references an attempt revision.
 4. **Publish once** · One idempotent publish operation that revalidates actor, audience, attempt revision, selected fields and media ownership, and computes badge eligibility on the server (SOCIAL-02, SOCIAL-03). A retry after timeout returns the same post.
-5. **Pending visibility** · A published post with media still processing is visible only to its author, then to its audience when media is ready, in one transition.
+5. **Ready media only** · Publish accepts only media that is ready and owned by the author. Media still uploading or processing belongs to the private draft. No post, badge, feed entry or notification exists before a successful publish (SOCIAL-02).
 6. **Snapshot** · The post stores the shared values at publish time. Later edits to training do not change it.
 7. **Source and provenance** · The server sets the source. Clients can never mark a result as WCA or official.
 8. **Feeds** · Following in reverse chronological order. For you with simple, explainable rules and a reason string. Exclude content the viewer cannot see.
@@ -52,12 +53,12 @@ Each item should be demonstrated in light and dark, at 390 px and 1280 px, with 
 4. Video uploads while the member edits, with real progress, cancel, failure, **Tentar de novo** and **Remover**. A failure never deletes the draft.
 5. Optional fields start unchecked. Notes and session history are not offered. The preview lists shared and private fields.
 6. Audience offers **Todos os membros** and **Seguidores aprovados** as radio rows, defaulting to the profile setting (private profile: approved followers; public profile: all members).
-7. A linked solve cannot be published without the preview. **Publicar** in the preview creates exactly one post, even after a timeout and retry (SOCIAL-03).
-8. While media processes, the post is visible to the author with a cancel option, and invisible to others.
+7. No post, with or without a linked solve, is published without the preview. **Publicar** in the preview creates exactly one post, even after a timeout and retry (SOCIAL-03).
+8. While media uploads or processes, the member stays in the private draft or preview and **Publicar** reads **Aguardando o vídeo**. Test upload failure, cancellation, reconnect during processing and a duplicate publish retry: none of them creates a post, badge or notification before one successful publish.
 9. The feed renders text, video, lesson, solve and time-card posts with one post component, Seguindo and Para você tabs, skeleton, empty and offline states.
 10. Video autoplays muted under the visibility rules, one at a time, with a global sound toggle.
 11. Tap likes, long-press opens reactions, choosing again replaces, tapping the active reaction removes. Only the post author can open the list of who reacted. Replies render one level deep. Saves are private (SOCIAL-04).
-12. Removing a follower shows the confirmation, and that member loses the post in every surface listed in SOCIAL-05, including saved items, which then read **Indisponível**.
+12. Removing a follower shows the confirmation, and that member loses the post in every surface listed in SOCIAL-05, including saved items, which drop out of the list on refresh. An old link opens the unavailable screen (13).
 13. Deleted, revoked and unknown posts show the same unavailable screen.
 14. Closing the composer with changes asks to save or discard. Drafts are listed and resumable.
 15. No time on any social screen uses a decimal comma (UI-01). No generic select appears (UI-04).

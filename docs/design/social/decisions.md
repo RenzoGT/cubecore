@@ -33,7 +33,7 @@ Three directions were drawn on the same timeline ([board](explorations/feed-dire
 | Weakness | Text and lessons look secondary; contrast depends on the frame | Video becomes a detail; reads like a spreadsheet | Less impact than A, scrolls more than B |
 | Future use | Immersive video mode | Compact list in the profile's Treino tab | **MVP feed** |
 
-C keeps the founder-approved feed and only adds what the social scope needs: feedback chip, penalties, reactions, upload and processing states.
+C keeps the founder-approved feed and only adds what the social scope needs: feedback chip, penalties and reactions. Upload and processing states stay in the private draft.
 
 ### Solve post · S-A Faixa de resultado
 
@@ -45,8 +45,7 @@ Details are on demand: tapping the result strip or the **Solve** badge opens the
 
 One composer holds text, media, a linked solve and a lesson attachment ([board](explorations/composer-directions.png)). Choices open in sheets over the draft: what to share, who can see, add video. K-B, a four-step wizard, was rejected because it is slow for frequent posters and cannot serve text posts without a second composer. Its guidance survives as copy inside K-A.
 
-- Text and media posts publish with **Publicar** from the composer.
-- A post with a linked solve shows **Revisar post**, then a [preview](light/F07-previa.png) with **Publicar** and **Voltar e editar**.
+- Every new post, including text and media, shows **Revisar post**, then a preview with the final audience, **Publicar** and **Voltar e editar** ([23](light/23-previa-post.png), [F07](light/F07-previa.png)). This follows the [architecture](../../architecture/overview.md) rule that a new post needs its own preview.
 - Closing with changes opens [Salvar este rascunho?](light/14-descartar.png) with Save as the primary action. Discard is secondary and destructive.
 - Drafts are listed in [Rascunhos](light/15-rascunhos.png), with upload failures and offline drafts flagged.
 
@@ -70,11 +69,11 @@ Pushed screens with a persistent text field, such as post details, hide the bott
 
 - **Reactions** · Tap the heart to like. Long-press opens the picker with heart, fogo, aplausos, impressionante and risada. One current reaction per person; choosing again replaces it; tapping the active reaction removes it. The count is the total of all reactions. ([09](light/09-reacoes.png))
 - **Comments** · One reply level. Replies to a reply attach to the same thread with an @mention. The post author gets an **Autora** or **Autor** tag.
-- **Save** · Private. Revoked or deleted items stay in the list as **Indisponível** until the member removes them ([21](light/21-salvos.png)).
+- **Save** · Private. When access ends or the post is deleted, the item drops out of the list on the next refresh ([21](light/21-salvos.png), SOCIAL-05). An old link to it opens the neutral [unavailable screen](light/11-indisponivel.png).
 - **Unavailable content** · Deleted, revoked and never-authorized posts show the same neutral screen so access state never leaks ([11](light/11-indisponivel.png)).
 - **Remove follower** · Silent for the removed member. Confirmation explains that posts, videos and training disappear for them, including through links and saves ([20](light/20-remover-seguidor.png)).
 - **Follow requests** · Grouped at the top of Notificações and of the followers list ([19](light/19-seguidores.png), [22](light/22-notificacoes.png)).
-- **Upload** · Video uploads while the member writes. After **Publicar**, the post is visible only to the author with a processing state until the media is ready, then becomes visible to the audience in one step ([F08](light/F08-publicando.png)). If processing fails, the post returns to drafts with the video flagged.
+- **Upload** · Video uploads while the member writes, privately, as part of the draft. **Publicar** stays disabled as **Aguardando o vídeo** until the media is ready and owned by the author ([F08](light/F08-video-processando.png)). Only then, after the member confirms in the preview, the client submits one publish. Before that there is no post, badge or notification for anyone (SOCIAL-02). If processing fails, the draft keeps the video flagged with **Tentar de novo** and **Remover**.
 - **Offline** · Drafts are saved on the device. **Publicar** turns into **Aguardando conexão**. Reconnecting never publishes by itself; the member taps Publicar again ([F10](light/F10-offline.png), SOCIAL-01).
 
 ## Proposals that adjust approved material

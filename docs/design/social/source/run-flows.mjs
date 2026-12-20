@@ -18,11 +18,11 @@ const MAIN = [
  ['F02-rascunho','4 · Rascunho preenchido','Tempo, modalidade e origem vêm do Timer e ficam travados. O rascunho é privado e salvo no dispositivo.'],
  ['F03-adicionar-video','5 · Anexar vídeo','Gravar ou escolher da galeria. O aviso lembra que vídeo mostra a resolução, mas não a torna oficial.'],
  ['F04-enviando','5 · Envio em segundo plano','O envio segue enquanto a pessoa escreve. O checklist mostra o que falta para o selo Solve.'],
- ['F05-o-que-compartilhar','6 · Escolher o que compartilhar','Scramble, método, cubo e médias são opcionais. Notas e histórico da sessão nunca saem.'],
+ ['F05-o-que-compartilhar','6 · Escolher o que compartilhar','Nada opcional vem marcado. A pessoa escolhe scramble, método, cubo ou médias. Notas e histórico nunca saem.'],
  ['F06-audiencia','7 · Quem pode ver','Todos os membros ou seguidores aprovados. Para manter privado, salvar como rascunho.'],
  ['F07-previa','8 · Prévia obrigatória','Mostra o post como os outros verão e resume o que é compartilhado e o que fica privado.'],
- ['F08-publicando','9 · Publicar','O post entra no feed só para a autora até o vídeo ficar pronto. Cancelar ainda é possível.'],
- ['F09-publicado','10 · Ver no feed','Confirmação com atalho para o post. Reações e comentários começam aqui.'],
+ ['F08-video-processando','9 · Se o vídeo não terminou','A mesma prévia, com Publicar bloqueado até o vídeo ficar pronto. Antes disso não existe post, selo nem notificação.'],
+ ['F09-publicado','10 · Ver no feed','A pessoa toca Publicar com tudo pronto. Repetir após falha devolve o mesmo post.'],
 ];
 const BR = [
  ['F10-offline','Sem conexão','A partir da etapa 4. O rascunho fica salvo e a publicação espera a conexão; nada sai sem a pessoa confirmar de novo.'],

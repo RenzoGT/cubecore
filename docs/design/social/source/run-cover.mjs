@@ -13,8 +13,8 @@ const body = `<Frame name="Capa" w="hug" flex="row" gap={56} p={72} rounded={36}
   <Frame name="Índice" w="fill" flex="col">${tx('PÁGINAS',{size:12,w:700,color:'secondary',ls:'6%'})}
    ${item('01','Explorações','Feed A/B/C, post de resolução S-A/S-B e composer K-A/K-B, com prós, contras e recomendação.')}
    ${item('02','Componentes','15 conjuntos com variantes; claro no principal e escuro por instâncias.')}
-   ${item('03','Light','34 telas da direção recomendada: feed, post, composer, perfil, interações e fluxo.')}
-   ${item('04','Dark','As mesmas 34 telas no modo escuro, pela variável Three faces.')}
+   ${item('03','Light','35 telas da direção recomendada: feed, post, composer, perfil, interações e fluxo.')}
+   ${item('04','Dark','As mesmas 35 telas no modo escuro, pela variável Three faces.')}
    ${item('05','Fluxos e navegação','Timer → publicação em dez etapas, estados alternativos e arquitetura do MVP.')}</Frame>
   <Frame name="Princípios" w="fill" flex="col" gap={16}>${tx('PRINCÍPIOS',{size:12,w:700,color:'secondary',ls:'6%'})}
    <Frame w="fill" flex="row" gap={28}><Frame grow={1} flex="col" gap={16}>${pr('Conteúdo antes de enfeite','Sem cartões dentro de cartões. Divisória só entre posts, sombra só em camadas flutuantes.')}${pr('Resultado legível em um olhar','Tempo grande com ponto decimal, origem e recorde numa faixa abaixo da mídia.')}${pr('Publicar é sempre uma escolha','O Timer salva treino privado. Nada sai sem rascunho, prévia e toque em Publicar.')}</Frame>

@@ -48,7 +48,7 @@ Every gesture has a visible button equivalent for keyboard, switch and screen-re
 - Only one video plays at a time. Pause when it leaves the viewport or a sheet covers it.
 - Loop short clips silently in the feed. In post details, play once and show replay.
 - Show captions when the uploader provides them. Video without captions still needs a text description in the caption for context.
-- The processing state is visible only to the author. Viewers never see a broken or half-processed video.
+- Upload and processing happen inside the private draft. Viewers never see a broken or half-processed video, because the post is created only with ready media.
 - Signed media URLs expire. On expiry the client requests a fresh URL, which rechecks access (SOCIAL-05, PROFILE-04).
 
 ## Accessibility

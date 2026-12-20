@@ -6,7 +6,7 @@
 
 ## What the package contains
 
-- An editable OpenPencil document with five pages: explorations, components, 34 light screens, the same 34 in dark, and flows with navigation. If the `.fig` is missing, regenerate it from the [source scripts](../design/social/source/README.md).
+- An editable OpenPencil document with five pages: explorations, components, 35 light screens, the same 35 in dark, and flows with navigation. If the `.fig` is missing, regenerate it from the [source scripts](../design/social/source/README.md).
 - PNG exports of every screen, exploration, component board and flow.
 - Decisions with alternatives, the recommended direction and open questions.
 - Data needed per screen, backend dependencies, WEB4 acceptance criteria and the MVP split.
@@ -23,11 +23,13 @@
 
 ## For the BE4 executor
 
-Read [implementation.md](../design/social/implementation.md#backend-dependencies-for-be4). The design depends on authorized upload with real progress, media processing states, author-only drafts, an idempotent publish that computes badge eligibility on the server, author-only visibility while media processes, post snapshots, server-set provenance, revocation across every surface, a single unavailable outcome and rate limits. Agree operation shapes with WEB4 as the [contracts boundary](contracts.md) describes. The design does not define GraphQL names.
+Read [implementation.md](../design/social/implementation.md#backend-dependencies-for-be4). The design depends on authorized upload with real progress, media processing states, author-only drafts, an idempotent publish that computes badge eligibility on the server, publish only with ready owned media, post snapshots, server-set provenance, revocation across every surface, a single unavailable outcome and rate limits. The client never submits a publish for media that is still uploading or processing. Agree operation shapes with WEB4 as the [contracts boundary](contracts.md) describes. The design does not define GraphQL names.
 
 ## For the WEB4 executor
 
 Use the light and dark screens as the reference for the social scope, in addition to the Studio. Map components to `packages/ui` before adding new ones; [components.md](../design/social/components.md) lists the sets and states. Implement the motion and accessibility rules in [interactions.md](../design/social/interactions.md). Demonstrate the [WEB4 acceptance criteria](../design/social/implementation.md#web4-acceptance-criteria) alongside SOCIAL-01 to SOCIAL-05.
+
+**Future scope, not WEB4.** Image export (**Salvar imagem**, marked **Em breve** on [screen 10](../design/social/light/10-compartilhar.png)), session summary posts and polls come after WEB4. Implement the share sheet without the image action, or show it disabled with the same label.
 
 ## Founder decisions
 

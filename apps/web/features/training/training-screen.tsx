@@ -7,6 +7,10 @@ import { formatTime, formatRawSeconds } from "./format.ts";
 import { Choice, Picker } from "@repo/ui/choice";
 import { Button } from "@repo/ui/button";
 import { Icon } from "@repo/ui/icon";
+import { ActivityStatus } from "@repo/ui/cube-loader";
+import type { Progress } from "@repo/ui/cube-loader";
+import { PersonalBest } from "@repo/ui/personal-best";
+import type { BestCelebration } from "@repo/ui/personal-best";
 import { TrainingTrend } from "@repo/ui/training-trend";
 import { trainingCopy } from "./copy.ts";
 import type { TrainingCopy, TrainingLocale } from "./copy.ts";
@@ -185,7 +189,10 @@ export function TrainingScreen({
   store: AccountStore;
   initial: AccountRecords;
   offline?: "ready" | "failed";
-  onSync?: (signal: AbortSignal) => Promise<AccountRecords>;
+  onSync?: (
+    signal: AbortSignal,
+    onProgress?: (progress: Progress) => void,
+  ) => Promise<AccountRecords>;
   syncReadOnly?: boolean;
   generate?: Generate;
   clock?: () => number;
@@ -216,6 +223,11 @@ export function TrainingScreen({
     | "syncBlocked"
     | null
   >(null);
+  const [syncProgress, setSyncProgress] = useState<Progress>();
+  const [celebration, setCelebration] = useState<BestCelebration | null>(
+    null,
+  );
+  const celebrated = useRef(new Set<string>());
   const [last, setLast] = useState<number | null | undefined>();
   const [edit, setEdit] = useState<string | null>(null);
   const [deletion, setDeletion] = useState<string | null>(null);
@@ -302,10 +314,31 @@ export function TrainingScreen({
   async function commit(next: Candidate) {
     if (submitInProgress.current) return;
     submitInProgress.current = true;
+    // The record to beat is read before saving; a retry sees the same value.
+    const previousBest = best;
     setCandidate(next);
     setStatus("saving");
+    setCelebration(null);
     try {
       setRecords(await store.update((data) => saveAttempt(data, next)));
+      // Celebrate only after the local commit, once per attempt, never for a tie.
+      const value = single(next.measurement);
+      if (
+        value !== null &&
+        previousBest !== null &&
+        value < previousBest &&
+        !celebrated.current.has(next.entityId)
+      ) {
+        celebrated.current.add(next.entityId);
+        setCelebration({
+          id: next.entityId,
+          chip: copy.newBest + " · −" + formatTime(previousBest - value) + " s",
+          detail: copy.previousBest + " " + formatTime(previousBest),
+          announcement: copy.bestAnnouncement
+            .replace("%time", formatTime(value))
+            .replace("%diff", formatTime(previousBest - value)),
+        });
+      }
       marker.current = null;
       setCandidate(null);
       setInterrupted(null);
@@ -457,8 +490,11 @@ export function TrainingScreen({
     const controller = new AbortController();
     syncRequest.current = controller;
     setSyncStatus("syncing");
+    setSyncProgress(undefined);
     try {
-      const next = await onSync(controller.signal);
+      const next = await onSync(controller.signal, (progress) => {
+        if (!controller.signal.aborted) setSyncProgress(progress);
+      });
       if (controller.signal.aborted) return;
       setRecords(next);
       setSyncStatus(syncReadOnly ? "syncReadComplete" : "syncComplete");
@@ -524,6 +560,20 @@ export function TrainingScreen({
       worker.controller?.postMessage("prune-training-cache");
     return () => worker.removeEventListener("message", respond);
   }, [offline, unavailable]);
+  useEffect(() => {
+    if (!celebration) return;
+    // Any timer input ends the celebration at once and is handled normally.
+    const cancel = (event: Event) => {
+      if (event instanceof KeyboardEvent && event.key !== " ") return;
+      setCelebration(null);
+    };
+    window.addEventListener("pointerdown", cancel, { passive: true });
+    window.addEventListener("keydown", cancel, { passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", cancel);
+      window.removeEventListener("keydown", cancel);
+    };
+  }, [celebration]);
   const inspectionMark = inspectionPenalty(input.inspectionElapsed);
   const hint =
     input.state.phase === "running"
@@ -627,6 +677,10 @@ export function TrainingScreen({
               </Button>
             </div>
             <div className="training-reading">
+              <PersonalBest
+                celebration={focused ? null : celebration}
+                className="training-best-moment"
+              >
               <button
                 type="button"
                 className="training-pad"
@@ -656,6 +710,7 @@ export function TrainingScreen({
                     " · " + copy.cancel + " (Escape)"}
                 </span>
               </button>
+              </PersonalBest>
 
               <p className="training-best">
                 <Icon name="competitions" />
@@ -733,26 +788,49 @@ export function TrainingScreen({
         )}
 
         {status && (
-          <p role={status.endsWith("Error") ? "alert" : "status"}>
-            {status === "saved" && <Icon name="check" />}
-            {copy[status]}
-            {status === "saved" && last !== undefined && (
-              <span className="training-visually-hidden">
-                {" · " + formatTime(last)}
-              </span>
-            )}
-          </p>
+          <ActivityStatus
+            state={
+              status === "saving"
+                ? "working"
+                : status === "saved"
+                  ? "done"
+                  : "failed"
+            }
+            label={copy[status]}
+            detail={
+              status === "saved" &&
+              last !== undefined && (
+                <span className="training-visually-hidden">
+                  {" · " + formatTime(last)}
+                </span>
+              )
+            }
+          />
         )}
         {syncStatus && (
-          <p
-            role={
-              syncStatus === "syncFailed" || syncStatus === "syncBlocked"
-                ? "alert"
-                : "status"
+          <ActivityStatus
+            state={
+              syncStatus === "syncing"
+                ? "working"
+                : syncStatus === "syncFailed" || syncStatus === "syncBlocked"
+                  ? "failed"
+                  : "done"
             }
-          >
-            {copy[syncStatus]}
-          </p>
+            tempo="calm"
+            progress={syncStatus === "syncing" ? syncProgress : undefined}
+            label={copy[syncStatus]}
+            detail={
+              syncStatus === "syncing" &&
+              syncProgress && (
+                <span>
+                  {" · " +
+                    copy.syncProgress
+                      .replace("%done", String(syncProgress.done))
+                      .replace("%total", String(syncProgress.total))}
+                </span>
+              )
+            }
+          />
         )}
         {offline && (
           <p role={offline === "ready" ? "status" : "alert"}>

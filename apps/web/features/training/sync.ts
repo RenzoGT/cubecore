@@ -199,8 +199,15 @@ export async function syncTraining(
   transport: TrainingTransport,
   signal: AbortSignal,
   allowWrites = true,
+  onProgress?: (progress: { done: number; total: number }) => void,
 ) {
   let records = await store.read();
+  // Progress counts only operations whose receipts were committed locally.
+  const total = allowWrites ? records.queue.length : 0;
+  const report = () =>
+    total &&
+    onProgress?.({ done: total - Math.min(total, records.queue.length), total });
+  report();
   let snapshotRecovered = false;
   for (;;) {
     signal.throwIfAborted();
@@ -228,6 +235,7 @@ export async function syncTraining(
       applyResults(current, operations, results);
       applyPage(current, page, after);
     });
+    report();
     if (!page.hasMore && (!allowWrites || !nextBatch(records).length))
       return records;
   }

@@ -1,6 +1,6 @@
 # CubeCore delivery harness
 
-**Next · [BE4 and WEB-MOTION in parallel](be4-web-motion.md).** Both started from 46aa247. [BE4 is accepted](reviews/be4.md#retest-at-51a9109) with contract be4-posts-1 released for WEB4. [WEB4-DRAFT](reviews/web4-draft.md) and [social and motion design](reviews/social-motion.md) are accepted. Physical devices and live providers remain open.
+**Next · [WEB-MOTION sync correction](reviews/web-motion-retest.md#opus-handoff).** Keep PR #30 in draft until the late-conflict regression and the training browser suite pass independent review. [BE4 is accepted](reviews/be4.md#retest-at-51a9109) with a synthetic media provider. WEB4 awaits an integration base. Physical devices and live providers remain open.
 
 ## Start here
 
@@ -31,7 +31,7 @@ The coordinator updates this table after receiving a start, block, review or acc
 | G1 | Coordinator | Review integrated login and five offline solves | BE3, WEB3-INT | Accepted | [G1 record](reviews/be3-web3-int.md#g1) on main `79e6e4f` · Real Go and PostgreSQL with synthetic providers. Physical devices and live providers pending |
 | WEB4-DRAFT | Web | Private draft storage and preview projection | G1 | Accepted | [PR #24](https://github.com/RenzoGT/cubecore/pull/24) · [Review](reviews/web4-draft.md) |
 | BE4 | Backend | Authorized media, posts, feeds and revocation | G1 | Accepted | [PR #28](https://github.com/RenzoGT/cubecore/pull/28) · [51a9109 retest](reviews/be4.md#retest-at-51a9109) · Contract `be4-posts-1`. Synthetic media provider only |
-| WEB-MOTION | Web | Shared motion, loaders and timer-safe integration | DESIGN-SOCIAL, WEB4-DRAFT | Review | [fb30fce independent review](reviews/web-motion.md) · Integration blocked pending web executor fixes |
+| WEB-MOTION | Web | Shared motion, loaders and timer-safe integration | DESIGN-SOCIAL, WEB4-DRAFT | Blocked | [PR #30](https://github.com/RenzoGT/cubecore/pull/30) · [0219aaf independent retest](reviews/web-motion-retest.md) · Sync completion blocks integration |
 | DESIGN-SOCIAL | Design | Social screens and motion references | G1 | Accepted | [PR #22](https://github.com/RenzoGT/cubecore/pull/22) · [Retest](reviews/social-motion.md) |
 | WEB4 | Web | Draft, video composer, Following and interactions | WEB4-DRAFT, reviewed BE4 contract and visual handoff | Waiting | Contract `be4-posts-1` [released](reviews/be4.md#contract-review-for-web4) and BE4 merged as `5bf1260`. Waits for an integration base |
 | BE5 | Backend | Reviewed lesson projection and WCA source adapter | BE2, scheduling after BE4 for demo | Waiting | — |

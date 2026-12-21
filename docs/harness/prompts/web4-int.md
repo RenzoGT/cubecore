@@ -1,5 +1,7 @@
 # WEB4-INT · Authenticated app integration and end-to-end proof
 
+**[Feed refresh decision](../prompts/web4-a-r1.md).** Pull down from the top to reveal the interactive cube. No permanent reload button. Keep keyboard activation on focus. Only WEB4-A may merge e8b632c to use shared Motion now. INT preserves this single gesture owner.
+
 [Delivery plan](../web4/README.md) · [Interfaces](../web4/interfaces.md) · [Reviews](../review.md)
 
 ```text

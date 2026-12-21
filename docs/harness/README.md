@@ -1,6 +1,6 @@
 # CubeCore delivery harness
 
-**Next · [WEB4 parallel delivery](web4/README.md).** DATA, A, B and C can start from 488cbe3. [WEB-MOTION passed R2](reviews/web-motion-retest-2.md). WEB4-INT still waits for all four modules. Mobile experiments remain on hold.
+**Next · [WEB4 parallel delivery](web4/README.md).** DATA awaits review. A needs [gesture refresh](prompts/web4-a-r1.md). B and C retain 488cbe3. [WEB-MOTION passed R2](reviews/web-motion-retest-2.md). WEB4-INT still waits for all four modules. Mobile experiments remain on hold.
 
 ## Start here
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Coordinator | Read the [review procedure](review.md) and confirm each executor's base revision | Own planning, scope, contracts, reviews, evidence, Git integration and release decisions with Renzo. Route implementation and fixes to the executors |
 | Backend | [BE4 accepted](reviews/be4.md#retest-at-51a9109) | Review contract gaps without changing the wire underneath WEB4 |
-| Web | [Choose one WEB4 assignment](web4/README.md) | Follow the [interface and ownership rules](web4/interfaces.md). Keep the assigned module bases unchanged |
+| Web | [Choose one WEB4 assignment](web4/README.md) | Follow the [interface and ownership rules](web4/interfaces.md). Only A may merge e8b632c for refresh |
 
 Task IDs follow the work. BE identifies backend tasks, WEB identifies client tasks and G identifies integration reviews. Renzo can reassign a role without changing the task, its branch or its acceptance criteria.
 
@@ -33,8 +33,8 @@ The coordinator updates this table after receiving a start, block, review or acc
 | BE4 | Backend | Authorized media, posts, feeds and revocation | G1 | Accepted | [PR #28](https://github.com/RenzoGT/cubecore/pull/28) · [51a9109 retest](reviews/be4.md#retest-at-51a9109) · Contract `be4-posts-1`. Synthetic media provider only |
 | WEB-MOTION | Web | Shared motion, loaders and timer-safe integration | DESIGN-SOCIAL, WEB4-DRAFT | Accepted | [PR #30](https://github.com/RenzoGT/cubecore/pull/30) · [R2 at aec2c41](reviews/web-motion-retest-2.md) · Merged a31eb22. Two-tab sync conflict verified with synthetic peer |
 | DESIGN-SOCIAL | Design | Social screens and motion references | G1 | Accepted | [PR #22](https://github.com/RenzoGT/cubecore/pull/22) · [Retest](reviews/social-motion.md) |
-| WEB4-DATA | Web | GraphQL client, session and media transport | 488cbe3, approved BE4 and design | Ready | [Packet](prompts/web4-data.md) |
-| WEB4-A | Web | Feed, post detail and playback | 488cbe3, approved BE4 and design | Ready | [Packet](prompts/web4-a.md) |
+| WEB4-DATA | Web | GraphQL client, session and media transport | 488cbe3, approved BE4 and design | Review pending | [393905b](https://github.com/RenzoGT/cubecore/commit/393905b37bbb5ab89ef47b567d10f23bb76dfd54) · [Independent review](prompts/web4-data-review.md) |
+| WEB4-A | Web | Feed, post detail and playback | 488cbe3, approved BE4 and design | Changes requested | [3efcabb](https://github.com/RenzoGT/cubecore/commit/3efcabbb8488105939d74c93fef2586ed8eb2ac4) · [Pull to refresh](prompts/web4-a-r1.md) |
 | WEB4-B | Web | Private drafts, video upload and publication | 488cbe3, approved BE4 and design | Ready | [Packet](prompts/web4-b.md) |
 | WEB4-C | Web | Profiles, follows and interactions | 488cbe3, approved BE4 and design | Ready | [Packet](prompts/web4-c.md) |
 | WEB4-INT | Web | Authenticated app integration and end-to-end proof | DATA, A, B, C and WEB-MOTION | Waiting | [Packet](prompts/web4-int.md) |

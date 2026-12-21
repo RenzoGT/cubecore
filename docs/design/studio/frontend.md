@@ -1,5 +1,7 @@
 # CubeCore frontend visual standard
 
+**[Feed refresh decision](../../harness/prompts/web4-a-r1.md).** Pull down from the top to reveal the interactive cube. No permanent reload button. Keep keyboard activation on focus. The top layer follows the drag. Release past the threshold to refresh the active tab once.
+
 **Approved by Renzo on 18 December 2026.** Use this reference for new work and updates to existing screens. The [reference gallery](README.md) and [interactive prototype](index.html) were introduced in [4f39f28](https://github.com/RenzoGT/cubecore/commit/4f39f28ca89d338ba4022c85b6a96e9a650d7335). [WEB2-UI](../../harness/prompts/web2-ui.md) is the first implementation pass.
 
 ## Product UI rules

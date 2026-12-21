@@ -210,12 +210,27 @@ DELETE FROM social_local_objects WHERE media_id = $1;
 UPDATE social_media SET state = 'PROCESSING', bytes_received = bytes_expected WHERE id = $1 AND state = 'UPLOADING';
 
 -- name: ClaimMedia :one
-UPDATE social_media SET lease_id = sqlc.arg(lease_id), lease_until = sqlc.arg(lease_until), attempts = attempts + 1
-WHERE id = (
-    SELECT m.id FROM social_media m WHERE m.state = 'PROCESSING' AND (m.lease_until IS NULL OR m.lease_until <= sqlc.arg(now))
+-- Reconcile an exhausted job under the same row lock used by callbacks
+-- and claims. Discard its private bytes in the same statement.
+WITH candidate AS (
+    SELECT m.id, (m.attempts >= sqlc.arg(attempt_limit)::int)::boolean AS exhausted
+    FROM social_media m
+    WHERE m.state = 'PROCESSING' AND (m.lease_until IS NULL OR m.lease_until <= sqlc.arg(now))
     ORDER BY m.upload_expires_at, m.id LIMIT 1 FOR UPDATE SKIP LOCKED
+), claimed AS (
+    UPDATE social_media m SET
+        state = CASE WHEN c.exhausted THEN 'FAILED' ELSE m.state END,
+        failure = CASE WHEN c.exhausted THEN 'PROCESSING_FAILED' ELSE NULL END,
+        attempts = CASE WHEN c.exhausted THEN m.attempts ELSE m.attempts + 1 END,
+        lease_id = CASE WHEN c.exhausted THEN NULL ELSE sqlc.arg(lease_id)::uuid END,
+        lease_until = CASE WHEN c.exhausted THEN NULL ELSE sqlc.arg(lease_until)::timestamptz END
+    FROM candidate c WHERE m.id = c.id
+    RETURNING m.*
+), discarded AS (
+    DELETE FROM social_local_objects o USING claimed c
+    WHERE o.media_id = c.id AND c.state = 'FAILED'
 )
-RETURNING *;
+SELECT * FROM claimed;
 
 -- name: FinishMedia :exec
 UPDATE social_media SET state = $2, failure = $3, duration_ms = $4, width = $5, height = $6,
@@ -233,8 +248,12 @@ SELECT digest FROM social_media_events WHERE id = $1 AND media_id = $2;
 UPDATE social_media SET state = 'EXPIRED', failure = NULL, lease_id = NULL, lease_until = NULL WHERE id = $1 RETURNING *;
 
 -- name: ClaimExpiredMedia :many
+-- A final attempt must be allowed to finish or reconcile after its lease.
+-- Its terminal failure remains visible after the unlinked object retention.
 SELECT id FROM social_media
-WHERE state <> 'EXPIRED' AND (retain_until <= $1 OR (state = 'UPLOADING' AND upload_expires_at <= $1))
+WHERE state <> 'EXPIRED' AND (retain_until <= sqlc.arg(now) OR (state = 'UPLOADING' AND upload_expires_at <= sqlc.arg(now)))
+ AND NOT (attempts >= sqlc.arg(attempt_limit)::int AND
+          (state = 'PROCESSING' OR (state = 'FAILED' AND failure IS NOT DISTINCT FROM 'PROCESSING_FAILED')))
  AND NOT EXISTS (SELECT 1 FROM social_posts WHERE social_posts.media_id = social_media.id)
 ORDER BY retain_until, id LIMIT 20 FOR UPDATE SKIP LOCKED;
 

@@ -35,12 +35,21 @@ func (q *Queries) AckOutbox(ctx context.Context, db DBTX, arg AckOutboxParams) (
 const claimExpiredMedia = `-- name: ClaimExpiredMedia :many
 SELECT id FROM social_media
 WHERE state <> 'EXPIRED' AND (retain_until <= $1 OR (state = 'UPLOADING' AND upload_expires_at <= $1))
+ AND NOT (attempts >= $2::int AND
+          (state = 'PROCESSING' OR (state = 'FAILED' AND failure IS NOT DISTINCT FROM 'PROCESSING_FAILED')))
  AND NOT EXISTS (SELECT 1 FROM social_posts WHERE social_posts.media_id = social_media.id)
 ORDER BY retain_until, id LIMIT 20 FOR UPDATE SKIP LOCKED
 `
 
-func (q *Queries) ClaimExpiredMedia(ctx context.Context, db DBTX, retainUntil time.Time) ([]uuid.UUID, error) {
-	rows, err := db.Query(ctx, claimExpiredMedia, retainUntil)
+type ClaimExpiredMediaParams struct {
+	Now          time.Time
+	AttemptLimit int32
+}
+
+// A final attempt must be allowed to finish or reconcile after its lease.
+// Its terminal failure remains visible after the unlinked object retention.
+func (q *Queries) ClaimExpiredMedia(ctx context.Context, db DBTX, arg ClaimExpiredMediaParams) ([]uuid.UUID, error) {
+	rows, err := db.Query(ctx, claimExpiredMedia, arg.Now, arg.AttemptLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -60,23 +69,62 @@ func (q *Queries) ClaimExpiredMedia(ctx context.Context, db DBTX, retainUntil ti
 }
 
 const claimMedia = `-- name: ClaimMedia :one
-UPDATE social_media SET lease_id = $1, lease_until = $2, attempts = attempts + 1
-WHERE id = (
-    SELECT m.id FROM social_media m WHERE m.state = 'PROCESSING' AND (m.lease_until IS NULL OR m.lease_until <= $3)
+WITH candidate AS (
+    SELECT m.id, (m.attempts >= $1::int)::boolean AS exhausted
+    FROM social_media m
+    WHERE m.state = 'PROCESSING' AND (m.lease_until IS NULL OR m.lease_until <= $2)
     ORDER BY m.upload_expires_at, m.id LIMIT 1 FOR UPDATE SKIP LOCKED
+), claimed AS (
+    UPDATE social_media m SET
+        state = CASE WHEN c.exhausted THEN 'FAILED' ELSE m.state END,
+        failure = CASE WHEN c.exhausted THEN 'PROCESSING_FAILED' ELSE NULL END,
+        attempts = CASE WHEN c.exhausted THEN m.attempts ELSE m.attempts + 1 END,
+        lease_id = CASE WHEN c.exhausted THEN NULL ELSE $3::uuid END,
+        lease_until = CASE WHEN c.exhausted THEN NULL ELSE $4::timestamptz END
+    FROM candidate c WHERE m.id = c.id
+    RETURNING m.id, m.owner_id, m.media_type, m.bytes_expected, m.bytes_received, m.state, m.failure, m.duration_ms, m.width, m.height, m.upload_expires_at, m.retain_until, m.lease_id, m.lease_until, m.attempts
+), discarded AS (
+    DELETE FROM social_local_objects o USING claimed c
+    WHERE o.media_id = c.id AND c.state = 'FAILED'
 )
-RETURNING id, owner_id, media_type, bytes_expected, bytes_received, state, failure, duration_ms, width, height, upload_expires_at, retain_until, lease_id, lease_until, attempts
+SELECT id, owner_id, media_type, bytes_expected, bytes_received, state, failure, duration_ms, width, height, upload_expires_at, retain_until, lease_id, lease_until, attempts FROM claimed
 `
 
 type ClaimMediaParams struct {
-	LeaseID    uuid.NullUUID
-	LeaseUntil *time.Time
-	Now        *time.Time
+	AttemptLimit int32
+	Now          *time.Time
+	LeaseID      uuid.UUID
+	LeaseUntil   time.Time
 }
 
-func (q *Queries) ClaimMedia(ctx context.Context, db DBTX, arg ClaimMediaParams) (SocialMedium, error) {
-	row := db.QueryRow(ctx, claimMedia, arg.LeaseID, arg.LeaseUntil, arg.Now)
-	var i SocialMedium
+type ClaimMediaRow struct {
+	ID              uuid.UUID
+	OwnerID         uuid.UUID
+	MediaType       string
+	BytesExpected   int32
+	BytesReceived   int32
+	State           string
+	Failure         *string
+	DurationMs      pgtype.Int4
+	Width           pgtype.Int4
+	Height          pgtype.Int4
+	UploadExpiresAt time.Time
+	RetainUntil     time.Time
+	LeaseID         uuid.NullUUID
+	LeaseUntil      *time.Time
+	Attempts        int32
+}
+
+// Reconcile an exhausted job under the same row lock used by callbacks
+// and claims. Discard its private bytes in the same statement.
+func (q *Queries) ClaimMedia(ctx context.Context, db DBTX, arg ClaimMediaParams) (ClaimMediaRow, error) {
+	row := db.QueryRow(ctx, claimMedia,
+		arg.AttemptLimit,
+		arg.Now,
+		arg.LeaseID,
+		arg.LeaseUntil,
+	)
+	var i ClaimMediaRow
 	err := row.Scan(
 		&i.ID,
 		&i.OwnerID,

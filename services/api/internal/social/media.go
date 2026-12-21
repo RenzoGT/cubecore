@@ -19,12 +19,13 @@ import (
 )
 
 const (
-	maxUploadBytes = 32 << 20
-	maxDurationMS  = 600_000
-	uploadLifetime = 15 * time.Minute
-	grantLifetime  = time.Minute
-	draftRetention = 24 * time.Hour
-	mediaLease     = 30 * time.Second
+	maxUploadBytes   = 32 << 20
+	maxDurationMS    = 600_000
+	uploadLifetime   = 15 * time.Minute
+	grantLifetime    = time.Minute
+	draftRetention   = 24 * time.Hour
+	mediaLease       = 30 * time.Second
+	maxMediaAttempts = 3
 )
 
 type mediaToken struct {
@@ -302,8 +303,8 @@ func (s *Service) applyProviderEvent(ctx context.Context, proof string) error {
 	})
 }
 
-// ProcessOne reconciles a missing completion by claiming the upload again
-// after lease expiry. The processor always runs outside a database transaction.
+// ProcessOne reconciles missing completions by claiming a retry or failing an
+// exhausted job. The processor always runs outside a database transaction.
 func (s *Service) ProcessOne(ctx context.Context) (bool, error) {
 	if s.processor == nil {
 		return false, nil
@@ -311,13 +312,16 @@ func (s *Service) ProcessOne(ctx context.Context) (bool, error) {
 	now := s.now()
 	lease := uuid.New()
 	row, err := s.q.ClaimMedia(ctx, s.db, store.ClaimMediaParams{
-		LeaseID: uuid.NullUUID{UUID: lease, Valid: true}, LeaseUntil: timePointer(now.Add(mediaLease)), Now: &now,
+		LeaseID: lease, LeaseUntil: now.Add(mediaLease), Now: &now, AttemptLimit: maxMediaAttempts,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
 	if err != nil {
 		return false, mapError(err)
+	}
+	if row.State == "FAILED" {
+		return true, nil
 	}
 	video, err := s.q.ReadLocalObject(ctx, s.db, row.ID)
 	var metadata MediaMetadata
@@ -328,7 +332,7 @@ func (s *Service) ProcessOne(ctx context.Context) (bool, error) {
 		metadata.Failure, err = "PROCESSING_FAILED", nil
 	}
 	if err != nil {
-		if row.Attempts < 3 {
+		if row.Attempts < maxMediaAttempts {
 			return true, ErrClosed
 		}
 		metadata = MediaMetadata{Failure: "PROCESSING_FAILED"}
@@ -340,7 +344,7 @@ func (s *Service) ProcessOne(ctx context.Context) (bool, error) {
 func (s *Service) Cleanup(ctx context.Context) error {
 	return s.tx(ctx, pgx.TxOptions{}, func(tx pgx.Tx) error {
 		now := s.now()
-		ids, err := s.q.ClaimExpiredMedia(ctx, tx, now)
+		ids, err := s.q.ClaimExpiredMedia(ctx, tx, store.ClaimExpiredMediaParams{Now: now, AttemptLimit: maxMediaAttempts})
 		if err != nil {
 			return err
 		}

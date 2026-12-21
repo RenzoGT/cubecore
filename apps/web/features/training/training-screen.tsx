@@ -44,8 +44,10 @@ import { generate333, ScrambleRequest } from "./scramble.ts";
 import type { Generate } from "./scramble.ts";
 import { useTimerInput } from "./timer-input.ts";
 
-function attemptEntries(records: AccountRecords) {
-  return Object.values(projection(records))
+// Takes the projected values so a render projects the records only once:
+// the Timer re-renders on every frame while it runs.
+function attemptEntries(values: ReturnType<typeof projection>[string][]) {
+  return values
     .flatMap((value) =>
       value.kind === "ATTEMPT" && value.payload
         ? [{ id: value.entityId, attempt: value.payload }]
@@ -237,9 +239,7 @@ export function TrainingScreen({
     | null
   >(null);
   const [syncProgress, setSyncProgress] = useState<SyncProgress>();
-  const [celebration, setCelebration] = useState<BestCelebration | null>(
-    null,
-  );
+  const [celebration, setCelebration] = useState<BestCelebration | null>(null);
   const celebrated = useRef(new Set<string>());
   const [last, setLast] = useState<number | null | undefined>();
   const [edit, setEdit] = useState<string | null>(null);
@@ -257,7 +257,7 @@ export function TrainingScreen({
   const all = Object.values(projection(records));
   const sessions = all.filter((value) => value.kind === "SESSION");
   const session = sessions.find((value) => value.entityId === sessionId);
-  const attempts = attemptEntries(records);
+  const attempts = attemptEntries(all);
   const history = attempts.filter(
     ({ attempt }) => attempt.sessionId === sessionId,
   );
@@ -335,7 +335,10 @@ export function TrainingScreen({
       setRecords(committed);
       // Celebrate after the local commit, once, from the committed records.
       const record = inserted
-        ? newPersonalBest(attemptEntries(committed), next.entityId)
+        ? newPersonalBest(
+            attemptEntries(Object.values(projection(committed))),
+            next.entityId,
+          )
         : null;
       if (record && !celebrated.current.has(next.entityId)) {
         celebrated.current.add(next.entityId);
@@ -697,35 +700,35 @@ export function TrainingScreen({
                 celebration={input.active ? null : celebration}
                 className="training-best-moment"
               >
-              <button
-                type="button"
-                className="training-pad"
-                ref={pad}
-                data-timer-pad=""
-                data-phase={input.state.phase}
-                data-armed={input.held || undefined}
-                aria-label={copy.time}
-                aria-describedby="training-hint"
-                aria-disabled={
-                  !setup ||
-                  !!candidate ||
-                  !!interrupted ||
-                  busy ||
-                  syncStatus === "syncing"
-                }
-                {...input.pointer}
-              >
-                <b aria-hidden="true">{visibleTime}</b>
-                <span
-                  id="training-hint"
-                  className={focused ? "training-visually-hidden" : undefined}
-                  role="status"
+                <button
+                  type="button"
+                  className="training-pad"
+                  ref={pad}
+                  data-timer-pad=""
+                  data-phase={input.state.phase}
+                  data-armed={input.held || undefined}
+                  aria-label={copy.time}
+                  aria-describedby="training-hint"
+                  aria-disabled={
+                    !setup ||
+                    !!candidate ||
+                    !!interrupted ||
+                    busy ||
+                    syncStatus === "syncing"
+                  }
+                  {...input.pointer}
                 >
-                  {hint}
-                  {input.state.phase === "inspection" &&
-                    " · " + copy.cancel + " (Escape)"}
-                </span>
-              </button>
+                  <b aria-hidden="true">{visibleTime}</b>
+                  <span
+                    id="training-hint"
+                    className={focused ? "training-visually-hidden" : undefined}
+                    role="status"
+                  >
+                    {hint}
+                    {input.state.phase === "inspection" &&
+                      " · " + copy.cancel + " (Escape)"}
+                  </span>
+                </button>
               </PersonalBest>
 
               <p className="training-best">

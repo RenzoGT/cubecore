@@ -1,14 +1,14 @@
 # CubeCore delivery harness
 
-**Next · [WEB-MOTION sync correction](reviews/web-motion-retest.md#opus-handoff).** Keep PR #30 in draft until the late-conflict regression and the training browser suite pass independent review. [BE4 is accepted](reviews/be4.md#retest-at-51a9109) with a synthetic media provider. WEB4 awaits an integration base. Physical devices and live providers remain open.
+**Next · [WEB4 parallel delivery](web4/README.md).** DATA, A, B and C can start from 488cbe3. [Motion correction](reviews/web-motion-retest.md#opus-handoff) remains independent. WEB4-INT waits for all four modules and motion acceptance. Mobile experiments remain on hold.
 
 ## Start here
 
 | Role | First action | Responsibility |
 | --- | --- | --- |
 | Coordinator | Read the [review procedure](review.md) and confirm each executor's base revision | Own planning, scope, contracts, reviews, evidence, Git integration and release decisions with Renzo. Route implementation and fixes to the executors |
-| Backend | Open [BE4](prompts/be4.md) | Propose SDL, implement private media, posts and access |
-| Web | Open [WEB-MOTION](prompts/web-motion.md) | Implement motion on existing surfaces and prepare WEB4 primitives |
+| Backend | [BE4 accepted](reviews/be4.md#retest-at-51a9109) | Review contract gaps without changing the wire underneath WEB4 |
+| Web | [Choose one WEB4 assignment](web4/README.md) | Follow the [interface and ownership rules](web4/interfaces.md). Keep PR #30 separate |
 
 Task IDs follow the work. BE identifies backend tasks, WEB identifies client tasks and G identifies integration reviews. Renzo can reassign a role without changing the task, its branch or its acceptance criteria.
 
@@ -33,7 +33,12 @@ The coordinator updates this table after receiving a start, block, review or acc
 | BE4 | Backend | Authorized media, posts, feeds and revocation | G1 | Accepted | [PR #28](https://github.com/RenzoGT/cubecore/pull/28) · [51a9109 retest](reviews/be4.md#retest-at-51a9109) · Contract `be4-posts-1`. Synthetic media provider only |
 | WEB-MOTION | Web | Shared motion, loaders and timer-safe integration | DESIGN-SOCIAL, WEB4-DRAFT | Blocked | [PR #30](https://github.com/RenzoGT/cubecore/pull/30) · [0219aaf independent retest](reviews/web-motion-retest.md) · Sync completion blocks integration |
 | DESIGN-SOCIAL | Design | Social screens and motion references | G1 | Accepted | [PR #22](https://github.com/RenzoGT/cubecore/pull/22) · [Retest](reviews/social-motion.md) |
-| WEB4 | Web | Draft, video composer, Following and interactions | WEB4-DRAFT, reviewed BE4 contract and visual handoff | Waiting | Contract `be4-posts-1` [released](reviews/be4.md#contract-review-for-web4) and BE4 merged as `5bf1260`. Waits for an integration base |
+| WEB4-DATA | Web | GraphQL client, session and media transport | 488cbe3, approved BE4 and design | Ready | [Packet](prompts/web4-data.md) |
+| WEB4-A | Web | Feed, post detail and playback | 488cbe3, approved BE4 and design | Ready | [Packet](prompts/web4-a.md) |
+| WEB4-B | Web | Private drafts, video upload and publication | 488cbe3, approved BE4 and design | Ready | [Packet](prompts/web4-b.md) |
+| WEB4-C | Web | Profiles, follows and interactions | 488cbe3, approved BE4 and design | Ready | [Packet](prompts/web4-c.md) |
+| WEB4-INT | Web | Authenticated app integration and end-to-end proof | DATA, A, B, C and WEB-MOTION | Waiting | [Packet](prompts/web4-int.md) |
+| WEB4 | Coordinator | Integrated social release | WEB4-INT | Waiting | [Acceptance matrix](web4/README.md#acceptance-and-risk) |
 | BE5 | Backend | Reviewed lesson projection and WCA source adapter | BE2, scheduling after BE4 for demo | Waiting | — |
 | WEB5 | Web | Sune lesson, practice return and WCA presentation | WEB4, BE5 contract | Waiting | — |
 | G2 | Coordinator | Review connected demo and identify release blockers | BE4, WEB4, BE5, WEB5 | Waiting | — |
@@ -42,4 +47,4 @@ A contract can be reviewed before its implementation. The web team may use expli
 
 ## Handoff messages
 
-Use the [parallel handoff](be4-web-motion.md) with the [backend prompt](prompts/be4.md) or [web prompt](prompts/web-motion.md). The [roadmap](roadmap.md) tracks later work. Use the [review template](review.md#executor-report).
+Assign [DATA](prompts/web4-data.md), [A](prompts/web4-a.md), [B](prompts/web4-b.md) and [C](prompts/web4-c.md) separately. Hold [INT](prompts/web4-int.md) until the [handoff conditions](web4/README.md) pass. Use the [review template](review.md#executor-report).

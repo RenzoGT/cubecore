@@ -1,0 +1,23 @@
+# WEB4-DATA · GraphQL client, session and media transport
+
+[Delivery plan](../web4/README.md) · [Interfaces](../web4/interfaces.md) · [Reviews](../review.md)
+
+```text
+Implement WEB4-DATA for https://github.com/RenzoGT/cubecore. Your branch is feat/social-client.
+Start from 488cbe3bce7ba502245e564cc97547424740cbe2 in an isolated checkout. This is the exact accepted BE4 code baseline, deliberately before motion integration.
+Fetch origin, inspect git status and preserve existing work. If the task branch exists, inspect and resume it safely. Do not merge planning, sibling or motion branches. Read the current assignment on origin/main or the pinned planning revision via git show, since the initial base predates the assignment.
+
+Read AGENTS.md, docs/harness/{README,contracts,review,web,roadmap}.md, docs/harness/web4/{README,interfaces}.md and this prompt. Read specs/README.md, docs/product/prd.md, docs/adr/README.md, specs/{social,profiles}/README.md, docs/harness/posts-v1/README.md, docs/harness/reviews/{be4,web4-draft}.md, services/api/docs/{posts-contract,posts-local-integration}.md and services/api/schema/{posts,profiles}.graphql. Inspect the approved docs/design/studio/frontend.md, docs/design/social screens, implementation notes, docs/design/motion/README.md and docs/harness/web4/interfaces.md. Newer founder motion decisions and reviewed wire fields override older prototype assumptions.
+
+Your exclusive paths are apps/web/features/social/data/, apps/web/tests/social/data/ and apps/web/review/WEB4-DATA/ plus any explicit exception below. No root edits, new dependencies, shared lockfile, app routes, global styles, shared auth, training internals, service worker, packages/ui, Go or harness edits. Use a public index.ts, local scoped styles and the agreed integration vocabulary. No imports from pending branches. Keep fixtures and harnesses under tests, isolated from production and developer routes.
+
+Build the production data layer, no presentation or routing. Your extra file is apps/web/scripts/generate-social.mjs. Use installed graphql tooling and the existing training generator as a reference without modifying it. Generate reproducible operation types from the complete services/api/schema/*.graphql set, including profiles. Keep documents, client, artifacts, error mapping and isolated tests under your folders. Publish a buildable first commit with exports, operation names, types and examples. Report its SHA immediately, then continue. Only you own these bindings.
+
+Cover every method in web4/interfaces.md. Preserve nullability, explicit fields, safe integer milliseconds and opaque IDs. Validate expanded selection budgets on actual documents and check deterministic generation twice. Bind BE2 identity, CSRF, no-store, same-account renewal and abort handling without a second auth store. Handle HTTP 401, GraphQL errors on HTTP 200, expired grants, rate limits, ambiguous retries and stale generations. Do not mint replacement IDs silently.
+
+Implement the dedicated PUT transport for a granted URL, byte progress, cancellation and strict approved origin validation. Preserve content type and Blob length, no ambient credentials or unsafe redirects. No global Next proxy changes. Document exact settings and URLs required by INT. Exercise synthetic upload/status, preview/create/replay, feeds, profile/follow and actions against real local Go and disposable PostgreSQL using the existing BE4 runbook where available. Include negative and concurrency tests, A/B switching, access revocation and grant expiry. Keep browser mocks clearly separate. Include an operation-to-consumer matrix, commands, schema revision and generation diff proof.
+
+With Node 24 and pnpm 9.11.0 run frozen install, pnpm verify, pnpm --filter web test:training and targeted regression suites. Build before production browser tests. Include reproducible commands with exact pins for external test tools and dynamic ports. Use only synthetic accounts and local data. Never log content, cookies or capabilities.
+
+Write repository material and commits in English. Report to Renzo in Portuguese. Include a portable evidence README in your review directory. Distinguish observed UI, fixtures, real local services, missing devices and skipped tests. Document task, base and head, changed paths, criteria, commands and exit codes, remaining dependencies and rollback. Check staged paths and git diff --cached --check. Push only feat/social-client, verify the remote head and return it for independent review. No force push, merge, shared board edits, third-party provisioning or deployment. Coordinator owns PRs, reviews, integration releases and merges.
+```

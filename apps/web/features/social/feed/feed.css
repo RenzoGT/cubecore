@@ -72,11 +72,11 @@
   gap: var(--space-4);
 }
 .sf-tabs-row {
-  position: sticky;
-  inset-block-start: 0;
+  position: relative;
   z-index: 2;
-  display: grid;
-  grid-template-columns: var(--target-min) 1fr var(--target-min);
+  display: flex;
+  flex: none;
+  justify-content: center;
   align-items: end;
   padding-inline: max(var(--space-8), env(safe-area-inset-left))
     max(var(--space-8), env(safe-area-inset-right));
@@ -84,7 +84,6 @@
   background: var(--surface);
 }
 .sf-tabs {
-  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -120,9 +119,46 @@
 .sf-tabs button[aria-selected="true"]::after {
   opacity: 1;
 }
-.sf-refresh {
-  grid-column: 3;
-  align-self: center;
+
+/* Home: the header and tabs stay put and each list scrolls inside its own
+   pull-to-refresh container, the only scroll container of that list. The
+   screen fills the height its host gives it (INT can set
+   --sf-screen-block-size to leave room for the bottom navigation). */
+.sf-home {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: var(--sf-screen-block-size, 100dvh);
+  padding-block-end: 0;
+  overflow: clip;
+}
+.sf-home > .sf-home-header {
+  flex: none;
+  inline-size: min(100%, var(--sf-column));
+  margin-inline: auto;
+}
+.sf-panel,
+.sf-page-host {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+.sf-panel[hidden] {
+  display: none;
+}
+.sf-pull-host {
+  display: contents;
+}
+.sf-home .cc-ptr {
+  grid-template-rows: minmax(0, 1fr);
+  min-block-size: 0;
+}
+.sf-page {
+  inline-size: min(100%, var(--sf-column));
+  min-block-size: 100%;
+  margin-inline: auto;
+  padding-block-end: max(var(--space-24), env(safe-area-inset-bottom));
 }
 
 /* Lists and states */

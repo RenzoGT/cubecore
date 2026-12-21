@@ -90,6 +90,7 @@ export class FeedList {
   #restarts = 0;
   #announce = 0;
   #disposed = false;
+  #firstPage: Promise<void> | null = null;
 
   constructor(options: {
     client: FeedClient;
@@ -156,7 +157,13 @@ export class FeedList {
     return Promise.resolve();
   }
 
+  /**
+   * Reload the first page. While a first page is already on its way (a pull
+   * during the initial load, a second pull or the keyboard action during a
+   * pull) the same request is shared, so one gesture fetches once.
+   */
   refresh() {
+    if (this.#firstPage) return this.#firstPage;
     if (this.#state.status === "idle" || this.#state.status === "error")
       return this.#load("initial");
     return this.#load("refresh");
@@ -179,7 +186,17 @@ export class FeedList {
     if (this.#state.status !== "idle") this.#set({ stale: true });
   }
 
-  async #load(scope: "initial" | "refresh" | "restart") {
+  #load(scope: "initial" | "refresh" | "restart"): Promise<void> {
+    const pending = this.#loadFirstPage(scope);
+    this.#firstPage = pending;
+    const settle = () => {
+      if (this.#firstPage === pending) this.#firstPage = null;
+    };
+    void pending.then(settle, settle);
+    return pending;
+  }
+
+  async #loadFirstPage(scope: "initial" | "refresh" | "restart") {
     if (this.#disposed) return;
     this.#abortAll();
     const generation = ++this.#generation;
@@ -196,6 +213,8 @@ export class FeedList {
         failure: null,
         failureScope: null,
         stale: false,
+        // A later failure must never replay an earlier success.
+        announcement: null,
       });
     try {
       const page = await this.#page(null);
@@ -322,6 +341,7 @@ export class FeedList {
   /** Drop every projection and abort work, e.g. after an access change. */
   clear() {
     this.#abortAll();
+    this.#firstPage = null;
     this.#generation += 1;
     this.#restarts = 0;
     this.#set(initialState(this.kind));
@@ -331,6 +351,7 @@ export class FeedList {
   suspend() {
     if (!this.#inflight.size) return;
     this.#abortAll();
+    this.#firstPage = null;
     this.#generation += 1;
     const state = this.#state;
     if (state.status === "loading") this.#set(initialState(this.kind));

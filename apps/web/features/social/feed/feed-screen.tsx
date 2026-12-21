@@ -15,7 +15,9 @@ import { Brand } from "../../../components/brand";
 import { feedCopy } from "./copy.ts";
 import { browserConnectivity, ListView } from "./list-view.tsx";
 import type { CardEnvironment } from "./list-view.tsx";
+import { SharedRefreshable } from "./motion.tsx";
 import type { FeedMotion } from "./motion.tsx";
+import type { FeedList } from "./feed-list.ts";
 import type { RenderActions, RenderFollow } from "./post-card.tsx";
 import {
   applyChange,
@@ -23,6 +25,7 @@ import {
   useFeedResources,
   useResume,
 } from "./resources.ts";
+import { findScroller } from "./scroll.ts";
 import type {
   Change,
   ChangeSource,
@@ -90,6 +93,7 @@ export function FeedScreen({
   const [feed, setFeed] = useState<HomeFeed>(initialFeed);
   const [ended, setEnded] = useState(false);
   const tabs = useRef<Partial<Record<HomeFeed, HTMLButtonElement | null>>>({});
+  const panels = useRef<Partial<Record<HomeFeed, HTMLDivElement | null>>>({});
   const scroll = useRef<Partial<Record<HomeFeed, number>>>({});
   const { lists, leases } = useFeedResources({
     client,
@@ -102,11 +106,6 @@ export function FeedScreen({
     },
   });
   const active = lists[feed];
-  const activeState = useSyncExternalStore(
-    active.subscribe,
-    active.getState,
-    active.getState,
-  );
 
   useChanges(changes, (change) => {
     applyChange(change, Object.values(lists), active, leases);
@@ -124,7 +123,7 @@ export function FeedScreen({
   const select = useCallback(
     (next: HomeFeed, focus = false) => {
       if (next === feed) return;
-      const root = document.scrollingElement;
+      const root = findScroller(panels.current[feed] ?? null);
       if (root) scroll.current[feed] = root.scrollTop;
       setFeed(next);
       onFeedChange?.(next);
@@ -135,7 +134,7 @@ export function FeedScreen({
 
   // Restore the selected list's own scroll position.
   useLayoutEffect(() => {
-    const root = document.scrollingElement;
+    const root = findScroller(panels.current[feed] ?? null);
     if (root) root.scrollTop = scroll.current[feed] ?? 0;
   }, [feed]);
 
@@ -172,7 +171,9 @@ export function FeedScreen({
   };
 
   if (ended)
-    return <section className="sf-screen" aria-label={copy.feedLabel} />;
+    return (
+      <section className="sf-screen sf-home" aria-label={copy.feedLabel} />
+    );
 
   const label = (kind: HomeFeed) =>
     kind === "FOLLOWING" ? copy.following : copy.forYou;
@@ -209,26 +210,23 @@ export function FeedScreen({
       }
     />
   );
-  const refreshing = activeState.refreshing;
-  const refresh = () => active.refresh();
-  const wrap = (content: ReactNode) => {
-    const Refreshable = motion?.Refreshable;
-    return Refreshable ? (
-      <Refreshable
-        onRefresh={refresh}
-        refreshing={refreshing}
-        label={copy.refresh}
-      >
-        {content}
-      </Refreshable>
-    ) : (
-      content
-    );
-  };
+  // Each list owns one pull-to-refresh container, which is also its only
+  // scroll container. Both stay mounted so tab switches keep their state.
+  const Refreshable = motion?.Refreshable ?? SharedRefreshable;
+  const page = (kind: HomeFeed) => (
+    <RefreshablePage
+      list={lists[kind]}
+      Refreshable={Refreshable}
+      label={copy.refresh}
+      refreshingLabel={copy.refreshing}
+    >
+      {pageContent(kind)}
+    </RefreshablePage>
+  );
   const TabPages = motion?.TabPages;
 
   return (
-    <section className="sf-screen" aria-labelledby={id + "-title"}>
+    <section className="sf-screen sf-home" aria-labelledby={id + "-title"}>
       <h1 id={id + "-title"} className="sf-visually-hidden">
         {copy.feedLabel}
       </h1>
@@ -279,16 +277,6 @@ export function FeedScreen({
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          className="sf-icon-button sf-refresh"
-          aria-label={copy.refresh}
-          aria-busy={refreshing}
-          disabled={refreshing || activeState.status === "loading"}
-          onClick={() => void refresh()}
-        >
-          <Icon name="restart" />
-        </button>
       </div>
       {TabPages ? (
         <TabPages
@@ -297,8 +285,16 @@ export function FeedScreen({
           pages={feeds.map((kind) => ({
             id: panelId(kind),
             labelledBy: tabId(kind),
-            content:
-              kind === feed ? wrap(pageContent(kind)) : pageContent(kind),
+            content: (
+              <div
+                className="sf-page-host"
+                ref={(node) => {
+                  panels.current[kind] = node;
+                }}
+              >
+                {page(kind)}
+              </div>
+            ),
           }))}
         />
       ) : (
@@ -310,12 +306,45 @@ export function FeedScreen({
             role="tabpanel"
             aria-labelledby={tabId(kind)}
             hidden={kind !== feed}
+            ref={(node) => {
+              panels.current[kind] = node;
+            }}
           >
-            {kind === feed ? wrap(pageContent(kind)) : pageContent(kind)}
+            {page(kind)}
           </div>
         ))
       )}
     </section>
+  );
+}
+
+function RefreshablePage({
+  list,
+  Refreshable,
+  label,
+  refreshingLabel,
+  children,
+}: {
+  list: FeedList;
+  Refreshable: NonNullable<FeedMotion["Refreshable"]>;
+  label: string;
+  refreshingLabel: string;
+  children: ReactNode;
+}) {
+  const state = useSyncExternalStore(
+    list.subscribe,
+    list.getState,
+    list.getState,
+  );
+  return (
+    <Refreshable
+      onRefresh={list.refresh.bind(list)}
+      refreshing={state.refreshing}
+      label={label}
+      refreshingLabel={refreshingLabel}
+    >
+      <div className="sf-page">{children}</div>
+    </Refreshable>
   );
 }
 

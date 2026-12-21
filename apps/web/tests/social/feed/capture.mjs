@@ -3,15 +3,19 @@
 // rendered from production components with synthetic fixture data on a
 // loopback harness (dynamic port). Usage:
 //   node apps/web/tests/social/feed/capture.mjs <tools-dir> <output-dir> [parts]
-// where [parts] is a comma list of stills, layouts and clips (default: all).
+// where [parts] is a comma list of stills, layouts, clips and pull (default:
+// all). "pull" films the real shared PullToRefresh frame by frame on a paused
+// Playwright clock (so the headless frame budget never downgrades the cube)
+// and needs ffmpeg on PATH to encode clips/pull-touch-<theme>.{webm,gif}.
 // Output: <out>/stills/*.png (390x844 at 2x unless named otherwise),
 // <out>/clips/*.webm and <out>/keyboard-proof.json.
+import { spawnSync } from "node:child_process";
 import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import process from "node:process";
 import { startFeedHarness } from "./server.mjs";
-import { postId } from "./fixture-data.ts";
+import { members, post, postId } from "./fixture-data.ts";
 
 const [tools, outArg, parts] = process.argv.slice(2);
 if (!tools || !outArg) throw new Error("Pass <tools-dir> <output-dir>.");
@@ -77,7 +81,7 @@ async function stillSet(theme) {
 
   await page.getByRole("tab", { name: "Para você" }).click();
   await articles(page, 9);
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => window.feedFixture.scrollTo(0));
   await shot(page, `02-for-you-${t}`);
 
   await page.getByRole("tab", { name: "Seguindo" }).click();
@@ -169,7 +173,9 @@ async function stillSet(theme) {
   ({ page, ctx } = await open(t, { pageSize: 30 }));
   await articles(page, 24);
   await page.locator(".sf-end").scrollIntoViewIfNeeded();
-  await page.evaluate(() => window.scrollBy(0, 400));
+  await page.evaluate(() =>
+    window.feedFixture.scrollTo(window.feedFixture.scrollTop() + 400),
+  );
   await shot(page, `end-of-list-${t}`);
   await ctx.close();
 
@@ -212,7 +218,7 @@ async function layouts() {
     document.documentElement.style.fontSize = "200%";
   });
   await shot(page, "layout-text-200-light");
-  await page.evaluate(() => window.scrollTo(0, 900));
+  await page.evaluate(() => window.feedFixture.scrollTo(900));
   await shot(page, "layout-text-200-scrolled-light");
   await ctx.close();
 }
@@ -220,6 +226,7 @@ async function layouts() {
 async function recorded(name, theme, run, context = {}) {
   server.reset();
   const dir = join(clips, "tmp-" + name);
+  await rm(dir, { recursive: true, force: true });
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 1,
@@ -257,7 +264,7 @@ async function flow(page) {
   await settle(page, 1200);
   await page.getByRole("tab", { name: "Seguindo" }).click();
   await settle(page, 900);
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => window.feedFixture.scrollTo(0));
   await settle(page, 500);
   await card(page, 1)
     .getByRole("button", { name: /Abrir post/u })
@@ -277,9 +284,12 @@ async function flow(page) {
   await page.getByRole("button", { name: "Voltar" }).first().click();
   await articles(page, 7);
   await settle(page, 600);
-  for (let i = 0; i < 14; i += 1) {
+  // The wheel scrolls the list under the pointer, not the header.
+  await page.mouse.move(195, 520);
+  for (let i = 0; i < 30; i += 1) {
     await page.mouse.wheel(0, 700);
     await settle(page, 220);
+    if (await page.locator(".sf-end").count()) break;
   }
   await page.locator(".sf-end").scrollIntoViewIfNeeded();
   await settle(page, 1200);
@@ -331,7 +341,7 @@ async function keyboard(page) {
   };
   await articles(page, 7);
   await page.evaluate(() => {
-    window.scrollTo(0, 0);
+    window.feedFixture.scrollTo(0);
     document.activeElement?.blur();
   });
   await tabTo(/^Seguindo$/u);
@@ -361,8 +371,113 @@ async function keyboard(page) {
   );
 }
 
+async function pullDemo(theme) {
+  server.reset();
+  const frames = join(clips, "tmp-pull-" + theme);
+  await mkdir(frames, { recursive: true });
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    colorScheme: theme,
+    hasTouch: true,
+  });
+  const page = await ctx.newPage();
+  await page.clock.install();
+  await page.goto(server.url);
+  await page.waitForFunction(() => !!window.feedFixture);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  // render() waits for a frame, which a paused clock only gives on runFor.
+  await page.evaluate((themeName) => {
+    window.feedFixture.setTheme(themeName);
+    window.feedFixture.reset();
+    void window.feedFixture.render({});
+  }, theme);
+  await page.clock.runFor(100);
+  await page.clock.runFor(100);
+  await articles(page, 7);
+  const cdp = await ctx.newCDPSession(page);
+  let frame = 0;
+  const shoot = async (count = 1) => {
+    for (let i = 0; i < count; i += 1) {
+      await page.clock.runFor(33);
+      await page.screenshot({
+        path: join(frames, String(frame++).padStart(4, "0") + ".jpg"),
+        type: "jpeg",
+        quality: 88,
+      });
+    }
+  };
+  const touch = (type, y) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x: 240, y }],
+    });
+  const pull = async (distance, steps) => {
+    await touch("touchStart", 140);
+    for (let i = 1; i <= steps; i += 1) {
+      await touch("touchMove", 140 + (distance * i) / steps);
+      await shoot();
+    }
+    await touch("touchEnd");
+  };
+  await shoot(20);
+  // A short pull springs back without fetching.
+  await pull(70, 10);
+  await shoot(24);
+  // A full pull: the request is held so the cube visibly waits for it.
+  await page.evaluate(() =>
+    window.feedFixture.hold("demo", {
+      method: "postFeed",
+      kind: "FOLLOWING",
+      after: null,
+    }),
+  );
+  await pull(230, 22);
+  await shoot(36);
+  await page.evaluate(
+    (item) => window.feedFixture.insert("FOLLOWING", item),
+    post(950, members.rafa, 0, {
+      caption: "Synthetic post that arrived with this refresh.",
+    }),
+  );
+  await page.evaluate(() => window.feedFixture.release("demo"));
+  await shoot(60);
+  await ctx.close();
+  for (const [ext, filter] of [
+    ["webm", ["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "36", "-row-mt", "1"]],
+    [
+      "gif",
+      [
+        "-vf",
+        "scale=390:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4",
+      ],
+    ],
+  ]) {
+    const target = join(clips, `pull-touch-${theme}.${ext}`);
+    const result = spawnSync(
+      "ffmpeg",
+      [
+        "-loglevel",
+        "error",
+        "-y",
+        "-framerate",
+        "30",
+        "-i",
+        join(frames, "%04d.jpg"),
+        ...(ext === "webm" ? ["-vf", "scale=390:-2"] : []),
+        ...filter,
+        target,
+      ],
+      { stdio: "inherit" },
+    );
+    if (result.status !== 0) throw new Error("ffmpeg failed for " + target);
+  }
+  await rm(frames, { recursive: true });
+  console.log("clip pull-touch-" + theme + " (" + frame + " frames)");
+}
+
 try {
-  const only = parts ?? "stills,layouts,clips";
+  const only = parts ?? "stills,layouts,clips,pull";
   if (only.includes("stills")) {
     await stillSet("light");
     await stillSet("dark");
@@ -375,6 +490,10 @@ try {
     await recorded("keyboard-dark-reduced-motion", "dark", keyboard, {
       reducedMotion: "reduce",
     });
+  }
+  if (only.includes("pull")) {
+    await pullDemo("light");
+    await pullDemo("dark");
   }
 } finally {
   await browser.close();

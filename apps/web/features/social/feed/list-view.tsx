@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import type { FeedCopy } from "./copy.ts";
 import type { FeedFailure } from "./errors.ts";
+import { scrollRoot } from "./scroll.ts";
 import type { FeedList, ListState } from "./feed-list.ts";
 import { StaticPageLoading, StaticPaginationLoading } from "./motion.tsx";
 import type { FeedMotion } from "./motion.tsx";
@@ -99,7 +100,7 @@ export function ListView({
       ([entry]) => {
         if (entry?.isIntersecting) void list.loadMore();
       },
-      { rootMargin: "0px 0px 600px 0px" },
+      { root: scrollRoot(element), rootMargin: "0px 0px 600px 0px" },
     );
     observer.observe(element);
     return () => observer.disconnect();
@@ -158,7 +159,7 @@ export function ListView({
   return (
     <div className="sf-list" aria-busy={state.refreshing || state.loadingMore}>
       <p className="sf-visually-hidden" role="status" aria-live="polite">
-        {state.refreshing ? copy.refreshing : announcement}
+        {state.refreshing ? null : announcement}
       </p>
       {state.failureScope === "refresh" && (
         <div className="sf-inline-notice">

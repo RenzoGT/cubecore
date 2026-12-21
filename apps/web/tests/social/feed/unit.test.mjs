@@ -112,6 +112,44 @@ test("a late page after refresh is discarded even if the transport ignores abort
   assert.equal(state.loadingMore, false);
 });
 
+test("one refresh while a first page is pending; a failed refresh never replays success", async () => {
+  const fixture = createFixture({ origin });
+  const feed = list(fixture);
+  await feed.ensureFresh();
+  const hold = fixture.hold({ method: "postFeed", after: null });
+  const first = feed.refresh();
+  const second = feed.refresh();
+  assert.equal(first, second, "duplicate pulls share one request");
+  await settle();
+  assert.equal(hold.waiting, 1);
+  hold.release();
+  await first;
+  assert.equal(feed.getState().announcement?.kind, "refresh");
+  const firstPages = () =>
+    fixture.calls.filter((c) => c.method === "postFeed" && c.after === null)
+      .length;
+  assert.equal(firstPages(), 2);
+
+  fixture.fail({ method: "postFeed", after: null }, { code: "RETRY_LATER" });
+  await feed.refresh();
+  const state = feed.getState();
+  assert.equal(state.failureScope, "refresh");
+  assert.equal(state.announcement, null, "no success after a failure");
+  assert.equal(state.refreshing, false);
+  assert.equal(firstPages(), 3);
+
+  // A clear while a refresh is pending lets the next refresh start afresh.
+  const stuck = fixture.hold({ method: "postFeed", after: null }, true);
+  const pending = feed.refresh();
+  feed.clear();
+  const fresh = feed.ensureFresh();
+  await settle();
+  assert.notEqual(feed.refresh(), pending);
+  stuck.release();
+  await Promise.all([pending, fresh]);
+  assert.equal(feed.getState().status, "ready");
+});
+
 test("a stale cursor restarts once from the top, then reports an error instead of looping", async () => {
   const fixture = createFixture({ origin });
   const feed = list(fixture);

@@ -16,6 +16,7 @@ import { durationLabel, durationWords } from "./format.ts";
 import { playback, sound } from "./media.ts";
 import type { Lease, MediaLeases } from "./media.ts";
 import type { FeedMotion } from "./motion.tsx";
+import { scrollRoot } from "./scroll.ts";
 import type { PostMedia } from "./types.ts";
 
 type Phase =
@@ -156,9 +157,12 @@ export function VideoPlayer({
       setNear(true);
       return;
     }
+    // Home lists scroll inside their own container: observe against it so
+    // the margin still requests posters slightly ahead of the scroll.
+    const root = scrollRoot(element);
     const nearObserver = new IntersectionObserver(
       ([entry]) => setNear(!!entry?.isIntersecting),
-      { rootMargin: "300px 0px" },
+      { root, rootMargin: "300px 0px" },
     );
     const playObserver = new IntersectionObserver(
       ([entry]) => {
@@ -167,7 +171,7 @@ export function VideoPlayer({
           if (element?.hasAttribute("src")) stop();
         }
       },
-      { threshold: [0, offscreenRatio, 0.6, 1] },
+      { root, threshold: [0, offscreenRatio, 0.6, 1] },
     );
     nearObserver.observe(element);
     playObserver.observe(element);

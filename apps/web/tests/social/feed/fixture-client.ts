@@ -34,6 +34,10 @@ type Matcher = (call: Call) => boolean;
 type Hold = {
   match: Matcher;
   ignoreAbort: boolean;
+  /** Hold only the first matching call. */
+  once: boolean;
+  /** postFeed: compute the page when the call starts, not when released. */
+  early: boolean;
   waiting: number;
   promise: Promise<void>;
   release: () => void;
@@ -85,6 +89,7 @@ export function createFixture(options: { origin: string; now?: () => number }) {
     const hold = holds.find((item) => item.active && item.match(call));
     if (hold) {
       hold.waiting += 1;
+      if (hold.once) hold.active = false;
       if (hold.ignoreAbort) await hold.promise;
       else
         await new Promise<void>((resolve, reject) => {
@@ -104,35 +109,45 @@ export function createFixture(options: { origin: string; now?: () => number }) {
 
   const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
+  function pageOf(kind: FeedKind, first: number | null, after: string | null) {
+    const list = feeds[kind].filter(visible);
+    let offset = 0;
+    if (after !== null) {
+      const [prefix, cursorKind, at, cursorEpoch] = after.split(":");
+      if (
+        prefix !== "c" ||
+        cursorKind !== kind ||
+        Number(cursorEpoch) !== epoch
+      )
+        throw { code: "INVALID_INPUT", reason: "INVALID_CURSOR" };
+      offset = Number(at);
+      if (overlap > 0) {
+        offset = Math.max(0, offset - overlap);
+        overlap = 0;
+      }
+    }
+    const size = Math.min(50, Math.max(1, first ?? 20));
+    const nodes = list.slice(offset, offset + size);
+    const end = offset + nodes.length;
+    return clone({
+      nodes,
+      pageInfo: {
+        endCursor: nodes.length ? `c:${kind}:${end}:${epoch}` : null,
+        hasNextPage: end < list.length,
+      },
+    });
+  }
+
   const client: FeedClient = {
     async postFeed({ kind, first = 20, after = null }, signal) {
-      await gate({ method: "postFeed", kind, after }, signal);
-      const list = feeds[kind].filter(visible);
-      let offset = 0;
-      if (after !== null) {
-        const [prefix, cursorKind, at, cursorEpoch] = after.split(":");
-        if (
-          prefix !== "c" ||
-          cursorKind !== kind ||
-          Number(cursorEpoch) !== epoch
-        )
-          throw { code: "INVALID_INPUT", reason: "INVALID_CURSOR" };
-        offset = Number(at);
-        if (overlap > 0) {
-          offset = Math.max(0, offset - overlap);
-          overlap = 0;
-        }
-      }
-      const size = Math.min(50, Math.max(1, first ?? 20));
-      const nodes = list.slice(offset, offset + size);
-      const end = offset + nodes.length;
-      return clone({
-        nodes,
-        pageInfo: {
-          endCursor: nodes.length ? `c:${kind}:${end}:${epoch}` : null,
-          hasNextPage: end < list.length,
-        },
-      });
+      const call: Call = { method: "postFeed", kind, after };
+      const early = holds.some(
+        (item) => item.active && item.early && item.match(call),
+      )
+        ? pageOf(kind, first, after)
+        : null;
+      await gate(call, signal);
+      return early ?? pageOf(kind, first, after);
     },
     async post({ id }, signal) {
       await gate({ method: "post", postId: id }, signal);
@@ -183,7 +198,11 @@ export function createFixture(options: { origin: string; now?: () => number }) {
     settings,
     /** Sanitized call log: methods and opaque IDs only. */
     calls,
-    hold(pattern: Partial<Call>, ignoreAbort = false) {
+    hold(
+      pattern: Partial<Call>,
+      ignoreAbort = false,
+      options: { once?: boolean; early?: boolean } = {},
+    ) {
       let release!: () => void;
       const promise = new Promise<void>((resolve) => {
         release = resolve;
@@ -191,6 +210,8 @@ export function createFixture(options: { origin: string; now?: () => number }) {
       const hold: Hold = {
         match: matcher(pattern),
         ignoreAbort,
+        once: !!options.once,
+        early: !!options.early,
         waiting: 0,
         promise,
         active: true,

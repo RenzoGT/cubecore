@@ -2,7 +2,7 @@
 // in-memory fixture client. Slots stand in for WEB4-C and are labeled.
 import { Icon } from "@repo/ui/icon";
 import { useMemo, useState } from "react";
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   createMediaLeases,
@@ -181,10 +181,33 @@ function FixtureGestures({
   );
 }
 
+// Injected pull-to-refresh seam: proves the slot replaces the shared default.
+function FixtureRefreshable({
+  onRefresh,
+  label,
+  children,
+}: ComponentProps<NonNullable<FeedMotion["Refreshable"]>>) {
+  return (
+    <div className="fixture-refreshable" data-motion="refreshable">
+      <button
+        type="button"
+        onClick={() => {
+          log.motion.push("refresh");
+          void onRefresh().then(() => log.motion.push("refreshed"));
+        }}
+      >
+        {label}
+      </button>
+      <div className="fixture-refreshable-scroller">{children}</div>
+    </div>
+  );
+}
+
 const fixtureMotion: FeedMotion = {
   PageLoading: marker("page"),
   PaginationLoading: marker("pagination"),
   MediaGestures: FixtureGestures,
+  Refreshable: FixtureRefreshable,
 };
 
 function App() {
@@ -330,8 +353,9 @@ const api = {
     name: string,
     pattern: Parameters<Fixture["hold"]>[0],
     ignoreAbort = false,
+    options: Parameters<Fixture["hold"]>[2] = {},
   ) {
-    holds.set(name, fixture.hold(pattern, ignoreAbort));
+    holds.set(name, fixture.hold(pattern, ignoreAbort, options));
   },
   waiting: (name: string) => holds.get(name)?.waiting ?? 0,
   release(name: string) {
@@ -358,6 +382,18 @@ const api = {
   calls: () => fixture.calls.map((call) => ({ ...call })),
   receipt: (postId: string, revision: number) =>
     receiptDestination({ postId, revision, deleted: false }),
+  /** The visible list's scroll container (the pull-to-refresh scroller). */
+  scroller(): HTMLElement {
+    return (document.querySelector<HTMLElement>(
+      "[role=tabpanel]:not([hidden]) :is(.cc-ptr-scroller, .fixture-refreshable-scroller)",
+    ) ?? document.scrollingElement) as HTMLElement;
+  },
+  scrollTo(top: number | "end") {
+    const element = api.scroller();
+    element.scrollTop = top === "end" ? element.scrollHeight : top;
+    return element.scrollTop;
+  },
+  scrollTop: () => api.scroller().scrollTop,
   setTheme(theme: "light" | "dark") {
     document.documentElement.dataset.theme = theme;
   },

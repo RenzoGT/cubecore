@@ -101,13 +101,21 @@ async function waitForArticles(page, count = 1) {
 async function scrollToEnd(page) {
   for (let i = 0; i < 20; i += 1) {
     const done = await page.evaluate(() => {
-      window.scrollTo(0, document.scrollingElement.scrollHeight);
+      window.feedFixture.scrollTo("end");
       return !!document.querySelector(".sf-end");
     });
     if (done) return;
     await page.waitForTimeout(150);
   }
   throw new Error("end of list not reached");
+}
+
+async function refreshByKeyboard(page) {
+  await page
+    .locator("[role=tabpanel]:not([hidden])")
+    .getByRole("button", { name: "Atualizar feed" })
+    .focus();
+  await page.keyboard.press("Enter");
 }
 
 async function playing(page, n) {
@@ -268,12 +276,10 @@ test("late page responses after refresh are discarded", async (t) => {
       true,
     ),
   );
-  await page.evaluate(() =>
-    window.scrollTo(0, document.scrollingElement.scrollHeight),
-  );
+  await page.evaluate(() => window.feedFixture.scrollTo("end"));
   await page.waitForFunction(() => window.feedFixture.waiting("page2") === 1);
   await fx(page, () => window.feedFixture.setFeed("FOLLOWING", []));
-  await page.getByRole("button", { name: "Atualizar feed" }).click();
+  await refreshByKeyboard(page);
   await page.getByText("Seu feed começa aqui").waitFor();
   await fx(page, () => window.feedFixture.release("page2"));
   await page.waitForTimeout(300);
@@ -289,9 +295,7 @@ test("a stale cursor restarts the list from the top without duplicates", async (
   const { page } = await open(t);
   await waitForArticles(page, 8);
   await fx(page, () => window.feedFixture.expireCursors());
-  await page.evaluate(() =>
-    window.scrollTo(0, document.scrollingElement.scrollHeight),
-  );
+  await page.evaluate(() => window.feedFixture.scrollTo("end"));
   await page.waitForFunction(() =>
     document
       .querySelector(".sf-list [role=status]")
@@ -310,10 +314,10 @@ test("a stale cursor restarts the list from the top without duplicates", async (
 test("Following and For you keep separate scroll, pagination and recovery state", async (t) => {
   const { page } = await open(t);
   await waitForArticles(page, 8);
-  await page.evaluate(() => window.scrollTo(0, 1500));
+  await page.evaluate(() => window.feedFixture.scrollTo(1500));
   await page.waitForTimeout(200);
-  const followingScroll = await page.evaluate(
-    () => document.scrollingElement.scrollTop,
+  const followingScroll = await page.evaluate(() =>
+    window.feedFixture.scrollTop(),
   );
   const followingCount = (await articleIds(page)).length;
   await fx(page, () =>
@@ -324,15 +328,12 @@ test("Following and For you keep separate scroll, pagination and recovery state"
   );
   await page.getByRole("tab", { name: "Para você" }).click();
   await page.getByText("Não foi possível carregar o feed").waitFor();
-  assert.equal(
-    await page.evaluate(() => document.scrollingElement.scrollTop),
-    0,
-  );
+  assert.equal(await page.evaluate(() => window.feedFixture.scrollTop()), 0);
   await page.getByRole("tab", { name: "Seguindo" }).click();
   await page.waitForTimeout(100);
   assert.ok(
     Math.abs(
-      (await page.evaluate(() => document.scrollingElement.scrollTop)) -
+      (await page.evaluate(() => window.feedFixture.scrollTop())) -
         followingScroll,
     ) <= 2,
   );
@@ -496,9 +497,7 @@ test("video grants are on demand and separate; one active muted player with manu
     .click();
   await playing(page, 4);
 
-  await page.evaluate(() =>
-    window.scrollTo(0, document.scrollingElement.scrollHeight),
-  );
+  await page.evaluate(() => window.feedFixture.scrollTo("end"));
   await page.waitForFunction(() =>
     Array.from(document.querySelectorAll("video")).every(
       (v) => !v.hasAttribute("src"),
@@ -1002,9 +1001,7 @@ test("slots and the motion seam are injected, never imported", async (t) => {
   assert.ok(
     (await fx(page, () => window.feedFixture.log.motion)).includes("page"),
   );
-  await page.evaluate(() =>
-    window.scrollTo(0, document.scrollingElement.scrollHeight),
-  );
+  await page.evaluate(() => window.feedFixture.scrollTo("end"));
   await page.waitForFunction(() =>
     window.feedFixture.log.motion.includes("pagination"),
   );
@@ -1015,6 +1012,21 @@ test("slots and the motion seam are injected, never imported", async (t) => {
   assert.deepEqual(await fx(page, () => window.feedFixture.log.doubleTaps), [
     p(1),
   ]);
+  // The injected Refreshable replaces the shared PullToRefresh entirely.
+  assert.equal(await page.locator(".cc-ptr").count(), 0);
+  const before = (await calls(page, "postFeed")).filter(
+    (c) => c.after === null,
+  ).length;
+  await page
+    .locator("[role=tabpanel]:not([hidden]) [data-motion=refreshable] > button")
+    .click();
+  await page.waitForFunction(() =>
+    window.feedFixture.log.motion.includes("refreshed"),
+  );
+  assert.equal(
+    (await calls(page, "postFeed")).filter((c) => c.after === null).length,
+    before + 1,
+  );
 });
 
 test("no post data in metadata, storage, caches or console", async (t) => {
@@ -1248,4 +1260,480 @@ test("starting playback from the keyboard hands focus to the player controls", a
       .evaluate((video) => video.paused),
     true,
   );
+});
+
+// WEB4-A-R1: pull to refresh with the shared PullToRefresh (real Motion).
+const panel = (page) => page.locator("[role=tabpanel]:not([hidden])");
+const firstPages = async (page, kind) =>
+  (await calls(page, "postFeed")).filter(
+    (c) => c.after === null && c.kind === kind,
+  ).length;
+const pullOffset = (page) =>
+  page.evaluate(
+    () =>
+      parseFloat(
+        document
+          .querySelector("[role=tabpanel]:not([hidden]) .cc-ptr-band")
+          ?.style.getPropertyValue("--cc-pull") ?? "0",
+      ) || 0,
+  );
+const retracted = (page) =>
+  page.waitForFunction(() => {
+    const band = document.querySelector(
+      "[role=tabpanel]:not([hidden]) .cc-ptr-band",
+    );
+    return (parseFloat(band?.style.getPropertyValue("--cc-pull")) || 0) < 0.5;
+  });
+const announced = (page) =>
+  panel(page).locator(".sf-list > [role=status]").innerText();
+
+async function pullStart(page) {
+  const box = await panel(page).locator(".cc-ptr-scroller").boundingBox();
+  return { x: box.x + box.width * 0.62, y: box.y + 24 };
+}
+async function mousePull(page, { dy, dx = 0, from } = {}) {
+  const start = from ?? (await pullStart(page));
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + dx, start.y + dy, { steps: 12 });
+  await page.mouse.up();
+}
+async function touchPull(page, cdp, { dy, dx = 0, end = "touchEnd", from }) {
+  const start = from ?? (await pullStart(page));
+  const send = (type, points) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+  await send("touchStart", [{ x: start.x, y: start.y }]);
+  for (let i = 1; i <= 14; i += 1)
+    await send("touchMove", [
+      { x: start.x + (dx * i) / 14, y: start.y + (dy * i) / 14 },
+    ]);
+  await send(end, []);
+}
+
+test("pull: touch in Following and mouse in For you refresh the active list once and await it", async (t) => {
+  const { page, context } = await open(t, {}, { hasTouch: true });
+  await waitForArticles(page, 8);
+  const cdp = await context.newCDPSession(page);
+  assert.equal(await page.locator(".sf-refresh").count(), 0);
+  await fx(page, () =>
+    window.feedFixture.hold("pull", {
+      method: "postFeed",
+      kind: "FOLLOWING",
+      after: null,
+    }),
+  );
+  await touchPull(page, cdp, { dy: 220 });
+  await page.waitForFunction(() => window.feedFixture.waiting("pull") === 1);
+  // The cube settles at the 72 px threshold while the real request is pending.
+  await page.waitForTimeout(900);
+  assert.ok(Math.abs((await pullOffset(page)) - 72) < 0.5, "held at 72 px");
+  assert.equal(
+    await panel(page).locator(".cc-ptr-band [role=status]").innerText(),
+    "Atualizando feed",
+  );
+  // The list follows the pull and leaves the gap the cube sits in.
+  assert.equal(
+    await panel(page)
+      .locator(".cc-ptr-scroller")
+      .evaluate((el) =>
+        Math.round(parseFloat(getComputedStyle(el).translate.split(" ")[1])),
+      ),
+    72,
+  );
+  // A second pull and the keyboard action while refreshing do nothing.
+  await touchPull(page, cdp, { dy: 220 });
+  assert.equal(
+    await panel(page)
+      .getByRole("button", { name: "Atualizar feed" })
+      .isDisabled(),
+    true,
+  );
+  await page.waitForTimeout(700);
+  assert.ok(Math.abs((await pullOffset(page)) - 72) < 1.5, "still waiting");
+  assert.equal(await firstPages(page, "FOLLOWING"), 2);
+  await fx(page, () => window.feedFixture.release("pull"));
+  await retracted(page);
+  await page.waitForFunction(() =>
+    ["none", "0px", "0px 0px"].includes(
+      getComputedStyle(
+        document.querySelector(
+          "[role=tabpanel]:not([hidden]) .cc-ptr-scroller",
+        ),
+      ).translate,
+    ),
+  );
+  assert.equal(await announced(page), "Feed atualizado");
+  assert.equal(await firstPages(page, "FOLLOWING"), 2);
+  assert.equal(await firstPages(page, "DISCOVERY"), 0);
+
+  await page.getByRole("tab", { name: "Para você" }).click();
+  await page
+    .locator(`article[data-post="${discoveryPosts()[0].id}"]`)
+    .waitFor();
+  await fx(page, () =>
+    window.feedFixture.hold("pull2", {
+      method: "postFeed",
+      kind: "DISCOVERY",
+      after: null,
+    }),
+  );
+  await mousePull(page, { dy: 220 });
+  await page.waitForFunction(() => window.feedFixture.waiting("pull2") === 1);
+  await fx(page, () => window.feedFixture.release("pull2"));
+  await retracted(page);
+  assert.equal(await announced(page), "Feed atualizado");
+  assert.equal(await firstPages(page, "DISCOVERY"), 2);
+  assert.equal(await firstPages(page, "FOLLOWING"), 2);
+  assert.deepEqual(
+    await fx(page, () => window.feedFixture.log.navigations),
+    [],
+  );
+});
+
+test("pull: short pulls, cancel, horizontal drags, mid-list scrolls and media taps never refresh", async (t) => {
+  const { page, context } = await open(t, {}, { hasTouch: true });
+  await waitForArticles(page, 8);
+  const cdp = await context.newCDPSession(page);
+  const baseline = await firstPages(page, "FOLLOWING");
+  const unchanged = async (why) => {
+    await page.waitForTimeout(500);
+    await retracted(page);
+    assert.equal(await firstPages(page, "FOLLOWING"), baseline, why);
+    assert.deepEqual(
+      await fx(page, () => window.feedFixture.log.navigations),
+      [],
+      why + " navigates nowhere",
+    );
+  };
+
+  await mousePull(page, { dy: 60 });
+  await unchanged("short mouse pull (30 px < 72 px)");
+  await touchPull(page, cdp, { dy: 100 });
+  await unchanged("short touch pull");
+  await touchPull(page, cdp, { dy: 220, end: "touchCancel" });
+  await unchanged("cancelled touch pull");
+  // Horizontal drags on post text are never taken as pulls.
+  const caption = await card(page, 2).locator("p").first().boundingBox();
+  await mousePull(page, {
+    dx: -160,
+    dy: 12,
+    from: { x: caption.x + caption.width - 10, y: caption.y + 8 },
+  });
+  await unchanged("horizontal mouse drag");
+  await touchPull(page, cdp, {
+    dx: -160,
+    dy: 12,
+    from: { x: caption.x + caption.width - 10, y: caption.y + 8 },
+  });
+  await unchanged("horizontal touch drag");
+  assert.equal(
+    await page
+      .getByRole("tab", { name: "Seguindo" })
+      .getAttribute("aria-selected"),
+    "true",
+  );
+
+  // Mid-list: a downward finger scrolls the list back up instead of pulling.
+  await fx(page, () => window.feedFixture.scrollTo(1400));
+  await page.waitForTimeout(150);
+  const top = await fx(page, () => window.feedFixture.scrollTop());
+  const middle = await pullStart(page);
+  await touchPull(page, cdp, {
+    dy: 300,
+    from: { ...middle, y: middle.y + 200 },
+  });
+  await page.waitForTimeout(400);
+  assert.ok(
+    (await fx(page, () => window.feedFixture.scrollTop())) < top - 100,
+    "the list scrolled up natively",
+  );
+  await unchanged("mid-list touch scroll");
+  await fx(page, () => window.feedFixture.scrollTo(1400));
+  await page.waitForTimeout(150);
+  await mousePull(page, { dy: 220, from: { ...middle, y: middle.y + 200 } });
+  await unchanged("mid-list mouse drag");
+
+  // Media at the top: a tap plays, never refreshes or pulls.
+  await fx(page, () => window.feedFixture.scrollTo(0));
+  await page.waitForTimeout(150);
+  await card(page, 1).locator(".sf-video-play").tap();
+  await playing(page, 1);
+  await unchanged("tap on media");
+  assert.deepEqual(
+    await fx(page, () => window.feedFixture.log.navigations),
+    [],
+  );
+  // The document itself never scrolls: the list is the only scroller.
+  assert.equal(
+    await page.evaluate(
+      () =>
+        document.scrollingElement.scrollHeight -
+        document.scrollingElement.clientHeight,
+    ),
+    0,
+  );
+});
+
+test("pull: failures are not success, retries stay contextual, stale responses are dropped, empty feeds recover", async (t) => {
+  const { page } = await open(t);
+  await waitForArticles(page, 8);
+  await fx(page, () =>
+    window.feedFixture.fail(
+      { method: "postFeed", kind: "FOLLOWING", after: null },
+      { code: "RETRY_LATER" },
+    ),
+  );
+  await mousePull(page, { dy: 220 });
+  await panel(page)
+    .getByText("Não foi possível atualizar. Os posts abaixo podem estar")
+    .waitFor();
+  await retracted(page);
+  assert.equal(await announced(page), "");
+  assert.equal(
+    await panel(page).locator("article.sf-card").count(),
+    8,
+    "the previous posts stay",
+  );
+  await panel(page).getByRole("button", { name: "Tentar de novo" }).click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector(
+        "[role=tabpanel]:not([hidden]) .sf-list > [role=status]",
+      )?.textContent === "Feed atualizado",
+  );
+
+  // A response that started before an access change is never presented.
+  await fx(page, () =>
+    window.feedFixture.hold(
+      "old",
+      { method: "postFeed", kind: "FOLLOWING", after: null },
+      true,
+      { once: true, early: true },
+    ),
+  );
+  await mousePull(page, { dy: 220 });
+  await page.waitForFunction(() => window.feedFixture.waiting("old") === 1);
+  await fx(
+    page,
+    (posts) => window.feedFixture.setFeed("FOLLOWING", posts),
+    followingPosts().slice(3),
+  );
+  await fx(page, () =>
+    window.feedFixture.emit({ kind: "access", memberId: "lumartins" }),
+  );
+  await page.waitForFunction(
+    (id) =>
+      document.querySelector("[role=tabpanel]:not([hidden]) article.sf-card")
+        ?.dataset.post === id,
+    p(4),
+  );
+  await fx(page, () => window.feedFixture.release("old"));
+  await retracted(page);
+  await page.waitForTimeout(200);
+  assert.equal((await articleIds(page))[0], p(4));
+  assert.equal(await page.locator(`article[data-post="${p(1)}"]`).count(), 0);
+
+  // Empty Following: the pull still works and shows new posts.
+  await fx(page, () => window.feedFixture.setFeed("FOLLOWING", []));
+  await fx(page, () => window.feedFixture.remount());
+  await page.getByText("Seu feed começa aqui").waitFor();
+  await fx(
+    page,
+    (posts) => window.feedFixture.setFeed("FOLLOWING", posts),
+    followingPosts(),
+  );
+  await mousePull(page, { dy: 220 });
+  await waitForArticles(page, 8);
+  await retracted(page);
+});
+
+test("pull: tab changes during a pull keep each list, scroll and status isolated", async (t) => {
+  const { page } = await open(t);
+  await waitForArticles(page, 8);
+  await page.getByRole("tab", { name: "Para você" }).click();
+  await page
+    .locator(`article[data-post="${discoveryPosts()[0].id}"]`)
+    .waitFor();
+  await fx(page, () => window.feedFixture.scrollTo(900));
+  await page.waitForTimeout(150);
+  const forYouTop = await fx(page, () => window.feedFixture.scrollTop());
+  await page.getByRole("tab", { name: "Seguindo" }).click();
+  await fx(page, () =>
+    window.feedFixture.hold("f", {
+      method: "postFeed",
+      kind: "FOLLOWING",
+      after: null,
+    }),
+  );
+  await mousePull(page, { dy: 220 });
+  await page.waitForFunction(() => window.feedFixture.waiting("f") === 1);
+  await page.getByRole("tab", { name: "Para você" }).click();
+  await page.waitForTimeout(150);
+  assert.ok(
+    Math.abs(
+      (await fx(page, () => window.feedFixture.scrollTop())) - forYouTop,
+    ) <= 2,
+  );
+  assert.equal(await pullOffset(page), 0);
+  assert.equal(
+    await panel(page).locator(".cc-ptr-band [role=status]").count(),
+    0,
+  );
+  await fx(page, () => window.feedFixture.release("f"));
+  await page.getByRole("tab", { name: "Seguindo" }).click();
+  await retracted(page);
+  assert.equal(await announced(page), "Feed atualizado");
+  assert.equal(await fx(page, () => window.feedFixture.scrollTop()), 0);
+  assert.equal(await firstPages(page, "FOLLOWING"), 2);
+  assert.equal(await firstPages(page, "DISCOVERY"), 1);
+});
+
+test("pull: keyboard action, locales, themes and layouts; no persistent control or invisible hit target", async (t) => {
+  const { page } = await open(t);
+  await waitForArticles(page, 8);
+  let expected = await firstPages(page, "FOLLOWING");
+  for (const [width, height] of [
+    [320, 640],
+    [1280, 800],
+  ])
+    for (const theme of ["light", "dark"])
+      for (const locale of ["pt-BR", "en"]) {
+        const text =
+          locale === "en"
+            ? {
+                action: "Refresh feed",
+                done: "Feed refreshed",
+                tab: "Following",
+              }
+            : {
+                action: "Atualizar feed",
+                done: "Feed atualizado",
+                tab: "Seguindo",
+              };
+        const where = `${width} ${theme} ${locale}`;
+        await page.evaluate(() => document.activeElement?.blur());
+        await page.setViewportSize({ width, height });
+        await page.evaluate(
+          async ([themeName, localeName]) => {
+            window.feedFixture.setTheme(themeName);
+            await window.feedFixture.render({ locale: localeName });
+          },
+          [theme, locale],
+        );
+        await waitForArticles(page, 8);
+        await fx(page, () => window.feedFixture.scrollTo(0));
+        const action = panel(page).getByRole("button", { name: text.action });
+        assert.equal(await action.count(), 1, where + " one action");
+        assert.equal(
+          await page.getByRole("button", { name: text.action }).count(),
+          1,
+          where + " no duplicate refresh",
+        );
+        // Unfocused: clipped away and never on top of a post.
+        const hit = await action.evaluate((button) => {
+          const rect = button.getBoundingClientRect();
+          const target = document.elementFromPoint(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2,
+          );
+          return {
+            clip: getComputedStyle(button).clipPath,
+            onTop: !!target && (target === button || button.contains(target)),
+            inList: !!target?.closest(".cc-ptr-scroller"),
+          };
+        });
+        assert.notEqual(hit.clip, "none", where + " clipped");
+        assert.equal(hit.onTop, false, where + " no invisible target");
+        assert.equal(hit.inList, true, where + " the list receives the hit");
+        // Keyboard: Tab from the selected tab reveals the shared action.
+        await page.getByRole("tab", { name: text.tab }).focus();
+        await page.keyboard.press("Tab");
+        const shown = await page.evaluate(() => {
+          const el = document.activeElement;
+          const style = getComputedStyle(el);
+          const rect = el.getBoundingClientRect();
+          return {
+            name: el.textContent.trim(),
+            clip: style.clipPath,
+            ring: style.outlineStyle !== "none",
+            inside: rect.left >= 0 && rect.right <= window.innerWidth,
+          };
+        });
+        assert.deepEqual(
+          shown,
+          { name: text.action, clip: "none", ring: true, inside: true },
+          where + " focus-visible action",
+        );
+        await page.keyboard.press("Enter");
+        expected += 1;
+        await page.waitForFunction(
+          (done) =>
+            document.querySelector(
+              "[role=tabpanel]:not([hidden]) .sf-list > [role=status]",
+            )?.textContent === done,
+          text.done,
+        );
+        await retracted(page);
+        assert.equal(await firstPages(page, "FOLLOWING"), expected, where);
+        const layout = await page.evaluate(() => {
+          const root = document.scrollingElement;
+          const tabs = Array.from(
+            document.querySelectorAll(".sf-tabs [role=tab]"),
+          ).map((tab) => tab.getBoundingClientRect());
+          return {
+            vertical: root.scrollHeight - root.clientHeight,
+            horizontal: root.scrollWidth - root.clientWidth,
+            center: Math.abs(
+              (tabs[0].left + tabs.at(-1).right) / 2 - root.clientWidth / 2,
+            ),
+          };
+        });
+        assert.deepEqual(
+          { ...layout, center: layout.center <= 2 },
+          { vertical: 0, horizontal: 0, center: true },
+          where + " layout",
+        );
+      }
+  // Desktop: the wheel over the side gutter scrolls the list too.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.mouse.move(60, 500);
+  await page.mouse.wheel(0, 700);
+  await page.waitForFunction(() => window.feedFixture.scrollTop() > 300);
+  // Desktop mouse pull from the top.
+  await fx(page, () => window.feedFixture.scrollTo(0));
+  await page.waitForTimeout(150);
+  await mousePull(page, { dy: 220 });
+  await page.waitForFunction(
+    (count) =>
+      window.feedFixture
+        .calls()
+        .filter(
+          (c) =>
+            c.method === "postFeed" &&
+            c.after === null &&
+            c.kind === "FOLLOWING",
+        ).length === count,
+    expected + 1,
+  );
+  await retracted(page);
+});
+
+test("pull: reduced motion still refreshes, announces and retracts", async (t) => {
+  const { page, context } = await open(
+    t,
+    {},
+    { reducedMotion: "reduce", hasTouch: true },
+  );
+  await waitForArticles(page, 8);
+  const cdp = await context.newCDPSession(page);
+  await page.evaluate(() => window.feedFixture.setTheme("dark"));
+  await touchPull(page, cdp, { dy: 220 });
+  await page.waitForFunction(
+    () =>
+      document.querySelector(
+        "[role=tabpanel]:not([hidden]) .sf-list > [role=status]",
+      )?.textContent === "Feed atualizado",
+  );
+  await retracted(page);
+  assert.equal(await firstPages(page, "FOLLOWING"), 2);
 });

@@ -33,13 +33,13 @@ Essential items come from the [catalog](../../../../docs/design/motion/README.md
 | Cube loader (Sune and inverse) | Production: login cube, `Notice` loading tone, Timer save and sync status. Fixture: sizes 20–160 px, CSS, flat and WebGL | `CubeDirector`, `MotionCube`, `LoopingCube` | Unit: loop correctness, tempo, every 10 ms exit point. Browser: thresholds, 71 exit points, rapid cancel, fallbacks | None |
 | Splash | Production: training app while its state loads, flies into the toolbar brand mark. Fixture | `Splash({ready, target, label})` | Browser: appears after 400 ms, name and cube 40 px apart, input ends the exit | Mount once in the social app shell with the header mark as `target` |
 | Page loading | Fixture | `PageLoader({active, label})` | Browser: thresholds, layouts | Feed, profile and lesson route loading |
-| Inline loading | Production: Timer save status, `Notice` loading tone. Fixture | `ActivityStatus({state, label, size})` | Browser: none under 400 ms, CSS cube after, lands within 250 ms | Any inline save (like, follow, comment send) |
+| Inline loading | Production: Timer save status, `Notice` loading tone (`LoadingMark`, also under `UploadProgress`). Fixture | `ActivityStatus({state, label, size})`, `LoadingMark({active, icon})` | Browser: none under 400 ms, CSS cube after, lands within 250 ms; the exported `Notice`/`UploadProgress` at 300, 400 and 1500 ms | Any inline save (like, follow, comment send); short media processing |
 | Pull to refresh | Fixture | `PullToRefresh({onRefresh, label, refreshingLabel})` | Browser: mouse, CDP touch, keyboard action, springs back under 72 px | Feed refresh; `onRefresh` returns the network promise |
 | Feed pagination | Fixture | `PaginationLoader({active, label})` | Browser: layout | Sentinel under the last post |
-| Video upload and processing | Fixture | `UploadCube({phase, label})` | Browser: layouts, reduced still | Composer upload progress from BE4 upload events |
+| Video upload and processing | Fixture | `UploadCube({phase, label})` (no ready hop under reduced motion; a hop in flight stops when it turns on) | Browser: layouts, reduced still, no geometric motion under reduced motion | Composer upload progress from BE4 upload events |
 | Success | Production: Timer save and sync. Fixture | `ActivityStatus state="done"` (last move, hop, check) | Browser: lands solved then check | Same component |
 | Error | Production: Timer save and sync. Fixture | `ActivityStatus state="failed"` (jam 18°, spring back, icon) | Browser and unit: jam commits nothing | Same component |
-| Reconnecting and sync | Production: Timer sync with real confirmed counts (`syncTraining(..., onProgress)`). Fixture | `ActivityStatus progress={{done, total}}` | Browser: moves only on confirmation, lands solved | Feed or draft outbox progress |
+| Reconnecting and sync | Production: Timer sync counted by committed receipts per operation ID (`syncTraining(..., onProgress)` reports `{done, conflicted, total}`). Fixture | `ActivityStatus progress={{done, total}}` | Unit: held response plus enqueue, conflict, lost acknowledgement, account switch. Browser: moves only on confirmation, lands solved; a conflict ends as an error with the count | Feed or draft outbox progress |
 | Touch feedback | Production: every `Button` | CSS `:active` 90 ms, `snappy` release | WEB1/WEB2-UI regressions | None |
 | Double-tap like | Fixture | `DoubleTapLike` | Browser: likes once, never unlikes | Post media |
 | Reactions | Fixture | `ReactionButton` (hold 350 ms, drag, release; ArrowUp, arrows, Enter, Escape) | Browser: hold-drag and keyboard | Reaction mutation |
@@ -48,10 +48,10 @@ Essential items come from the [catalog](../../../../docs/design/motion/README.md
 | Post appearing in the feed | Fixture | `NewPostEnter` | Browser: enters at the top after server confirmation | Feed insert on confirmed publish |
 | Following / For you | Fixture | `SlidingPages variant="tabs"` (follows a horizontal drag, commits at 35 % or 0.5 px/ms) | Browser: drag, vertical drag ignored, keyboard | Feed tabs |
 | Bottom navigation | Fixture | `SlidingPages variant="destinations"` with `instant` for the Timer | Browser: slide in bar order, Timer in 0 ms | App shell navigation; mark the Timer destination `instant` |
-| Full-screen video | Fixture | `ExpandableVideo` (grows from the card, drag or Escape to close, focus returns) | Browser: focus and Escape | Post video |
+| Full-screen video | Fixture | `ExpandableVideo` (modal: page behind is `inert`, Tab cycles inside; grows from the card, drag or Escape to close, a cancelled drag settles back, focus returns) | Browser: Tab/Shift+Tab, inert page, native playback, CDP touch cancel and dismiss, Escape | Post video |
 | Timer → composer | Fixture | `sharedTransition(update)` + `view-transition-name: cc-time-card` | Browser: the time card keeps its value | Share action on the Timer result |
-| Personal best | Production: Timer after a successful local save. Fixture | `PersonalBest({celebration})` | Browser: first attempt, record, tie, failed save then retry, Space cancels, layouts | None |
-| Login cube (UI-03) | Production: `/login` | `mountLoginCube` on the shared CSS renderer and director | WEB1 6/6 (motion, pause, resume, fallback) | None |
+| Personal best | Production: Timer after the transaction that inserts a regular attempt, judged on the committed records. Fixture | `PersonalBest({celebration})` | Unit: first, tie, repeat, +2, DNF, concurrent tab. Browser: first attempt, record, tie, failed save then retry, repeats, stale same-account tab, remount, the first Space after a record starts the timer, layouts | None |
+| Login cube (UI-03) | Production: `/login` | `mountLoginCube` on the shared CSS renderer and director, flat without orbit under the shared economy policy | WEB1 6/6 (motion, pause, resume, fallback). Motion browser: none, Save-Data and low battery with reduced motion off | None |
 | Open a profile (optional) | Not built | `sharedTransition` covers it | — | Shared avatar on profile open |
 | Theme transition (optional) | Not built | — | — | The theme radios commit through a server action, so a cross-fade needs the toggle's future home in Settings |
 | Lesson completion (optional) | Not built | `CubeDirector.run` + `ActivityStatus` cover the cube part | — | No lesson surface yet |
@@ -81,6 +81,8 @@ node apps/web/tests/post-drafts/browser.test.mjs "$tools"
 node apps/web/tests/motion/record.mjs "$tools" "$evidence/clips"
 node apps/web/tests/motion/measure.mjs "$tools" . "$evidence/head.json"
 node apps/web/tests/motion/measure.mjs "$tools" ../base-checkout "$evidence/base.json"
+# Timer only, alternating base and head each round; add --react-production for the shipped React build.
+node apps/web/tests/motion/measure.mjs "$tools" . "$evidence/timer-head.json" --timer-only --react-production
 ```
 
 To look at the fixtures by hand, run `node apps/web/tests/motion/server.mjs "$tools" 4180` and open `http://127.0.0.1:4180/`. Query options: `?lang=en`, `?theme=dark`, `?webgl=1`, `?splash`.
@@ -93,10 +95,10 @@ All runs used Linux (Ubuntu 24.04 container), Node 24.22.3, pnpm 9.11.0 and Chro
 | --- | --- | --- |
 | `pnpm install --frozen-lockfile` | 0 | Lockfile adds only `three@0.170.0` and `@types/three@0.169.0` to `packages/ui` |
 | `pnpm verify` | 0 | Specs, harness, lint, types, tests and builds |
-| `pnpm --filter web test:training` | 0 | 54/54 |
+| `pnpm --filter web test:training` | 0 | 57/57 |
 | `node docs/design/motion/prototypes/check-sequences.mjs` | 0 | 804 loader cases |
 | Motion unit suite | 0 | 10/10, including every 10 ms exit point over two loops (≤ 258 ms, ≤ 7 moves) |
-| Motion browser suite | 0 | 14/14 (list below) |
+| Motion browser suite | 0 | 21/21 (list below) |
 | WEB1 browser suite | 0 | 6/6, including the login cube motion, pause, resume and fallback |
 | WEB2 browser suite | 0 | 11/11 |
 | WEB2-UI browser suite | 0 | 9/9 |
@@ -118,6 +120,12 @@ The motion browser suite drives time with a paused Playwright clock, so threshol
 - the real Timer screen with the PB chip at 320 px, 390 px, landscape and 200 % text in both themes and locales, chip fully inside the viewport
 - production bundles: no `WebGLRenderer` or `cube-webgl` in any script of `/login` or `/training`, nor in the offline shell
 - Timer: no running animation and no cube during inspection and solving
+- the shared `Notice` and `UploadProgress` below, at and above 400 ms, text released at once and a solved exit
+- production login under Save-Data and low battery (flat, no orbit) and without economy (CSS 3D), pause and resume intact
+- reduced motion: upload ready keeps check and label with no hop, and no entry or exit in the fixture moves geometry; a hop held mid-flight is cancelled when the preference turns on
+- personal best: repeats, a stale same-account tab, remount and retry never celebrate
+- sync: complete only with every receipt; a conflict is reported and kept
+- the first Space hold after a timed personal best starts the timer
 
 ### Cost against the base
 
@@ -135,21 +143,76 @@ The opt-in WebGL chunk (Three.js) is 480 KB decoded, 123 KB gzip, and is fetched
 | --- | --- | --- |
 | Login cube, 3 s, 4× CPU | median 16.7 ms, p95 16.7, 0 frames over 20 ms, 0 long tasks | median 16.7 ms, p95 16.8, 0 over 20 ms, 0 long tasks |
 | Timer idle, frame callbacks requested in 3 s | 0 | 0 |
-| Timer running, three solves × 3 s at 4× CPU, three repeats (frames over 20 ms / frames) | 150/393, 177/368, 158/387 | 180/363, 154/394, 177/365 |
 | Running animations while solving | 0 | 0 |
 
-The running Timer drops the same share of frames on both builds at 4× CPU in software rendering, with no long tasks, so the change is within run-to-run noise. Timer precision itself is covered by the unchanged TIMER-01–07 and UI-01–04 suites. Idle screens request no frames: the shared loop stops as soon as no cube is busy.
+Idle screens request no frames: the shared loop stops as soon as no cube is busy.
+
+#### Timer running at 4× CPU, re-measured after review
+
+The first comparison (above, three repeats, base first) pooled 59.2 % of frames over 20 ms on base against 71.2 % on head. It was re-run in the same conditions with the order alternated each round (`measure.mjs --timer-only`, same browser, phone profile at DPR 3, three solves × 3 s per run, inspection off). Each cell is frames over 20 ms / frames for the three solves, then the share. Main-thread task time is the sum over the three 3 s windows, from `Performance.getMetrics`. Precision counts saved raw times equal to `floor(stop keydown − start keyup)` from the event timestamps.
+
+The training harness bundles React in **development** mode. A CPU profile of a running solve shows `jsx`/`jsxs`, `createTask` and the dev validators taking most of the time on both builds, and the main thread is busy about 2.95 s of every 3 s window at 4× CPU. Frame pacing is therefore saturated, and the share of slow frames swings with small differences in per-frame work and with scheduling:
+
+| Round | Order | Base | Head | Head / base | Task ms base / head | Precision base · head |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | base→head | 39/504 (7.7%) | 92/455 (20.2%) | 2.61 | 8856 / 8929 | 3/3 · 3/3 |
+| 2 | head→base | 97/446 (21.7%) | 62/466 (13.3%) | 0.61 | 8876 / 8907 | 3/3 · 3/3 |
+| 3 | base→head | 51/495 (10.3%) | 48/497 (9.7%) | 0.94 | 8851 / 8861 | 3/3 · 3/3 |
+| 4 | head→base | 93/453 (20.5%) | 107/439 (24.4%) | 1.19 | 8932 / 8948 | 3/3 · 3/3 |
+| 5 | base→head | 93/448 (20.8%) | 149/388 (38.4%) | 1.85 | 8873 / 8909 | 3/3 · 3/3 |
+| 6 | head→base | 110/426 (25.8%) | 131/397 (33.0%) | 1.28 | 8930 / 8897 | 3/3 · 3/3 |
+
+Pooled: base 483/2772 (17.4 %), head 589/2642 (22.3 %). Head was worse in 4 of 6 rounds and better in 2; the round ratio ran from 0.61 to 2.61.
+
+With `--react-production` (the same harness entry bundled with `NODE_ENV=production`, as the app ships it):
+
+| Round | Order | Base | Head | Head / base | Task ms base / head | Precision base · head |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | base→head | 0/540 (0.0%) | 0/541 (0.0%) | n/a | 2749 / 2464 | 3/3 · 3/3 |
+| 2 | head→base | 0/540 (0.0%) | 0/541 (0.0%) | n/a | 2368 / 2405 | 3/3 · 3/3 |
+| 3 | base→head | 0/540 (0.0%) | 0/540 (0.0%) | n/a | 2528 / 2729 | 3/3 · 3/3 |
+| 4 | head→base | 0/540 (0.0%) | 0/540 (0.0%) | n/a | 2419 / 2986 | 3/3 · 3/3 |
+| 5 | base→head | 0/541 (0.0%) | 0/540 (0.0%) | n/a | 2359 / 2488 | 3/3 · 3/3 |
+| 6 | head→base | 0/540 (0.0%) | 0/542 (0.0%) | n/a | 2384 / 2877 | 3/3 · 3/3 |
+
+Pooled: 0/3241 frames over 20 ms on base and 0/3244 on head, p95 16.7 ms on both. Head spends more main-thread time while a solve runs: 15.9 s against 14.8 s over the 18 windows, about +8 % or +63 ms per 3 s window. That is the extra per-frame render of the save status and personal-best components (the Timer input model re-renders the screen every frame, unchanged). A second projection of the records per frame was removed in `ef2234e`. Precision held in every run of both builds, 36/36 solves on each: each saved raw time equals the difference of the event timestamps, so no loss of precision was observed. Raw JSON, per-solve data and both CPU profiles are in the evidence bundle under `review-fixes/timer/`.
 
 ### Clips and stills
 
-Real-time clips (360 px GIF and cropped WebM) are in the evidence bundle delivered with the report, recorded by `record.mjs` from the fixtures, the training harness Timer and the production `/login`. Each exists in light and dark: `loader-sune`, `inline-success-error`, `sync`, `page-pagination`, `splash`, `upload`, `pb-fixture`, `social`, `navigation`, `moments`, `timer-pb` and `login-cube`. Reduced-motion stills: `reduced-login`, `reduced-cubes`, `reduced-inline`, `reduced-pb`. Layout stills from the browser suite cover the fixture at 390 and 1440 px and the Timer PB at 320 px, landscape and 200 % text. They are not committed, to keep the repository small; the commands above regenerate them.
+Real-time clips (360 px GIF and cropped WebM) are in the evidence bundle delivered with the report, recorded by `record.mjs` from the fixtures, the training harness Timer and the production `/login`. Each exists in light and dark: `loader-sune`, `inline-success-error`, `sync`, `page-pagination`, `splash`, `upload`, `pb-fixture`, `social`, `navigation`, `moments`, `timer-pb` and `login-cube`. Reduced-motion stills: `reduced-login`, `reduced-cubes`, `reduced-inline`, `reduced-pb`. Stills for the review fixes are in `review-fixes/stills/` of the bundle. Layout stills from the browser suite cover the fixture at 390 and 1440 px and the Timer PB at 320 px, landscape and 200 % text. They are not committed, to keep the repository small; the commands above regenerate them.
+
+## Review fixes (review of `fb30fce`)
+
+Each finding was reproduced against `fb30fce` first; every regression test below fails there and passes on this branch.
+
+| Finding | Fix | Regression tests (failure on `fb30fce`) | Evidence |
+| --- | --- | --- | --- |
+| P1 · false personal best on a repeat session or from a stale same-account tab | `newPersonalBest` judges only a regular attempt against the committed records returned by the transaction, and only when that transaction inserted it (`8335d4b`) | Unit: first, tie, repeat, +2, DNF, concurrent save. Browser: repeats, stale tab, remount, retry ("a repeat attempt is not a personal best 1 !== 0") | `timer-pb-*` stills |
+| P1 · sync progress counted by queue length; a conflict ended as "Sync complete" | Progress counts committed receipts by operation ID among the operations queued at the start; conflicts are counted apart. "Complete" needs every receipt; otherwise a partial or conflict error with counts (`6d9b101`) | Unit: held response plus enqueue (was 0/1), conflict, lost acknowledgement, account switch. Browser: conflict reported and kept | `sync-conflict-en.png` |
+| P1 · PB glow overflowed 19–22 px at 320 px with 200 % text | Glow sized `min(364px, 100%)` with keyframes that end at scale 1; chip wraps inside the column (`20ba2a8`) | Browser: overflow sampled every frame for 1 s while a new PB enters at 320 px, landscape and 200 % text ("320x700 light pt-BR overflow") | `timer-pb-320-text-200-{light,dark}.png` |
+| P2 · full-screen video without a focus trap; a cancelled touch drag left the sheet translated | Page behind is `inert`, Tab cycles inside the dialog; `pointercancel` and lost capture settle the sheet back; drags skip the native controls band (`76d8d49`) | Browser: Tab and Shift+Tab, inert page, native `play()`, CDP touch cancel then a full drag, Escape | `video-modal-focus-trapped.png` |
+| P2 · production login ignored economy | The login adapter reads the shared policy: flat cube without orbit under Save-Data, low battery or a slow first second, remount on change (`94287dc`) | Production browser: none, Save-Data, low battery with reduced motion off; pause and resume ("saveData: CSS 3D rig") | `login-economy-{saveData,lowBattery}.png` |
+| P2 · shared Notice mounted the cube at once | `LoadingMark` shares the loader presence: nothing for 400 ms, then the mini cube, solved exit within 250 ms (`ee9bde9`) | Browser: exported `Notice`/`UploadProgress` at 300, 400 and 1500 ms | `notice-200ms-no-cube.png`, `notice-600ms-cube.png`, `notice-ready.png` |
+| P2 · UploadCube ready hopped under reduced motion | No hop when reduced; a hop in flight (UploadCube and `ActivityStatus`) is cancelled when the preference turns on (`dcf1058`) | Browser: under reduced motion no entry or exit in the fixture moves geometry (upload, inline, sync, Notice, PB, page, pagination, splash, like, count, toast, new post, video); a hop held mid-flight is cancelled | `reduced-upload-ready.png` |
+
+### Intermittent BE2 offline hold
+
+`be2-browser.test.mjs` failed in 4 of 6 clean uninstrumented runs before the fix ("waiting for `[data-phase="running"]`"). An instrumented copy logged every Space edge, its `defaultPrevented`, the focus, the pad phase and the status texts. The first divergence came right after a timed solve that set a personal best: the next Space keydown reached the page with focus on the pad, a scramble ready and the timer enabled, yet it was **not prevented** and no hold began; the celebration ended on that same keydown, and the release was ignored.
+
+- Test sync race: no. Each step waited for the saved status and a fresh scramble, and the timer was enabled when the key arrived.
+- Offline shell startup: no. The shell was served by the worker, enrollment and four earlier holds in the same page had worked.
+- Space handling: yes, a real defect from this package. The celebration ended on a passive window `keydown` listener. Once any render followed the celebration (a timed solve always renders a new scramble), that listener ran before the timer's Space handler. Its state update flushed synchronously, the Timer input effect re-attached its listeners mid-dispatch, and the removed handler never saw the key. A user's first Space after a record was dropped.
+
+Fix (`ff8b80f`): the celebration ends from the timer's own state (any hold, inspection or solve); no extra listener competes with the Timer input model, which is unchanged. A motion browser test reproduces it deterministically (3/3 failures before, 3/3 passes after). The BE2 suite then passed 10/10 clean uninstrumented runs, plus the full-suite run. Whether a given BE2 run sets a record depends on the solve times, so the deterministic test is the guard. Logs are under `review-fixes/be2/`.
 
 ## Decisions and limits
 
 - Production cubes use the CSS 3D renderer. It needs no WebGL context, costs nothing to load and matched the gallery at 20–110 px. WebGL is kept for large opt-in surfaces.
-- The first attempt in a session with no earlier best never celebrates; there is nothing to beat.
+- The first attempt in a session with no earlier best never celebrates; there is nothing to beat. Repeat-session attempts, ties, +2 that do not beat the best, DNF and replays never celebrate.
+- Sync says "Sync complete" only when every operation queued at the start has a committed receipt; conflicted operations stay queued for review.
 - The splash exit compresses the settle to the 250 ms exit budget instead of the gallery's 360 ms.
 - Profile open, theme transition and lesson completion are optional and not built (see the matrix).
+- The Timer frame comparison uses the training harness (React in development by default; `--react-production` for the shipped mode), not the production `/training` route with a real identity.
 - Physical devices, Safari, Firefox and real GPUs were not measured. SwiftShader inflates WebGL cost: in headless runs without a paused clock, the economy frame budget switches the fixture to flat cubes, which is the intended behaviour on slow devices.
 
 ## Rollback

@@ -1,6 +1,6 @@
 # CubeCore delivery harness
 
-**Next · [WEB4 parallel delivery](web4/README.md).** DATA awaits review. A is blocked on [R2](prompts/web4-a-r2.md) at b3323ae. B and C retain 488cbe3. [WEB-MOTION passed R2](reviews/web-motion-retest-2.md). WEB4-INT still waits for all four modules. Mobile experiments remain on hold.
+**Next · [WEB4 parallel delivery](web4/README.md).** DATA needs [corrections](prompts/web4-data-fix.md). A is in [R2](prompts/web4-a-r2.md). B awaits [review](prompts/web4-b-review.md). C can continue from 488cbe3. [WEB-MOTION passed R2](reviews/web-motion-retest-2.md). WEB4-INT still waits for all four modules. Mobile experiments remain on hold.
 
 ## Start here
 
@@ -33,9 +33,9 @@ The coordinator updates this table after receiving a start, block, review or acc
 | BE4 | Backend | Authorized media, posts, feeds and revocation | G1 | Accepted | [PR #28](https://github.com/RenzoGT/cubecore/pull/28) · [51a9109 retest](reviews/be4.md#retest-at-51a9109) · Contract `be4-posts-1`. Synthetic media provider only |
 | WEB-MOTION | Web | Shared motion, loaders and timer-safe integration | DESIGN-SOCIAL, WEB4-DRAFT | Accepted | [PR #30](https://github.com/RenzoGT/cubecore/pull/30) · [R2 at aec2c41](reviews/web-motion-retest-2.md) · Merged a31eb22. Two-tab sync conflict verified with synthetic peer |
 | DESIGN-SOCIAL | Design | Social screens and motion references | G1 | Accepted | [PR #22](https://github.com/RenzoGT/cubecore/pull/22) · [Retest](reviews/social-motion.md) |
-| WEB4-DATA | Web | GraphQL client, session and media transport | 488cbe3, approved BE4 and design | Review pending | [393905b](https://github.com/RenzoGT/cubecore/commit/393905b37bbb5ab89ef47b567d10f23bb76dfd54) · [Independent review](prompts/web4-data-review.md) |
+| WEB4-DATA | Web | GraphQL client, session and media transport | 488cbe3, approved BE4 and design | Blocked | [Review of 393905b](https://github.com/RenzoGT/cubecore/blob/f3c38342adeb54b0de97ac4a781f94b50654f053/docs/harness/reviews/web4-data.md) · [Fix R1/R2/R4](prompts/web4-data-fix.md) |
 | WEB4-A | Web | Feed, post detail and playback | 488cbe3, approved BE4 and design | Blocked | [Review at b3323ae](https://github.com/RenzoGT/cubecore/blob/ce281e930cd96e90e76b04a044a6beb73a2a048e/docs/harness/reviews/web4-a.md) · [R2 corrections](prompts/web4-a-r2.md) |
-| WEB4-B | Web | Private drafts, video upload and publication | 488cbe3, approved BE4 and design | Ready | [Packet](prompts/web4-b.md) |
+| WEB4-B | Web | Private drafts, video upload and publication | 488cbe3, approved BE4 and design | Review pending | [1e9030e](https://github.com/RenzoGT/cubecore/commit/1e9030e809dd08845ce41e847362f24a2e1b4182) · [Review](prompts/web4-b-review.md) |
 | WEB4-C | Web | Profiles, follows and interactions | 488cbe3, approved BE4 and design | Ready | [Packet](prompts/web4-c.md) |
 | WEB4-INT | Web | Authenticated app integration and end-to-end proof | DATA, A, B, C and WEB-MOTION | Waiting | [Packet](prompts/web4-int.md) |
 | WEB4 | Coordinator | Integrated social release | WEB4-INT | Waiting | [Acceptance matrix](web4/README.md#acceptance-and-risk) |

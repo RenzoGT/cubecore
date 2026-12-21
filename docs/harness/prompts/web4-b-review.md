@@ -1,0 +1,19 @@
+# WEB4-B · Independent review
+
+[Assignment](web4-b.md) · [Integration](../web4/interfaces.md)
+
+```text
+Independently review WEB4-B in https://github.com/RenzoGT/cubecore on feat/social-composer at 1e9030e809dd08845ce41e847362f24a2e1b4182 against 488cbe3bce7ba502245e564cc97547424740cbe2. Fetch origin, verify the head, preserve existing work and use isolated checkouts. If the branch changes, identify and test the delta before approving. No implementation edits, merges or deployment.
+
+Read AGENTS.md and its required references, docs/harness/web4/{README,interfaces}.md, the WEB4-B packet, posts-v1, specs/social, the approved light and dark social layouts and motion decisions, services/api/docs/posts-contract.md, the actual GraphQL schema and apps/web/review/WEB4-B/README.md. The updated packet is available separately via git show 4d255f1843ba77c17bbe47ab2ce6672fd457e5f7:docs/harness/prompts/web4-b.md. Compare structural bindings to DATA 393905b and receipt navigation to A b3323ae read-only. Record newer heads and affected contracts separately. DATA has pending fixes documented at f3c3834. An integrated Timer route, real provider and mounted API transport belong to INT.
+
+Review SOCIAL-01 through SOCIAL-03 and UI-01/04. Exercise actual components and IndexedDB with synthetic accounts. Independently probe same-member session rotation, A/B during deferred preview, transfer and publish, offline restart, storage quota and compatibility with existing drafts. Check that no private fields, URLs, credentials or bytes leak. Verify server-acknowledged attempt, revisions, DNF, penalties, averages, optional fields off, effective audience, unsupported fields and no silent video removal. A time card can stand alone. Solve requires eligible video.
+
+Test replacement during upload or processing, stale READY for a previous attachment, missing bytes after restart, revocation, cancellation, expiry, bounded backoff and explicit retry. Inspect the DATA binding for actual upload progress versus fixture updates. Check preview expiry at normal time and with the device clock ±120 seconds while server time stays fixed. Distinguish a measured defect from a pending integration concern.
+
+For create and edit, require accurate server preview and explicit confirmation. Exercise changed inputs, stale approval, simultaneous tabs, offline recovery with no automatic publication, lost response after commit, deleted receipt, new edits before an older receipt returns, and replay after preview expiry. Confirm identical original arguments and keys across restart, including expectedRevision and operationId for edit versus idempotencyKey for create. Verify no duplicated mutation effect or lost newer draft. Inspect navigation only after confirmed receipts.
+
+Run frozen install, pnpm verify, training, composer, post-drafts and the documented regression suites with pinned tools. Repeat relevant checks on a simulated merge with current main including WEB-MOTION. Inspect light and dark, PT-BR and English, mobile widths, desktop, 200% text, reduced motion, touch, keyboard, focus, accessibility and failure recovery. Report missing devices, skipped captures and fixture boundaries honestly. Use the existing runbook, sanitize evidence, and do not require live credentials.
+
+Return APROVADO or BLOQUEADO for the exact tested SHA in Portuguese. Include severity, file and line, reproduction, expected versus observed behavior, minimum correction and retest for each finding. If blocked, include a portable correction prompt for the executor. Publish only docs/harness/reviews/web4-b.md in English on docs/web4-b-review from current origin/main, with run commands, exit codes, integration risks and rollback. Run pnpm check:specs and pnpm test:harness, commit, push and verify the remote SHA. Coordinator owns PRs and board.
+```

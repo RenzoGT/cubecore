@@ -6,6 +6,8 @@
 
 ```text
 Implement WEB4-INT for https://github.com/RenzoGT/cubecore. Your branch is feat/social-integration.
+
+DATA review f3c3834 follow-up. Measure R3 with 20 poster grants on a cold feed. Count me calls, request serialization, queue time and wall time under latency. Preserve renewal locking and account isolation. Document the trade-off before any optimization. With server time fixed and device clock ±120 seconds, test fresh and expired grants, buffered playback cutoff, upload and preview confirmation end to end. Test C follower continuation past 20 accepted members and isolation from pending requests. Check actual transfer progress from DATA rather than fixture-only intermediate percentages.
 WAITING. Use only the later coordinator-issued integration SHA.
 Fetch origin, inspect git status and preserve existing work. If the task branch exists, inspect and resume it safely. Do not merge planning, sibling or motion branches. Read the current assignment on origin/main or the pinned planning revision via git show, since the initial base predates the assignment.
 

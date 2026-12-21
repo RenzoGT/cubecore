@@ -576,10 +576,21 @@ test("training surfaces: PB chip and save state fit 320 px, landscape and 200% t
           const chip = page.locator(".cc-best-chip");
           await chip.waitFor();
           const fits = async (label) => {
-            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+            // Sample the whole celebration, not only its last frame.
+            const overflow = await page.evaluate(async () => {
+              let worst = 0;
+              const end = performance.now() + 1000;
+              while (performance.now() < end) {
+                worst = Math.max(worst, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+                await new Promise((done) => requestAnimationFrame(done));
+              }
+              return worst;
+            });
             assert.equal(overflow, 0, label + " overflow");
             const box = await chip.boundingBox();
             assert.ok(box && box.x >= 0 && box.x + box.width <= width + 0.5, label + " chip clipped");
+            const detail = await page.locator(".cc-best-detail").boundingBox();
+            assert.ok(detail && detail.x >= 0 && detail.x + detail.width <= width + 0.5, label + " previous best clipped");
           };
           await fits(`${width}x${height} ${theme} ${locale}`);
           await page.evaluate(() => document.querySelector(".training-best-moment")?.scrollIntoView({ block: "center" }));
@@ -588,7 +599,8 @@ test("training surfaces: PB chip and save state fit 320 px, landscape and 200% t
           if (width === 320) {
             // CSSOM, since the training CSP blocks inline style tags.
             await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
-            await sleep(100);
+            await manual(8);
+            await chip.waitFor();
             await fits(`200% ${theme} ${locale}`);
             await page.evaluate(() => document.querySelector(".cc-best-detail")?.scrollIntoView({ block: "center" }));
             if (evidence && locale === "pt-BR") await page.screenshot({ path: join(evidence, `timer-pb-320-text-200-${theme}.png`) });

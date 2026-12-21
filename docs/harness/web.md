@@ -47,7 +47,7 @@ Use the [standalone packet](prompts/web4-draft.md) and [posts-v1](posts-v1/READM
 
 ## WEB-MOTION · Shared motion and app integration
 
-**Blocked on [sync retest](reviews/web-motion-retest.md).** [Execution prompt](prompts/web-motion.md) · [Parallel handoff](be4-web-motion.md). Work from 46aa247 in feat/web-motion. Integrate existing surfaces now and demonstrate future social interactions in isolation. Record production and fixture coverage separately.
+**Accepted in [PR #30](https://github.com/RenzoGT/cubecore/pull/30).** [Independent retest](reviews/web-motion-retest-2.md) · [Original packet](prompts/web-motion.md). WEB4-INT will connect social components currently exercised in fixtures.
 
 ## WEB4 · From timer to feed
 

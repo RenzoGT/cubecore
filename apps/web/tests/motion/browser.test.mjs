@@ -956,6 +956,64 @@ test("sync outcome: complete only with every receipt; a conflict is reported and
   }
 });
 
+test("timer: the first Space hold after a personal best starts the timer (BE2 offline hold)", { timeout: 120_000 }, async () => {
+  const harness = await startTrainingHarness();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(harness.url + "/training");
+    await page.getByLabel(/Idioma|Language/u).selectOption("en");
+    await page.getByRole("button", { name: "Enroll A" }).click();
+    await page.getByRole("heading", { name: "Timer" }).waitFor();
+    const tools = page.locator(".training-tools");
+    if ((await tools.getAttribute("open")) === null) await tools.locator(":scope > summary").click();
+    await page.locator(".training-tools summary").getByText("New session", { exact: true }).click();
+    await page.getByLabel("Session name").fill("Hold");
+    await page.getByRole("button", { name: "New session", exact: true }).click();
+    await page.waitForFunction(() => /^[UDFBRL](?:2|')? /u.test(document.querySelector(".training-scramble p")?.textContent ?? ""));
+    if ((await tools.getAttribute("open")) === null) await tools.locator(":scope > summary").click();
+    await page.getByRole("checkbox", { name: "Inspection", exact: true }).uncheck();
+    await page.getByText("Manual time", { exact: true }).click();
+    await page.getByRole("textbox", { name: "Time in seconds" }).fill("10");
+    await page.getByRole("button", { name: "Save manual time" }).click();
+    await page.getByText("Saved on this device").waitFor();
+    const scramble = () => page.locator(".training-scramble p").textContent();
+    const scrambled = /^[UDFBRL](?:2|')?(?: [UDFBRL](?:2|')?){10,}$/u;
+    await page.waitForFunction((source) => new RegExp(source, "u").test(document.querySelector(".training-scramble p")?.textContent ?? ""), scrambled.source);
+    const pad = page.locator("[data-timer-pad]");
+    const solve = async () => {
+      await pad.focus();
+      await page.keyboard.down("Space");
+      await sleep(340); // The 300 ms hold the timer requires.
+      await page.keyboard.up("Space");
+      await page.locator('[data-timer-pad][data-phase="running"]').waitFor({ timeout: 5000 });
+      await page.keyboard.press("Space");
+    };
+    // A timed solve beats 10 s: the celebration starts, then a new scramble renders.
+    const before = await scramble();
+    await solve();
+    await page.locator(".cc-best-chip").waitFor();
+    await page.waitForFunction(([previous, source]) => {
+      const text = document.querySelector(".training-scramble p")?.textContent ?? "";
+      return text !== previous && new RegExp(source, "u").test(text);
+    }, [before, scrambled.source]);
+    assert.equal(await page.locator(".cc-best-chip").count(), 1, "still celebrating after the new scramble");
+    // The same Space that ends the celebration must start the hold.
+    await pad.focus();
+    await page.keyboard.down("Space");
+    assert.equal(await page.locator(".cc-best-chip").count(), 0, "input ends the celebration");
+    assert.equal(await pad.getAttribute("data-phase"), "ready");
+    await sleep(340); // The 300 ms hold the timer requires.
+    await page.keyboard.up("Space");
+    await page.locator('[data-timer-pad][data-phase="running"]').waitFor({ timeout: 5000 });
+    await page.keyboard.press("Space");
+    await page.getByText("Saved on this device").waitFor();
+  } finally {
+    await context.close();
+    await harness.close();
+  }
+});
+
 test("timer: no animation or cube during inspection and solve; PB glow after save, once, never on a tie, cancelled by input", { timeout: 120_000 }, async () => {
   const harness = await startTrainingHarness();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });

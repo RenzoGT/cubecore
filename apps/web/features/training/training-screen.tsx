@@ -582,20 +582,14 @@ export function TrainingScreen({
       worker.controller?.postMessage("prune-training-cache");
     return () => worker.removeEventListener("message", respond);
   }, [offline, unavailable]);
+  // Any timer input ends the celebration at once. It follows the timer's own
+  // state: a separate window listener that re-rendered mid-event removed the
+  // timer's freshly attached Space handler before it ran, so the first hold
+  // after a personal best was dropped.
+  const timerInput = input.active;
   useEffect(() => {
-    if (!celebration) return;
-    // Any timer input ends the celebration at once and is handled normally.
-    const cancel = (event: Event) => {
-      if (event instanceof KeyboardEvent && event.key !== " ") return;
-      setCelebration(null);
-    };
-    window.addEventListener("pointerdown", cancel, { passive: true });
-    window.addEventListener("keydown", cancel, { passive: true });
-    return () => {
-      window.removeEventListener("pointerdown", cancel);
-      window.removeEventListener("keydown", cancel);
-    };
-  }, [celebration]);
+    if (timerInput) setCelebration(null);
+  }, [timerInput]);
   const inspectionMark = inspectionPenalty(input.inspectionElapsed);
   const hint =
     input.state.phase === "running"
@@ -700,7 +694,7 @@ export function TrainingScreen({
             </div>
             <div className="training-reading">
               <PersonalBest
-                celebration={focused ? null : celebration}
+                celebration={input.active ? null : celebration}
                 className="training-best-moment"
               >
               <button

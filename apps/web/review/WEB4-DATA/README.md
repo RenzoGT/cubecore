@@ -1,13 +1,15 @@
 # WEB4-DATA review
 
-| Item | Revision |
-| --- | --- |
-| Base and BE4 wire source | `488cbe3bce7ba502245e564cc97547424740cbe2` |
-| Delivery plan | `2417d4924e40e92dea3452ad44a7c98caed15081` |
-| First published bindings | `4b663c38cbdc026b503162a1d5d65ffbe5dd4f50` |
-| Tested implementation | `f0150490806c6ddf5ef3e0104926daf8e6881bc5` |
-| Review head | `git log -1 --format=%H -- apps/web/review/WEB4-DATA/README.md` on [feat/social-client](https://github.com/RenzoGT/cubecore/tree/feat/social-client) |
-| Schema | `be4-posts-1` with `be2-identity-1`. Complete SDL tree `077ec1dec4a2b79070bd6d7753968b12b47b0e21` |
+| Item                                     | Revision                                                                                                                                             |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Base and BE4 wire source                 | `488cbe3bce7ba502245e564cc97547424740cbe2`                                                                                                           |
+| Delivery plan                            | `2417d4924e40e92dea3452ad44a7c98caed15081`                                                                                                           |
+| First published bindings                 | `4b663c38cbdc026b503162a1d5d65ffbe5dd4f50`                                                                                                           |
+| Reviewed predecessor                     | `393905b37bbb5ab89ef47b567d10f23bb76dfd54`                                                                                                           |
+| Correction packet and independent review | `4ed929e7f2f5d54e2ca0a4986a22959accef73e7` and `f3c38342adeb54b0de97ac4a781f94b50654f053`                                                            |
+| Tested correction                        | `0b6fe3b3bfaa1190fa19389a62bbda86d17331bc`                                                                                                           |
+| Review head                              | `git log -1 --format=%H -- apps/web/review/WEB4-DATA/README.md` on [feat/social-client](https://github.com/RenzoGT/cubecore/tree/feat/social-client) |
+| Schema                                   | `be4-posts-1` with `be2-identity-1`. Complete SDL tree `077ec1dec4a2b79070bd6d7753968b12b47b0e21`                                                    |
 
 Changed paths are [the social data module](../../features/social/data/), [isolated tests](../../tests/social/data/), [the generator](../../scripts/generate-social.mjs) and this review folder. The client becomes reachable when INT mounts it. The router, identity implementation, training, service worker, server, workspace configuration and locks are outside this delivery.
 
@@ -15,16 +17,16 @@ Changed paths are [the social data module](../../features/social/data/), [isolat
 
 Numbers are expanded field counts for the named standalone documents, including each root and repeated fragment uses. The largest document has 47 selections against the limit of 128.
 
-| Consumer | Root fields and selection counts | Data |
-| --- | --- | --- |
-| A, feed and detail | `postFeed` 47, `post` 43 | FOLLOWING, DISCOVERY and SAVED, opaque cursors, author and relationship, evidence, lesson, media metadata and action state |
-| A, media and deletion | `postMediaGrant` 3, `deletePost` 4 | One grant per purpose, and tombstone receipt |
-| B, media | `beginUpload` 12, `uploadStatus` 7, `abandonUpload` 7, `putUpload` (HTTP PUT) | Exact declared byte count and MIME type, capability, status, expiry and failure |
-| B, compose | `previewPost` 34, `createPost` 4, `previewPostEdit` 34, `editPost` 4, `post` 43 | Effective audience, share decisions, immutable result, receipt and revision |
-| C, profiles and follows | `profile` 22, `followRequests` 10, `updateProfile` 22, `requestFollow` 22, `decideFollow` 1, `unfollow` 22, `removeFollower` 1, `setMemberBlocked` 1 | Relationship, current access, nullable counts and settings, follower page and request pages |
-| C, interactions | `setPostReaction` 43, `setPostSaved` 43, `postComments` 14, `addPostComment` 10, `postReactions` 10 | Authoritative counts and viewer state, one reply level, author-only list of reaction identities |
+| Consumer                | Root fields and selection counts                                                                                                                                                                            | Data                                                                                                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A, feed and detail      | `postFeed` 47, `post` 43                                                                                                                                                                                    | FOLLOWING, DISCOVERY and SAVED, opaque cursors, author and relationship, evidence, lesson, media metadata and action state                                          |
+| A, media and deletion   | `postMediaGrant` 3, `deletePost` 4                                                                                                                                                                          | One grant per purpose, and tombstone receipt                                                                                                                        |
+| B, media                | `beginUpload` 12, `uploadStatus` 7, `abandonUpload` 7, `putUpload` (HTTP PUT)                                                                                                                               | Exact declared byte count and MIME type, capability, status, expiry and failure                                                                                     |
+| B, compose              | `previewPost` 34, `createPost` 4, `previewPostEdit` 34, `editPost` 4, `post` 43                                                                                                                             | Effective audience, share decisions, immutable result, receipt and revision                                                                                         |
+| C, profiles and follows | `profile({ handle, followersFirst?, followersAfter? }, signal?)` 22, `followRequests` 10, `updateProfile` 22, `requestFollow` 22, `decideFollow` 1, `unfollow` 22, `removeFollower` 1, `setMemberBlocked` 1 | Relationship, current access, nullable counts and settings, cursor pages for followers and requests. See the [typed signature](bindings.md#web4-c-follower-paging). |
+| C, interactions         | `setPostReaction` 43, `setPostSaved` 43, `postComments` 14, `addPostComment` 10, `postReactions` 10                                                                                                         | Authoritative counts and viewer state, one reply level, author-only list of reaction identities                                                                     |
 
-The [public entry](../../features/social/data/index.ts) provides the bindings and the client. The agreed `profile({ handle })` signature selects the default nested follower page and exposes its cursor. Paging beyond it requires INT and the coordinator to agree on a signature for arguments nested under `Profile.followers`. The schema at this base has no author-post query, following list, profile photo upload, inbox API, or notification feed.
+The [public entry](../../features/social/data/index.ts) provides the bindings and the client. `profile({ handle })` returns the default follower page of 20. Subsequent pages pass its cursor as `followersAfter`. The nullable follower connection continues to reflect the viewer's access. The schema at this base has no author-post query, following list, profile photo upload, inbox API, or notification feed.
 
 ## INT wiring
 
@@ -34,15 +36,25 @@ The [public entry](../../features/social/data/index.ts) provides the bindings an
 - Call `putUpload({ capability, file, onProgress }, signal)` with the original in-memory capability object returned by the same client and the original Blob. The direct transfer has a 120-second timeout and sends exactly the granted type and declared length. It reports `(0, total)` at start and `(total, total)` after HTTP 204. The browser fixture demonstrated these two byte counts. Intermediate wire progress remains open. Use an indeterminate upload state between callbacks and the separately authorized status query for server processing.
 - Keep immutable submitted arguments and original operation IDs in the controller until a receipt resolves the intent. `SocialError.outcome === "unknown"` means a mutation or transfer may have taken effect. A caller cancellation preserves its AbortSignal reason and may leave an accepted write or transfer. Recheck upload status or replay the same recorded mutation intent when the operation supports replay. `GRANT_EXPIRED` on PUT requires checking authoritative status before obtaining a fresh grant. Playback requests a fresh grant for each purpose after expiry or invalidation. Preserve explicit nulls and render the server's evidence as returned.
 
+## Review corrections
+
+| Finding | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1      | The real Go and PostgreSQL journey pages 23 accepted followers in groups of 10, 10 and 3, then independently continues from the default 20-member page. It checks exact membership, excludes three pending requesters, rejects a cursor from another viewer and a cursor from `followRequests` with `BAD_USER_INPUT / INVALID_CURSOR`, and verifies null followers and count for a pending requester. The unit fixture covers omitted, provided and explicitly null page variables. |
+| R2      | DATA returns the server's unchanged `expiresAt` and leaves enforcement to the authoritative media endpoint. The decoder still rejects malformed timestamps and the PUT still checks the issuing client, exact origin, type and length. Unit fixtures cover device offsets of −2, +2 and +16 minutes, invalid timestamp responses and server 404 on PUT. The real expired playback URL still returns 404.                                                                            |
+| R4      | `SocialError.reason` retains `SELF_FOLLOW` and `INVALID_INPUT` from relationship operations. Both remain distinct from the top-level GraphQL `BAD_USER_INPUT` code.                                                                                                                                                                                                                                                                                                                 |
+
+The server continues to enforce the original grant lifetime (60 seconds for media views and 15 minutes for uploads). Consumers can attempt a freshly authorized link regardless of the device clock and recover from the server rejecting an expired link by requesting fresh authorization if access still holds. A local wall-clock comparison can discard a fresh grant early or schedule refresh too late. INT needs to reconcile the feed's local-clock lease handling and the composer's separate preview-expiry check with authoritative time. R3 remains an INT performance measurement of the BE2 lock, `me` preflight and poster-grant fan-out.
+
 ## Observed evidence
 
-| Acceptance | Environment | Observed |
-| --- | --- | --- |
-| SOCIAL-02, SOCIAL-03 | Real Go, PostgreSQL 17.12, synthetic MP4 and BE3 fixture | Upload ownership, exact size, abandonment, READY gate, immutable timer projection, audience narrowing, unpublished preview, lost confirmation and concurrent replay with one receipt, changed-payload conflict, edit and deletion |
-| SOCIAL-04 | Same disposable database | Replace and clear reaction, author-only identities, one comment reply level, viewer-private saves |
-| SOCIAL-05, PROFILE-02–06 | Same disposable database and real BE2 sessions | Pending and approved follow, foreign approval denied, A/B separation, access loss across direct reads, comments, Following and Saved, block, fresh grant denial, old range grant inside its lifetime and 404 after expiry |
-| Transport and generator | Node fixture tests | HTTP 401 and GraphQL 200 authentication handling, one renewal, same serialized input, stale and cancelled requests, rate limits, ambiguous mutations, explicit nulls, safe integer milliseconds and origin rejection |
-| SOCIAL-01, TIMER and AUTH-08 regressions | Existing Chromium suites | Private draft survives cold restart and stays scoped through A/B switching. The production Timer gate and worker passed. Fixture coverage included offline training, narrow and desktop viewports, accessibility settings, and delayed acknowledgements. |
+| Acceptance                               | Environment                                              | Observed                                                                                                                                                                                                                                                 |
+| ---------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SOCIAL-02, SOCIAL-03                     | Real Go, PostgreSQL 17.12, synthetic MP4 and BE3 fixture | Upload ownership, exact size, abandonment, READY gate, immutable timer projection, audience narrowing, unpublished preview, lost confirmation and concurrent replay with one receipt, changed-payload conflict, edit and deletion                        |
+| SOCIAL-04                                | Same disposable database                                 | Replace and clear reaction, author-only identities, one comment reply level, viewer-private saves                                                                                                                                                        |
+| SOCIAL-05, PROFILE-02–06                 | Same disposable database and real BE2 sessions           | Pending and approved follow, foreign approval denied, A/B separation, access loss across direct reads, comments, Following and Saved, block, fresh grant denial, old range grant inside its lifetime and 404 after expiry                                |
+| Transport and generator                  | Node fixture tests                                       | HTTP 401 and GraphQL 200 authentication handling, one renewal, same serialized input, stale and cancelled requests, rate limits, ambiguous mutations, explicit nulls, safe integer milliseconds and origin rejection                                     |
+| SOCIAL-01, TIMER and AUTH-08 regressions | Existing Chromium suites                                 | Private draft survives cold restart and stays scoped through A/B switching. The production Timer gate and worker passed. Fixture coverage included offline training, narrow and desktop viewports, accessibility settings, and delayed acknowledgements. |
 
 The local journey uses Node to send real requests with separate cookie jars and the BE4 test server for synthetic identity and mail. The browser transfer fixture uses an independent loopback server. It checks the browser's actual Blob request headers and bytes. This task supplies transport evidence. Full social screens, physical devices, Safari, live providers and an integrated service-worker or media proxy remain for later verification.
 
@@ -62,7 +74,7 @@ pnpm verify
 pnpm --filter web test:training
 ```
 
-Both generation passes produced Git blob `0ef40a3e436c2044db4a2b39df8f55c3a1b30d6a` and matched the indexed file with empty diffs. The unit suite independently expands the actual standalone documents.
+Both generation passes produced Git blob `be4d52f5081d655cda066c29158c599a37f32ecf` and matched the indexed file with empty diffs. The unit suite independently expands the actual standalone documents.
 
 ```powershell
 $browserTools = Join-Path ([IO.Path]::GetTempPath()) 'cubecore-web4-browser-tools'
@@ -101,7 +113,7 @@ go test -count=1 -timeout 0 -run '^TestLocalIntegrationServer$' -v ./internal/ap
 Pop-Location
 ```
 
-In a second terminal at the checkout root, use the selected numeric ports for the client journey. Allow about 60 seconds for real playback expiry.
+In a second terminal at the checkout root, use the selected numeric ports for the client journeys. Allow about 60 seconds for real playback expiry. The follower fixture uses native HTTP connections from `127.0.0.2` onward for synthetic sign-in mail, at most five actors per source. Use a fresh test database and a TCP stack that supports the IPv4 loopback range.
 
 ```powershell
 node apps/web/tests/social/data/local.test.mjs "http://localhost:$apiPort" "http://127.0.0.1:$controlPort"
@@ -109,18 +121,34 @@ node apps/web/tests/social/data/local.test.mjs "http://localhost:$apiPort" "http
 
 For server regressions run `go test -count=1 -run '^Test(Social|Profile|Training)' ./internal/app` from `services/api` with the same disposable database URL and `CUBECORE_API_REQUIRE_DB_TESTS=1`. Stop PostgreSQL with `pg_ctl -D "$run/pg" -m fast -w stop` after the suites. If the Windows server launcher cannot create a restricted token, run `postgres -D "$run/pg" -h 127.0.0.1 -p $pgPort` in a dedicated terminal and stop that process when done.
 
-| Command | Exit | Observation |
-| --- | --- | --- |
-| `pnpm install --frozen-lockfile --offline` | 0 | Existing cache used, lockfile unchanged |
-| Generation twice, two diffs, and `--check` | 0 each | Same blob across both passes |
-| `node --test apps/web/tests/social/data/unit.test.mjs` | 0 | 9 tests |
-| `pnpm verify` | 0 | Production build included. The first sandboxed attempt reached the build and exited 1 because esbuild could not traverse an ancestor directory. The elevated rerun passed. |
-| `pnpm --filter web test:training` | 0 | 54 tests |
-| BE4 client journey | 0 | All 24 operations, native PostgreSQL and real Go API, synthetic identity and media |
-| Go social, profile and training regression group | 0 | Compiled test binary from its package directory against the disposable database. The initial invocation from the module directory exited 1 because a test opens its vectors relative to the package directory. |
-| Social browser fixture | 0 | 1 test. Exact Content-Length and MIME type, no ambient cookies or referrer, redirected PUT refused before the second hop |
-| Draft browser regression | 0 | 5 tests. Standalone browser harness |
-| Training browser regression | 0 | 7 tests. Production gate and worker plus standalone training fixtures |
+| Command                                                          | Exit   | Observation                                                                                                                                                                                          |
+| ---------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile --offline`                       | 0      | Existing cache used, lockfile unchanged                                                                                                                                                              |
+| Generation twice, two diffs, and `--check`                       | 0 each | Same blob across both passes                                                                                                                                                                         |
+| `node --test apps/web/tests/social/data/unit.test.mjs`           | 0      | 14 tests                                                                                                                                                                                             |
+| `pnpm verify`                                                    | 0      | Specs, harness, lint, types, API test and production build. Ran with access to the directories that esbuild traverses.                                                                               |
+| `pnpm --filter web test:training`                                | 0      | 54 tests                                                                                                                                                                                             |
+| `node apps/web/tests/social/data/local.test.mjs <api> <control>` | 0      | Two tests. All 24 operations and the new follower paging fixture, native PostgreSQL, real Go API, synthetic identity and media.                                                                      |
+| Go social, profile and training regression group                 | 0      | Compiled the pinned package previously and reran its test binary from `services/api/internal/app` with `-test.count=1 '-test.run=^Test(Social\|Profile\|Training)'` against the disposable database. |
+| Social browser fixture                                           | 0      | 1 test. Exact Content-Length and MIME type, no ambient cookies or referrer, redirected PUT refused before the second hop                                                                             |
+| Draft browser regression                                         | 0      | 5 tests. Standalone browser harness                                                                                                                                                                  |
+| Training browser regression                                      | 0      | 7 tests. Production gate and worker plus standalone training fixtures                                                                                                                                |
+
+## Integration simulation
+
+Used fetched `origin/main` at `e8b632c22632d3a301ac470be0c10bedadfaa82b`. The command `git merge-tree --write-tree origin/main 0b6fe3b` exited 0 with tree `9c9473282bd5fe58a51b06733aa7aa61cc3d2e6e`. In a detached worktree at `origin/main`, restore the task-owned paths from that tree with `git restore --source=<tree> --staged --worktree -- <paths>`. The scratch `git write-tree` matched the simulated tree. The task branch retained its accepted base and separate history.
+
+| Command on simulated tree                                         | Exit | Observation                                                                     |
+| ----------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile --offline`                        | 1    | The sandboxed scratch install could not read a required tarball from the store. |
+| `pnpm install --frozen-lockfile --prefer-offline`                 | 0    | The rerun with access to the existing store installed the locked workspace.     |
+| `node apps/web/scripts/generate-social.mjs --check`               | 0    | Combined checkout reproduces the corrected bindings.                            |
+| `node --test apps/web/tests/social/data/unit.test.mjs`            | 0    | 14 tests                                                                        |
+| `pnpm --filter web test:training`                                 | 0    | 59 tests including the additional motion-era training cases in main.            |
+| `pnpm verify`                                                     | 0    | Combined production build passed.                                               |
+| `node apps/web/tests/social/data/browser.test.mjs <browserTools>` | 0    | 1 Chromium transport test.                                                      |
+
+The real Go and PostgreSQL journey and the draft and training browser suites were run on the correction branch. The simulation is a build and client compatibility check. Mounted WEB4 screens, physical devices, Firefox, Safari and live providers remain outside this evidence.
 
 ## Rollback
 

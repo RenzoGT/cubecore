@@ -19,7 +19,11 @@ import type {
   CreatePostVariables,
 } from "./features/social/data";
 
-const following: PostFeedVariables = { kind: "FOLLOWING", first: 20, after: null };
+const following: PostFeedVariables = {
+  kind: "FOLLOWING",
+  first: 20,
+  after: null,
+};
 type Feed = PostFeedData["postFeed"];
 type ProfileOrNull = ProfileData["profile"];
 type Confirmation = CreatePostVariables;

@@ -367,8 +367,8 @@ test("social primitives: pull, slides, timer bypass, like, reactions, counters, 
     await page.getByTestId("refreshes").getByText("Atualizações: 1").waitFor();
     // Touch: at the top a downward finger pulls instead of scrolling.
     const cdp = await page.context().newCDPSession(page);
-    const touch = (type, dy = 0) =>
-      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: y + dy }] });
+    const touch = (type, dy = 0, from = { x, y }) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: from.x, y: from.y + dy }] });
     await sleep(1500);
     await touch("touchStart");
     for (let dy = 12; dy <= 216; dy += 12) await touch("touchMove", dy);
@@ -461,9 +461,40 @@ test("social primitives: pull, slides, timer bypass, like, reactions, counters, 
     await card.click();
     await page.getByRole("dialog", { name: "Vídeo da resolução" }).waitFor();
     await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Fechar vídeo");
+    // Tab and Shift+Tab stay inside the dialog; the page behind is inert.
+    const inDialog = () => page.evaluate(() => !!document.activeElement?.closest("[role=dialog]"));
+    for (const key of ["Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab"]) {
+      await page.keyboard.press(key);
+      assert.ok(await inDialog(), "focus left the dialog on " + key);
+    }
+    assert.equal(await page.getByRole("button", { name: "Compartilhar tempo" }).evaluate((el) => !!el.closest("[inert]")), true);
+    // Native playback still works inside the sheet.
+    assert.equal(await page.locator(".cc-video-sheet video").evaluate((video) => video.play().then(() => !video.paused, () => "blocked")), true);
+    // A touch drag the browser cancels returns the sheet and closes nothing.
+    const sheet = page.locator(".cc-video-sheet");
+    const sheetBox = await sheet.boundingBox();
+    const at = { x: sheetBox.x + sheetBox.width / 2, y: sheetBox.y + 40 };
+    await touch("touchStart", 0, at);
+    for (let dy = 10; dy <= 70; dy += 10) await touch("touchMove", dy, at);
+    assert.notEqual(await sheet.evaluate((el) => el.style.transform), "", "the sheet follows the finger");
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+    await page.waitForFunction(() => document.querySelector(".cc-video-sheet")?.style.transform === "");
+    assert.equal(await page.getByRole("dialog", { name: "Vídeo da resolução" }).count(), 1);
+    // Let the sheet finish springing back under the finger's start point.
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
+    // A full downward drag dismisses and returns focus to the card.
+    await touch("touchStart", 0, at);
+    for (let dy = 15; dy <= 180; dy += 15) await touch("touchMove", dy, at);
+    await touch("touchEnd", 0, at);
+    await page.getByRole("dialog", { name: "Vídeo da resolução" }).waitFor({ state: "detached" });
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Vídeo da resolução");
+    assert.equal(await page.getByRole("button", { name: "Compartilhar tempo" }).evaluate((el) => !!el.closest("[inert]")), false, "the page is interactive again");
+    // Escape closes and returns focus too.
+    await card.click();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Fechar vídeo");
     await page.keyboard.press("Escape");
     await page.getByRole("dialog", { name: "Vídeo da resolução" }).waitFor({ state: "detached" });
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Vídeo da resolução");
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Vídeo da resolução");
 
     // Timer → composer: the time card keeps its value.
     await page.getByRole("button", { name: "Compartilhar tempo" }).click();

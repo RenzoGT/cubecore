@@ -401,6 +401,47 @@ export function SlidingPages({
   );
 }
 
+/** Height of the native video controls bar, left to the media element. */
+const controlsBand = 56;
+
+/** Makes every element outside `node` inert; returns the undo. */
+function isolate(node: HTMLElement) {
+  const changed: HTMLElement[] = [];
+  for (let child: HTMLElement | null = node; child && child !== document.body; child = child.parentElement) {
+    const parent: HTMLElement | null = child.parentElement;
+    if (!parent) break;
+    for (const sibling of Array.from(parent.children) as Element[]) {
+      if (sibling === child || !(sibling instanceof HTMLElement) || sibling.inert) continue;
+      sibling.inert = true;
+      changed.push(sibling);
+    }
+  }
+  return () => {
+    for (const element of changed) element.inert = false;
+  };
+}
+
+/** Keeps Tab and Shift+Tab cycling inside `node`. */
+function trapTab(event: globalThis.KeyboardEvent, node: HTMLElement | null) {
+  if (!node) return;
+  const focusable = Array.from(
+    node.querySelectorAll<HTMLElement>(
+      "button:not([disabled]), [href], video[controls], input, select, textarea, [tabindex]:not([tabindex='-1'])",
+    ),
+  );
+  const first = focusable[0];
+  const last = focusable.at(-1);
+  if (!first || !last) return;
+  const active = document.activeElement;
+  if (event.shiftKey && (active === first || !node.contains(active))) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (active === last || !node.contains(active))) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 /**
  * Full-screen video grows from its card (rect and radius with `gentle`), the
  * scrim darkens in 200 ms and controls enter 120 ms later. Drag down 120 px or
@@ -427,6 +468,15 @@ export function ExpandableVideo({
   const drag = useRef<Drag | null>(null);
   const flight = useRef<Animation | null>(null);
   const returnFocus = useRef(false);
+  const dialog = useRef<HTMLDivElement>(null);
+
+  // While open, everything outside the dialog is inert: Tab, clicks and
+  // assistive technology stay inside, as aria-modal promises.
+  useEffect(() => {
+    const node = dialog.current;
+    if (!open || !node) return;
+    return isolate(node);
+  }, [open]);
 
   function rectTransform() {
     const from = card.current?.getBoundingClientRect();
@@ -452,6 +502,7 @@ export function ExpandableVideo({
         );
     const key = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") dismiss();
+      if (event.key === "Tab") trapTab(event, dialog.current);
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -480,6 +531,17 @@ export function ExpandableVideo({
     setClosing(false);
   }
 
+  function settleSheet(from: string) {
+    const node = sheet.current;
+    if (!node) return;
+    node.style.transform = "";
+    if (from !== "none" && node.animate && !reduced)
+      node.animate([{ transform: from }, { transform: "none" }], {
+        duration: release.duration,
+        easing: release.easing,
+      });
+  }
+
   // The card is hidden while the sheet is open: focus it once it is visible.
   useEffect(() => {
     if (open || !returnFocus.current) return;
@@ -503,6 +565,7 @@ export function ExpandableVideo({
       {open && (
         <div
           className="cc-video-full"
+          ref={dialog}
           role="dialog"
           aria-modal="true"
           aria-label={label}
@@ -514,6 +577,13 @@ export function ExpandableVideo({
             ref={sheet}
             onPointerDown={(event) => {
               if (event.button !== 0 || closing) return;
+              // The native controls bar keeps its own scrubbing and taps.
+              const box = (event.target as Element).getBoundingClientRect();
+              if (
+                event.target instanceof HTMLVideoElement &&
+                event.clientY > box.bottom - controlsBand
+              )
+                return;
               drag.current = startDrag(event);
             }}
             onPointerMove={(event) => {
@@ -535,11 +605,19 @@ export function ExpandableVideo({
               node.style.transform = "";
               if (dy >= gesture.closeDistance || current.vy >= gesture.flingVelocity)
                 void dismiss(from);
-              else
-                node.animate([{ transform: from }, { transform: "none" }], {
-                  duration: release.duration,
-                  easing: release.easing,
-                });
+              else settleSheet(from);
+            }}
+            onPointerCancel={() => {
+              // The browser took the gesture: return the sheet, close nothing.
+              drag.current = null;
+              settleSheet(sheet.current?.style.transform || "none");
+            }}
+            onLostPointerCapture={(event) => {
+              // Only the sheet's own capture counts: the video's implicit
+              // touch capture moves to the sheet when the drag starts.
+              if (!drag.current || event.target !== event.currentTarget) return;
+              drag.current = null;
+              settleSheet(sheet.current?.style.transform || "none");
             }}
           >
             <video src={src} poster={poster} controls playsInline autoPlay muted />

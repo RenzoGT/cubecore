@@ -956,6 +956,77 @@ test("sync outcome: complete only with every receipt; a conflict is reported and
   }
 });
 
+test("sync outcome: a write queued in another tab during a held sync and rejected is reported, never Sync complete", { timeout: 120_000 }, async () => {
+  const harness = await startTrainingHarness();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const a = await context.newPage();
+  try {
+    await a.goto(harness.url + "/training");
+    const manual = await trainingSession(a, "en");
+    const tools = a.locator(".training-tools");
+    const sync = async () => {
+      if ((await tools.getAttribute("open")) === null) await tools.locator(":scope > summary").click();
+      await a.getByRole("button", { name: "Sync now" }).click();
+    };
+    // Tab A: 8.00 is synced, then another device moves its server revision.
+    await manual(8);
+    await a.getByText("Saved on this device").waitFor();
+    await sync();
+    await a.getByRole("status").getByText("Sync complete", { exact: true }).waitFor();
+    await a.evaluate(() => window.trainingFixture.serverOverride("A"));
+    // Tab A queues a new attempt and starts a sync whose response is held.
+    await manual(9);
+    await a.getByText("Saved on this device").waitFor();
+    await a.evaluate(() => window.trainingFixture.delayReply());
+    await sync();
+    await a.waitForFunction(() => window.trainingFixture.replyWaiting());
+    const firstQueue = (await a.evaluate(() => window.trainingFixture.records())).queue.map(({ operationId }) => operationId);
+    assert.equal(firstQueue.length, 1, "only the new attempt was queued when the sync started");
+
+    // Tab B, same account A: edit the synced 8.00 while A's response is held.
+    const b = await context.newPage();
+    await b.goto(harness.url + "/training");
+    await b.getByRole("heading", { name: "Timer" }).waitFor();
+    await b.getByRole("button", { name: "See all" }).click();
+    const row = b.locator(".training-history li").filter({ hasText: "8.00" });
+    await row.getByRole("button", { name: "Edit penalties" }).click();
+    await row.getByRole("button", { name: "Add incident" }).click();
+    await row.getByRole("button", { name: "Save penalties" }).click();
+    await b.waitForFunction(async () => (await window.trainingFixture.records()).queue.length === 2);
+    const late = (await b.evaluate(() => window.trainingFixture.records())).queue.find(({ action }) => action === "UPDATE");
+    assert.equal(late.expectedRevision, 1, "the edit still expects the first revision");
+    await b.close();
+
+    // Release A: the new attempt is acknowledged, the late edit is sent and rejected.
+    await a.evaluate(() => window.trainingFixture.releaseReply());
+    // The sync status settles on an outcome (the save status has its own).
+    const outcome = a.locator(".cc-activity[data-outcome]").filter({ hasText: /Sync complete|confirmed/u });
+    await outcome.waitFor();
+    const records = await a.evaluate(() => window.trainingFixture.records());
+    const edit = records.queue.find(({ operationId }) => operationId === late.operationId);
+    // Sanitized evidence: counts, kinds and codes only.
+    if (evidence) {
+      await outcome.screenshot({ path: join(evidence, "sync-late-conflict-en.png") });
+      await writeFile(join(evidence, "sync-late-conflict.json"), JSON.stringify({
+        status: await outcome.textContent(),
+        receipts: Object.keys(records.receipts).length,
+        queue: records.queue.map(({ kind, action, expectedRevision }) => ({ kind, action, expectedRevision })),
+        conflicts: Object.values(records.conflicts).map(({ code, reason, currentRevision }) => ({ code, reason, currentRevision })),
+      }, null, 2));
+    }
+    assert.ok(records.receipts[firstQueue[0]], "the new attempt has a committed receipt");
+    assert.ok(edit, "the late edit stays queued");
+    assert.equal(records.receipts[edit.operationId], undefined, "no receipt is invented for the late edit");
+    assert.equal(records.conflicts[edit.operationId]?.reason, "STALE_REVISION");
+    assert.equal(await outcome.getAttribute("data-outcome"), "failed", "a conflict is not a success");
+    assert.equal(await a.getByText("Sync complete", { exact: true }).count(), 0);
+    await a.getByRole("alert").getByText("1 of 2 confirmed. 1 in conflict, kept for review.").waitFor();
+  } finally {
+    await context.close();
+    await harness.close();
+  }
+});
+
 test("timer: the first Space hold after a personal best starts the timer (BE2 offline hold)", { timeout: 120_000 }, async () => {
   const harness = await startTrainingHarness();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });

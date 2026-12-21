@@ -7,7 +7,7 @@ import {
   single,
   timedScore,
 } from "../training/scoring.ts";
-import type { EditableDraft, PrivateDraft, ShareField } from "./model.ts";
+import type { PrivateDraft, ShareField } from "./model.ts";
 
 type Blocker =
   | "SYNC_REQUIRED"
@@ -30,12 +30,13 @@ type SelectedValue =
   | { field: "SCRAMBLE"; value: string }
   | { field: "AO5" | "AO12"; value: number | "DNF" };
 
-type PreviewCandidate = Pick<
-  EditableDraft,
-  "caption" | "requestFeedback" | "audience" | "share" | "lesson"
-> & {
-  attempt: { attemptId: string; revision: number } | null;
-  mediaId: string | null;
+import type { CreateCandidate } from "./publication.ts";
+
+// Supplied only by the authenticated status adapter, scoped to one attachment.
+export type ReadyAttachment = {
+  ownerId: string;
+  attachmentId: string;
+  status: { mediaId: string; state: "READY" };
 };
 
 export type DraftPreview = {
@@ -43,7 +44,7 @@ export type DraftPreview = {
   unavailableShares: ShareField[];
   result: Result | null;
   selected: SelectedValue[];
-  candidate: PreviewCandidate | null;
+  candidate: CreateCandidate | null;
   // This library never grants the server-owned badge.
   solve: false;
 };
@@ -128,12 +129,13 @@ function selectedAverage(
 export function derivePreview(
   draft: PrivateDraft,
   records: AccountRecords | null,
+  verified?: ReadyAttachment,
 ): DraftPreview {
   const blockers = new Set<Blocker>();
   const unavailableShares: ShareField[] = [];
   const selected: SelectedValue[] = [];
   let result: Result | null = null;
-  let reference: PreviewCandidate["attempt"] = null;
+  let reference: CreateCandidate["attempt"] = null;
   const linked = draft.attempt;
   if (linked && !records) blockers.add("STALE_PREVIEW");
   if (linked && records) {
@@ -190,7 +192,15 @@ export function derivePreview(
   }
 
   if (unavailableShares.length) blockers.add("SHARE_UNAVAILABLE");
-  if (draft.video) blockers.add("MEDIA_NOT_READY");
+  const mediaId =
+    draft.video &&
+    draft.ownerId === verified?.ownerId &&
+    draft.video.attachmentId === verified.attachmentId &&
+    draft.video.mediaId === verified.status.mediaId &&
+    verified.status.state === "READY"
+      ? verified.status.mediaId
+      : null;
+  if (draft.video && !mediaId) blockers.add("MEDIA_NOT_READY");
   if (draft.lesson) blockers.add("LESSON_NOT_REVIEWED");
   if (!draft.caption.trim() && !result && !draft.video && !draft.lesson)
     blockers.add("CONTENT_REQUIRED");
@@ -210,7 +220,7 @@ export function derivePreview(
           attempt: reference,
           share: [...draft.share],
           lesson: null,
-          mediaId: null,
+          mediaId,
         },
   };
 }

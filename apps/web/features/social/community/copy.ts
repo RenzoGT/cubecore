@@ -1,0 +1,363 @@
+// Localized PT-BR and English strings for WEB4-C. Times are not shown here.
+import type { CommunityLocale, PostReactionKind } from "./types.ts";
+
+function count(locale: CommunityLocale, value: number) {
+  return new Intl.NumberFormat(locale).format(value);
+}
+
+const pt = {
+  reaction: {
+    LIKE: "Curtir",
+    LOVE: "Amei",
+    FIRE: "Fogo",
+    CLAP: "Palmas",
+  } satisfies Record<PostReactionKind, string>,
+  reactionPast: {
+    LIKE: "curtiu",
+    LOVE: "amou",
+    FIRE: "reagiu com fogo",
+    CLAP: "aplaudiu",
+  } satisfies Record<PostReactionKind, string>,
+  react: "Reagir",
+  reactionsCount: (n: number) =>
+    n === 1 ? "1 reação" : `${count("pt-BR", n)} reações`,
+  youReacted: (kind: PostReactionKind) =>
+    `você reagiu com ${pt.reaction[kind].toLowerCase()}`,
+  longPressHint: "Toque e segure para escolher outra reação",
+  moreReactions: "Mais reações",
+  chooseReaction: "Escolher reação",
+  removeReaction: "Remover reação",
+  reactedAnnouncement: (kind: PostReactionKind) =>
+    `Reação ${pt.reaction[kind].toLowerCase()} confirmada`,
+  reactionRemoved: "Reação removida",
+  whoReacted: (n: number) => `Ver quem reagiu, ${pt.reactionsCount(n)}`,
+  comments: "Comentários",
+  commentsCount: (n: number) =>
+    n === 1 ? "1 comentário" : `${count("pt-BR", n)} comentários`,
+  openComments: (n: number) => `Comentar, ${pt.commentsCount(n)}`,
+  save: "Salvar",
+  saved: "Salvo",
+  savedAnnouncement: "Post salvo. Só você vê seus salvos",
+  unsavedAnnouncement: "Removido dos salvos",
+  pending: "Enviando",
+  uncertain: "Não confirmado",
+  retry: "Tentar de novo",
+  failed: "Não foi possível concluir. Tente de novo.",
+  rateLimited: (seconds: number | null) =>
+    seconds
+      ? `Muitas ações seguidas. Tente de novo em ${seconds} s.`
+      : "Muitas ações seguidas. Aguarde um pouco.",
+  unavailablePost: "Este post não está mais disponível.",
+  count: (n: number) => count("pt-BR", n),
+  // Reaction list
+  reactionsTitle: "Reações",
+  reactionsAuthorOnly: "Só quem publicou vê quem reagiu.",
+  reactionsEmpty: "Ninguém reagiu ainda.",
+  loadMore: "Carregar mais",
+  loading: "Carregando",
+  close: "Fechar",
+  listFailed: "Não foi possível carregar.",
+  // Comments
+  commentsTitle: "Comentários",
+  noComments: "Seja a primeira pessoa a comentar.",
+  moreComments: "Ver mais comentários",
+  showReplies: (n: number) =>
+    n === 1 ? "Ver 1 resposta" : `Ver ${count("pt-BR", n)} respostas`,
+  moreReplies: "Ver mais respostas",
+  hideReplies: "Ocultar respostas",
+  reply: "Responder",
+  replyTo: (name: string) => `Responder a ${name}`,
+  replyingTo: (name: string) => `Respondendo a ${name}`,
+  cancelReply: "Cancelar resposta",
+  author: "Autor",
+  commentAs: (handle: string | null) =>
+    handle ? `Comentar como @${handle}` : "Escreva um comentário",
+  replyPlaceholder: "Escreva uma resposta",
+  send: "Enviar",
+  sending: "Enviando comentário",
+  commentPosted: "Comentário publicado",
+  replyPosted: "Resposta publicada",
+  commentUncertain:
+    "Não sabemos se o comentário foi publicado. Tentar de novo não cria outro.",
+  discard: "Descartar",
+  commentTooLong: (max: number) => `Use até ${count("pt-BR", max)} caracteres.`,
+  commentEmpty: "Escreva algo antes de enviar.",
+  remaining: (n: number) => `${count("pt-BR", n)} restantes`,
+  sendShortcut: "Ctrl+Enter envia",
+  threadUnavailable: "Os comentários deste post não estão disponíveis.",
+  replyDepth: "Respostas ficam em um só nível.",
+  // Follow
+  follow: "Seguir",
+  following: "Seguindo",
+  requested: "Solicitado",
+  followFor: (name: string) => `Seguir ${name}`,
+  followingFor: (name: string) => `Seguindo ${name}. Deixar de seguir`,
+  requestedFor: (name: string) =>
+    `Solicitação enviada para ${name}. Cancelar solicitação`,
+  cancelRequest: "Cancelar solicitação",
+  unfollowTitle: (handle: string) => `Deixar de seguir @${handle}?`,
+  unfollowBody:
+    "Se o perfil for privado, você deixa de ver os posts e precisa pedir de novo.",
+  unfollow: "Deixar de seguir",
+  cancel: "Cancelar",
+  followUncertain: "Não confirmado. Tente de novo.",
+  // Profile
+  back: "Voltar",
+  more: "Mais opções",
+  editProfile: "Editar perfil",
+  privateProfile: "Perfil privado",
+  followsYou: "Segue você",
+  followers: (n: number): string => (n === 1 ? "seguidor" : "seguidores"),
+  followingCount: "seguindo",
+  followersTitle: "Seguidores",
+  noFollowers: "Ainda sem seguidores.",
+  followersFirstPage: (n: number) =>
+    `Mostrando os primeiros ${count("pt-BR", n)}. A lista completa ainda não está disponível aqui.`,
+  followersComplete: "Fim da lista.",
+  remove: "Remover",
+  removeFor: (name: string) => `Remover ${name} dos seguidores`,
+  removeTitle: (handle: string) => `Remover @${handle} dos seguidores?`,
+  removeBody:
+    "Essa pessoa deixa de ver seus posts para seguidores aprovados. Ela não é avisada.",
+  removed: (handle: string) => `@${handle} saiu dos seus seguidores`,
+  block: "Bloquear",
+  blockTitle: (handle: string) => `Bloquear @${handle}?`,
+  blockBody:
+    "Vocês deixam de ver os posts um do outro e os follows entre vocês são desfeitos. A pessoa não é avisada.",
+  blocked: (handle: string) => `Você bloqueou @${handle}.`,
+  unblock: "Desbloquear",
+  removeFollower: "Remover dos seguidores",
+  requestsRow: "Solicitações para seguir",
+  savedRow: "Salvos",
+  savedHint: "Só você vê",
+  pendingTitle: "Solicitação enviada",
+  pendingBody: (name: string) =>
+    `Se ${name} aprovar, você passa a ver os posts e treinos compartilhados.`,
+  privateTitle: "Este perfil é privado",
+  privateBody: "Siga para pedir acesso aos posts e treinos compartilhados.",
+  notFoundTitle: "Perfil indisponível",
+  notFoundBody: "Este perfil não existe ou não está disponível para você.",
+  loadFailed: "Não foi possível carregar o perfil.",
+  statsTitle: "Treino",
+  statsHidden: "As estatísticas de treino deste perfil são privadas.",
+  statsOwnerHidden: "Suas estatísticas de treino estão visíveis só para você.",
+  statsUnavailable: "Estatísticas de treino ainda não aparecem no perfil.",
+  postsTitle: "Posts",
+  postsUnavailable:
+    "Posts, resoluções e resultados WCA do perfil ainda não estão disponíveis.",
+  // Edit
+  editTitle: "Editar perfil",
+  displayName: "Nome de exibição",
+  handleFixed: (handle: string) => `@${handle} não pode ser alterado.`,
+  audience: "Quem vê seus posts",
+  public: "Membros",
+  publicHint: "Qualquer membro conectado",
+  private: "Seguidores aprovados",
+  privateHint: "Você aprova cada pedido",
+  statistics: "Quem vê suas estatísticas",
+  statsAudience: "Quem vê o perfil",
+  statsOnlyMe: "Só eu",
+  saveChanges: "Salvar alterações",
+  saving: "Salvando",
+  savedProfile: "Perfil atualizado",
+  displayNameInvalid: "Use um nome de exibição válido.",
+  unsaved: "Alterações não salvas",
+  // Requests
+  requestsTitle: "Solicitações para seguir",
+  noRequests: "Nenhuma solicitação pendente.",
+  accept: "Aceitar",
+  decline: "Recusar",
+  acceptFor: (name: string) => `Aceitar ${name}`,
+  declineFor: (name: string) => `Recusar ${name}`,
+  accepted: (handle: string) => `@${handle} agora segue você`,
+  declined: (handle: string) => `Pedido de @${handle} recusado`,
+  requestGone: (handle: string) =>
+    `O pedido de @${handle} não está mais disponível.`,
+  requestResolved: (handle: string) =>
+    `O pedido de @${handle} já foi resolvido. Confira seus seguidores.`,
+  requestsFirst: "Mais recentes primeiro",
+  unavailable: "Indisponível",
+  refreshList: "Atualizar lista",
+};
+
+export type CommunityCopy = typeof pt;
+
+const en: CommunityCopy = {
+  reaction: { LIKE: "Like", LOVE: "Love", FIRE: "Fire", CLAP: "Clap" },
+  reactionPast: {
+    LIKE: "liked",
+    LOVE: "loved",
+    FIRE: "reacted with fire",
+    CLAP: "clapped",
+  },
+  react: "React",
+  reactionsCount: (n) =>
+    n === 1 ? "1 reaction" : `${count("en", n)} reactions`,
+  youReacted: (kind) => `you reacted with ${en.reaction[kind].toLowerCase()}`,
+  longPressHint: "Touch and hold to choose another reaction",
+  moreReactions: "More reactions",
+  chooseReaction: "Choose a reaction",
+  removeReaction: "Remove reaction",
+  reactedAnnouncement: (kind) => `${en.reaction[kind]} reaction confirmed`,
+  reactionRemoved: "Reaction removed",
+  whoReacted: (n) => `See who reacted, ${en.reactionsCount(n)}`,
+  comments: "Comments",
+  commentsCount: (n) => (n === 1 ? "1 comment" : `${count("en", n)} comments`),
+  openComments: (n) => `Comment, ${en.commentsCount(n)}`,
+  save: "Save",
+  saved: "Saved",
+  savedAnnouncement: "Post saved. Only you see your saves",
+  unsavedAnnouncement: "Removed from saved",
+  pending: "Sending",
+  uncertain: "Not confirmed",
+  retry: "Try again",
+  failed: "That didn't go through. Try again.",
+  rateLimited: (seconds) =>
+    seconds
+      ? `Too many actions in a row. Try again in ${seconds} s.`
+      : "Too many actions in a row. Wait a moment.",
+  unavailablePost: "This post is no longer available.",
+  count: (n) => count("en", n),
+  reactionsTitle: "Reactions",
+  reactionsAuthorOnly: "Only the author can see who reacted.",
+  reactionsEmpty: "No reactions yet.",
+  loadMore: "Load more",
+  loading: "Loading",
+  close: "Close",
+  listFailed: "Couldn't load this list.",
+  commentsTitle: "Comments",
+  noComments: "Be the first to comment.",
+  moreComments: "View more comments",
+  showReplies: (n) =>
+    n === 1 ? "View 1 reply" : `View ${count("en", n)} replies`,
+  moreReplies: "View more replies",
+  hideReplies: "Hide replies",
+  reply: "Reply",
+  replyTo: (name) => `Reply to ${name}`,
+  replyingTo: (name) => `Replying to ${name}`,
+  cancelReply: "Cancel reply",
+  author: "Author",
+  commentAs: (handle) => (handle ? `Comment as @${handle}` : "Write a comment"),
+  replyPlaceholder: "Write a reply",
+  send: "Send",
+  sending: "Sending comment",
+  commentPosted: "Comment posted",
+  replyPosted: "Reply posted",
+  commentUncertain:
+    "We can't tell whether your comment was posted. Trying again won't create another.",
+  discard: "Discard",
+  commentTooLong: (max) => `Use up to ${count("en", max)} characters.`,
+  commentEmpty: "Write something first.",
+  remaining: (n) => `${count("en", n)} left`,
+  sendShortcut: "Ctrl+Enter sends",
+  threadUnavailable: "Comments on this post aren't available.",
+  replyDepth: "Replies stay one level deep.",
+  follow: "Follow",
+  following: "Following",
+  requested: "Requested",
+  followFor: (name) => `Follow ${name}`,
+  followingFor: (name) => `Following ${name}. Unfollow`,
+  requestedFor: (name) => `Request sent to ${name}. Cancel request`,
+  cancelRequest: "Cancel request",
+  unfollowTitle: (handle) => `Unfollow @${handle}?`,
+  unfollowBody:
+    "If the profile is private, you stop seeing their posts and need to ask again.",
+  unfollow: "Unfollow",
+  cancel: "Cancel",
+  followUncertain: "Not confirmed. Try again.",
+  back: "Back",
+  more: "More options",
+  editProfile: "Edit profile",
+  privateProfile: "Private profile",
+  followsYou: "Follows you",
+  followers: (n) => (n === 1 ? "follower" : "followers"),
+  followingCount: "following",
+  followersTitle: "Followers",
+  noFollowers: "No followers yet.",
+  followersFirstPage: (n) =>
+    `Showing the first ${count("en", n)}. The full list isn't available here yet.`,
+  followersComplete: "End of list.",
+  remove: "Remove",
+  removeFor: (name) => `Remove ${name} from followers`,
+  removeTitle: (handle) => `Remove @${handle} from your followers?`,
+  removeBody:
+    "They stop seeing your approved-followers posts. They aren't notified.",
+  removed: (handle) => `@${handle} was removed from your followers`,
+  block: "Block",
+  blockTitle: (handle) => `Block @${handle}?`,
+  blockBody:
+    "You stop seeing each other's posts and any follows between you end. They aren't notified.",
+  blocked: (handle) => `You blocked @${handle}.`,
+  unblock: "Unblock",
+  removeFollower: "Remove from followers",
+  requestsRow: "Follow requests",
+  savedRow: "Saved",
+  savedHint: "Only you",
+  pendingTitle: "Request sent",
+  pendingBody: (name) =>
+    `If ${name} approves, you'll see the posts and training they share.`,
+  privateTitle: "This profile is private",
+  privateBody: "Follow to ask for access to shared posts and training.",
+  notFoundTitle: "Profile unavailable",
+  notFoundBody: "This profile doesn't exist or isn't available to you.",
+  loadFailed: "Couldn't load this profile.",
+  statsTitle: "Training",
+  statsHidden: "This profile's training statistics are private.",
+  statsOwnerHidden: "Your training statistics are visible only to you.",
+  statsUnavailable: "Training statistics don't appear on profiles yet.",
+  postsTitle: "Posts",
+  postsUnavailable:
+    "Profile posts, solves and WCA results aren't available yet.",
+  editTitle: "Edit profile",
+  displayName: "Display name",
+  handleFixed: (handle) => `@${handle} can't be changed.`,
+  audience: "Who sees your posts",
+  public: "Members",
+  publicHint: "Any signed-in member",
+  private: "Approved followers",
+  privateHint: "You approve each request",
+  statistics: "Who sees your statistics",
+  statsAudience: "Profile audience",
+  statsOnlyMe: "Only me",
+  saveChanges: "Save changes",
+  saving: "Saving",
+  savedProfile: "Profile updated",
+  displayNameInvalid: "Use a valid display name.",
+  unsaved: "Unsaved changes",
+  requestsTitle: "Follow requests",
+  noRequests: "No pending requests.",
+  accept: "Accept",
+  decline: "Decline",
+  acceptFor: (name) => `Accept ${name}`,
+  declineFor: (name) => `Decline ${name}`,
+  accepted: (handle) => `@${handle} now follows you`,
+  declined: (handle) => `Declined @${handle}'s request`,
+  requestGone: (handle) => `@${handle}'s request is no longer available.`,
+  requestResolved: (handle) =>
+    `@${handle}'s request was already resolved. Check your followers.`,
+  requestsFirst: "Newest first",
+  unavailable: "Unavailable",
+  refreshList: "Refresh list",
+};
+
+export const communityCopy: Record<CommunityLocale, CommunityCopy> = {
+  "pt-BR": pt,
+  en,
+};
+
+export const reactionEmoji: Record<PostReactionKind, string> = {
+  LIKE: "❤️",
+  LOVE: "😍",
+  FIRE: "🔥",
+  CLAP: "👏",
+};
+
+export function initials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/u)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0] ?? "")
+    .join("")
+    .toUpperCase();
+}

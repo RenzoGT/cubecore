@@ -22,10 +22,16 @@ fragment ProfileFields on Profile {
   followerCount
   followingCount
   followers {
-    nodes { ...MemberSummaryFields }
-    pageInfo { ...PageInfoFields }
+    nodes {
+      ...MemberSummaryFields
+    }
+    pageInfo {
+      ...PageInfoFields
+    }
   }
-  settings { statisticsVisibility }
+  settings {
+    statisticsVisibility
+  }
 }
 
 fragment UploadStatusFields on UploadStatus {
@@ -71,8 +77,12 @@ fragment PostResultFields on PostResult {
   scramble
   method
   equipment
-  ao5 { ...PostAverageFields }
-  ao12 { ...PostAverageFields }
+  ao5 {
+    ...PostAverageFields
+  }
+  ao12 {
+    ...PostAverageFields
+  }
 }
 
 fragment PostPreviewFields on PostPreview {
@@ -83,9 +93,15 @@ fragment PostPreviewFields on PostPreview {
   requestFeedback
   shared
   excluded
-  lesson { ...PostLessonFields }
-  media { ...PostMediaFields }
-  result { ...PostResultFields }
+  lesson {
+    ...PostLessonFields
+  }
+  media {
+    ...PostMediaFields
+  }
+  result {
+    ...PostResultFields
+  }
   solve
 }
 
@@ -98,16 +114,24 @@ fragment PostReceiptFields on PostReceipt {
 fragment PostFields on Post {
   id
   revision
-  author { ...MemberSummaryFields }
+  author {
+    ...MemberSummaryFields
+  }
   authorFollowState
   publishedAt
   editedAt
   caption
   audience
   requestFeedback
-  lesson { ...PostLessonFields }
-  media { ...PostMediaFields }
-  result { ...PostResultFields }
+  lesson {
+    ...PostLessonFields
+  }
+  media {
+    ...PostMediaFields
+  }
+  result {
+    ...PostResultFields
+  }
   solve
   reactionCount
   commentCount
@@ -117,7 +141,9 @@ fragment PostFields on Post {
 
 fragment PostCommentFields on PostComment {
   id
-  author { ...MemberSummaryFields }
+  author {
+    ...MemberSummaryFields
+  }
   text
   createdAt
   parentId
@@ -126,8 +152,12 @@ fragment PostCommentFields on PostComment {
 
 query PostFeed($kind: PostFeedKind!, $first: Int, $after: String) {
   postFeed(kind: $kind, first: $first, after: $after) {
-    nodes { ...PostFields }
-    pageInfo { ...PageInfoFields }
+    nodes {
+      ...PostFields
+    }
+    pageInfo {
+      ...PageInfoFields
+    }
   }
 }
 
@@ -145,15 +175,23 @@ query PostMediaGrant($postId: ID!, $purpose: PostMediaPurpose!) {
 }
 
 mutation DeletePost($postId: ID!, $expectedRevision: Int!, $operationId: ID!) {
-  deletePost(postId: $postId, expectedRevision: $expectedRevision, operationId: $operationId) {
+  deletePost(
+    postId: $postId
+    expectedRevision: $expectedRevision
+    operationId: $operationId
+  ) {
     ...PostReceiptFields
   }
 }
 
 mutation BeginUpload($input: BeginUploadInput!) {
   beginUpload(input: $input) {
-    upload { ...UploadStatusFields }
-    capability { ...UploadCapabilityFields }
+    upload {
+      ...UploadStatusFields
+    }
+    capability {
+      ...UploadCapabilityFields
+    }
   }
 }
 
@@ -175,14 +213,30 @@ mutation PreviewPost($candidate: PostCandidateInput!) {
   }
 }
 
-mutation CreatePost($candidate: PostCandidateInput!, $previewId: ID!, $idempotencyKey: ID!) {
-  createPost(candidate: $candidate, previewId: $previewId, idempotencyKey: $idempotencyKey) {
+mutation CreatePost(
+  $candidate: PostCandidateInput!
+  $previewId: ID!
+  $idempotencyKey: ID!
+) {
+  createPost(
+    candidate: $candidate
+    previewId: $previewId
+    idempotencyKey: $idempotencyKey
+  ) {
     ...PostReceiptFields
   }
 }
 
-mutation PreviewPostEdit($postId: ID!, $expectedRevision: Int!, $candidate: EditPostCandidateInput!) {
-  previewPostEdit(postId: $postId, expectedRevision: $expectedRevision, candidate: $candidate) {
+mutation PreviewPostEdit(
+  $postId: ID!
+  $expectedRevision: Int!
+  $candidate: EditPostCandidateInput!
+) {
+  previewPostEdit(
+    postId: $postId
+    expectedRevision: $expectedRevision
+    candidate: $candidate
+  ) {
     ...PostPreviewFields
   }
 }
@@ -213,8 +267,15 @@ query Profile($handle: String!) {
 
 query FollowRequests($first: Int, $after: String) {
   followRequests(first: $first, after: $after) {
-    nodes { requester { ...MemberSummaryFields } requestedAt }
-    pageInfo { ...PageInfoFields }
+    nodes {
+      requester {
+        ...MemberSummaryFields
+      }
+      requestedAt
+    }
+    pageInfo {
+      ...PageInfoFields
+    }
   }
 }
 
@@ -244,12 +305,28 @@ mutation RemoveFollower($memberId: ID!) {
   removeFollower(memberId: $memberId)
 }
 
-mutation SetMemberBlocked($memberId: ID!, $blocked: Boolean!, $operationId: ID!) {
-  setMemberBlocked(memberId: $memberId, blocked: $blocked, operationId: $operationId)
+mutation SetMemberBlocked(
+  $memberId: ID!
+  $blocked: Boolean!
+  $operationId: ID!
+) {
+  setMemberBlocked(
+    memberId: $memberId
+    blocked: $blocked
+    operationId: $operationId
+  )
 }
 
-mutation SetPostReaction($postId: ID!, $reaction: PostReactionKind, $operationId: ID!) {
-  setPostReaction(postId: $postId, reaction: $reaction, operationId: $operationId) {
+mutation SetPostReaction(
+  $postId: ID!
+  $reaction: PostReactionKind
+  $operationId: ID!
+) {
+  setPostReaction(
+    postId: $postId
+    reaction: $reaction
+    operationId: $operationId
+  ) {
     ...PostFields
   }
 }
@@ -261,21 +338,47 @@ mutation SetPostSaved($postId: ID!, $saved: Boolean!, $operationId: ID!) {
 }
 
 query PostComments($postId: ID!, $parentId: ID, $first: Int, $after: String) {
-  postComments(postId: $postId, parentId: $parentId, first: $first, after: $after) {
-    nodes { ...PostCommentFields }
-    pageInfo { ...PageInfoFields }
+  postComments(
+    postId: $postId
+    parentId: $parentId
+    first: $first
+    after: $after
+  ) {
+    nodes {
+      ...PostCommentFields
+    }
+    pageInfo {
+      ...PageInfoFields
+    }
   }
 }
 
-mutation AddPostComment($postId: ID!, $parentId: ID, $text: String!, $operationId: ID!) {
-  addPostComment(postId: $postId, parentId: $parentId, text: $text, operationId: $operationId) {
+mutation AddPostComment(
+  $postId: ID!
+  $parentId: ID
+  $text: String!
+  $operationId: ID!
+) {
+  addPostComment(
+    postId: $postId
+    parentId: $parentId
+    text: $text
+    operationId: $operationId
+  ) {
     ...PostCommentFields
   }
 }
 
 query PostReactions($postId: ID!, $first: Int, $after: String) {
   postReactions(postId: $postId, first: $first, after: $after) {
-    nodes { member { ...MemberSummaryFields } kind }
-    pageInfo { ...PageInfoFields }
+    nodes {
+      member {
+        ...MemberSummaryFields
+      }
+      kind
+    }
+    pageInfo {
+      ...PageInfoFields
+    }
   }
 }

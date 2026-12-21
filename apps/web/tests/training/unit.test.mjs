@@ -488,7 +488,12 @@ test("a personal best is judged on the committed regular attempts, never on repe
   const data = emptyRecords();
   const session = (mode) => {
     const id = crypto.randomUUID();
-    addSession(data, id, crypto.randomUUID(), { event: "333", mode, name: mode, createdAt: "2026-12-20T10:00:00.000Z" });
+    addSession(data, id, crypto.randomUUID(), {
+      event: "333",
+      mode,
+      name: mode,
+      createdAt: "2026-12-20T10:00:00.000Z",
+    });
     return id;
   };
   const regular = session("REGULAR");
@@ -517,17 +522,40 @@ test("a personal best is judged on the committed regular attempts, never on repe
       .map((value) => ({ id: value.entityId, attempt: value.payload }));
     return newPersonalBest(entries, entityId);
   };
-  assert.equal(save(regular, 10_000), null, "first attempt has nothing to beat");
+  assert.equal(
+    save(regular, 10_000),
+    null,
+    "first attempt has nothing to beat",
+  );
   assert.deepEqual(save(regular, 9_000), { value: 9_000, previous: 10_000 });
   assert.equal(save(regular, 9_000), null, "a tie is not a record");
   assert.equal(save(repeat, 1_000), null, "repeat attempts never celebrate");
-  assert.deepEqual(save(regular, 8_500), { value: 8_500, previous: 9_000 }, "repeats never become the record to beat");
-  assert.equal(save(regular, 7_000, { override: "PLUS_TWO" }), null, "+2 is judged on its effective 9.00");
-  assert.deepEqual(save(regular, 6_000, { override: "PLUS_TWO" }), { value: 8_000, previous: 8_500 });
-  assert.equal(save(regular, 1_000, { override: "DNF" }), null, "DNF has no result");
+  assert.deepEqual(
+    save(regular, 8_500),
+    { value: 8_500, previous: 9_000 },
+    "repeats never become the record to beat",
+  );
+  assert.equal(
+    save(regular, 7_000, { override: "PLUS_TWO" }),
+    null,
+    "+2 is judged on its effective 9.00",
+  );
+  assert.deepEqual(save(regular, 6_000, { override: "PLUS_TWO" }), {
+    value: 8_000,
+    previous: 8_500,
+  });
+  assert.equal(
+    save(regular, 1_000, { override: "DNF" }),
+    null,
+    "DNF has no result",
+  );
   // Another tab committed 7.50 first: the same transaction sees it.
   save(regular, 7_500);
-  assert.equal(save(regular, 7_900), null, "a concurrent save in the same account raises the bar");
+  assert.equal(
+    save(regular, 7_900),
+    null,
+    "a concurrent save in the same account raises the bar",
+  );
 });
 
 test("sync progress counts committed receipts by operation ID, not queue length", async () => {
@@ -541,20 +569,34 @@ test("sync progress counts committed receipts by operation ID, not queue length"
     ...base,
     async write(operations, after, active) {
       const reply = await base.write(operations, after, active);
-      if (operations.some(({ operationId }) => operationId === session.operationId)) await held;
+      if (
+        operations.some(
+          ({ operationId }) => operationId === session.operationId,
+        )
+      )
+        await held;
       return reply;
     },
   };
   const events = [];
-  const running = syncTraining(store, adapter, signal, true, (progress) => events.push(progress));
+  const running = syncTraining(store, adapter, signal, true, (progress) =>
+    events.push(progress),
+  );
   await new Promise((done) => setTimeout(done, 20));
   // Another operation is queued in the same account while the response is held.
   await store.update((data) => data.queue.push(first));
   release();
   await running;
   assert.deepEqual(events[0], { done: 0, conflicted: 0, total: 1 });
-  assert.deepEqual(events[1], { done: 1, conflicted: 0, total: 1 }, "the held receipt counts as soon as it commits");
-  assert.ok(events.every(({ total }) => total === 1), "a later enqueue never joins the count");
+  assert.deepEqual(
+    events[1],
+    { done: 1, conflicted: 0, total: 1 },
+    "the held receipt counts as soon as it commits",
+  );
+  assert.ok(
+    events.every(({ total }) => total === 1),
+    "a later enqueue never joins the count",
+  );
 
   // A stale revision is a conflict: it stays queued and is reported, not completed.
   const edit = examples.cases.find(({ step }) => step === "EDIT").operation;
@@ -565,9 +607,15 @@ test("sync progress counts committed receipts by operation ID, not queue length"
     data.queue.push(stale);
   });
   const conflict = [];
-  const done = await syncTraining(store, base, signal, true, (progress) => conflict.push(progress));
+  const done = await syncTraining(store, base, signal, true, (progress) =>
+    conflict.push(progress),
+  );
   assert.deepEqual(conflict.at(-1), { done: 0, conflicted: 1, total: 1 });
-  assert.equal(done.queue[0]?.operationId, stale.operationId, "the conflicted operation keeps its original ID");
+  assert.equal(
+    done.queue[0]?.operationId,
+    stale.operationId,
+    "the conflicted operation keeps its original ID",
+  );
 });
 
 test("sync progress survives a lost acknowledgement and stops at an account switch", async () => {
@@ -588,14 +636,35 @@ test("sync progress survives a lost acknowledgement and stops at an account swit
     },
   };
   const lost = [];
-  await assert.rejects(syncTraining(store, losing, signal, true, (progress) => lost.push(progress)), /UNAVAILABLE/u);
-  assert.deepEqual(lost.at(-1), { done: 0, conflicted: 0, total: operations.length }, "no receipt was committed");
+  await assert.rejects(
+    syncTraining(store, losing, signal, true, (progress) =>
+      lost.push(progress),
+    ),
+    /UNAVAILABLE/u,
+  );
+  assert.deepEqual(
+    lost.at(-1),
+    { done: 0, conflicted: 0, total: operations.length },
+    "no receipt was committed",
+  );
   const replay = [];
-  await syncTraining(store, losing, signal, true, (progress) => replay.push(progress));
-  assert.deepEqual(replay.at(-1), { done: operations.length, conflicted: 0, total: operations.length });
+  await syncTraining(store, losing, signal, true, (progress) =>
+    replay.push(progress),
+  );
+  assert.deepEqual(replay.at(-1), {
+    done: operations.length,
+    conflicted: 0,
+    total: operations.length,
+  });
 
   // A/B switch while A's response is held: the abort wins and nothing more is reported.
-  const other = memoryStore({ ...emptyRecords(), queue: operations.map((operation) => ({ ...operation, operationId: crypto.randomUUID() })) });
+  const other = memoryStore({
+    ...emptyRecords(),
+    queue: operations.map((operation) => ({
+      ...operation,
+      operationId: crypto.randomUUID(),
+    })),
+  });
   const switching = new AbortController();
   const holding = {
     ...peerFixture().transport(A),
@@ -605,7 +674,16 @@ test("sync progress survives a lost acknowledgement and stops at an account swit
     },
   };
   const afterSwitch = [];
-  await assert.rejects(syncTraining(other, holding, switching.signal, true, (progress) => afterSwitch.push(progress)), /ACCOUNT_SWITCHED/u);
+  await assert.rejects(
+    syncTraining(other, holding, switching.signal, true, (progress) =>
+      afterSwitch.push(progress),
+    ),
+    /ACCOUNT_SWITCHED/u,
+  );
   assert.equal(afterSwitch.length, 1, "only the starting count was reported");
-  assert.equal((await other.read()).queue.length, operations.length, "the queue keeps every original operation");
+  assert.equal(
+    (await other.read()).queue.length,
+    operations.length,
+    "the queue keeps every original operation",
+  );
 });

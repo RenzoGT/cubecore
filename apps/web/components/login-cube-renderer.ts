@@ -25,7 +25,10 @@ export function mountLoginCube(host: HTMLElement, onFailure: () => void) {
     director.setOrbit(!flat);
     if (flat) {
       const view = mountFlatCube(host);
-      cube = { draw: () => view.draw(director.frame().state), dispose: view.dispose };
+      cube = {
+        draw: () => view.draw(director.frame().state),
+        dispose: view.dispose,
+      };
     } else {
       const view = mountDomCube(host, {
         framing: "normal",
@@ -51,7 +54,10 @@ export function mountLoginCube(host: HTMLElement, onFailure: () => void) {
           cube?.draw();
           if (!flat && frames.length < 30) {
             frames.push(dt);
-            if (frames.length === 30 && [...frames].sort((a, b) => a - b)[15]! > 20)
+            if (
+              frames.length === 30 &&
+              [...frames].sort((a, b) => a - b)[15]! > 20
+            )
               reportSlowFrames();
           }
         } catch {

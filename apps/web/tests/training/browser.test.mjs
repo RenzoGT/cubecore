@@ -423,7 +423,12 @@ test(
       await second.getByText(/Account A/u).waitFor({ state: "attached" });
       await page.evaluate(() => window.trainingFixture.delayReply());
       await syncNow(page);
-      await page.getByText("Syncing…", { exact: true }).waitFor();
+      // The status carries the receipt count while A's response is held:
+      // nothing of the three original operations is confirmed yet.
+      await page
+        .getByRole("status")
+        .filter({ hasText: /^Syncing… · 0 of 3 confirmed$/u })
+        .waitFor();
       await page.waitForFunction(() => window.trainingFixture.replyWaiting());
       await page.getByRole("button", { name: "Enroll B" }).click();
       await second.getByText("Training is locked.", { exact: true }).waitFor();

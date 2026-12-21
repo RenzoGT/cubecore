@@ -35,18 +35,23 @@ func (q *Queries) AcceptFollow(ctx context.Context, db DBTX, arg AcceptFollowPar
 const countFollows = `-- name: CountFollows :one
 SELECT
   (SELECT count(*) FROM follows f JOIN members m ON m.id = f.follower_id
-    WHERE f.followed_id = $1 AND f.state = 'accepted' AND m.status = 'active')::int AS followers,
+    WHERE f.followed_id = $1::uuid AND f.state = 'accepted' AND m.status = 'active' AND social_unblocked($2::uuid, m.id))::int AS followers,
   (SELECT count(*) FROM follows f JOIN members m ON m.id = f.followed_id
-    WHERE f.follower_id = $1 AND f.state = 'accepted' AND m.status = 'active')::int AS following
+    WHERE f.follower_id = $1::uuid AND f.state = 'accepted' AND m.status = 'active' AND social_unblocked($2::uuid, m.id))::int AS following
 `
+
+type CountFollowsParams struct {
+	FollowedID uuid.UUID
+	Viewer     uuid.UUID
+}
 
 type CountFollowsRow struct {
 	Followers int32
 	Following int32
 }
 
-func (q *Queries) CountFollows(ctx context.Context, db DBTX, followedID uuid.UUID) (CountFollowsRow, error) {
-	row := db.QueryRow(ctx, countFollows, followedID)
+func (q *Queries) CountFollows(ctx context.Context, db DBTX, arg CountFollowsParams) (CountFollowsRow, error) {
+	row := db.QueryRow(ctx, countFollows, arg.FollowedID, arg.Viewer)
 	var i CountFollowsRow
 	err := row.Scan(&i.Followers, &i.Following)
 	return i, err
@@ -185,18 +190,19 @@ func (q *Queries) InsertFollow(ctx context.Context, db DBTX, arg InsertFollowPar
 const listFollowers = `-- name: ListFollowers :many
 SELECT m.id, m.handle, m.display_name, f.requested_at
 FROM follows f JOIN members m ON m.id = f.follower_id
-WHERE f.followed_id = $1 AND f.state = 'accepted' AND m.status = 'active'
+WHERE f.followed_id = $1::uuid AND f.state = 'accepted' AND m.status = 'active' AND social_unblocked($2::uuid, m.id)
   AND ($3::timestamptz IS NULL
        OR (f.requested_at, f.follower_id) < ($3::timestamptz, $4::uuid))
 ORDER BY f.requested_at DESC, f.follower_id DESC
-LIMIT $2
+LIMIT $5::int
 `
 
 type ListFollowersParams struct {
 	FollowedID uuid.UUID
-	Limit      int32
+	Viewer     uuid.UUID
 	AfterTime  *time.Time
 	AfterID    uuid.NullUUID
+	PageLimit  int32
 }
 
 type ListFollowersRow struct {
@@ -210,9 +216,10 @@ type ListFollowersRow struct {
 func (q *Queries) ListFollowers(ctx context.Context, db DBTX, arg ListFollowersParams) ([]ListFollowersRow, error) {
 	rows, err := db.Query(ctx, listFollowers,
 		arg.FollowedID,
-		arg.Limit,
+		arg.Viewer,
 		arg.AfterTime,
 		arg.AfterID,
+		arg.PageLimit,
 	)
 	if err != nil {
 		return nil, err
@@ -240,18 +247,18 @@ func (q *Queries) ListFollowers(ctx context.Context, db DBTX, arg ListFollowersP
 const listPendingRequests = `-- name: ListPendingRequests :many
 SELECT m.id, m.handle, m.display_name, f.requested_at
 FROM follows f JOIN members m ON m.id = f.follower_id
-WHERE f.followed_id = $1 AND f.state = 'pending' AND m.status = 'active'
-  AND ($3::timestamptz IS NULL
-       OR (f.requested_at, f.follower_id) < ($3::timestamptz, $4::uuid))
+WHERE f.followed_id = $1::uuid AND f.state = 'pending' AND m.status = 'active' AND social_unblocked(f.followed_id, m.id)
+  AND ($2::timestamptz IS NULL
+       OR (f.requested_at, f.follower_id) < ($2::timestamptz, $3::uuid))
 ORDER BY f.requested_at DESC, f.follower_id DESC
-LIMIT $2
+LIMIT $4::int
 `
 
 type ListPendingRequestsParams struct {
 	FollowedID uuid.UUID
-	Limit      int32
 	AfterTime  *time.Time
 	AfterID    uuid.NullUUID
+	PageLimit  int32
 }
 
 type ListPendingRequestsRow struct {
@@ -264,9 +271,9 @@ type ListPendingRequestsRow struct {
 func (q *Queries) ListPendingRequests(ctx context.Context, db DBTX, arg ListPendingRequestsParams) ([]ListPendingRequestsRow, error) {
 	rows, err := db.Query(ctx, listPendingRequests,
 		arg.FollowedID,
-		arg.Limit,
 		arg.AfterTime,
 		arg.AfterID,
+		arg.PageLimit,
 	)
 	if err != nil {
 		return nil, err
@@ -306,6 +313,22 @@ func (q *Queries) LockProfile(ctx context.Context, db DBTX, id uuid.UUID) (LockP
 	var i LockProfileRow
 	err := row.Scan(&i.ID, &i.Visibility)
 	return i, err
+}
+
+const pairUnblocked = `-- name: PairUnblocked :one
+SELECT social_unblocked($1::uuid, $2::uuid)::boolean
+`
+
+type PairUnblockedParams struct {
+	Viewer uuid.UUID
+	Member uuid.UUID
+}
+
+func (q *Queries) PairUnblocked(ctx context.Context, db DBTX, arg PairUnblockedParams) (bool, error) {
+	row := db.QueryRow(ctx, pairUnblocked, arg.Viewer, arg.Member)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const updateProfile = `-- name: UpdateProfile :exec

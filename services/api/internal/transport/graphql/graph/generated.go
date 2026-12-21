@@ -40,6 +40,11 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	BeginUploadPayload struct {
+		Capability func(childComplexity int) int
+		Upload     func(childComplexity int) int
+	}
+
 	FollowRequest struct {
 		RequestedAt func(childComplexity int) int
 		Requester   func(childComplexity int) int
@@ -62,17 +67,134 @@ type ComplexityRoot struct {
 	}
 
 	Mutation struct {
-		DecideFollow   func(childComplexity int, requesterID string, accept bool) int
-		RemoveFollower func(childComplexity int, memberID string) int
-		RequestFollow  func(childComplexity int, memberID string) int
-		SyncTraining   func(childComplexity int, operations []model.TrainingOperationInput, after *string) int
-		Unfollow       func(childComplexity int, memberID string) int
-		UpdateProfile  func(childComplexity int, input model.UpdateProfileInput) int
+		AbandonUpload    func(childComplexity int, mediaID string, operationID string) int
+		AddPostComment   func(childComplexity int, postID string, parentID *string, text string, operationID string) int
+		BeginUpload      func(childComplexity int, input model.BeginUploadInput) int
+		CreatePost       func(childComplexity int, candidate model.PostCandidateInput, previewID string, idempotencyKey string) int
+		DecideFollow     func(childComplexity int, requesterID string, accept bool) int
+		DeletePost       func(childComplexity int, postID string, expectedRevision int, operationID string) int
+		EditPost         func(childComplexity int, postID string, expectedRevision int, candidate model.EditPostCandidateInput, previewID string, operationID string) int
+		PreviewPost      func(childComplexity int, candidate model.PostCandidateInput) int
+		PreviewPostEdit  func(childComplexity int, postID string, expectedRevision int, candidate model.EditPostCandidateInput) int
+		RemoveFollower   func(childComplexity int, memberID string) int
+		RequestFollow    func(childComplexity int, memberID string) int
+		SetMemberBlocked func(childComplexity int, memberID string, blocked bool, operationID string) int
+		SetPostReaction  func(childComplexity int, postID string, reaction *model.PostReactionKind, operationID string) int
+		SetPostSaved     func(childComplexity int, postID string, saved bool, operationID string) int
+		SyncTraining     func(childComplexity int, operations []model.TrainingOperationInput, after *string) int
+		Unfollow         func(childComplexity int, memberID string) int
+		UpdateProfile    func(childComplexity int, input model.UpdateProfileInput) int
 	}
 
 	PageInfo struct {
 		EndCursor   func(childComplexity int) int
 		HasNextPage func(childComplexity int) int
+	}
+
+	Post struct {
+		Audience          func(childComplexity int) int
+		Author            func(childComplexity int) int
+		AuthorFollowState func(childComplexity int) int
+		Caption           func(childComplexity int) int
+		CommentCount      func(childComplexity int) int
+		EditedAt          func(childComplexity int) int
+		ID                func(childComplexity int) int
+		Lesson            func(childComplexity int) int
+		Media             func(childComplexity int) int
+		PublishedAt       func(childComplexity int) int
+		ReactionCount     func(childComplexity int) int
+		RequestFeedback   func(childComplexity int) int
+		Result            func(childComplexity int) int
+		Revision          func(childComplexity int) int
+		Solve             func(childComplexity int) int
+		ViewerReaction    func(childComplexity int) int
+		ViewerSaved       func(childComplexity int) int
+	}
+
+	PostAverage struct {
+		Dnf         func(childComplexity int) int
+		EffectiveMs func(childComplexity int) int
+	}
+
+	PostComment struct {
+		Author     func(childComplexity int) int
+		CreatedAt  func(childComplexity int) int
+		ID         func(childComplexity int) int
+		ParentID   func(childComplexity int) int
+		ReplyCount func(childComplexity int) int
+		Text       func(childComplexity int) int
+	}
+
+	PostCommentConnection struct {
+		Nodes    func(childComplexity int) int
+		PageInfo func(childComplexity int) int
+	}
+
+	PostConnection struct {
+		Nodes    func(childComplexity int) int
+		PageInfo func(childComplexity int) int
+	}
+
+	PostLesson struct {
+		Fixture  func(childComplexity int) int
+		LessonID func(childComplexity int) int
+		Revision func(childComplexity int) int
+	}
+
+	PostMedia struct {
+		DurationMs func(childComplexity int) int
+		Height     func(childComplexity int) int
+		ID         func(childComplexity int) int
+		Kind       func(childComplexity int) int
+		Width      func(childComplexity int) int
+	}
+
+	PostMediaGrant struct {
+		ExpiresAt func(childComplexity int) int
+		URL       func(childComplexity int) int
+	}
+
+	PostPreview struct {
+		Audience        func(childComplexity int) int
+		Caption         func(childComplexity int) int
+		Excluded        func(childComplexity int) int
+		ExpiresAt       func(childComplexity int) int
+		Lesson          func(childComplexity int) int
+		Media           func(childComplexity int) int
+		PreviewID       func(childComplexity int) int
+		RequestFeedback func(childComplexity int) int
+		Result          func(childComplexity int) int
+		Shared          func(childComplexity int) int
+		Solve           func(childComplexity int) int
+	}
+
+	PostReaction struct {
+		Kind   func(childComplexity int) int
+		Member func(childComplexity int) int
+	}
+
+	PostReactionConnection struct {
+		Nodes    func(childComplexity int) int
+		PageInfo func(childComplexity int) int
+	}
+
+	PostReceipt struct {
+		Deleted  func(childComplexity int) int
+		PostID   func(childComplexity int) int
+		Revision func(childComplexity int) int
+	}
+
+	PostResult struct {
+		Ao12        func(childComplexity int) int
+		Ao5         func(childComplexity int) int
+		EffectiveMs func(childComplexity int) int
+		Equipment   func(childComplexity int) int
+		Event       func(childComplexity int) int
+		Method      func(childComplexity int) int
+		Penalty     func(childComplexity int) int
+		RawMs       func(childComplexity int) int
+		Scramble    func(childComplexity int) int
+		Source      func(childComplexity int) int
 	}
 
 	Profile struct {
@@ -98,9 +220,15 @@ type ComplexityRoot struct {
 	Query struct {
 		FollowRequests   func(childComplexity int, first *int, after *string) int
 		Me               func(childComplexity int) int
+		Post             func(childComplexity int, id string) int
+		PostComments     func(childComplexity int, postID string, parentID *string, first *int, after *string) int
+		PostFeed         func(childComplexity int, kind model.PostFeedKind, first *int, after *string) int
+		PostMediaGrant   func(childComplexity int, postID string, purpose model.PostMediaPurpose) int
+		PostReactions    func(childComplexity int, postID string, first *int, after *string) int
 		Profile          func(childComplexity int, handle string) int
 		TrainingChanges  func(childComplexity int, after *string, first *int) int
 		TrainingSnapshot func(childComplexity int, after *string, first *int) int
+		UploadStatus     func(childComplexity int, mediaID string) int
 	}
 
 	TrainingChange struct {
@@ -148,6 +276,21 @@ type ComplexityRoot struct {
 		Results func(childComplexity int) int
 	}
 
+	UploadCapability struct {
+		ContentType func(childComplexity int) int
+		ExpiresAt   func(childComplexity int) int
+		URL         func(childComplexity int) int
+	}
+
+	UploadStatus struct {
+		BytesExpected   func(childComplexity int) int
+		BytesReceived   func(childComplexity int) int
+		Failure         func(childComplexity int) int
+		MediaID         func(childComplexity int) int
+		State           func(childComplexity int) int
+		UploadExpiresAt func(childComplexity int) int
+	}
+
 	Viewer struct {
 		CreatedAt   func(childComplexity int) int
 		DisplayName func(childComplexity int) int
@@ -166,6 +309,17 @@ type MutationResolver interface {
 	DecideFollow(ctx context.Context, requesterID string, accept bool) (model.FollowState, error)
 	Unfollow(ctx context.Context, memberID string) (*model.Profile, error)
 	RemoveFollower(ctx context.Context, memberID string) (bool, error)
+	BeginUpload(ctx context.Context, input model.BeginUploadInput) (*model.BeginUploadPayload, error)
+	AbandonUpload(ctx context.Context, mediaID string, operationID string) (*model.UploadStatus, error)
+	PreviewPost(ctx context.Context, candidate model.PostCandidateInput) (*model.PostPreview, error)
+	CreatePost(ctx context.Context, candidate model.PostCandidateInput, previewID string, idempotencyKey string) (*model.PostReceipt, error)
+	PreviewPostEdit(ctx context.Context, postID string, expectedRevision int, candidate model.EditPostCandidateInput) (*model.PostPreview, error)
+	EditPost(ctx context.Context, postID string, expectedRevision int, candidate model.EditPostCandidateInput, previewID string, operationID string) (*model.PostReceipt, error)
+	DeletePost(ctx context.Context, postID string, expectedRevision int, operationID string) (*model.PostReceipt, error)
+	SetPostReaction(ctx context.Context, postID string, reaction *model.PostReactionKind, operationID string) (*model.Post, error)
+	SetPostSaved(ctx context.Context, postID string, saved bool, operationID string) (*model.Post, error)
+	AddPostComment(ctx context.Context, postID string, parentID *string, text string, operationID string) (*model.PostComment, error)
+	SetMemberBlocked(ctx context.Context, memberID string, blocked bool, operationID string) (bool, error)
 	SyncTraining(ctx context.Context, operations []model.TrainingOperationInput, after *string) (*model.TrainingSyncResult, error)
 }
 type ProfileResolver interface {
@@ -176,6 +330,12 @@ type ProfileResolver interface {
 }
 type QueryResolver interface {
 	Me(ctx context.Context) (*model.Viewer, error)
+	UploadStatus(ctx context.Context, mediaID string) (*model.UploadStatus, error)
+	Post(ctx context.Context, id string) (*model.Post, error)
+	PostFeed(ctx context.Context, kind model.PostFeedKind, first *int, after *string) (*model.PostConnection, error)
+	PostComments(ctx context.Context, postID string, parentID *string, first *int, after *string) (*model.PostCommentConnection, error)
+	PostReactions(ctx context.Context, postID string, first *int, after *string) (*model.PostReactionConnection, error)
+	PostMediaGrant(ctx context.Context, postID string, purpose model.PostMediaPurpose) (*model.PostMediaGrant, error)
 	Profile(ctx context.Context, handle string) (*model.Profile, error)
 	FollowRequests(ctx context.Context, first *int, after *string) (*model.FollowRequestConnection, error)
 	TrainingChanges(ctx context.Context, after *string, first *int) (*model.TrainingChangePage, error)
@@ -199,6 +359,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
 	switch typeName + "." + field {
+
+	case "BeginUploadPayload.capability":
+		if e.ComplexityRoot.BeginUploadPayload.Capability == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BeginUploadPayload.Capability(childComplexity), true
+	case "BeginUploadPayload.upload":
+		if e.ComplexityRoot.BeginUploadPayload.Upload == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BeginUploadPayload.Upload(childComplexity), true
 
 	case "FollowRequest.requestedAt":
 		if e.ComplexityRoot.FollowRequest.RequestedAt == nil {
@@ -258,6 +431,50 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.MemberSummary.ID(childComplexity), true
 
+	case "Mutation.abandonUpload":
+		if e.ComplexityRoot.Mutation.AbandonUpload == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_abandonUpload_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.AbandonUpload(childComplexity, args["mediaId"].(string), args["operationId"].(string)), true
+	case "Mutation.addPostComment":
+		if e.ComplexityRoot.Mutation.AddPostComment == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_addPostComment_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.AddPostComment(childComplexity, args["postId"].(string), args["parentId"].(*string), args["text"].(string), args["operationId"].(string)), true
+	case "Mutation.beginUpload":
+		if e.ComplexityRoot.Mutation.BeginUpload == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_beginUpload_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BeginUpload(childComplexity, args["input"].(model.BeginUploadInput)), true
+	case "Mutation.createPost":
+		if e.ComplexityRoot.Mutation.CreatePost == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_createPost_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.CreatePost(childComplexity, args["candidate"].(model.PostCandidateInput), args["previewId"].(string), args["idempotencyKey"].(string)), true
 	case "Mutation.decideFollow":
 		if e.ComplexityRoot.Mutation.DecideFollow == nil {
 			break
@@ -269,6 +486,50 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.DecideFollow(childComplexity, args["requesterId"].(string), args["accept"].(bool)), true
+	case "Mutation.deletePost":
+		if e.ComplexityRoot.Mutation.DeletePost == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_deletePost_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.DeletePost(childComplexity, args["postId"].(string), args["expectedRevision"].(int), args["operationId"].(string)), true
+	case "Mutation.editPost":
+		if e.ComplexityRoot.Mutation.EditPost == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_editPost_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.EditPost(childComplexity, args["postId"].(string), args["expectedRevision"].(int), args["candidate"].(model.EditPostCandidateInput), args["previewId"].(string), args["operationId"].(string)), true
+	case "Mutation.previewPost":
+		if e.ComplexityRoot.Mutation.PreviewPost == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_previewPost_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.PreviewPost(childComplexity, args["candidate"].(model.PostCandidateInput)), true
+	case "Mutation.previewPostEdit":
+		if e.ComplexityRoot.Mutation.PreviewPostEdit == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_previewPostEdit_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.PreviewPostEdit(childComplexity, args["postId"].(string), args["expectedRevision"].(int), args["candidate"].(model.EditPostCandidateInput)), true
 	case "Mutation.removeFollower":
 		if e.ComplexityRoot.Mutation.RemoveFollower == nil {
 			break
@@ -291,6 +552,39 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.RequestFollow(childComplexity, args["memberId"].(string)), true
+	case "Mutation.setMemberBlocked":
+		if e.ComplexityRoot.Mutation.SetMemberBlocked == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_setMemberBlocked_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SetMemberBlocked(childComplexity, args["memberId"].(string), args["blocked"].(bool), args["operationId"].(string)), true
+	case "Mutation.setPostReaction":
+		if e.ComplexityRoot.Mutation.SetPostReaction == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_setPostReaction_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SetPostReaction(childComplexity, args["postId"].(string), args["reaction"].(*model.PostReactionKind), args["operationId"].(string)), true
+	case "Mutation.setPostSaved":
+		if e.ComplexityRoot.Mutation.SetPostSaved == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_setPostSaved_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SetPostSaved(childComplexity, args["postId"].(string), args["saved"].(bool), args["operationId"].(string)), true
 	case "Mutation.syncTraining":
 		if e.ComplexityRoot.Mutation.SyncTraining == nil {
 			break
@@ -337,6 +631,421 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.PageInfo.HasNextPage(childComplexity), true
+
+	case "Post.audience":
+		if e.ComplexityRoot.Post.Audience == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.Audience(childComplexity), true
+	case "Post.author":
+		if e.ComplexityRoot.Post.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.Author(childComplexity), true
+	case "Post.authorFollowState":
+		if e.ComplexityRoot.Post.AuthorFollowState == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.AuthorFollowState(childComplexity), true
+	case "Post.caption":
+		if e.ComplexityRoot.Post.Caption == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.Caption(childComplexity), true
+	case "Post.commentCount":
+		if e.ComplexityRoot.Post.CommentCount == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.CommentCount(childComplexity), true
+	case "Post.editedAt":
+		if e.ComplexityRoot.Post.EditedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.EditedAt(childComplexity), true
+	case "Post.id":
+		if e.ComplexityRoot.Post.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.ID(childComplexity), true
+	case "Post.lesson":
+		if e.ComplexityRoot.Post.Lesson == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.Lesson(childComplexity), true
+	case "Post.media":
+		if e.ComplexityRoot.Post.Media == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.Media(childComplexity), true
+	case "Post.publishedAt":
+		if e.ComplexityRoot.Post.PublishedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.PublishedAt(childComplexity), true
+	case "Post.reactionCount":
+		if e.ComplexityRoot.Post.ReactionCount == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.ReactionCount(childComplexity), true
+	case "Post.requestFeedback":
+		if e.ComplexityRoot.Post.RequestFeedback == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.RequestFeedback(childComplexity), true
+	case "Post.result":
+		if e.ComplexityRoot.Post.Result == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.Result(childComplexity), true
+	case "Post.revision":
+		if e.ComplexityRoot.Post.Revision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.Revision(childComplexity), true
+	case "Post.solve":
+		if e.ComplexityRoot.Post.Solve == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.Solve(childComplexity), true
+	case "Post.viewerReaction":
+		if e.ComplexityRoot.Post.ViewerReaction == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.ViewerReaction(childComplexity), true
+	case "Post.viewerSaved":
+		if e.ComplexityRoot.Post.ViewerSaved == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.ViewerSaved(childComplexity), true
+
+	case "PostAverage.dnf":
+		if e.ComplexityRoot.PostAverage.Dnf == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostAverage.Dnf(childComplexity), true
+	case "PostAverage.effectiveMs":
+		if e.ComplexityRoot.PostAverage.EffectiveMs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostAverage.EffectiveMs(childComplexity), true
+
+	case "PostComment.author":
+		if e.ComplexityRoot.PostComment.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostComment.Author(childComplexity), true
+	case "PostComment.createdAt":
+		if e.ComplexityRoot.PostComment.CreatedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostComment.CreatedAt(childComplexity), true
+	case "PostComment.id":
+		if e.ComplexityRoot.PostComment.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostComment.ID(childComplexity), true
+	case "PostComment.parentId":
+		if e.ComplexityRoot.PostComment.ParentID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostComment.ParentID(childComplexity), true
+	case "PostComment.replyCount":
+		if e.ComplexityRoot.PostComment.ReplyCount == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostComment.ReplyCount(childComplexity), true
+	case "PostComment.text":
+		if e.ComplexityRoot.PostComment.Text == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostComment.Text(childComplexity), true
+
+	case "PostCommentConnection.nodes":
+		if e.ComplexityRoot.PostCommentConnection.Nodes == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostCommentConnection.Nodes(childComplexity), true
+	case "PostCommentConnection.pageInfo":
+		if e.ComplexityRoot.PostCommentConnection.PageInfo == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostCommentConnection.PageInfo(childComplexity), true
+
+	case "PostConnection.nodes":
+		if e.ComplexityRoot.PostConnection.Nodes == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostConnection.Nodes(childComplexity), true
+	case "PostConnection.pageInfo":
+		if e.ComplexityRoot.PostConnection.PageInfo == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostConnection.PageInfo(childComplexity), true
+
+	case "PostLesson.fixture":
+		if e.ComplexityRoot.PostLesson.Fixture == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostLesson.Fixture(childComplexity), true
+	case "PostLesson.lessonId":
+		if e.ComplexityRoot.PostLesson.LessonID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostLesson.LessonID(childComplexity), true
+	case "PostLesson.revision":
+		if e.ComplexityRoot.PostLesson.Revision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostLesson.Revision(childComplexity), true
+
+	case "PostMedia.durationMs":
+		if e.ComplexityRoot.PostMedia.DurationMs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostMedia.DurationMs(childComplexity), true
+	case "PostMedia.height":
+		if e.ComplexityRoot.PostMedia.Height == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostMedia.Height(childComplexity), true
+	case "PostMedia.id":
+		if e.ComplexityRoot.PostMedia.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostMedia.ID(childComplexity), true
+	case "PostMedia.kind":
+		if e.ComplexityRoot.PostMedia.Kind == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostMedia.Kind(childComplexity), true
+	case "PostMedia.width":
+		if e.ComplexityRoot.PostMedia.Width == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostMedia.Width(childComplexity), true
+
+	case "PostMediaGrant.expiresAt":
+		if e.ComplexityRoot.PostMediaGrant.ExpiresAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostMediaGrant.ExpiresAt(childComplexity), true
+	case "PostMediaGrant.url":
+		if e.ComplexityRoot.PostMediaGrant.URL == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostMediaGrant.URL(childComplexity), true
+
+	case "PostPreview.audience":
+		if e.ComplexityRoot.PostPreview.Audience == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostPreview.Audience(childComplexity), true
+	case "PostPreview.caption":
+		if e.ComplexityRoot.PostPreview.Caption == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostPreview.Caption(childComplexity), true
+	case "PostPreview.excluded":
+		if e.ComplexityRoot.PostPreview.Excluded == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostPreview.Excluded(childComplexity), true
+	case "PostPreview.expiresAt":
+		if e.ComplexityRoot.PostPreview.ExpiresAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostPreview.ExpiresAt(childComplexity), true
+	case "PostPreview.lesson":
+		if e.ComplexityRoot.PostPreview.Lesson == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostPreview.Lesson(childComplexity), true
+	case "PostPreview.media":
+		if e.ComplexityRoot.PostPreview.Media == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostPreview.Media(childComplexity), true
+	case "PostPreview.previewId":
+		if e.ComplexityRoot.PostPreview.PreviewID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostPreview.PreviewID(childComplexity), true
+	case "PostPreview.requestFeedback":
+		if e.ComplexityRoot.PostPreview.RequestFeedback == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostPreview.RequestFeedback(childComplexity), true
+	case "PostPreview.result":
+		if e.ComplexityRoot.PostPreview.Result == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostPreview.Result(childComplexity), true
+	case "PostPreview.shared":
+		if e.ComplexityRoot.PostPreview.Shared == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostPreview.Shared(childComplexity), true
+	case "PostPreview.solve":
+		if e.ComplexityRoot.PostPreview.Solve == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostPreview.Solve(childComplexity), true
+
+	case "PostReaction.kind":
+		if e.ComplexityRoot.PostReaction.Kind == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostReaction.Kind(childComplexity), true
+	case "PostReaction.member":
+		if e.ComplexityRoot.PostReaction.Member == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostReaction.Member(childComplexity), true
+
+	case "PostReactionConnection.nodes":
+		if e.ComplexityRoot.PostReactionConnection.Nodes == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostReactionConnection.Nodes(childComplexity), true
+	case "PostReactionConnection.pageInfo":
+		if e.ComplexityRoot.PostReactionConnection.PageInfo == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostReactionConnection.PageInfo(childComplexity), true
+
+	case "PostReceipt.deleted":
+		if e.ComplexityRoot.PostReceipt.Deleted == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostReceipt.Deleted(childComplexity), true
+	case "PostReceipt.postId":
+		if e.ComplexityRoot.PostReceipt.PostID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostReceipt.PostID(childComplexity), true
+	case "PostReceipt.revision":
+		if e.ComplexityRoot.PostReceipt.Revision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostReceipt.Revision(childComplexity), true
+
+	case "PostResult.ao12":
+		if e.ComplexityRoot.PostResult.Ao12 == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostResult.Ao12(childComplexity), true
+	case "PostResult.ao5":
+		if e.ComplexityRoot.PostResult.Ao5 == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostResult.Ao5(childComplexity), true
+	case "PostResult.effectiveMs":
+		if e.ComplexityRoot.PostResult.EffectiveMs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostResult.EffectiveMs(childComplexity), true
+	case "PostResult.equipment":
+		if e.ComplexityRoot.PostResult.Equipment == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostResult.Equipment(childComplexity), true
+	case "PostResult.event":
+		if e.ComplexityRoot.PostResult.Event == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostResult.Event(childComplexity), true
+	case "PostResult.method":
+		if e.ComplexityRoot.PostResult.Method == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostResult.Method(childComplexity), true
+	case "PostResult.penalty":
+		if e.ComplexityRoot.PostResult.Penalty == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostResult.Penalty(childComplexity), true
+	case "PostResult.rawMs":
+		if e.ComplexityRoot.PostResult.RawMs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostResult.RawMs(childComplexity), true
+	case "PostResult.scramble":
+		if e.ComplexityRoot.PostResult.Scramble == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostResult.Scramble(childComplexity), true
+	case "PostResult.source":
+		if e.ComplexityRoot.PostResult.Source == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PostResult.Source(childComplexity), true
 
 	case "Profile.canViewContent":
 		if e.ComplexityRoot.Profile.CanViewContent == nil {
@@ -447,6 +1156,61 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Me(childComplexity), true
+	case "Query.post":
+		if e.ComplexityRoot.Query.Post == nil {
+			break
+		}
+
+		args, err := ec.field_Query_post_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.Post(childComplexity, args["id"].(string)), true
+	case "Query.postComments":
+		if e.ComplexityRoot.Query.PostComments == nil {
+			break
+		}
+
+		args, err := ec.field_Query_postComments_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.PostComments(childComplexity, args["postId"].(string), args["parentId"].(*string), args["first"].(*int), args["after"].(*string)), true
+	case "Query.postFeed":
+		if e.ComplexityRoot.Query.PostFeed == nil {
+			break
+		}
+
+		args, err := ec.field_Query_postFeed_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.PostFeed(childComplexity, args["kind"].(model.PostFeedKind), args["first"].(*int), args["after"].(*string)), true
+	case "Query.postMediaGrant":
+		if e.ComplexityRoot.Query.PostMediaGrant == nil {
+			break
+		}
+
+		args, err := ec.field_Query_postMediaGrant_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.PostMediaGrant(childComplexity, args["postId"].(string), args["purpose"].(model.PostMediaPurpose)), true
+	case "Query.postReactions":
+		if e.ComplexityRoot.Query.PostReactions == nil {
+			break
+		}
+
+		args, err := ec.field_Query_postReactions_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.PostReactions(childComplexity, args["postId"].(string), args["first"].(*int), args["after"].(*string)), true
 	case "Query.profile":
 		if e.ComplexityRoot.Query.Profile == nil {
 			break
@@ -480,6 +1244,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.TrainingSnapshot(childComplexity, args["after"].(*string), args["first"].(*int)), true
+	case "Query.uploadStatus":
+		if e.ComplexityRoot.Query.UploadStatus == nil {
+			break
+		}
+
+		args, err := ec.field_Query_uploadStatus_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.UploadStatus(childComplexity, args["mediaId"].(string)), true
 
 	case "TrainingChange.committedAt":
 		if e.ComplexityRoot.TrainingChange.CommittedAt == nil {
@@ -649,6 +1424,62 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.TrainingSyncResult.Results(childComplexity), true
 
+	case "UploadCapability.contentType":
+		if e.ComplexityRoot.UploadCapability.ContentType == nil {
+			break
+		}
+
+		return e.ComplexityRoot.UploadCapability.ContentType(childComplexity), true
+	case "UploadCapability.expiresAt":
+		if e.ComplexityRoot.UploadCapability.ExpiresAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.UploadCapability.ExpiresAt(childComplexity), true
+	case "UploadCapability.url":
+		if e.ComplexityRoot.UploadCapability.URL == nil {
+			break
+		}
+
+		return e.ComplexityRoot.UploadCapability.URL(childComplexity), true
+
+	case "UploadStatus.bytesExpected":
+		if e.ComplexityRoot.UploadStatus.BytesExpected == nil {
+			break
+		}
+
+		return e.ComplexityRoot.UploadStatus.BytesExpected(childComplexity), true
+	case "UploadStatus.bytesReceived":
+		if e.ComplexityRoot.UploadStatus.BytesReceived == nil {
+			break
+		}
+
+		return e.ComplexityRoot.UploadStatus.BytesReceived(childComplexity), true
+	case "UploadStatus.failure":
+		if e.ComplexityRoot.UploadStatus.Failure == nil {
+			break
+		}
+
+		return e.ComplexityRoot.UploadStatus.Failure(childComplexity), true
+	case "UploadStatus.mediaId":
+		if e.ComplexityRoot.UploadStatus.MediaID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.UploadStatus.MediaID(childComplexity), true
+	case "UploadStatus.state":
+		if e.ComplexityRoot.UploadStatus.State == nil {
+			break
+		}
+
+		return e.ComplexityRoot.UploadStatus.State(childComplexity), true
+	case "UploadStatus.uploadExpiresAt":
+		if e.ComplexityRoot.UploadStatus.UploadExpiresAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.UploadStatus.UploadExpiresAt(childComplexity), true
+
 	case "Viewer.createdAt":
 		if e.ComplexityRoot.Viewer.CreatedAt == nil {
 			break
@@ -683,6 +1514,11 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	ec := newExecutionContext(opCtx, e, make(chan graphql.DeferredResult))
 	inputUnmarshalers := func() *graphql.InputUnmarshalerIndex {
 		return graphql.NewInputUnmarshalerIndex(
+			graphql.NewInputUnmarshaler("BeginUploadInput", ec.unmarshalInputBeginUploadInput),
+			graphql.NewInputUnmarshaler("EditPostCandidateInput", ec.unmarshalInputEditPostCandidateInput),
+			graphql.NewInputUnmarshaler("PostAttemptInput", ec.unmarshalInputPostAttemptInput),
+			graphql.NewInputUnmarshaler("PostCandidateInput", ec.unmarshalInputPostCandidateInput),
+			graphql.NewInputUnmarshaler("PostLessonInput", ec.unmarshalInputPostLessonInput),
 			graphql.NewInputUnmarshaler("TrainingOperationInput", ec.unmarshalInputTrainingOperationInput),
 			graphql.NewInputUnmarshaler("UpdateProfileInput", ec.unmarshalInputUpdateProfileInput),
 		)
@@ -775,6 +1611,254 @@ type Viewer {
   displayName: String!
   "When the member account was created."
   createdAt: DateTime!
+}
+`, BuiltIn: false},
+	{Name: "../../../../schema/posts.graphql", Input: `# be4-posts-1. See services/api/docs/posts-contract.md.
+
+enum PostAudience {
+  APPROVED_FOLLOWERS
+  MEMBERS
+}
+
+enum PostShareField {
+  SCRAMBLE
+  METHOD
+  EQUIPMENT
+  AO5
+  AO12
+}
+
+enum PostResultSource {
+  TIMER
+  MANUAL
+}
+
+enum PostResultPenalty {
+  OK
+  PLUS_TWO
+  DNF
+}
+
+enum PostFeedKind {
+  FOLLOWING
+  DISCOVERY
+  SAVED
+}
+
+enum PostReactionKind {
+  LIKE
+  LOVE
+  FIRE
+  CLAP
+}
+
+enum PostMediaKind {
+  VIDEO
+}
+
+enum UploadMediaType {
+  MP4
+  WEBM
+}
+
+enum UploadState {
+  UPLOADING
+  PROCESSING
+  READY
+  FAILED
+  EXPIRED
+}
+
+enum UploadFailure {
+  INVALID_VIDEO
+  LIMIT_EXCEEDED
+  PROCESSING_FAILED
+}
+
+enum PostMediaPurpose {
+  POSTER
+  PLAYBACK
+}
+
+input PostAttemptInput {
+  attemptId: ID!
+  revision: Int!
+}
+
+input PostLessonInput {
+  lessonId: ID!
+  revision: Int!
+}
+
+input PostCandidateInput {
+  caption: String!
+  requestFeedback: Boolean!
+  audience: PostAudience!
+  mediaId: ID
+  attempt: PostAttemptInput
+  share: [PostShareField!]!
+  lesson: PostLessonInput
+}
+
+input EditPostCandidateInput {
+  caption: String!
+  audience: PostAudience!
+}
+
+input BeginUploadInput {
+  operationId: ID!
+  bytes: Int!
+  mediaType: UploadMediaType!
+  durationMs: Int
+}
+
+type UploadStatus {
+  mediaId: ID!
+  state: UploadState!
+  bytesExpected: Int!
+  bytesReceived: Int!
+  uploadExpiresAt: DateTime!
+  failure: UploadFailure
+}
+
+type UploadCapability {
+  url: String!
+  expiresAt: DateTime!
+  contentType: String!
+}
+
+type BeginUploadPayload {
+  upload: UploadStatus!
+  capability: UploadCapability
+}
+
+type PostMedia {
+  id: ID!
+  kind: PostMediaKind!
+  durationMs: Int!
+  width: Int!
+  height: Int!
+}
+
+type PostMediaGrant {
+  url: String!
+  expiresAt: DateTime!
+}
+
+type PostLesson {
+  lessonId: ID!
+  revision: Int!
+  fixture: Boolean!
+}
+
+type PostAverage {
+  effectiveMs: Float
+  dnf: Boolean!
+}
+
+type PostResult {
+  source: PostResultSource!
+  event: String!
+  rawMs: Float
+  penalty: PostResultPenalty!
+  effectiveMs: Float
+  scramble: String
+  method: String
+  equipment: String
+  ao5: PostAverage
+  ao12: PostAverage
+}
+
+type PostPreview {
+  previewId: ID!
+  expiresAt: DateTime!
+  caption: String!
+  audience: PostAudience!
+  requestFeedback: Boolean!
+  shared: [PostShareField!]!
+  excluded: [PostShareField!]!
+  lesson: PostLesson
+  media: PostMedia
+  result: PostResult
+  solve: Boolean!
+}
+
+type PostReceipt {
+  postId: ID!
+  revision: Int!
+  deleted: Boolean!
+}
+
+type Post {
+  id: ID!
+  revision: Int!
+  author: MemberSummary!
+  authorFollowState: FollowState!
+  publishedAt: DateTime!
+  editedAt: DateTime
+  caption: String!
+  audience: PostAudience!
+  requestFeedback: Boolean!
+  lesson: PostLesson
+  media: PostMedia
+  result: PostResult
+  solve: Boolean!
+  reactionCount: Int!
+  commentCount: Int!
+  viewerReaction: PostReactionKind
+  viewerSaved: Boolean!
+}
+
+type PostConnection {
+  nodes: [Post!]!
+  pageInfo: PageInfo!
+}
+
+type PostComment {
+  id: ID!
+  author: MemberSummary!
+  text: String!
+  createdAt: DateTime!
+  parentId: ID
+  replyCount: Int!
+}
+
+type PostCommentConnection {
+  nodes: [PostComment!]!
+  pageInfo: PageInfo!
+}
+
+type PostReaction {
+  member: MemberSummary!
+  kind: PostReactionKind!
+}
+
+type PostReactionConnection {
+  nodes: [PostReaction!]!
+  pageInfo: PageInfo!
+}
+
+extend type Query {
+  uploadStatus(mediaId: ID!): UploadStatus! @authenticated
+  post(id: ID!): Post @authenticated
+  postFeed(kind: PostFeedKind!, first: Int = 20, after: String): PostConnection! @authenticated
+  postComments(postId: ID!, parentId: ID, first: Int = 20, after: String): PostCommentConnection! @authenticated
+  postReactions(postId: ID!, first: Int = 20, after: String): PostReactionConnection! @authenticated
+  postMediaGrant(postId: ID!, purpose: PostMediaPurpose!): PostMediaGrant! @authenticated
+}
+
+extend type Mutation {
+  beginUpload(input: BeginUploadInput!): BeginUploadPayload! @authenticated
+  abandonUpload(mediaId: ID!, operationId: ID!): UploadStatus! @authenticated
+  previewPost(candidate: PostCandidateInput!): PostPreview! @authenticated
+  createPost(candidate: PostCandidateInput!, previewId: ID!, idempotencyKey: ID!): PostReceipt! @authenticated
+  previewPostEdit(postId: ID!, expectedRevision: Int!, candidate: EditPostCandidateInput!): PostPreview! @authenticated
+  editPost(postId: ID!, expectedRevision: Int!, candidate: EditPostCandidateInput!, previewId: ID!, operationId: ID!): PostReceipt! @authenticated
+  deletePost(postId: ID!, expectedRevision: Int!, operationId: ID!): PostReceipt! @authenticated
+  setPostReaction(postId: ID!, reaction: PostReactionKind, operationId: ID!): Post! @authenticated
+  setPostSaved(postId: ID!, saved: Boolean!, operationId: ID!): Post! @authenticated
+  addPostComment(postId: ID!, parentId: ID, text: String!, operationId: ID!): PostComment! @authenticated
+  setMemberBlocked(memberId: ID!, blocked: Boolean!, operationId: ID!): Boolean! @authenticated
 }
 `, BuiltIn: false},
 	{Name: "../../../../schema/profiles.graphql", Input: `# Profiles and follow approval (PROFILE-01 to PROFILE-06). Every field
@@ -1099,6 +2183,16 @@ var parsedSchema = gqlparser.MustLoadSchema(sources...)
 // Each function is generated once per unique object type, deduplicating the
 // switch statements that were previously inlined in every fieldContext_* function.
 
+func (ec *executionContext) childFields_BeginUploadPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "upload":
+		return ec.fieldContext_BeginUploadPayload_upload(ctx, field)
+	case "capability":
+		return ec.fieldContext_BeginUploadPayload_capability(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BeginUploadPayload", field.Name)
+}
+
 func (ec *executionContext) childFields_FollowRequest(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "requester":
@@ -1149,6 +2243,218 @@ func (ec *executionContext) childFields_PageInfo(ctx context.Context, field grap
 		return ec.fieldContext_PageInfo_hasNextPage(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type PageInfo", field.Name)
+}
+
+func (ec *executionContext) childFields_Post(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_Post_id(ctx, field)
+	case "revision":
+		return ec.fieldContext_Post_revision(ctx, field)
+	case "author":
+		return ec.fieldContext_Post_author(ctx, field)
+	case "authorFollowState":
+		return ec.fieldContext_Post_authorFollowState(ctx, field)
+	case "publishedAt":
+		return ec.fieldContext_Post_publishedAt(ctx, field)
+	case "editedAt":
+		return ec.fieldContext_Post_editedAt(ctx, field)
+	case "caption":
+		return ec.fieldContext_Post_caption(ctx, field)
+	case "audience":
+		return ec.fieldContext_Post_audience(ctx, field)
+	case "requestFeedback":
+		return ec.fieldContext_Post_requestFeedback(ctx, field)
+	case "lesson":
+		return ec.fieldContext_Post_lesson(ctx, field)
+	case "media":
+		return ec.fieldContext_Post_media(ctx, field)
+	case "result":
+		return ec.fieldContext_Post_result(ctx, field)
+	case "solve":
+		return ec.fieldContext_Post_solve(ctx, field)
+	case "reactionCount":
+		return ec.fieldContext_Post_reactionCount(ctx, field)
+	case "commentCount":
+		return ec.fieldContext_Post_commentCount(ctx, field)
+	case "viewerReaction":
+		return ec.fieldContext_Post_viewerReaction(ctx, field)
+	case "viewerSaved":
+		return ec.fieldContext_Post_viewerSaved(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Post", field.Name)
+}
+
+func (ec *executionContext) childFields_PostAverage(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "effectiveMs":
+		return ec.fieldContext_PostAverage_effectiveMs(ctx, field)
+	case "dnf":
+		return ec.fieldContext_PostAverage_dnf(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PostAverage", field.Name)
+}
+
+func (ec *executionContext) childFields_PostComment(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_PostComment_id(ctx, field)
+	case "author":
+		return ec.fieldContext_PostComment_author(ctx, field)
+	case "text":
+		return ec.fieldContext_PostComment_text(ctx, field)
+	case "createdAt":
+		return ec.fieldContext_PostComment_createdAt(ctx, field)
+	case "parentId":
+		return ec.fieldContext_PostComment_parentId(ctx, field)
+	case "replyCount":
+		return ec.fieldContext_PostComment_replyCount(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PostComment", field.Name)
+}
+
+func (ec *executionContext) childFields_PostCommentConnection(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "nodes":
+		return ec.fieldContext_PostCommentConnection_nodes(ctx, field)
+	case "pageInfo":
+		return ec.fieldContext_PostCommentConnection_pageInfo(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PostCommentConnection", field.Name)
+}
+
+func (ec *executionContext) childFields_PostConnection(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "nodes":
+		return ec.fieldContext_PostConnection_nodes(ctx, field)
+	case "pageInfo":
+		return ec.fieldContext_PostConnection_pageInfo(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PostConnection", field.Name)
+}
+
+func (ec *executionContext) childFields_PostLesson(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "lessonId":
+		return ec.fieldContext_PostLesson_lessonId(ctx, field)
+	case "revision":
+		return ec.fieldContext_PostLesson_revision(ctx, field)
+	case "fixture":
+		return ec.fieldContext_PostLesson_fixture(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PostLesson", field.Name)
+}
+
+func (ec *executionContext) childFields_PostMedia(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_PostMedia_id(ctx, field)
+	case "kind":
+		return ec.fieldContext_PostMedia_kind(ctx, field)
+	case "durationMs":
+		return ec.fieldContext_PostMedia_durationMs(ctx, field)
+	case "width":
+		return ec.fieldContext_PostMedia_width(ctx, field)
+	case "height":
+		return ec.fieldContext_PostMedia_height(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PostMedia", field.Name)
+}
+
+func (ec *executionContext) childFields_PostMediaGrant(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "url":
+		return ec.fieldContext_PostMediaGrant_url(ctx, field)
+	case "expiresAt":
+		return ec.fieldContext_PostMediaGrant_expiresAt(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PostMediaGrant", field.Name)
+}
+
+func (ec *executionContext) childFields_PostPreview(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "previewId":
+		return ec.fieldContext_PostPreview_previewId(ctx, field)
+	case "expiresAt":
+		return ec.fieldContext_PostPreview_expiresAt(ctx, field)
+	case "caption":
+		return ec.fieldContext_PostPreview_caption(ctx, field)
+	case "audience":
+		return ec.fieldContext_PostPreview_audience(ctx, field)
+	case "requestFeedback":
+		return ec.fieldContext_PostPreview_requestFeedback(ctx, field)
+	case "shared":
+		return ec.fieldContext_PostPreview_shared(ctx, field)
+	case "excluded":
+		return ec.fieldContext_PostPreview_excluded(ctx, field)
+	case "lesson":
+		return ec.fieldContext_PostPreview_lesson(ctx, field)
+	case "media":
+		return ec.fieldContext_PostPreview_media(ctx, field)
+	case "result":
+		return ec.fieldContext_PostPreview_result(ctx, field)
+	case "solve":
+		return ec.fieldContext_PostPreview_solve(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PostPreview", field.Name)
+}
+
+func (ec *executionContext) childFields_PostReaction(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "member":
+		return ec.fieldContext_PostReaction_member(ctx, field)
+	case "kind":
+		return ec.fieldContext_PostReaction_kind(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PostReaction", field.Name)
+}
+
+func (ec *executionContext) childFields_PostReactionConnection(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "nodes":
+		return ec.fieldContext_PostReactionConnection_nodes(ctx, field)
+	case "pageInfo":
+		return ec.fieldContext_PostReactionConnection_pageInfo(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PostReactionConnection", field.Name)
+}
+
+func (ec *executionContext) childFields_PostReceipt(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "postId":
+		return ec.fieldContext_PostReceipt_postId(ctx, field)
+	case "revision":
+		return ec.fieldContext_PostReceipt_revision(ctx, field)
+	case "deleted":
+		return ec.fieldContext_PostReceipt_deleted(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PostReceipt", field.Name)
+}
+
+func (ec *executionContext) childFields_PostResult(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "source":
+		return ec.fieldContext_PostResult_source(ctx, field)
+	case "event":
+		return ec.fieldContext_PostResult_event(ctx, field)
+	case "rawMs":
+		return ec.fieldContext_PostResult_rawMs(ctx, field)
+	case "penalty":
+		return ec.fieldContext_PostResult_penalty(ctx, field)
+	case "effectiveMs":
+		return ec.fieldContext_PostResult_effectiveMs(ctx, field)
+	case "scramble":
+		return ec.fieldContext_PostResult_scramble(ctx, field)
+	case "method":
+		return ec.fieldContext_PostResult_method(ctx, field)
+	case "equipment":
+		return ec.fieldContext_PostResult_equipment(ctx, field)
+	case "ao5":
+		return ec.fieldContext_PostResult_ao5(ctx, field)
+	case "ao12":
+		return ec.fieldContext_PostResult_ao12(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PostResult", field.Name)
 }
 
 func (ec *executionContext) childFields_Profile(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -1245,6 +2551,36 @@ func (ec *executionContext) childFields_TrainingSyncResult(ctx context.Context, 
 		return ec.fieldContext_TrainingSyncResult_page(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type TrainingSyncResult", field.Name)
+}
+
+func (ec *executionContext) childFields_UploadCapability(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "url":
+		return ec.fieldContext_UploadCapability_url(ctx, field)
+	case "expiresAt":
+		return ec.fieldContext_UploadCapability_expiresAt(ctx, field)
+	case "contentType":
+		return ec.fieldContext_UploadCapability_contentType(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type UploadCapability", field.Name)
+}
+
+func (ec *executionContext) childFields_UploadStatus(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "mediaId":
+		return ec.fieldContext_UploadStatus_mediaId(ctx, field)
+	case "state":
+		return ec.fieldContext_UploadStatus_state(ctx, field)
+	case "bytesExpected":
+		return ec.fieldContext_UploadStatus_bytesExpected(ctx, field)
+	case "bytesReceived":
+		return ec.fieldContext_UploadStatus_bytesReceived(ctx, field)
+	case "uploadExpiresAt":
+		return ec.fieldContext_UploadStatus_uploadExpiresAt(ctx, field)
+	case "failure":
+		return ec.fieldContext_UploadStatus_failure(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type UploadStatus", field.Name)
 }
 
 func (ec *executionContext) childFields_Viewer(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -1377,6 +2713,110 @@ func (ec *executionContext) childFields___Type(ctx context.Context, field graphq
 
 // region    ***************************** args.gotpl *****************************
 
+func (ec *executionContext) field_Mutation_abandonUpload_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "mediaId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["mediaId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "operationId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["operationId"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_addPostComment_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "postId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["postId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "parentId",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOID2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["parentId"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "text",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["text"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "operationId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["operationId"] = arg3
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_beginUpload_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (model.BeginUploadInput, error) {
+			return ec.unmarshalNBeginUploadInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐBeginUploadInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_createPost_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "candidate",
+		func(ctx context.Context, v any) (model.PostCandidateInput, error) {
+			return ec.unmarshalNPostCandidateInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostCandidateInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["candidate"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "previewId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["previewId"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "idempotencyKey",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["idempotencyKey"] = arg2
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_decideFollow_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -1396,6 +2836,126 @@ func (ec *executionContext) field_Mutation_decideFollow_args(ctx context.Context
 		return nil, err
 	}
 	args["accept"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_deletePost_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "postId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["postId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "expectedRevision",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["expectedRevision"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "operationId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["operationId"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_editPost_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "postId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["postId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "expectedRevision",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["expectedRevision"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "candidate",
+		func(ctx context.Context, v any) (model.EditPostCandidateInput, error) {
+			return ec.unmarshalNEditPostCandidateInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐEditPostCandidateInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["candidate"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "previewId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["previewId"] = arg3
+	arg4, err := graphql.ProcessArgField(ctx, rawArgs, "operationId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["operationId"] = arg4
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_previewPostEdit_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "postId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["postId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "expectedRevision",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["expectedRevision"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "candidate",
+		func(ctx context.Context, v any) (model.EditPostCandidateInput, error) {
+			return ec.unmarshalNEditPostCandidateInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐEditPostCandidateInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["candidate"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_previewPost_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "candidate",
+		func(ctx context.Context, v any) (model.PostCandidateInput, error) {
+			return ec.unmarshalNPostCandidateInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostCandidateInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["candidate"] = arg0
 	return args, nil
 }
 
@@ -1424,6 +2984,96 @@ func (ec *executionContext) field_Mutation_requestFollow_args(ctx context.Contex
 		return nil, err
 	}
 	args["memberId"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_setMemberBlocked_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "memberId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["memberId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "blocked",
+		func(ctx context.Context, v any) (bool, error) {
+			return ec.unmarshalNBoolean2bool(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["blocked"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "operationId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["operationId"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_setPostReaction_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "postId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["postId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "reaction",
+		func(ctx context.Context, v any) (*model.PostReactionKind, error) {
+			return ec.unmarshalOPostReactionKind2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReactionKind(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["reaction"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "operationId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["operationId"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_setPostSaved_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "postId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["postId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "saved",
+		func(ctx context.Context, v any) (bool, error) {
+			return ec.unmarshalNBoolean2bool(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["saved"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "operationId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["operationId"] = arg2
 	return args, nil
 }
 
@@ -1535,6 +3185,140 @@ func (ec *executionContext) field_Query_followRequests_args(ctx context.Context,
 	return args, nil
 }
 
+func (ec *executionContext) field_Query_postComments_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "postId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["postId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "parentId",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOID2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["parentId"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "first",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["first"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "after",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["after"] = arg3
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_postFeed_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "kind",
+		func(ctx context.Context, v any) (model.PostFeedKind, error) {
+			return ec.unmarshalNPostFeedKind2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostFeedKind(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["kind"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "first",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["first"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "after",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["after"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_postMediaGrant_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "postId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["postId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "purpose",
+		func(ctx context.Context, v any) (model.PostMediaPurpose, error) {
+			return ec.unmarshalNPostMediaPurpose2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostMediaPurpose(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["purpose"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_postReactions_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "postId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["postId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "first",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["first"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "after",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["after"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_post_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Query_profile_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -1590,6 +3374,20 @@ func (ec *executionContext) field_Query_trainingSnapshot_args(ctx context.Contex
 		return nil, err
 	}
 	args["first"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_uploadStatus_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "mediaId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["mediaId"] = arg0
 	return args, nil
 }
 
@@ -1666,6 +3464,70 @@ func (ec *executionContext) field___Type_inputFields_args(ctx context.Context, r
 // endregion ***************************** args.gotpl *****************************
 
 // region    **************************** field.gotpl *****************************
+
+func (ec *executionContext) _BeginUploadPayload_upload(ctx context.Context, field graphql.CollectedField, obj *model.BeginUploadPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BeginUploadPayload_upload(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Upload, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.UploadStatus) graphql.Marshaler {
+			return ec.marshalNUploadStatus2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUploadStatus(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BeginUploadPayload_upload(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "BeginUploadPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_UploadStatus(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _BeginUploadPayload_capability(ctx context.Context, field graphql.CollectedField, obj *model.BeginUploadPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BeginUploadPayload_capability(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Capability, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.UploadCapability) graphql.Marshaler {
+			return ec.marshalOUploadCapability2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUploadCapability(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_BeginUploadPayload_capability(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "BeginUploadPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_UploadCapability(ctx, field)
+		},
+	}
+	return fc, nil
+}
 
 func (ec *executionContext) _FollowRequest_requester(ctx context.Context, field graphql.CollectedField, obj *model.FollowRequest) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
@@ -2204,6 +4066,633 @@ func (ec *executionContext) fieldContext_Mutation_removeFollower(ctx context.Con
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_beginUpload(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_beginUpload(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().BeginUpload(ctx, fc.Args["input"].(model.BeginUploadInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.BeginUploadPayload
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.BeginUploadPayload) graphql.Marshaler {
+			return ec.marshalNBeginUploadPayload2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐBeginUploadPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_beginUpload(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_BeginUploadPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_beginUpload_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_abandonUpload(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_abandonUpload(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().AbandonUpload(ctx, fc.Args["mediaId"].(string), fc.Args["operationId"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.UploadStatus
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.UploadStatus) graphql.Marshaler {
+			return ec.marshalNUploadStatus2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUploadStatus(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_abandonUpload(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_UploadStatus(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_abandonUpload_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_previewPost(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_previewPost(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().PreviewPost(ctx, fc.Args["candidate"].(model.PostCandidateInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.PostPreview
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostPreview) graphql.Marshaler {
+			return ec.marshalNPostPreview2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostPreview(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_previewPost(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostPreview(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_previewPost_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_createPost(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_createPost(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().CreatePost(ctx, fc.Args["candidate"].(model.PostCandidateInput), fc.Args["previewId"].(string), fc.Args["idempotencyKey"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.PostReceipt
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostReceipt) graphql.Marshaler {
+			return ec.marshalNPostReceipt2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReceipt(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_createPost(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostReceipt(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_createPost_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_previewPostEdit(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_previewPostEdit(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().PreviewPostEdit(ctx, fc.Args["postId"].(string), fc.Args["expectedRevision"].(int), fc.Args["candidate"].(model.EditPostCandidateInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.PostPreview
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostPreview) graphql.Marshaler {
+			return ec.marshalNPostPreview2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostPreview(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_previewPostEdit(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostPreview(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_previewPostEdit_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_editPost(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_editPost(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().EditPost(ctx, fc.Args["postId"].(string), fc.Args["expectedRevision"].(int), fc.Args["candidate"].(model.EditPostCandidateInput), fc.Args["previewId"].(string), fc.Args["operationId"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.PostReceipt
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostReceipt) graphql.Marshaler {
+			return ec.marshalNPostReceipt2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReceipt(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_editPost(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostReceipt(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_editPost_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_deletePost(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_deletePost(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().DeletePost(ctx, fc.Args["postId"].(string), fc.Args["expectedRevision"].(int), fc.Args["operationId"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.PostReceipt
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostReceipt) graphql.Marshaler {
+			return ec.marshalNPostReceipt2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReceipt(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_deletePost(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostReceipt(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_deletePost_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_setPostReaction(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_setPostReaction(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SetPostReaction(ctx, fc.Args["postId"].(string), fc.Args["reaction"].(*model.PostReactionKind), fc.Args["operationId"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.Post
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Post) graphql.Marshaler {
+			return ec.marshalNPost2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPost(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_setPostReaction(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Post(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_setPostReaction_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_setPostSaved(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_setPostSaved(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SetPostSaved(ctx, fc.Args["postId"].(string), fc.Args["saved"].(bool), fc.Args["operationId"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.Post
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Post) graphql.Marshaler {
+			return ec.marshalNPost2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPost(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_setPostSaved(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Post(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_setPostSaved_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_addPostComment(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_addPostComment(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().AddPostComment(ctx, fc.Args["postId"].(string), fc.Args["parentId"].(*string), fc.Args["text"].(string), fc.Args["operationId"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.PostComment
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostComment) graphql.Marshaler {
+			return ec.marshalNPostComment2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostComment(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_addPostComment(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostComment(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_addPostComment_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_setMemberBlocked(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_setMemberBlocked(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SetMemberBlocked(ctx, fc.Args["memberId"].(string), fc.Args["blocked"].(bool), fc.Args["operationId"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal bool
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_setMemberBlocked(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_setMemberBlocked_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_syncTraining(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -2305,6 +4794,1700 @@ func (ec *executionContext) _PageInfo_hasNextPage(ctx context.Context, field gra
 }
 func (ec *executionContext) fieldContext_PageInfo_hasNextPage(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("PageInfo", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _Post_id(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Post_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Post", field, false, false, "ID")
+}
+
+func (ec *executionContext) _Post_revision(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_revision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Revision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Post_revision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Post", field, false, false, "Int")
+}
+
+func (ec *executionContext) _Post_author(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_author(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Author, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.MemberSummary) graphql.Marshaler {
+			return ec.marshalNMemberSummary2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐMemberSummary(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Post_author(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Post",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_MemberSummary(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Post_authorFollowState(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_authorFollowState(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.AuthorFollowState, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.FollowState) graphql.Marshaler {
+			return ec.marshalNFollowState2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐFollowState(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Post_authorFollowState(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Post", field, false, false, "FollowState")
+}
+
+func (ec *executionContext) _Post_publishedAt(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_publishedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PublishedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNDateTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Post_publishedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Post", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _Post_editedAt(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_editedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.EditedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *time.Time) graphql.Marshaler {
+			return ec.marshalODateTime2ᚖtimeᚐTime(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Post_editedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Post", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _Post_caption(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_caption(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Caption, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Post_caption(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Post", field, false, false, "String")
+}
+
+func (ec *executionContext) _Post_audience(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_audience(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Audience, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.PostAudience) graphql.Marshaler {
+			return ec.marshalNPostAudience2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostAudience(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Post_audience(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Post", field, false, false, "PostAudience")
+}
+
+func (ec *executionContext) _Post_requestFeedback(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_requestFeedback(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RequestFeedback, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Post_requestFeedback(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Post", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _Post_lesson(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_lesson(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Lesson, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostLesson) graphql.Marshaler {
+			return ec.marshalOPostLesson2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostLesson(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Post_lesson(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Post",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostLesson(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Post_media(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_media(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Media, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostMedia) graphql.Marshaler {
+			return ec.marshalOPostMedia2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostMedia(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Post_media(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Post",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostMedia(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Post_result(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_result(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Result, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostResult) graphql.Marshaler {
+			return ec.marshalOPostResult2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostResult(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Post_result(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Post",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostResult(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Post_solve(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_solve(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Solve, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Post_solve(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Post", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _Post_reactionCount(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_reactionCount(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ReactionCount, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Post_reactionCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Post", field, false, false, "Int")
+}
+
+func (ec *executionContext) _Post_commentCount(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_commentCount(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CommentCount, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Post_commentCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Post", field, false, false, "Int")
+}
+
+func (ec *executionContext) _Post_viewerReaction(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_viewerReaction(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ViewerReaction, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostReactionKind) graphql.Marshaler {
+			return ec.marshalOPostReactionKind2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReactionKind(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Post_viewerReaction(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Post", field, false, false, "PostReactionKind")
+}
+
+func (ec *executionContext) _Post_viewerSaved(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_viewerSaved(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ViewerSaved, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Post_viewerSaved(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Post", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _PostAverage_effectiveMs(ctx context.Context, field graphql.CollectedField, obj *model.PostAverage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostAverage_effectiveMs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.EffectiveMs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PostAverage_effectiveMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostAverage", field, false, false, "Float")
+}
+
+func (ec *executionContext) _PostAverage_dnf(ctx context.Context, field graphql.CollectedField, obj *model.PostAverage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostAverage_dnf(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Dnf, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostAverage_dnf(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostAverage", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _PostComment_id(ctx context.Context, field graphql.CollectedField, obj *model.PostComment) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostComment_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostComment_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostComment", field, false, false, "ID")
+}
+
+func (ec *executionContext) _PostComment_author(ctx context.Context, field graphql.CollectedField, obj *model.PostComment) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostComment_author(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Author, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.MemberSummary) graphql.Marshaler {
+			return ec.marshalNMemberSummary2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐMemberSummary(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostComment_author(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PostComment",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_MemberSummary(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PostComment_text(ctx context.Context, field graphql.CollectedField, obj *model.PostComment) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostComment_text(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Text, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostComment_text(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostComment", field, false, false, "String")
+}
+
+func (ec *executionContext) _PostComment_createdAt(ctx context.Context, field graphql.CollectedField, obj *model.PostComment) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostComment_createdAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CreatedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNDateTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostComment_createdAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostComment", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _PostComment_parentId(ctx context.Context, field graphql.CollectedField, obj *model.PostComment) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostComment_parentId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ParentID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOID2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PostComment_parentId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostComment", field, false, false, "ID")
+}
+
+func (ec *executionContext) _PostComment_replyCount(ctx context.Context, field graphql.CollectedField, obj *model.PostComment) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostComment_replyCount(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ReplyCount, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostComment_replyCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostComment", field, false, false, "Int")
+}
+
+func (ec *executionContext) _PostCommentConnection_nodes(ctx context.Context, field graphql.CollectedField, obj *model.PostCommentConnection) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostCommentConnection_nodes(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Nodes, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []model.PostComment) graphql.Marshaler {
+			return ec.marshalNPostComment2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostCommentᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostCommentConnection_nodes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PostCommentConnection",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostComment(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PostCommentConnection_pageInfo(ctx context.Context, field graphql.CollectedField, obj *model.PostCommentConnection) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostCommentConnection_pageInfo(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PageInfo, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PageInfo) graphql.Marshaler {
+			return ec.marshalNPageInfo2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPageInfo(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostCommentConnection_pageInfo(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PostCommentConnection",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PageInfo(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PostConnection_nodes(ctx context.Context, field graphql.CollectedField, obj *model.PostConnection) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostConnection_nodes(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Nodes, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []model.Post) graphql.Marshaler {
+			return ec.marshalNPost2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostConnection_nodes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PostConnection",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Post(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PostConnection_pageInfo(ctx context.Context, field graphql.CollectedField, obj *model.PostConnection) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostConnection_pageInfo(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PageInfo, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PageInfo) graphql.Marshaler {
+			return ec.marshalNPageInfo2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPageInfo(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostConnection_pageInfo(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PostConnection",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PageInfo(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PostLesson_lessonId(ctx context.Context, field graphql.CollectedField, obj *model.PostLesson) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostLesson_lessonId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LessonID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostLesson_lessonId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostLesson", field, false, false, "ID")
+}
+
+func (ec *executionContext) _PostLesson_revision(ctx context.Context, field graphql.CollectedField, obj *model.PostLesson) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostLesson_revision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Revision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostLesson_revision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostLesson", field, false, false, "Int")
+}
+
+func (ec *executionContext) _PostLesson_fixture(ctx context.Context, field graphql.CollectedField, obj *model.PostLesson) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostLesson_fixture(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Fixture, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostLesson_fixture(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostLesson", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _PostMedia_id(ctx context.Context, field graphql.CollectedField, obj *model.PostMedia) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostMedia_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostMedia_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostMedia", field, false, false, "ID")
+}
+
+func (ec *executionContext) _PostMedia_kind(ctx context.Context, field graphql.CollectedField, obj *model.PostMedia) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostMedia_kind(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Kind, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.PostMediaKind) graphql.Marshaler {
+			return ec.marshalNPostMediaKind2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostMediaKind(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostMedia_kind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostMedia", field, false, false, "PostMediaKind")
+}
+
+func (ec *executionContext) _PostMedia_durationMs(ctx context.Context, field graphql.CollectedField, obj *model.PostMedia) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostMedia_durationMs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DurationMs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostMedia_durationMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostMedia", field, false, false, "Int")
+}
+
+func (ec *executionContext) _PostMedia_width(ctx context.Context, field graphql.CollectedField, obj *model.PostMedia) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostMedia_width(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Width, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostMedia_width(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostMedia", field, false, false, "Int")
+}
+
+func (ec *executionContext) _PostMedia_height(ctx context.Context, field graphql.CollectedField, obj *model.PostMedia) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostMedia_height(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Height, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostMedia_height(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostMedia", field, false, false, "Int")
+}
+
+func (ec *executionContext) _PostMediaGrant_url(ctx context.Context, field graphql.CollectedField, obj *model.PostMediaGrant) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostMediaGrant_url(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.URL, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostMediaGrant_url(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostMediaGrant", field, false, false, "String")
+}
+
+func (ec *executionContext) _PostMediaGrant_expiresAt(ctx context.Context, field graphql.CollectedField, obj *model.PostMediaGrant) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostMediaGrant_expiresAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ExpiresAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNDateTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostMediaGrant_expiresAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostMediaGrant", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _PostPreview_previewId(ctx context.Context, field graphql.CollectedField, obj *model.PostPreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostPreview_previewId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PreviewID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostPreview_previewId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostPreview", field, false, false, "ID")
+}
+
+func (ec *executionContext) _PostPreview_expiresAt(ctx context.Context, field graphql.CollectedField, obj *model.PostPreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostPreview_expiresAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ExpiresAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNDateTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostPreview_expiresAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostPreview", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _PostPreview_caption(ctx context.Context, field graphql.CollectedField, obj *model.PostPreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostPreview_caption(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Caption, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostPreview_caption(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostPreview", field, false, false, "String")
+}
+
+func (ec *executionContext) _PostPreview_audience(ctx context.Context, field graphql.CollectedField, obj *model.PostPreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostPreview_audience(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Audience, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.PostAudience) graphql.Marshaler {
+			return ec.marshalNPostAudience2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostAudience(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostPreview_audience(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostPreview", field, false, false, "PostAudience")
+}
+
+func (ec *executionContext) _PostPreview_requestFeedback(ctx context.Context, field graphql.CollectedField, obj *model.PostPreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostPreview_requestFeedback(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RequestFeedback, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostPreview_requestFeedback(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostPreview", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _PostPreview_shared(ctx context.Context, field graphql.CollectedField, obj *model.PostPreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostPreview_shared(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Shared, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []model.PostShareField) graphql.Marshaler {
+			return ec.marshalNPostShareField2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostShareFieldᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostPreview_shared(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostPreview", field, false, false, "PostShareField")
+}
+
+func (ec *executionContext) _PostPreview_excluded(ctx context.Context, field graphql.CollectedField, obj *model.PostPreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostPreview_excluded(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Excluded, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []model.PostShareField) graphql.Marshaler {
+			return ec.marshalNPostShareField2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostShareFieldᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostPreview_excluded(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostPreview", field, false, false, "PostShareField")
+}
+
+func (ec *executionContext) _PostPreview_lesson(ctx context.Context, field graphql.CollectedField, obj *model.PostPreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostPreview_lesson(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Lesson, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostLesson) graphql.Marshaler {
+			return ec.marshalOPostLesson2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostLesson(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PostPreview_lesson(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PostPreview",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostLesson(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PostPreview_media(ctx context.Context, field graphql.CollectedField, obj *model.PostPreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostPreview_media(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Media, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostMedia) graphql.Marshaler {
+			return ec.marshalOPostMedia2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostMedia(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PostPreview_media(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PostPreview",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostMedia(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PostPreview_result(ctx context.Context, field graphql.CollectedField, obj *model.PostPreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostPreview_result(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Result, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostResult) graphql.Marshaler {
+			return ec.marshalOPostResult2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostResult(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PostPreview_result(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PostPreview",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostResult(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PostPreview_solve(ctx context.Context, field graphql.CollectedField, obj *model.PostPreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostPreview_solve(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Solve, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostPreview_solve(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostPreview", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _PostReaction_member(ctx context.Context, field graphql.CollectedField, obj *model.PostReaction) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostReaction_member(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Member, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.MemberSummary) graphql.Marshaler {
+			return ec.marshalNMemberSummary2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐMemberSummary(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostReaction_member(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PostReaction",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_MemberSummary(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PostReaction_kind(ctx context.Context, field graphql.CollectedField, obj *model.PostReaction) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostReaction_kind(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Kind, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.PostReactionKind) graphql.Marshaler {
+			return ec.marshalNPostReactionKind2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReactionKind(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostReaction_kind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostReaction", field, false, false, "PostReactionKind")
+}
+
+func (ec *executionContext) _PostReactionConnection_nodes(ctx context.Context, field graphql.CollectedField, obj *model.PostReactionConnection) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostReactionConnection_nodes(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Nodes, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []model.PostReaction) graphql.Marshaler {
+			return ec.marshalNPostReaction2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReactionᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostReactionConnection_nodes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PostReactionConnection",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostReaction(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PostReactionConnection_pageInfo(ctx context.Context, field graphql.CollectedField, obj *model.PostReactionConnection) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostReactionConnection_pageInfo(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PageInfo, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PageInfo) graphql.Marshaler {
+			return ec.marshalNPageInfo2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPageInfo(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostReactionConnection_pageInfo(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PostReactionConnection",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PageInfo(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PostReceipt_postId(ctx context.Context, field graphql.CollectedField, obj *model.PostReceipt) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostReceipt_postId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PostID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostReceipt_postId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostReceipt", field, false, false, "ID")
+}
+
+func (ec *executionContext) _PostReceipt_revision(ctx context.Context, field graphql.CollectedField, obj *model.PostReceipt) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostReceipt_revision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Revision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostReceipt_revision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostReceipt", field, false, false, "Int")
+}
+
+func (ec *executionContext) _PostReceipt_deleted(ctx context.Context, field graphql.CollectedField, obj *model.PostReceipt) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostReceipt_deleted(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Deleted, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostReceipt_deleted(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostReceipt", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _PostResult_source(ctx context.Context, field graphql.CollectedField, obj *model.PostResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostResult_source(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Source, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.PostResultSource) graphql.Marshaler {
+			return ec.marshalNPostResultSource2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostResultSource(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostResult_source(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostResult", field, false, false, "PostResultSource")
+}
+
+func (ec *executionContext) _PostResult_event(ctx context.Context, field graphql.CollectedField, obj *model.PostResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostResult_event(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Event, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostResult_event(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostResult", field, false, false, "String")
+}
+
+func (ec *executionContext) _PostResult_rawMs(ctx context.Context, field graphql.CollectedField, obj *model.PostResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostResult_rawMs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RawMs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PostResult_rawMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostResult", field, false, false, "Float")
+}
+
+func (ec *executionContext) _PostResult_penalty(ctx context.Context, field graphql.CollectedField, obj *model.PostResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostResult_penalty(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Penalty, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.PostResultPenalty) graphql.Marshaler {
+			return ec.marshalNPostResultPenalty2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostResultPenalty(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PostResult_penalty(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostResult", field, false, false, "PostResultPenalty")
+}
+
+func (ec *executionContext) _PostResult_effectiveMs(ctx context.Context, field graphql.CollectedField, obj *model.PostResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostResult_effectiveMs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.EffectiveMs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PostResult_effectiveMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostResult", field, false, false, "Float")
+}
+
+func (ec *executionContext) _PostResult_scramble(ctx context.Context, field graphql.CollectedField, obj *model.PostResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostResult_scramble(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Scramble, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PostResult_scramble(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostResult", field, false, false, "String")
+}
+
+func (ec *executionContext) _PostResult_method(ctx context.Context, field graphql.CollectedField, obj *model.PostResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostResult_method(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Method, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PostResult_method(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostResult", field, false, false, "String")
+}
+
+func (ec *executionContext) _PostResult_equipment(ctx context.Context, field graphql.CollectedField, obj *model.PostResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostResult_equipment(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Equipment, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PostResult_equipment(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PostResult", field, false, false, "String")
+}
+
+func (ec *executionContext) _PostResult_ao5(ctx context.Context, field graphql.CollectedField, obj *model.PostResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostResult_ao5(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Ao5, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostAverage) graphql.Marshaler {
+			return ec.marshalOPostAverage2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostAverage(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PostResult_ao5(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PostResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostAverage(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PostResult_ao12(ctx context.Context, field graphql.CollectedField, obj *model.PostResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PostResult_ao12(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Ao12, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostAverage) graphql.Marshaler {
+			return ec.marshalOPostAverage2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostAverage(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PostResult_ao12(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PostResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostAverage(ctx, field)
+		},
+	}
+	return fc, nil
 }
 
 func (ec *executionContext) _Profile_id(ctx context.Context, field graphql.CollectedField, obj *model.Profile) (ret graphql.Marshaler) {
@@ -2700,6 +6883,348 @@ func (ec *executionContext) fieldContext_Query_me(_ context.Context, field graph
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Viewer(ctx, field)
 		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_uploadStatus(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_uploadStatus(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().UploadStatus(ctx, fc.Args["mediaId"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.UploadStatus
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.UploadStatus) graphql.Marshaler {
+			return ec.marshalNUploadStatus2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUploadStatus(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_uploadStatus(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_UploadStatus(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_uploadStatus_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_post(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_post(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().Post(ctx, fc.Args["id"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.Post
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Post) graphql.Marshaler {
+			return ec.marshalOPost2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPost(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Query_post(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Post(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_post_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_postFeed(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_postFeed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().PostFeed(ctx, fc.Args["kind"].(model.PostFeedKind), fc.Args["first"].(*int), fc.Args["after"].(*string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.PostConnection
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostConnection) graphql.Marshaler {
+			return ec.marshalNPostConnection2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostConnection(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_postFeed(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostConnection(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_postFeed_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_postComments(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_postComments(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().PostComments(ctx, fc.Args["postId"].(string), fc.Args["parentId"].(*string), fc.Args["first"].(*int), fc.Args["after"].(*string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.PostCommentConnection
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostCommentConnection) graphql.Marshaler {
+			return ec.marshalNPostCommentConnection2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostCommentConnection(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_postComments(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostCommentConnection(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_postComments_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_postReactions(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_postReactions(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().PostReactions(ctx, fc.Args["postId"].(string), fc.Args["first"].(*int), fc.Args["after"].(*string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.PostReactionConnection
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostReactionConnection) graphql.Marshaler {
+			return ec.marshalNPostReactionConnection2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReactionConnection(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_postReactions(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostReactionConnection(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_postReactions_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_postMediaGrant(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_postMediaGrant(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().PostMediaGrant(ctx, fc.Args["postId"].(string), fc.Args["purpose"].(model.PostMediaPurpose))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.PostMediaGrant
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.PostMediaGrant) graphql.Marshaler {
+			return ec.marshalNPostMediaGrant2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostMediaGrant(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_postMediaGrant(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PostMediaGrant(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_postMediaGrant_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
 	}
 	return fc, nil
 }
@@ -3663,6 +8188,213 @@ func (ec *executionContext) fieldContext_TrainingSyncResult_page(_ context.Conte
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _UploadCapability_url(ctx context.Context, field graphql.CollectedField, obj *model.UploadCapability) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_UploadCapability_url(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.URL, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_UploadCapability_url(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("UploadCapability", field, false, false, "String")
+}
+
+func (ec *executionContext) _UploadCapability_expiresAt(ctx context.Context, field graphql.CollectedField, obj *model.UploadCapability) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_UploadCapability_expiresAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ExpiresAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNDateTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_UploadCapability_expiresAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("UploadCapability", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _UploadCapability_contentType(ctx context.Context, field graphql.CollectedField, obj *model.UploadCapability) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_UploadCapability_contentType(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ContentType, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_UploadCapability_contentType(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("UploadCapability", field, false, false, "String")
+}
+
+func (ec *executionContext) _UploadStatus_mediaId(ctx context.Context, field graphql.CollectedField, obj *model.UploadStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_UploadStatus_mediaId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MediaID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_UploadStatus_mediaId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("UploadStatus", field, false, false, "ID")
+}
+
+func (ec *executionContext) _UploadStatus_state(ctx context.Context, field graphql.CollectedField, obj *model.UploadStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_UploadStatus_state(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.State, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.UploadState) graphql.Marshaler {
+			return ec.marshalNUploadState2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUploadState(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_UploadStatus_state(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("UploadStatus", field, false, false, "UploadState")
+}
+
+func (ec *executionContext) _UploadStatus_bytesExpected(ctx context.Context, field graphql.CollectedField, obj *model.UploadStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_UploadStatus_bytesExpected(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.BytesExpected, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_UploadStatus_bytesExpected(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("UploadStatus", field, false, false, "Int")
+}
+
+func (ec *executionContext) _UploadStatus_bytesReceived(ctx context.Context, field graphql.CollectedField, obj *model.UploadStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_UploadStatus_bytesReceived(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.BytesReceived, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_UploadStatus_bytesReceived(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("UploadStatus", field, false, false, "Int")
+}
+
+func (ec *executionContext) _UploadStatus_uploadExpiresAt(ctx context.Context, field graphql.CollectedField, obj *model.UploadStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_UploadStatus_uploadExpiresAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.UploadExpiresAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNDateTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_UploadStatus_uploadExpiresAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("UploadStatus", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _UploadStatus_failure(ctx context.Context, field graphql.CollectedField, obj *model.UploadStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_UploadStatus_failure(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Failure, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.UploadFailure) graphql.Marshaler {
+			return ec.marshalOUploadFailure2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUploadFailure(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_UploadStatus_failure(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("UploadStatus", field, false, false, "UploadFailure")
 }
 
 func (ec *executionContext) _Viewer_id(ctx context.Context, field graphql.CollectedField, obj *model.Viewer) (ret graphql.Marshaler) {
@@ -4830,6 +9562,300 @@ func (ec *executionContext) fieldContext___Type_isOneOf(_ context.Context, field
 
 // region    **************************** input.gotpl *****************************
 
+func (ec *executionContext) unmarshalInputBeginUploadInput(ctx context.Context, obj any) (model.BeginUploadInput, error) {
+	var it model.BeginUploadInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"operationId", "bytes", "mediaType", "durationMs"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "operationId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("operationId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.OperationID = data
+		case "bytes":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("bytes"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Bytes = data
+		case "mediaType":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("mediaType"))
+			data, err := ec.unmarshalNUploadMediaType2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUploadMediaType(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MediaType = data
+		case "durationMs":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("durationMs"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.DurationMs = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalBeginUploadInput unmarshals raw into the BeginUploadInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalBeginUploadInput(ctx context.Context, raw any) (model.BeginUploadInput, error) {
+	var out model.BeginUploadInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "BeginUploadInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputEditPostCandidateInput(ctx context.Context, obj any) (model.EditPostCandidateInput, error) {
+	var it model.EditPostCandidateInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"caption", "audience"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "caption":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("caption"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Caption = data
+		case "audience":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("audience"))
+			data, err := ec.unmarshalNPostAudience2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostAudience(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Audience = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalEditPostCandidateInput unmarshals raw into the EditPostCandidateInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalEditPostCandidateInput(ctx context.Context, raw any) (model.EditPostCandidateInput, error) {
+	var out model.EditPostCandidateInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "EditPostCandidateInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputPostAttemptInput(ctx context.Context, obj any) (model.PostAttemptInput, error) {
+	var it model.PostAttemptInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"attemptId", "revision"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "attemptId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("attemptId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.AttemptID = data
+		case "revision":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("revision"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Revision = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalPostAttemptInput unmarshals raw into the PostAttemptInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalPostAttemptInput(ctx context.Context, raw any) (model.PostAttemptInput, error) {
+	var out model.PostAttemptInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "PostAttemptInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputPostCandidateInput(ctx context.Context, obj any) (model.PostCandidateInput, error) {
+	var it model.PostCandidateInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"caption", "requestFeedback", "audience", "mediaId", "attempt", "share", "lesson"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "caption":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("caption"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Caption = data
+		case "requestFeedback":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("requestFeedback"))
+			data, err := ec.unmarshalNBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.RequestFeedback = data
+		case "audience":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("audience"))
+			data, err := ec.unmarshalNPostAudience2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostAudience(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Audience = data
+		case "mediaId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("mediaId"))
+			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MediaID = data
+		case "attempt":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("attempt"))
+			data, err := ec.unmarshalOPostAttemptInput2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostAttemptInput(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Attempt = data
+		case "share":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("share"))
+			data, err := ec.unmarshalNPostShareField2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostShareFieldᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Share = data
+		case "lesson":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lesson"))
+			data, err := ec.unmarshalOPostLessonInput2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostLessonInput(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Lesson = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalPostCandidateInput unmarshals raw into the PostCandidateInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalPostCandidateInput(ctx context.Context, raw any) (model.PostCandidateInput, error) {
+	var out model.PostCandidateInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "PostCandidateInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputPostLessonInput(ctx context.Context, obj any) (model.PostLessonInput, error) {
+	var it model.PostLessonInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"lessonId", "revision"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "lessonId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lessonId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.LessonID = data
+		case "revision":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("revision"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Revision = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalPostLessonInput unmarshals raw into the PostLessonInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalPostLessonInput(ctx context.Context, raw any) (model.PostLessonInput, error) {
+	var out model.PostLessonInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "PostLessonInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputTrainingOperationInput(ctx context.Context, obj any) (model.TrainingOperationInput, error) {
 	var it model.TrainingOperationInput
 	if obj == nil {
@@ -4997,6 +10023,44 @@ func (ec *executionContext) _TrainingOperationResult(ctx context.Context, sel as
 // endregion ************************** interface.gotpl ***************************
 
 // region    **************************** object.gotpl ****************************
+
+var beginUploadPayloadImplementors = []string{"BeginUploadPayload"}
+
+func (ec *executionContext) _BeginUploadPayload(ctx context.Context, sel ast.SelectionSet, obj *model.BeginUploadPayload) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, beginUploadPayloadImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("BeginUploadPayload")
+		case "upload":
+			out.Values[i] = ec._BeginUploadPayload_upload(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "capability":
+			out.Values[i] = ec._BeginUploadPayload_capability(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
 
 var followRequestImplementors = []string{"FollowRequest"}
 
@@ -5209,6 +10273,83 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "beginUpload":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_beginUpload(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "abandonUpload":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_abandonUpload(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "previewPost":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_previewPost(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "createPost":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_createPost(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "previewPostEdit":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_previewPostEdit(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "editPost":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_editPost(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "deletePost":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_deletePost(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "setPostReaction":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_setPostReaction(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "setPostSaved":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_setPostSaved(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "addPostComment":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_addPostComment(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "setMemberBlocked":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_setMemberBlocked(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "syncTraining":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_syncTraining(ctx, field)
@@ -5252,6 +10393,705 @@ func (ec *executionContext) _PageInfo(ctx context.Context, sel ast.SelectionSet,
 		case "hasNextPage":
 			out.Values[i] = ec._PageInfo_hasNextPage(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var postImplementors = []string{"Post"}
+
+func (ec *executionContext) _Post(ctx context.Context, sel ast.SelectionSet, obj *model.Post) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, postImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("Post")
+		case "id":
+			out.Values[i] = ec._Post_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "revision":
+			out.Values[i] = ec._Post_revision(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "author":
+			out.Values[i] = ec._Post_author(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "authorFollowState":
+			out.Values[i] = ec._Post_authorFollowState(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "publishedAt":
+			out.Values[i] = ec._Post_publishedAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "editedAt":
+			out.Values[i] = ec._Post_editedAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "caption":
+			out.Values[i] = ec._Post_caption(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "audience":
+			out.Values[i] = ec._Post_audience(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "requestFeedback":
+			out.Values[i] = ec._Post_requestFeedback(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lesson":
+			out.Values[i] = ec._Post_lesson(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "media":
+			out.Values[i] = ec._Post_media(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "result":
+			out.Values[i] = ec._Post_result(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "solve":
+			out.Values[i] = ec._Post_solve(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "reactionCount":
+			out.Values[i] = ec._Post_reactionCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "commentCount":
+			out.Values[i] = ec._Post_commentCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "viewerReaction":
+			out.Values[i] = ec._Post_viewerReaction(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "viewerSaved":
+			out.Values[i] = ec._Post_viewerSaved(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var postAverageImplementors = []string{"PostAverage"}
+
+func (ec *executionContext) _PostAverage(ctx context.Context, sel ast.SelectionSet, obj *model.PostAverage) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, postAverageImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PostAverage")
+		case "effectiveMs":
+			out.Values[i] = ec._PostAverage_effectiveMs(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "dnf":
+			out.Values[i] = ec._PostAverage_dnf(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var postCommentImplementors = []string{"PostComment"}
+
+func (ec *executionContext) _PostComment(ctx context.Context, sel ast.SelectionSet, obj *model.PostComment) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, postCommentImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PostComment")
+		case "id":
+			out.Values[i] = ec._PostComment_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "author":
+			out.Values[i] = ec._PostComment_author(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "text":
+			out.Values[i] = ec._PostComment_text(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "createdAt":
+			out.Values[i] = ec._PostComment_createdAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "parentId":
+			out.Values[i] = ec._PostComment_parentId(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "replyCount":
+			out.Values[i] = ec._PostComment_replyCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var postCommentConnectionImplementors = []string{"PostCommentConnection"}
+
+func (ec *executionContext) _PostCommentConnection(ctx context.Context, sel ast.SelectionSet, obj *model.PostCommentConnection) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, postCommentConnectionImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PostCommentConnection")
+		case "nodes":
+			out.Values[i] = ec._PostCommentConnection_nodes(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pageInfo":
+			out.Values[i] = ec._PostCommentConnection_pageInfo(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var postConnectionImplementors = []string{"PostConnection"}
+
+func (ec *executionContext) _PostConnection(ctx context.Context, sel ast.SelectionSet, obj *model.PostConnection) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, postConnectionImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PostConnection")
+		case "nodes":
+			out.Values[i] = ec._PostConnection_nodes(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pageInfo":
+			out.Values[i] = ec._PostConnection_pageInfo(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var postLessonImplementors = []string{"PostLesson"}
+
+func (ec *executionContext) _PostLesson(ctx context.Context, sel ast.SelectionSet, obj *model.PostLesson) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, postLessonImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PostLesson")
+		case "lessonId":
+			out.Values[i] = ec._PostLesson_lessonId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "revision":
+			out.Values[i] = ec._PostLesson_revision(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "fixture":
+			out.Values[i] = ec._PostLesson_fixture(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var postMediaImplementors = []string{"PostMedia"}
+
+func (ec *executionContext) _PostMedia(ctx context.Context, sel ast.SelectionSet, obj *model.PostMedia) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, postMediaImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PostMedia")
+		case "id":
+			out.Values[i] = ec._PostMedia_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "kind":
+			out.Values[i] = ec._PostMedia_kind(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "durationMs":
+			out.Values[i] = ec._PostMedia_durationMs(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "width":
+			out.Values[i] = ec._PostMedia_width(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "height":
+			out.Values[i] = ec._PostMedia_height(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var postMediaGrantImplementors = []string{"PostMediaGrant"}
+
+func (ec *executionContext) _PostMediaGrant(ctx context.Context, sel ast.SelectionSet, obj *model.PostMediaGrant) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, postMediaGrantImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PostMediaGrant")
+		case "url":
+			out.Values[i] = ec._PostMediaGrant_url(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "expiresAt":
+			out.Values[i] = ec._PostMediaGrant_expiresAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var postPreviewImplementors = []string{"PostPreview"}
+
+func (ec *executionContext) _PostPreview(ctx context.Context, sel ast.SelectionSet, obj *model.PostPreview) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, postPreviewImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PostPreview")
+		case "previewId":
+			out.Values[i] = ec._PostPreview_previewId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "expiresAt":
+			out.Values[i] = ec._PostPreview_expiresAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "caption":
+			out.Values[i] = ec._PostPreview_caption(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "audience":
+			out.Values[i] = ec._PostPreview_audience(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "requestFeedback":
+			out.Values[i] = ec._PostPreview_requestFeedback(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "shared":
+			out.Values[i] = ec._PostPreview_shared(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "excluded":
+			out.Values[i] = ec._PostPreview_excluded(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lesson":
+			out.Values[i] = ec._PostPreview_lesson(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "media":
+			out.Values[i] = ec._PostPreview_media(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "result":
+			out.Values[i] = ec._PostPreview_result(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "solve":
+			out.Values[i] = ec._PostPreview_solve(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var postReactionImplementors = []string{"PostReaction"}
+
+func (ec *executionContext) _PostReaction(ctx context.Context, sel ast.SelectionSet, obj *model.PostReaction) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, postReactionImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PostReaction")
+		case "member":
+			out.Values[i] = ec._PostReaction_member(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "kind":
+			out.Values[i] = ec._PostReaction_kind(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var postReactionConnectionImplementors = []string{"PostReactionConnection"}
+
+func (ec *executionContext) _PostReactionConnection(ctx context.Context, sel ast.SelectionSet, obj *model.PostReactionConnection) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, postReactionConnectionImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PostReactionConnection")
+		case "nodes":
+			out.Values[i] = ec._PostReactionConnection_nodes(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pageInfo":
+			out.Values[i] = ec._PostReactionConnection_pageInfo(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var postReceiptImplementors = []string{"PostReceipt"}
+
+func (ec *executionContext) _PostReceipt(ctx context.Context, sel ast.SelectionSet, obj *model.PostReceipt) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, postReceiptImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PostReceipt")
+		case "postId":
+			out.Values[i] = ec._PostReceipt_postId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "revision":
+			out.Values[i] = ec._PostReceipt_revision(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "deleted":
+			out.Values[i] = ec._PostReceipt_deleted(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var postResultImplementors = []string{"PostResult"}
+
+func (ec *executionContext) _PostResult(ctx context.Context, sel ast.SelectionSet, obj *model.PostResult) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, postResultImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PostResult")
+		case "source":
+			out.Values[i] = ec._PostResult_source(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "event":
+			out.Values[i] = ec._PostResult_event(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "rawMs":
+			out.Values[i] = ec._PostResult_rawMs(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "penalty":
+			out.Values[i] = ec._PostResult_penalty(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "effectiveMs":
+			out.Values[i] = ec._PostResult_effectiveMs(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "scramble":
+			out.Values[i] = ec._PostResult_scramble(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "method":
+			out.Values[i] = ec._PostResult_method(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "equipment":
+			out.Values[i] = ec._PostResult_equipment(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "ao5":
+			out.Values[i] = ec._PostResult_ao5(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "ao12":
+			out.Values[i] = ec._PostResult_ao12(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		default:
@@ -5425,6 +11265,42 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				true, true,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_me(ctx, field)
+				})
+		case "uploadStatus":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_uploadStatus(ctx, field)
+				})
+		case "post":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_post(ctx, field)
+				})
+		case "postFeed":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_postFeed(ctx, field)
+				})
+		case "postComments":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_postComments(ctx, field)
+				})
+		case "postReactions":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_postReactions(ctx, field)
+				})
+		case "postMediaGrant":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_postMediaGrant(ctx, field)
 				})
 		case "profile":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
@@ -5765,6 +11641,107 @@ func (ec *executionContext) _TrainingSyncResult(ctx context.Context, sel ast.Sel
 		case "page":
 			out.Values[i] = ec._TrainingSyncResult_page(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var uploadCapabilityImplementors = []string{"UploadCapability"}
+
+func (ec *executionContext) _UploadCapability(ctx context.Context, sel ast.SelectionSet, obj *model.UploadCapability) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, uploadCapabilityImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("UploadCapability")
+		case "url":
+			out.Values[i] = ec._UploadCapability_url(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "expiresAt":
+			out.Values[i] = ec._UploadCapability_expiresAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "contentType":
+			out.Values[i] = ec._UploadCapability_contentType(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var uploadStatusImplementors = []string{"UploadStatus"}
+
+func (ec *executionContext) _UploadStatus(ctx context.Context, sel ast.SelectionSet, obj *model.UploadStatus) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, uploadStatusImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("UploadStatus")
+		case "mediaId":
+			out.Values[i] = ec._UploadStatus_mediaId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "state":
+			out.Values[i] = ec._UploadStatus_state(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "bytesExpected":
+			out.Values[i] = ec._UploadStatus_bytesExpected(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "bytesReceived":
+			out.Values[i] = ec._UploadStatus_bytesReceived(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "uploadExpiresAt":
+			out.Values[i] = ec._UploadStatus_uploadExpiresAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "failure":
+			out.Values[i] = ec._UploadStatus_failure(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		default:
@@ -6194,6 +12171,19 @@ func (ec *executionContext) ___Type(ctx context.Context, sel ast.SelectionSet, o
 
 // region    ***************************** type.gotpl *****************************
 
+func (ec *executionContext) unmarshalNBeginUploadInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐBeginUploadInput(ctx context.Context, v any) (model.BeginUploadInput, error) {
+	res, err := ec.unmarshalInputBeginUploadInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNBeginUploadPayload2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐBeginUploadPayload(ctx context.Context, sel ast.SelectionSet, v *model.BeginUploadPayload) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "BeginUploadPayload!")
+		return graphql.Null
+	}
+	return ec._BeginUploadPayload(ctx, sel, v)
+}
+
 func (ec *executionContext) unmarshalNBoolean2bool(ctx context.Context, v any) (bool, error) {
 	res, err := graphql.UnmarshalBoolean(v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -6220,6 +12210,11 @@ func (ec *executionContext) marshalNDateTime2timeᚐTime(ctx context.Context, se
 		graphql.AddInvalidNullFromMarshaler(ctx, "DateTime!")
 	}
 	return res
+}
+
+func (ec *executionContext) unmarshalNEditPostCandidateInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐEditPostCandidateInput(ctx context.Context, v any) (model.EditPostCandidateInput, error) {
+	res, err := ec.unmarshalInputEditPostCandidateInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) marshalNFollowRequest2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐFollowRequest(ctx context.Context, sel ast.SelectionSet, v model.FollowRequest) graphql.Marshaler {
@@ -6322,6 +12317,245 @@ func (ec *executionContext) marshalNPageInfo2ᚖgithubᚗcomᚋRenzoGTᚋcubecor
 		return graphql.Null
 	}
 	return ec._PageInfo(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNPost2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPost(ctx context.Context, sel ast.SelectionSet, v model.Post) graphql.Marshaler {
+	return ec._Post(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNPost2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostᚄ(ctx context.Context, sel ast.SelectionSet, v []model.Post) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNPost2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPost(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNPost2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPost(ctx context.Context, sel ast.SelectionSet, v *model.Post) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "Post!")
+		return graphql.Null
+	}
+	return ec._Post(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNPostAudience2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostAudience(ctx context.Context, v any) (model.PostAudience, error) {
+	var res model.PostAudience
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNPostAudience2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostAudience(ctx context.Context, sel ast.SelectionSet, v model.PostAudience) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNPostCandidateInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostCandidateInput(ctx context.Context, v any) (model.PostCandidateInput, error) {
+	res, err := ec.unmarshalInputPostCandidateInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNPostComment2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostComment(ctx context.Context, sel ast.SelectionSet, v model.PostComment) graphql.Marshaler {
+	return ec._PostComment(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNPostComment2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostCommentᚄ(ctx context.Context, sel ast.SelectionSet, v []model.PostComment) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNPostComment2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostComment(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNPostComment2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostComment(ctx context.Context, sel ast.SelectionSet, v *model.PostComment) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "PostComment!")
+		return graphql.Null
+	}
+	return ec._PostComment(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNPostCommentConnection2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostCommentConnection(ctx context.Context, sel ast.SelectionSet, v *model.PostCommentConnection) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "PostCommentConnection!")
+		return graphql.Null
+	}
+	return ec._PostCommentConnection(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNPostConnection2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostConnection(ctx context.Context, sel ast.SelectionSet, v *model.PostConnection) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "PostConnection!")
+		return graphql.Null
+	}
+	return ec._PostConnection(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNPostFeedKind2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostFeedKind(ctx context.Context, v any) (model.PostFeedKind, error) {
+	var res model.PostFeedKind
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNPostFeedKind2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostFeedKind(ctx context.Context, sel ast.SelectionSet, v model.PostFeedKind) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) marshalNPostMediaGrant2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostMediaGrant(ctx context.Context, sel ast.SelectionSet, v *model.PostMediaGrant) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "PostMediaGrant!")
+		return graphql.Null
+	}
+	return ec._PostMediaGrant(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNPostMediaKind2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostMediaKind(ctx context.Context, v any) (model.PostMediaKind, error) {
+	var res model.PostMediaKind
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNPostMediaKind2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostMediaKind(ctx context.Context, sel ast.SelectionSet, v model.PostMediaKind) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNPostMediaPurpose2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostMediaPurpose(ctx context.Context, v any) (model.PostMediaPurpose, error) {
+	var res model.PostMediaPurpose
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNPostMediaPurpose2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostMediaPurpose(ctx context.Context, sel ast.SelectionSet, v model.PostMediaPurpose) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) marshalNPostPreview2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostPreview(ctx context.Context, sel ast.SelectionSet, v *model.PostPreview) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "PostPreview!")
+		return graphql.Null
+	}
+	return ec._PostPreview(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNPostReaction2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReaction(ctx context.Context, sel ast.SelectionSet, v model.PostReaction) graphql.Marshaler {
+	return ec._PostReaction(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNPostReaction2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReactionᚄ(ctx context.Context, sel ast.SelectionSet, v []model.PostReaction) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNPostReaction2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReaction(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNPostReactionConnection2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReactionConnection(ctx context.Context, sel ast.SelectionSet, v *model.PostReactionConnection) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "PostReactionConnection!")
+		return graphql.Null
+	}
+	return ec._PostReactionConnection(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNPostReactionKind2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReactionKind(ctx context.Context, v any) (model.PostReactionKind, error) {
+	var res model.PostReactionKind
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNPostReactionKind2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReactionKind(ctx context.Context, sel ast.SelectionSet, v model.PostReactionKind) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) marshalNPostReceipt2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReceipt(ctx context.Context, sel ast.SelectionSet, v *model.PostReceipt) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "PostReceipt!")
+		return graphql.Null
+	}
+	return ec._PostReceipt(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNPostResultPenalty2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostResultPenalty(ctx context.Context, v any) (model.PostResultPenalty, error) {
+	var res model.PostResultPenalty
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNPostResultPenalty2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostResultPenalty(ctx context.Context, sel ast.SelectionSet, v model.PostResultPenalty) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNPostResultSource2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostResultSource(ctx context.Context, v any) (model.PostResultSource, error) {
+	var res model.PostResultSource
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNPostResultSource2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostResultSource(ctx context.Context, sel ast.SelectionSet, v model.PostResultSource) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNPostShareField2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostShareField(ctx context.Context, v any) (model.PostShareField, error) {
+	var res model.PostShareField
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNPostShareField2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostShareField(ctx context.Context, sel ast.SelectionSet, v model.PostShareField) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNPostShareField2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostShareFieldᚄ(ctx context.Context, v any) ([]model.PostShareField, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]model.PostShareField, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNPostShareField2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostShareField(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalNPostShareField2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostShareFieldᚄ(ctx context.Context, sel ast.SelectionSet, v []model.PostShareField) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNPostShareField2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostShareField(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
 }
 
 func (ec *executionContext) marshalNProfile2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐProfile(ctx context.Context, sel ast.SelectionSet, v *model.Profile) graphql.Marshaler {
@@ -6518,6 +12752,34 @@ func (ec *executionContext) unmarshalNUpdateProfileInput2githubᚗcomᚋRenzoGT�
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) unmarshalNUploadMediaType2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUploadMediaType(ctx context.Context, v any) (model.UploadMediaType, error) {
+	var res model.UploadMediaType
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNUploadMediaType2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUploadMediaType(ctx context.Context, sel ast.SelectionSet, v model.UploadMediaType) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNUploadState2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUploadState(ctx context.Context, v any) (model.UploadState, error) {
+	var res model.UploadState
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNUploadState2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUploadState(ctx context.Context, sel ast.SelectionSet, v model.UploadState) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) marshalNUploadStatus2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUploadStatus(ctx context.Context, sel ast.SelectionSet, v *model.UploadStatus) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "UploadStatus!")
+		return graphql.Null
+	}
+	return ec._UploadStatus(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNViewer2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐViewer(ctx context.Context, sel ast.SelectionSet, v *model.Viewer) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "Viewer!")
@@ -6698,6 +12960,59 @@ func (ec *executionContext) marshalOBoolean2ᚖbool(ctx context.Context, sel ast
 	return res
 }
 
+func (ec *executionContext) unmarshalODateTime2ᚖtimeᚐTime(ctx context.Context, v any) (*time.Time, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := graphql.UnmarshalTime(v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalODateTime2ᚖtimeᚐTime(ctx context.Context, sel ast.SelectionSet, v *time.Time) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	_ = sel
+	_ = ctx
+	res := graphql.MarshalTime(*v)
+	return res
+}
+
+func (ec *executionContext) unmarshalOFloat2ᚖfloat64(ctx context.Context, v any) (*float64, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := graphql.UnmarshalFloatContext(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOFloat2ᚖfloat64(ctx context.Context, sel ast.SelectionSet, v *float64) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	_ = sel
+	res := graphql.MarshalFloatContext(*v)
+	return graphql.WrapContextMarshaler(ctx, res)
+}
+
+func (ec *executionContext) unmarshalOID2ᚖstring(ctx context.Context, v any) (*string, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := graphql.UnmarshalID(v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOID2ᚖstring(ctx context.Context, sel ast.SelectionSet, v *string) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	_ = sel
+	_ = ctx
+	res := graphql.MarshalID(*v)
+	return res
+}
+
 func (ec *executionContext) unmarshalOInt2ᚖint(ctx context.Context, v any) (*int, error) {
 	if v == nil {
 		return nil, nil
@@ -6721,6 +13036,73 @@ func (ec *executionContext) marshalOMemberConnection2ᚖgithubᚗcomᚋRenzoGT�
 		return graphql.Null
 	}
 	return ec._MemberConnection(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOPost2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPost(ctx context.Context, sel ast.SelectionSet, v *model.Post) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._Post(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOPostAttemptInput2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostAttemptInput(ctx context.Context, v any) (*model.PostAttemptInput, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := ec.unmarshalInputPostAttemptInput(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOPostAverage2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostAverage(ctx context.Context, sel ast.SelectionSet, v *model.PostAverage) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._PostAverage(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOPostLesson2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostLesson(ctx context.Context, sel ast.SelectionSet, v *model.PostLesson) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._PostLesson(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOPostLessonInput2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostLessonInput(ctx context.Context, v any) (*model.PostLessonInput, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := ec.unmarshalInputPostLessonInput(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOPostMedia2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostMedia(ctx context.Context, sel ast.SelectionSet, v *model.PostMedia) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._PostMedia(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOPostReactionKind2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReactionKind(ctx context.Context, v any) (*model.PostReactionKind, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(model.PostReactionKind)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOPostReactionKind2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostReactionKind(ctx context.Context, sel ast.SelectionSet, v *model.PostReactionKind) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
+}
+
+func (ec *executionContext) marshalOPostResult2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐPostResult(ctx context.Context, sel ast.SelectionSet, v *model.PostResult) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._PostResult(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalOProfile2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐProfile(ctx context.Context, sel ast.SelectionSet, v *model.Profile) graphql.Marshaler {
@@ -6820,6 +13202,29 @@ func (ec *executionContext) unmarshalOTrainingTimestamp2ᚖgithubᚗcomᚋRenzoG
 }
 
 func (ec *executionContext) marshalOTrainingTimestamp2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋscalarᚐMillis(ctx context.Context, sel ast.SelectionSet, v *scalar.Millis) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
+}
+
+func (ec *executionContext) marshalOUploadCapability2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUploadCapability(ctx context.Context, sel ast.SelectionSet, v *model.UploadCapability) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._UploadCapability(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOUploadFailure2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUploadFailure(ctx context.Context, v any) (*model.UploadFailure, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(model.UploadFailure)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOUploadFailure2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐUploadFailure(ctx context.Context, sel ast.SelectionSet, v *model.UploadFailure) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}

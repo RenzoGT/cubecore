@@ -16,6 +16,23 @@ type TrainingOperationResult interface {
 	IsTrainingOperationResult()
 }
 
+type BeginUploadInput struct {
+	OperationID string          `json:"operationId"`
+	Bytes       int             `json:"bytes"`
+	MediaType   UploadMediaType `json:"mediaType"`
+	DurationMs  *int            `json:"durationMs,omitempty"`
+}
+
+type BeginUploadPayload struct {
+	Upload     *UploadStatus     `json:"upload"`
+	Capability *UploadCapability `json:"capability,omitempty"`
+}
+
+type EditPostCandidateInput struct {
+	Caption  string       `json:"caption"`
+	Audience PostAudience `json:"audience"`
+}
+
 type FollowRequest struct {
 	Requester   *MemberSummary `json:"requester"`
 	RequestedAt time.Time      `json:"requestedAt"`
@@ -45,6 +62,132 @@ type PageInfo struct {
 	// Opaque cursor bound to the viewer and the list. Null on an empty page.
 	EndCursor   *string `json:"endCursor,omitempty"`
 	HasNextPage bool    `json:"hasNextPage"`
+}
+
+type Post struct {
+	ID                string            `json:"id"`
+	Revision          int               `json:"revision"`
+	Author            *MemberSummary    `json:"author"`
+	AuthorFollowState FollowState       `json:"authorFollowState"`
+	PublishedAt       time.Time         `json:"publishedAt"`
+	EditedAt          *time.Time        `json:"editedAt,omitempty"`
+	Caption           string            `json:"caption"`
+	Audience          PostAudience      `json:"audience"`
+	RequestFeedback   bool              `json:"requestFeedback"`
+	Lesson            *PostLesson       `json:"lesson,omitempty"`
+	Media             *PostMedia        `json:"media,omitempty"`
+	Result            *PostResult       `json:"result,omitempty"`
+	Solve             bool              `json:"solve"`
+	ReactionCount     int               `json:"reactionCount"`
+	CommentCount      int               `json:"commentCount"`
+	ViewerReaction    *PostReactionKind `json:"viewerReaction,omitempty"`
+	ViewerSaved       bool              `json:"viewerSaved"`
+}
+
+type PostAttemptInput struct {
+	AttemptID string `json:"attemptId"`
+	Revision  int    `json:"revision"`
+}
+
+type PostAverage struct {
+	EffectiveMs *float64 `json:"effectiveMs,omitempty"`
+	Dnf         bool     `json:"dnf"`
+}
+
+type PostCandidateInput struct {
+	Caption         string            `json:"caption"`
+	RequestFeedback bool              `json:"requestFeedback"`
+	Audience        PostAudience      `json:"audience"`
+	MediaID         *string           `json:"mediaId,omitempty"`
+	Attempt         *PostAttemptInput `json:"attempt,omitempty"`
+	Share           []PostShareField  `json:"share"`
+	Lesson          *PostLessonInput  `json:"lesson,omitempty"`
+}
+
+type PostComment struct {
+	ID         string         `json:"id"`
+	Author     *MemberSummary `json:"author"`
+	Text       string         `json:"text"`
+	CreatedAt  time.Time      `json:"createdAt"`
+	ParentID   *string        `json:"parentId,omitempty"`
+	ReplyCount int            `json:"replyCount"`
+}
+
+type PostCommentConnection struct {
+	Nodes    []PostComment `json:"nodes"`
+	PageInfo *PageInfo     `json:"pageInfo"`
+}
+
+type PostConnection struct {
+	Nodes    []Post    `json:"nodes"`
+	PageInfo *PageInfo `json:"pageInfo"`
+}
+
+type PostLesson struct {
+	LessonID string `json:"lessonId"`
+	Revision int    `json:"revision"`
+	Fixture  bool   `json:"fixture"`
+}
+
+type PostLessonInput struct {
+	LessonID string `json:"lessonId"`
+	Revision int    `json:"revision"`
+}
+
+type PostMedia struct {
+	ID         string        `json:"id"`
+	Kind       PostMediaKind `json:"kind"`
+	DurationMs int           `json:"durationMs"`
+	Width      int           `json:"width"`
+	Height     int           `json:"height"`
+}
+
+type PostMediaGrant struct {
+	URL       string    `json:"url"`
+	ExpiresAt time.Time `json:"expiresAt"`
+}
+
+type PostPreview struct {
+	PreviewID       string           `json:"previewId"`
+	ExpiresAt       time.Time        `json:"expiresAt"`
+	Caption         string           `json:"caption"`
+	Audience        PostAudience     `json:"audience"`
+	RequestFeedback bool             `json:"requestFeedback"`
+	Shared          []PostShareField `json:"shared"`
+	Excluded        []PostShareField `json:"excluded"`
+	Lesson          *PostLesson      `json:"lesson,omitempty"`
+	Media           *PostMedia       `json:"media,omitempty"`
+	Result          *PostResult      `json:"result,omitempty"`
+	Solve           bool             `json:"solve"`
+}
+
+type PostReaction struct {
+	Member *MemberSummary   `json:"member"`
+	Kind   PostReactionKind `json:"kind"`
+}
+
+type PostReactionConnection struct {
+	Nodes    []PostReaction `json:"nodes"`
+	PageInfo *PageInfo      `json:"pageInfo"`
+}
+
+type PostReceipt struct {
+	PostID   string `json:"postId"`
+	Revision int    `json:"revision"`
+	Deleted  bool   `json:"deleted"`
+}
+
+type PostResult struct {
+	Source      PostResultSource  `json:"source"`
+	Event       string            `json:"event"`
+	RawMs       *float64          `json:"rawMs,omitempty"`
+	Penalty     PostResultPenalty `json:"penalty"`
+	EffectiveMs *float64          `json:"effectiveMs,omitempty"`
+	Scramble    *string           `json:"scramble,omitempty"`
+	Method      *string           `json:"method,omitempty"`
+	Equipment   *string           `json:"equipment,omitempty"`
+	Ao5         *PostAverage      `json:"ao5,omitempty"`
+	Ao12        *PostAverage      `json:"ao12,omitempty"`
 }
 
 // A member as seen by the current viewer. Private profiles still expose the
@@ -182,6 +325,21 @@ type UpdateProfileInput struct {
 	StatisticsVisibility *StatisticsVisibility `json:"statisticsVisibility,omitempty"`
 }
 
+type UploadCapability struct {
+	URL         string    `json:"url"`
+	ExpiresAt   time.Time `json:"expiresAt"`
+	ContentType string    `json:"contentType"`
+}
+
+type UploadStatus struct {
+	MediaID         string         `json:"mediaId"`
+	State           UploadState    `json:"state"`
+	BytesExpected   int            `json:"bytesExpected"`
+	BytesReceived   int            `json:"bytesReceived"`
+	UploadExpiresAt time.Time      `json:"uploadExpiresAt"`
+	Failure         *UploadFailure `json:"failure,omitempty"`
+}
+
 // The member behind the current application session. Holds only what the
 // member may see about themselves; account state, credentials and contact
 // data are never part of this type.
@@ -249,6 +407,458 @@ func (e *FollowState) UnmarshalJSON(b []byte) error {
 }
 
 func (e FollowState) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type PostAudience string
+
+const (
+	PostAudienceApprovedFollowers PostAudience = "APPROVED_FOLLOWERS"
+	PostAudienceMembers           PostAudience = "MEMBERS"
+)
+
+var AllPostAudience = []PostAudience{
+	PostAudienceApprovedFollowers,
+	PostAudienceMembers,
+}
+
+func (e PostAudience) IsValid() bool {
+	switch e {
+	case PostAudienceApprovedFollowers, PostAudienceMembers:
+		return true
+	}
+	return false
+}
+
+func (e PostAudience) String() string {
+	return string(e)
+}
+
+func (e *PostAudience) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = PostAudience(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid PostAudience", str)
+	}
+	return nil
+}
+
+func (e PostAudience) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *PostAudience) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e PostAudience) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type PostFeedKind string
+
+const (
+	PostFeedKindFollowing PostFeedKind = "FOLLOWING"
+	PostFeedKindDiscovery PostFeedKind = "DISCOVERY"
+	PostFeedKindSaved     PostFeedKind = "SAVED"
+)
+
+var AllPostFeedKind = []PostFeedKind{
+	PostFeedKindFollowing,
+	PostFeedKindDiscovery,
+	PostFeedKindSaved,
+}
+
+func (e PostFeedKind) IsValid() bool {
+	switch e {
+	case PostFeedKindFollowing, PostFeedKindDiscovery, PostFeedKindSaved:
+		return true
+	}
+	return false
+}
+
+func (e PostFeedKind) String() string {
+	return string(e)
+}
+
+func (e *PostFeedKind) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = PostFeedKind(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid PostFeedKind", str)
+	}
+	return nil
+}
+
+func (e PostFeedKind) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *PostFeedKind) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e PostFeedKind) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type PostMediaKind string
+
+const (
+	PostMediaKindVideo PostMediaKind = "VIDEO"
+)
+
+var AllPostMediaKind = []PostMediaKind{
+	PostMediaKindVideo,
+}
+
+func (e PostMediaKind) IsValid() bool {
+	switch e {
+	case PostMediaKindVideo:
+		return true
+	}
+	return false
+}
+
+func (e PostMediaKind) String() string {
+	return string(e)
+}
+
+func (e *PostMediaKind) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = PostMediaKind(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid PostMediaKind", str)
+	}
+	return nil
+}
+
+func (e PostMediaKind) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *PostMediaKind) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e PostMediaKind) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type PostMediaPurpose string
+
+const (
+	PostMediaPurposePoster   PostMediaPurpose = "POSTER"
+	PostMediaPurposePlayback PostMediaPurpose = "PLAYBACK"
+)
+
+var AllPostMediaPurpose = []PostMediaPurpose{
+	PostMediaPurposePoster,
+	PostMediaPurposePlayback,
+}
+
+func (e PostMediaPurpose) IsValid() bool {
+	switch e {
+	case PostMediaPurposePoster, PostMediaPurposePlayback:
+		return true
+	}
+	return false
+}
+
+func (e PostMediaPurpose) String() string {
+	return string(e)
+}
+
+func (e *PostMediaPurpose) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = PostMediaPurpose(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid PostMediaPurpose", str)
+	}
+	return nil
+}
+
+func (e PostMediaPurpose) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *PostMediaPurpose) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e PostMediaPurpose) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type PostReactionKind string
+
+const (
+	PostReactionKindLike PostReactionKind = "LIKE"
+	PostReactionKindLove PostReactionKind = "LOVE"
+	PostReactionKindFire PostReactionKind = "FIRE"
+	PostReactionKindClap PostReactionKind = "CLAP"
+)
+
+var AllPostReactionKind = []PostReactionKind{
+	PostReactionKindLike,
+	PostReactionKindLove,
+	PostReactionKindFire,
+	PostReactionKindClap,
+}
+
+func (e PostReactionKind) IsValid() bool {
+	switch e {
+	case PostReactionKindLike, PostReactionKindLove, PostReactionKindFire, PostReactionKindClap:
+		return true
+	}
+	return false
+}
+
+func (e PostReactionKind) String() string {
+	return string(e)
+}
+
+func (e *PostReactionKind) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = PostReactionKind(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid PostReactionKind", str)
+	}
+	return nil
+}
+
+func (e PostReactionKind) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *PostReactionKind) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e PostReactionKind) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type PostResultPenalty string
+
+const (
+	PostResultPenaltyOk      PostResultPenalty = "OK"
+	PostResultPenaltyPlusTwo PostResultPenalty = "PLUS_TWO"
+	PostResultPenaltyDnf     PostResultPenalty = "DNF"
+)
+
+var AllPostResultPenalty = []PostResultPenalty{
+	PostResultPenaltyOk,
+	PostResultPenaltyPlusTwo,
+	PostResultPenaltyDnf,
+}
+
+func (e PostResultPenalty) IsValid() bool {
+	switch e {
+	case PostResultPenaltyOk, PostResultPenaltyPlusTwo, PostResultPenaltyDnf:
+		return true
+	}
+	return false
+}
+
+func (e PostResultPenalty) String() string {
+	return string(e)
+}
+
+func (e *PostResultPenalty) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = PostResultPenalty(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid PostResultPenalty", str)
+	}
+	return nil
+}
+
+func (e PostResultPenalty) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *PostResultPenalty) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e PostResultPenalty) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type PostResultSource string
+
+const (
+	PostResultSourceTimer  PostResultSource = "TIMER"
+	PostResultSourceManual PostResultSource = "MANUAL"
+)
+
+var AllPostResultSource = []PostResultSource{
+	PostResultSourceTimer,
+	PostResultSourceManual,
+}
+
+func (e PostResultSource) IsValid() bool {
+	switch e {
+	case PostResultSourceTimer, PostResultSourceManual:
+		return true
+	}
+	return false
+}
+
+func (e PostResultSource) String() string {
+	return string(e)
+}
+
+func (e *PostResultSource) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = PostResultSource(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid PostResultSource", str)
+	}
+	return nil
+}
+
+func (e PostResultSource) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *PostResultSource) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e PostResultSource) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type PostShareField string
+
+const (
+	PostShareFieldScramble  PostShareField = "SCRAMBLE"
+	PostShareFieldMethod    PostShareField = "METHOD"
+	PostShareFieldEquipment PostShareField = "EQUIPMENT"
+	PostShareFieldAo5       PostShareField = "AO5"
+	PostShareFieldAo12      PostShareField = "AO12"
+)
+
+var AllPostShareField = []PostShareField{
+	PostShareFieldScramble,
+	PostShareFieldMethod,
+	PostShareFieldEquipment,
+	PostShareFieldAo5,
+	PostShareFieldAo12,
+}
+
+func (e PostShareField) IsValid() bool {
+	switch e {
+	case PostShareFieldScramble, PostShareFieldMethod, PostShareFieldEquipment, PostShareFieldAo5, PostShareFieldAo12:
+		return true
+	}
+	return false
+}
+
+func (e PostShareField) String() string {
+	return string(e)
+}
+
+func (e *PostShareField) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = PostShareField(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid PostShareField", str)
+	}
+	return nil
+}
+
+func (e PostShareField) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *PostShareField) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e PostShareField) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
@@ -653,6 +1263,179 @@ func (e *TrainingResultStatus) UnmarshalJSON(b []byte) error {
 }
 
 func (e TrainingResultStatus) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type UploadFailure string
+
+const (
+	UploadFailureInvalidVideo     UploadFailure = "INVALID_VIDEO"
+	UploadFailureLimitExceeded    UploadFailure = "LIMIT_EXCEEDED"
+	UploadFailureProcessingFailed UploadFailure = "PROCESSING_FAILED"
+)
+
+var AllUploadFailure = []UploadFailure{
+	UploadFailureInvalidVideo,
+	UploadFailureLimitExceeded,
+	UploadFailureProcessingFailed,
+}
+
+func (e UploadFailure) IsValid() bool {
+	switch e {
+	case UploadFailureInvalidVideo, UploadFailureLimitExceeded, UploadFailureProcessingFailed:
+		return true
+	}
+	return false
+}
+
+func (e UploadFailure) String() string {
+	return string(e)
+}
+
+func (e *UploadFailure) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = UploadFailure(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid UploadFailure", str)
+	}
+	return nil
+}
+
+func (e UploadFailure) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *UploadFailure) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e UploadFailure) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type UploadMediaType string
+
+const (
+	UploadMediaTypeMp4  UploadMediaType = "MP4"
+	UploadMediaTypeWebm UploadMediaType = "WEBM"
+)
+
+var AllUploadMediaType = []UploadMediaType{
+	UploadMediaTypeMp4,
+	UploadMediaTypeWebm,
+}
+
+func (e UploadMediaType) IsValid() bool {
+	switch e {
+	case UploadMediaTypeMp4, UploadMediaTypeWebm:
+		return true
+	}
+	return false
+}
+
+func (e UploadMediaType) String() string {
+	return string(e)
+}
+
+func (e *UploadMediaType) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = UploadMediaType(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid UploadMediaType", str)
+	}
+	return nil
+}
+
+func (e UploadMediaType) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *UploadMediaType) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e UploadMediaType) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type UploadState string
+
+const (
+	UploadStateUploading  UploadState = "UPLOADING"
+	UploadStateProcessing UploadState = "PROCESSING"
+	UploadStateReady      UploadState = "READY"
+	UploadStateFailed     UploadState = "FAILED"
+	UploadStateExpired    UploadState = "EXPIRED"
+)
+
+var AllUploadState = []UploadState{
+	UploadStateUploading,
+	UploadStateProcessing,
+	UploadStateReady,
+	UploadStateFailed,
+	UploadStateExpired,
+}
+
+func (e UploadState) IsValid() bool {
+	switch e {
+	case UploadStateUploading, UploadStateProcessing, UploadStateReady, UploadStateFailed, UploadStateExpired:
+		return true
+	}
+	return false
+}
+
+func (e UploadState) String() string {
+	return string(e)
+}
+
+func (e *UploadState) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = UploadState(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid UploadState", str)
+	}
+	return nil
+}
+
+func (e UploadState) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *UploadState) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e UploadState) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

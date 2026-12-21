@@ -52,3 +52,14 @@ sql:
         sql_package: pgx/v5
         emit_methods_with_db_argument: true
         overrides: *overrides
+
+  - engine: postgresql
+    schema: migrations
+    queries: internal/social/store/queries.sql
+    gen:
+      go:
+        package: store
+        out: internal/social/store
+        sql_package: pgx/v5
+        emit_methods_with_db_argument: true
+        overrides: *overrides

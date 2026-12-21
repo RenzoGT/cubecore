@@ -18,6 +18,8 @@ type Principal struct {
 	// FamilyID is the session family that authenticated the request. Zero
 	// for test principals injected without a session.
 	FamilyID uuid.UUID
+	// AccessDigest lets sensitive writes revalidate the exact cookie inside their transaction.
+	AccessDigest [32]byte
 }
 
 type principalKey struct{}

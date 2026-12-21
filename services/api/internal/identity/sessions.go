@@ -99,14 +99,15 @@ func (s *AuthService) Authenticate(ctx context.Context, accessSecret string) (Pr
 	if !validSecret(accessSecret) {
 		return Principal{}, ErrInvalidSession
 	}
-	row, err := s.q.AuthenticateAccess(ctx, s.db, store.AuthenticateAccessParams{Digest: digest(accessSecret), ExpiresAt: s.clock()})
+	accessDigest := digest(accessSecret)
+	row, err := s.q.AuthenticateAccess(ctx, s.db, store.AuthenticateAccessParams{Digest: accessDigest, ExpiresAt: s.clock()})
 	if isNoRows(err) {
 		return Principal{}, ErrInvalidSession
 	}
 	if err != nil {
 		return Principal{}, mapDB(err)
 	}
-	return Principal{MemberID: row.MemberID, FamilyID: row.FamilyID}, nil
+	return Principal{MemberID: row.MemberID, FamilyID: row.FamilyID, AccessDigest: [32]byte(accessDigest)}, nil
 }
 
 // Refresh rotates the family of refreshSecret. A spent secret revokes the

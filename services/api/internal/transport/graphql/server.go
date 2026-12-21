@@ -3,7 +3,7 @@ package graphql
 import (
 	"context"
 	"errors"
-	"fmt"
+
 	"log/slog"
 
 	gql "github.com/99designs/gqlgen/graphql"
@@ -26,11 +26,11 @@ func NewHandler(resolver *Resolver, logger *slog.Logger) *handler.Server {
 	}))
 	srv.AddTransport(transport.POST{})
 	srv.Use(trainingFieldLimit{})
+	srv.Use(socialFieldLimit{})
 	srv.SetErrorPresenter(errorPresenter(logger))
 	srv.SetRecoverFunc(func(ctx context.Context, p any) error {
 		logger.ErrorContext(ctx, "graphql resolver panic",
-			slog.String("request_id", requestid.From(ctx)),
-			slog.String("panic", fmt.Sprint(p)))
+			slog.String("request_id", requestid.From(ctx)))
 		return apperror.New(apperror.Internal, "internal error")
 	})
 	return srv
@@ -71,7 +71,10 @@ func errorPresenter(logger *slog.Logger) gql.ErrorPresenterFunc {
 			// reason refines code, as on the /auth routes.
 			out.Extensions["reason"] = appErr.Reason
 		}
-		if appErr.Code == apperror.Internal || appErr.Code == apperror.Unavailable {
+		if appErr.RetryAfter > 0 {
+			out.Extensions["retryAfterSeconds"] = int(appErr.RetryAfter.Seconds())
+		}
+		if appErr.Code == apperror.Internal || (appErr.Code == apperror.Unavailable && appErr.Message != "resource unavailable") {
 			id := requestid.From(ctx)
 			out.Extensions["requestId"] = id
 			logger.ErrorContext(ctx, "graphql operation failed",

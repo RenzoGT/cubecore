@@ -2,7 +2,6 @@
 
 import { Icon } from "@repo/ui/icon";
 import { PullToRefresh } from "@repo/ui/motion-gestures";
-import { useEffect, useRef } from "react";
 import type { ComponentType, ReactNode } from "react";
 import "@repo/ui/motion-social.css";
 
@@ -76,14 +75,7 @@ export function StaticPaginationLoading({ label }: { label: string }) {
   );
 }
 
-/**
- * Default Refreshable: the shared PullToRefresh. The shared component writes
- * the pull distance (--cc-pull) on its cube band only, so its list, which is
- * styled to translate by the same variable, would stay still while the cube
- * slides over the first post. Mirroring the value onto the component root
- * makes the list follow the finger and open the gap the cube sits in, as in
- * the motion reference, without changing packages/ui.
- */
+/** Default Refreshable: the shared WEB-MOTION PullToRefresh. */
 export function SharedRefreshable({
   onRefresh,
   label,
@@ -96,29 +88,13 @@ export function SharedRefreshable({
   refreshingLabel: string;
   children: ReactNode;
 }) {
-  const host = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const root = host.current?.querySelector<HTMLElement>(":scope > .cc-ptr");
-    const band = root?.querySelector<HTMLElement>(":scope > .cc-ptr-band");
-    if (!root || !band) return;
-    const mirror = () =>
-      root.style.setProperty(
-        "--cc-pull",
-        band.style.getPropertyValue("--cc-pull") || "0px",
-      );
-    const observer = new MutationObserver(mirror);
-    observer.observe(band, { attributes: true, attributeFilter: ["style"] });
-    return () => observer.disconnect();
-  }, []);
   return (
-    <div ref={host} className="sf-pull-host">
-      <PullToRefresh
-        onRefresh={onRefresh}
-        label={label}
-        refreshingLabel={refreshingLabel}
-      >
-        {children}
-      </PullToRefresh>
-    </div>
+    <PullToRefresh
+      onRefresh={onRefresh}
+      label={label}
+      refreshingLabel={refreshingLabel}
+    >
+      {children}
+    </PullToRefresh>
   );
 }

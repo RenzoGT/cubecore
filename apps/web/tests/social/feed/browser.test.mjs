@@ -1182,23 +1182,71 @@ test("detail and sheets pass axe in both themes; reduced motion uses a fade", as
       [],
       theme + " detail",
     );
-    await page.getByRole("button", { name: "Detalhes da resolução" }).click();
-    await page.getByRole("dialog").waitFor();
-    const animation = await page.evaluate(
-      () => getComputedStyle(document.querySelector(".sf-sheet")).animationName,
+    const opener = page.getByRole("button", { name: "Detalhes da resolução" });
+    await opener.click();
+    const dialog = page.getByRole("dialog", { name: "Detalhes da resolução" });
+    await dialog.waitFor();
+    // Reduced motion: the sheet fades in over 120 ms. Measure only the
+    // settled sheet: wait for that dialog's own animations to finish (an
+    // already finished animation resolves at once), with no fixed delay.
+    const fade = await dialog.evaluate(async (element) => {
+      const animations = element.getAnimations({ subtree: true });
+      const own = animations.find(
+        (animation) =>
+          animation.effect?.target === element &&
+          animation.animationName === "sf-fade-in",
+      );
+      const timing = own?.effect?.getTiming();
+      await Promise.all(animations.map((animation) => animation.finished));
+      return {
+        name: own?.animationName ?? null,
+        duration: timing?.duration ?? null,
+        playState: own?.playState ?? null,
+        opacity: getComputedStyle(element).opacity,
+      };
+    });
+    assert.deepEqual(
+      fade,
+      {
+        name: "sf-fade-in",
+        duration: 120,
+        playState: "finished",
+        opacity: "1",
+      },
+      theme + " reduced-motion fade",
     );
-    assert.equal(animation, "sf-fade-in");
-    result = await page.evaluate(() =>
-      window.axe.run(document.querySelector("dialog[open]"), {
-        resultTypes: ["violations"],
-      }),
+    // Focus is inside the open sheet before measuring.
+    assert.equal(
+      await dialog.evaluate((element) =>
+        element.contains(document.activeElement),
+      ),
+      true,
+    );
+    result = await dialog.evaluate((element) =>
+      window.axe.run(element, { resultTypes: ["violations", "passes"] }),
     );
     assert.deepEqual(
       result.violations.map((v) => v.id),
       [],
       theme + " sheet",
     );
+    const ratios = result.passes
+      .filter((rule) => rule.id === "color-contrast")
+      .flatMap((rule) => rule.nodes)
+      .map((node) => node.any[0]?.data?.contrastRatio)
+      .filter((ratio) => typeof ratio === "number");
+    assert.ok(ratios.length > 0, theme + " contrast was measured");
+    assert.ok(Math.min(...ratios) >= 4.5, theme + " settled contrast");
+    t.diagnostic(
+      `${theme} sheet after fade: ${ratios.length} text nodes, min contrast ${Math.min(...ratios)}:1`,
+    );
     await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    assert.equal(
+      await opener.evaluate((element) => element === document.activeElement),
+      true,
+      theme + " focus returns to the opener",
+    );
   }
 });
 
@@ -1268,21 +1316,23 @@ const firstPages = async (page, kind) =>
   (await calls(page, "postFeed")).filter(
     (c) => c.after === null && c.kind === kind,
   ).length;
+// The shared PullToRefresh keeps one pull distance on its root.
 const pullOffset = (page) =>
   page.evaluate(
     () =>
       parseFloat(
-        document
-          .querySelector("[role=tabpanel]:not([hidden]) .cc-ptr-band")
-          ?.style.getPropertyValue("--cc-pull") ?? "0",
+        getComputedStyle(
+          document.querySelector("[role=tabpanel]:not([hidden]) .cc-ptr"),
+        ).getPropertyValue("--cc-pull"),
       ) || 0,
   );
 const retracted = (page) =>
   page.waitForFunction(() => {
-    const band = document.querySelector(
-      "[role=tabpanel]:not([hidden]) .cc-ptr-band",
+    const ptr = document.querySelector("[role=tabpanel]:not([hidden]) .cc-ptr");
+    return (
+      (parseFloat(getComputedStyle(ptr).getPropertyValue("--cc-pull")) || 0) <
+      0.5
     );
-    return (parseFloat(band?.style.getPropertyValue("--cc-pull")) || 0) < 0.5;
   });
 const announced = (page) =>
   panel(page).locator(".sf-list > [role=status]").innerText();
@@ -1736,4 +1786,327 @@ test("pull: reduced motion still refreshes, announces and retracts", async (t) =
   );
   await retracted(page);
   assert.equal(await firstPages(page, "FOLLOWING"), 2);
+});
+
+// WEB4-A-F2: the client enforces the PLAYBACK grant deadline itself.
+const videoState = (page, n) =>
+  card(page, n)
+    .locator("video")
+    .evaluate((video) => ({
+      src: video.getAttribute("src"),
+      paused: video.paused,
+      time: video.currentTime,
+    }));
+const playbackGrants = async (page) => (await grants(page, "PLAYBACK")).length;
+
+test("expiry: an 800 ms grant on the 2 s clip is detached at its deadline and renewed once while playing", async (t) => {
+  const { page, consoleText } = await open(t);
+  await waitForArticles(page, 2);
+  await page.waitForTimeout(300);
+  await fx(page, () => window.feedFixture.queueGrantTtls([800]));
+  await play(page, 1);
+  const first = (await videoState(page, 1)).src;
+  const issued = Date.now();
+  // Before the deadline the original source plays.
+  await page.waitForTimeout(400);
+  assert.equal((await videoState(page, 1)).src, first);
+  // After it, the expired source is gone and one authorized renewal resumes.
+  await page.waitForFunction(
+    ([id, url]) => {
+      const video = document.querySelector(`article[data-post="${id}"] video`);
+      return video.getAttribute("src") && video.getAttribute("src") !== url;
+    },
+    [p(1), first],
+  );
+  assert.ok(Date.now() - issued >= 700, "not detached early");
+  await playing(page, 1);
+  assert.equal(await playbackGrants(page), 2);
+  const after = await videoState(page, 1);
+  assert.ok(after.time >= 0.5, "resumed near the deadline position");
+  assert.equal(
+    server.state.media.filter(
+      (m) => m.purpose === "PLAYBACK" && m.status === 404,
+    ).length,
+    0,
+    "no request ever used the expired grant",
+  );
+  assert.deepEqual(
+    consoleText.filter((line) => line.startsWith("pageerror")),
+    [],
+  );
+});
+
+test("expiry: a paused video drops its expired source; resume asks for a fresh grant at the same position", async (t) => {
+  const { page } = await open(t);
+  await waitForArticles(page, 2);
+  await page.waitForTimeout(300);
+  await fx(page, () => window.feedFixture.queueGrantTtls([800]));
+  await play(page, 1);
+  const first = (await videoState(page, 1)).src;
+  await page.waitForFunction(
+    (id) =>
+      document.querySelector(`article[data-post="${id}"] video`).currentTime >
+      0.25,
+    p(1),
+  );
+  await card(page, 1).getByRole("button", { name: "Pausar vídeo" }).click();
+  const pausedAt = (await videoState(page, 1)).time;
+  await page.waitForFunction(
+    (id) =>
+      !document
+        .querySelector(`article[data-post="${id}"] video`)
+        .hasAttribute("src"),
+    p(1),
+    { timeout: 3000 },
+  );
+  assert.equal(await playbackGrants(page), 1, "no renewal while paused");
+  await page.waitForTimeout(500);
+  assert.equal(await playbackGrants(page), 1, "still none");
+  await card(page, 1)
+    .getByRole("button", { name: "Reproduzir vídeo", exact: true })
+    .click();
+  await playing(page, 1);
+  const resumed = await videoState(page, 1);
+  assert.notEqual(resumed.src, first);
+  assert.equal(await playbackGrants(page), 2);
+  assert.ok(resumed.time >= pausedAt - 0.05, "kept its position");
+});
+
+test("expiry: failed renewal shows a retry, repeated instant expiry stops without a loop, retry plays", async (t) => {
+  const { page } = await open(t);
+  await waitForArticles(page, 2);
+  await page.waitForTimeout(300);
+  await fx(page, () => window.feedFixture.queueGrantTtls([800]));
+  await play(page, 1);
+  await fx(page, () =>
+    window.feedFixture.fail(
+      { method: "postMediaGrant", purpose: "PLAYBACK" },
+      { code: "RETRY_LATER" },
+    ),
+  );
+  await card(page, 1)
+    .getByText("Não foi possível reproduzir o vídeo.")
+    .waitFor({ timeout: 3000 });
+  assert.equal(
+    await card(page, 1)
+      .locator("video")
+      .evaluate((video) => video.hasAttribute("src")),
+    false,
+  );
+  assert.equal(await playbackGrants(page), 2);
+  await card(page, 1).getByRole("button", { name: "Tentar de novo" }).click();
+  await playing(page, 1);
+  assert.equal(await playbackGrants(page), 3);
+
+  // Every grant expires at once: one renewal, then a stop. No loop.
+  await fx(
+    page,
+    (id) => window.feedFixture.emit({ kind: "post", postId: id }),
+    p(1),
+  );
+  await fx(page, () => window.feedFixture.setGrantTtl(1));
+  const before = await playbackGrants(page);
+  await card(page, 1).locator(".sf-video-play").click();
+  await card(page, 1)
+    .getByText("Não foi possível reproduzir o vídeo.")
+    .waitFor({ timeout: 3000 });
+  await page.waitForTimeout(800);
+  assert.equal(await playbackGrants(page), before + 2, "bounded renewal");
+  await fx(page, () => window.feedFixture.setGrantTtl(60_000));
+  await card(page, 1).getByRole("button", { name: "Tentar de novo" }).click();
+  await playing(page, 1);
+});
+
+test("expiry: guards belong to one source; stop, revocation, logout and unmount clear them", async (t) => {
+  const { page, consoleText } = await open(t);
+  await waitForArticles(page, 2);
+  await page.waitForTimeout(300);
+  // A newer source survives the older source's deadline.
+  await fx(page, () => window.feedFixture.queueGrantTtls([800]));
+  await play(page, 1);
+  await fx(
+    page,
+    (id) => window.feedFixture.emit({ kind: "post", postId: id }),
+    p(1),
+  );
+  await card(page, 1).locator(".sf-video-play").waitFor();
+  await play(page, 1);
+  const newer = (await videoState(page, 1)).src;
+  await page.waitForTimeout(1200);
+  const state = await videoState(page, 1);
+  assert.equal(state.src, newer, "the old deadline left the new source alone");
+  assert.equal(state.paused, false);
+  assert.equal(await playbackGrants(page), 2);
+
+  // Offscreen stop, then the old deadline passes without effect.
+  await fx(
+    page,
+    (id) => window.feedFixture.emit({ kind: "post", postId: id }),
+    p(1),
+  );
+  await fx(page, () => window.feedFixture.queueGrantTtls([600]));
+  await play(page, 1);
+  await fx(page, () => window.feedFixture.scrollTo(2400));
+  await page.waitForFunction(
+    (id) =>
+      !document
+        .querySelector(`article[data-post="${id}"] video`)
+        ?.hasAttribute("src"),
+    p(1),
+  );
+  const afterStop = await playbackGrants(page);
+  await page.waitForTimeout(900);
+  assert.equal(await playbackGrants(page), afterStop, "no renewal after stop");
+
+  // Logout and unmount with a pending deadline: nothing fires afterwards.
+  await fx(page, () => window.feedFixture.scrollTo(0));
+  await fx(page, () => window.feedFixture.queueGrantTtls([600]));
+  await play(page, 1);
+  await fx(page, () => window.feedFixture.emit({ kind: "session" }));
+  const afterLogout = await playbackGrants(page);
+  await fx(page, () => window.feedFixture.reset());
+  await waitForArticles(page, 2);
+  await page.waitForTimeout(300);
+  await fx(page, () => window.feedFixture.queueGrantTtls([600]));
+  await play(page, 1);
+  await fx(page, () => window.feedFixture.render({ screen: "saved" }));
+  await page.waitForTimeout(900);
+  assert.ok(afterLogout >= 1);
+  assert.equal(
+    (await calls(page, "postMediaGrant")).filter(
+      (c) => c.purpose === "PLAYBACK",
+    ).length,
+    1,
+    "the unmounted player never renewed",
+  );
+  assert.deepEqual(
+    consoleText.filter((line) => line.startsWith("pageerror")),
+    [],
+  );
+});
+
+// WEB4-A-R1-F1/F2/F3 through the feed's default (shared) PullToRefresh.
+test("pull: exact return, capture loss and an early visible cube in both themes", async (t) => {
+  const { page } = await open(t);
+  await waitForArticles(page, 8);
+  const sharedPull = () =>
+    page.evaluate(() => {
+      const ptr = document.querySelector(
+        "[role=tabpanel]:not([hidden]) .cc-ptr",
+      );
+      return {
+        root: getComputedStyle(ptr).getPropertyValue("--cc-pull").trim(),
+        list:
+          parseFloat(
+            getComputedStyle(
+              ptr.querySelector(".cc-ptr-scroller"),
+            ).translate.split(" ")[1] ?? "0",
+          ) || 0,
+      };
+    });
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((name) => window.feedFixture.setTheme(name), theme);
+    const start = await pullStart(page);
+    let requests = await firstPages(page, "FOLLOWING");
+
+    // F3: a held 30 px drag opens 15 px and the cube is already in the gap.
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x, start.y + 30, { steps: 6 });
+    await page.waitForTimeout(120);
+    assert.deepEqual(await sharedPull(), { root: "15px", list: 15 });
+    const early = await page.evaluate(() => {
+      const ptr = document.querySelector(
+        "[role=tabpanel]:not([hidden]) .cc-ptr",
+      );
+      const top = ptr.getBoundingClientRect().top;
+      const cube = ptr.querySelector(".cc-ptr-cube").getBoundingClientRect();
+      return {
+        top: cube.top - top,
+        bottom: cube.bottom - top,
+        height: cube.height,
+        opacity: Number(
+          getComputedStyle(ptr.querySelector(".cc-ptr-band")).opacity,
+        ),
+        action: getComputedStyle(ptr.querySelector(".cc-ptr-action")).clipPath,
+      };
+    });
+    assert.ok(
+      early.height >= 8 && early.top >= -0.5 && early.bottom <= 15.5,
+      theme + " cube in the gap " + JSON.stringify(early),
+    );
+    assert.ok(early.opacity >= 0.99, theme + " cube visible");
+    assert.notEqual(early.action, "none", theme + " action stays clipped");
+
+    // F1: 180 px down, straight back to the origin, release: nothing commits.
+    await page.mouse.move(start.x, start.y + 180, { steps: 8 });
+    await page.mouse.move(start.x, start.y);
+    assert.deepEqual(await sharedPull(), { root: "0px", list: 0 });
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    await retracted(page);
+    assert.equal(
+      await firstPages(page, "FOLLOWING"),
+      requests,
+      theme + " origin",
+    );
+    if (theme === "light")
+      assert.notEqual(await announced(page), "Feed atualizado");
+
+    // F2: actual capture loss before release cancels once and never commits.
+    await page.evaluate(() => {
+      const element = document.querySelector(
+        "[role=tabpanel]:not([hidden]) .cc-ptr-scroller",
+      );
+      window.captureLog = [];
+      element.addEventListener("gotpointercapture", (event) => {
+        if (event.target === element)
+          window.captureLog.push(["got", event.pointerId]);
+      });
+      element.addEventListener("lostpointercapture", (event) => {
+        if (event.target === element)
+          window.captureLog.push(["lost", event.pointerId]);
+      });
+    });
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x, start.y + 180, { steps: 8 });
+    await page.waitForFunction(() =>
+      window.captureLog.some(([kind]) => kind === "got"),
+    );
+    await page.evaluate(() => {
+      const [, id] = window.captureLog.find(([kind]) => kind === "got");
+      document
+        .querySelector("[role=tabpanel]:not([hidden]) .cc-ptr-scroller")
+        .releasePointerCapture(id);
+    });
+    await page.mouse.move(start.x, start.y + 181);
+    await page.waitForFunction(() =>
+      window.captureLog.some(([kind]) => kind === "lost"),
+    );
+    await retracted(page);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    assert.equal(
+      await firstPages(page, "FOLLOWING"),
+      requests,
+      theme + " capture loss",
+    );
+
+    // A valid release still refreshes once; its capture release cancels nothing.
+    await mousePull(page, { dy: 180 });
+    requests += 1;
+    await page.waitForFunction(
+      () =>
+        document.querySelector(
+          "[role=tabpanel]:not([hidden]) .sf-list > [role=status]",
+        )?.textContent === "Feed atualizado",
+    );
+    await retracted(page);
+    assert.equal(
+      await firstPages(page, "FOLLOWING"),
+      requests,
+      theme + " valid pull",
+    );
+  }
 });

@@ -6,7 +6,9 @@
 // where [parts] is a comma list of stills, layouts, clips and pull (default:
 // all). "pull" films the real shared PullToRefresh frame by frame on a paused
 // Playwright clock (so the headless frame budget never downgrades the cube)
-// and needs ffmpeg on PATH to encode clips/pull-touch-<theme>.{webm,gif}.
+// and needs ffmpeg on PATH to encode clips/pull-{early,touch}-<theme>.{webm,gif}:
+// "early" holds a 30 px touch (15 px open, cube already showing) and returns
+// it to the start; "touch" is a short pull and a full pull with a held request.
 // Output: <out>/stills/*.png (390x844 at 2x unless named otherwise),
 // <out>/clips/*.webm and <out>/keyboard-proof.json.
 import { spawnSync } from "node:child_process";
@@ -371,9 +373,10 @@ async function keyboard(page) {
   );
 }
 
-async function pullDemo(theme) {
+async function pullDemo(theme, variant = "touch") {
   server.reset();
-  const frames = join(clips, "tmp-pull-" + theme);
+  const frames = join(clips, `tmp-pull-${variant}-${theme}`);
+  await rm(frames, { recursive: true, force: true });
   await mkdir(frames, { recursive: true });
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -412,36 +415,49 @@ async function pullDemo(theme) {
       type,
       touchPoints: type === "touchEnd" ? [] : [{ x: 240, y }],
     });
-  const pull = async (distance, steps) => {
+  const pull = async (distance, steps, release = true) => {
     await touch("touchStart", 140);
     for (let i = 1; i <= steps; i += 1) {
       await touch("touchMove", 140 + (distance * i) / steps);
       await shoot();
     }
-    await touch("touchEnd");
+    if (release) await touch("touchEnd");
   };
   await shoot(20);
-  // A short pull springs back without fetching.
-  await pull(70, 10);
-  await shoot(24);
-  // A full pull: the request is held so the cube visibly waits for it.
-  await page.evaluate(() =>
-    window.feedFixture.hold("demo", {
-      method: "postFeed",
-      kind: "FOLLOWING",
-      after: null,
-    }),
-  );
-  await pull(230, 22);
-  await shoot(36);
-  await page.evaluate(
-    (item) => window.feedFixture.insert("FOLLOWING", item),
-    post(950, members.rafa, 0, {
-      caption: "Synthetic post that arrived with this refresh.",
-    }),
-  );
-  await page.evaluate(() => window.feedFixture.release("demo"));
-  await shoot(60);
+  if (variant === "early") {
+    // Hold a 30 px touch: the list opens 15 px with the cube in the gap,
+    // then the finger returns to its start and lifts. Nothing is fetched.
+    await pull(30, 8, false);
+    await shoot(30);
+    for (let i = 1; i <= 8; i += 1) {
+      await touch("touchMove", 170 - (30 * i) / 8);
+      await shoot();
+    }
+    await touch("touchEnd");
+    await shoot(30);
+  } else {
+    // A short pull springs back without fetching.
+    await pull(70, 10);
+    await shoot(24);
+    // A full pull: the request is held so the cube visibly waits for it.
+    await page.evaluate(() =>
+      window.feedFixture.hold("demo", {
+        method: "postFeed",
+        kind: "FOLLOWING",
+        after: null,
+      }),
+    );
+    await pull(230, 22);
+    await shoot(36);
+    await page.evaluate(
+      (item) => window.feedFixture.insert("FOLLOWING", item),
+      post(950, members.rafa, 0, {
+        caption: "Synthetic post that arrived with this refresh.",
+      }),
+    );
+    await page.evaluate(() => window.feedFixture.release("demo"));
+    await shoot(60);
+  }
   await ctx.close();
   for (const [ext, filter] of [
     ["webm", ["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "36", "-row-mt", "1"]],
@@ -453,7 +469,7 @@ async function pullDemo(theme) {
       ],
     ],
   ]) {
-    const target = join(clips, `pull-touch-${theme}.${ext}`);
+    const target = join(clips, `pull-${variant}-${theme}.${ext}`);
     const result = spawnSync(
       "ffmpeg",
       [
@@ -473,7 +489,7 @@ async function pullDemo(theme) {
     if (result.status !== 0) throw new Error("ffmpeg failed for " + target);
   }
   await rm(frames, { recursive: true });
-  console.log("clip pull-touch-" + theme + " (" + frame + " frames)");
+  console.log(`clip pull-${variant}-${theme} (${frame} frames)`);
 }
 
 try {
@@ -492,8 +508,10 @@ try {
     });
   }
   if (only.includes("pull")) {
-    await pullDemo("light");
-    await pullDemo("dark");
+    for (const theme of ["light", "dark"]) {
+      await pullDemo(theme, "early");
+      await pullDemo(theme, "touch");
+    }
   }
 } finally {
   await browser.close();

@@ -147,9 +147,6 @@
 .sf-panel[hidden] {
   display: none;
 }
-.sf-pull-host {
-  display: contents;
-}
 .sf-home .cc-ptr {
   grid-template-rows: minmax(0, 1fr);
   min-block-size: 0;

@@ -67,6 +67,11 @@ export class MediaLeases {
     return lease.expiresAtMs <= this.#now();
   }
 
+  /** Milliseconds until the lease's deadline (negative once expired). */
+  remainingMs(lease: Lease) {
+    return lease.expiresAtMs - this.#now();
+  }
+
   async acquire(
     postId: string,
     purpose: PostMediaPurpose,

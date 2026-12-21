@@ -69,6 +69,17 @@ export function VideoPlayer({
   const request = useRef<AbortController | null>(null);
   const renewals = useRef(0);
   const resumeAt = useRef(0);
+  // The attached PLAYBACK source and its deadline guard. Each source carries
+  // the ticket of the play operation that attached it, so a guard can only
+  // act on its own source, never on a newer one.
+  const source = useRef<{
+    ticket: number;
+    lease: Lease;
+    timer: ReturnType<typeof setTimeout> | null;
+  } | null>(null);
+  // Position kept when an expired source is dropped while paused or ended.
+  const expiredAt = useRef(0);
+  const expireRef = useRef<(ticket: number) => void>(() => {});
   const [phase, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState(0);
   const [near, setNear] = useState(false);
@@ -88,7 +99,15 @@ export function VideoPlayer({
   const duration = durationLabel(media.durationMs);
   const label = copy.videoOf(authorName, durationWords(media.durationMs, copy));
 
+  const clearSource = useCallback(() => {
+    const entry = source.current;
+    if (entry?.timer) clearTimeout(entry.timer);
+    source.current = null;
+  }, []);
+
   const release = useCallback(() => {
+    clearSource();
+    expiredAt.current = 0;
     token.current += 1;
     request.current?.abort();
     request.current = null;
@@ -103,7 +122,7 @@ export function VideoPlayer({
     playback.release(id);
     renewals.current = 0;
     resumeAt.current = 0;
-  }, [id]);
+  }, [id, clearSource]);
 
   const dropPoster = useCallback(() => {
     posterStatus.current = "none";
@@ -222,28 +241,44 @@ export function VideoPlayer({
       });
   };
 
-  const attach = useCallback((lease: Lease, at: number) => {
-    const element = video.current;
-    if (!element) return;
-    resumeAt.current = at;
-    element.muted = sound.muted;
-    element.src = lease.url;
-    if (at > 0) {
-      element.addEventListener(
-        "loadedmetadata",
-        () => {
-          element.currentTime = at;
-        },
-        { once: true },
+  const attach = useCallback(
+    (lease: Lease, at: number, ticket: number) => {
+      const element = video.current;
+      if (!element) return;
+      clearSource();
+      const entry = {
+        ticket,
+        lease,
+        timer: null as ReturnType<typeof setTimeout> | null,
+      };
+      source.current = entry;
+      // Enforce the grant's deadline even when the bytes are already
+      // buffered or the video is paused: no further request would notice.
+      entry.timer = setTimeout(
+        () => expireRef.current(ticket),
+        Math.max(0, leases.remainingMs(lease)),
       );
-    }
-    setPhase("playing");
-    element.play().catch((error: unknown) => {
-      if (isAbort(error)) return;
-      if ((error as { name?: string }).name === "NotAllowedError")
-        setPhase("paused");
-    });
-  }, []);
+      resumeAt.current = at;
+      element.muted = sound.muted;
+      element.src = lease.url;
+      if (at > 0) {
+        element.addEventListener(
+          "loadedmetadata",
+          () => {
+            if (ticket === token.current) element.currentTime = at;
+          },
+          { once: true },
+        );
+      }
+      setPhase("playing");
+      element.play().catch((error: unknown) => {
+        if (isAbort(error) || ticket !== token.current) return;
+        if ((error as { name?: string }).name === "NotAllowedError")
+          setPhase("paused");
+      });
+    },
+    [clearSource, leases],
+  );
 
   const acquirePlayback = useCallback(
     async (fresh: boolean, at: number) => {
@@ -258,7 +293,7 @@ export function VideoPlayer({
         });
         if (ticket !== token.current) return;
         request.current = null;
-        attach(lease, at);
+        attach(lease, at, ticket);
       } catch (error) {
         if (isAbort(error) || ticket !== token.current) return;
         release();
@@ -274,12 +309,69 @@ export function VideoPlayer({
     playback.claim(id, stop);
     renewals.current = 0;
     setPhase("starting");
-    void acquirePlayback(false, 0);
+    // Resuming after an expired source asks for a fresh grant at its position.
+    const from = expiredAt.current;
+    expiredAt.current = 0;
+    void acquirePlayback(from > 0, from);
   };
+
+  // The attached source reached its deadline. Stop and detach it. A playing
+  // video renews once per stretch of real progress through the authorized
+  // path; a paused or ended one keeps its place for an explicit resume.
+  const expire = (ticket: number) => {
+    const entry = source.current;
+    if (!entry || entry.ticket !== ticket || ticket !== token.current) return;
+    const remaining = leases.remainingMs(entry.lease);
+    if (remaining > 0) {
+      entry.timer = setTimeout(() => expireRef.current(ticket), remaining);
+      return;
+    }
+    const element = video.current;
+    const at = element?.currentTime ?? 0;
+    const wasPlaying = !!element && !element.paused && !element.ended;
+    const ended = !!element?.ended;
+    clearSource();
+    token.current += 1;
+    if (element) {
+      element.pause();
+      element.removeAttribute("src");
+      element.load();
+    }
+    if (!wasPlaying) {
+      expiredAt.current = ended ? 0 : at;
+      setPhase(ended ? "ended" : "paused");
+      return;
+    }
+    if (renewals.current >= 1) {
+      release();
+      setPhase("error");
+      return;
+    }
+    renewals.current += 1;
+    setPhase("starting");
+    void acquirePlayback(true, at);
+  };
+
+  useEffect(() => {
+    expireRef.current = expire;
+  });
 
   const toggle = () => {
     const element = video.current;
     if (!element || !element.hasAttribute("src")) return start();
+    // A resume never reuses an expired source, even if its guard is late.
+    const entry = source.current;
+    if (entry && leases.isExpired(entry.lease)) {
+      const at = element.currentTime;
+      clearSource();
+      token.current += 1;
+      element.pause();
+      element.removeAttribute("src");
+      element.load();
+      expiredAt.current = element.ended ? 0 : at;
+      setPhase("paused");
+      return start();
+    }
     if (phase === "ended") {
       element.currentTime = 0;
       void element.play().catch(() => {});
@@ -293,7 +385,9 @@ export function VideoPlayer({
 
   const onMediaError = () => {
     const element = video.current;
-    if (!element || !element.hasAttribute("src")) return;
+    // Errors from a detached or replaced source are not this source's.
+    if (!element || !element.hasAttribute("src") || !source.current) return;
+    clearSource();
     const at = element.currentTime;
     if (renewals.current >= 1) {
       release();

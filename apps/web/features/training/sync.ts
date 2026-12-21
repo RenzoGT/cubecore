@@ -195,18 +195,22 @@ async function recover(
 }
 
 export type SyncProgress = {
-  /** Operations queued when the sync started whose receipts are committed. */
+  /** Tracked operations whose receipts are committed. */
   done: number;
-  /** Of those, operations the server rejected; they stay queued for review. */
+  /** Tracked operations the server rejected; they stay queued for review. */
   conflicted: number;
+  /**
+   * Operations this sync is accountable for: those queued when it started,
+   * every operation it sent (also ones queued later, by this or another tab),
+   * and, once it ends, any operation still queued.
+   */
   total: number;
 };
 
 /**
- * Counts the operations queued at the start of a sync by operation ID:
- * an operation is done only when its receipt is committed in this account's
- * records, and conflicted while a rejection for it is recorded. Operations
- * queued later, by this or another tab, never move the count.
+ * Counts tracked operations by operation ID: an operation is done only when
+ * its receipt is committed in this account's records, and conflicted while
+ * a rejection for it is recorded. Anything else is still pending.
  */
 export function syncProgress(
   records: AccountRecords,
@@ -241,6 +245,14 @@ export async function syncTraining(
     signal.throwIfAborted();
     const after = records.cursor;
     const operations = allowWrites ? nextBatch(records) : [];
+    // Everything this sync sends joins its outcome, including operations
+    // queued after it started: a late write the server rejects is a conflict
+    // of this sync, never hidden behind the starting batch.
+    const joined = operations.filter(
+      ({ operationId }) => !tracked.has(operationId),
+    );
+    for (const { operationId } of joined) tracked.add(operationId);
+    if (joined.length) report();
     let page: Page;
     let results: (Receipt | Rejection)[] = [];
     try {
@@ -263,8 +275,14 @@ export async function syncTraining(
       applyResults(current, operations, results);
       applyPage(current, page, after);
     });
-    report();
-    if (!page.hasMore && (!allowWrites || !nextBatch(records).length))
+    if (!page.hasMore && (!allowWrites || !nextBatch(records).length)) {
+      // Whatever is still queued (blocked behind a conflict or its parent)
+      // is pending at the end of this sync and must not read as complete.
+      if (allowWrites)
+        for (const { operationId } of records.queue) tracked.add(operationId);
+      report();
       return records;
+    }
+    report();
   }
 }

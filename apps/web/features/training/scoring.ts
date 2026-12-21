@@ -69,6 +69,22 @@ export function personalBest(entries: Entry[]) {
   }, null);
 }
 
+/**
+ * Whether a just-committed attempt is a new personal best. `entries` must be
+ * the committed projection that contains the attempt, so eligibility (regular
+ * mode, a result) and the record to beat (every other regular attempt in the
+ * same account, including ones another tab saved first) come from the same
+ * durable state as the history and the "Best" figure.
+ */
+export function newPersonalBest(entries: Entry[], entityId: string) {
+  const saved = entries.find(({ id }) => id === entityId);
+  if (!saved || saved.attempt.mode !== "REGULAR") return null;
+  const value = single(saved.attempt);
+  const previous = personalBest(entries.filter(({ id }) => id !== entityId));
+  if (value === null || previous === null || value >= previous) return null;
+  return { value, previous };
+}
+
 export function parseManual(value: string) {
   const input = value.trim();
   if (!/^\d{1,12}(?:[.,]\d{1,3})?$/u.test(input)) return null;

@@ -6,12 +6,14 @@ import { localAccess } from "../../features/training/access.ts";
 import {
   average,
   inspectionPenalty,
+  newPersonalBest,
   parseManual,
   single,
 } from "../../features/training/scoring.ts";
 import { transition } from "../../features/training/timing.ts";
 import { ScrambleRequest } from "../../features/training/scramble.ts";
 import {
+  addSession,
   emptyRecords,
   projection,
   saveAttempt,
@@ -480,4 +482,50 @@ test("a malformed snapshot never replaces the acknowledged base or pending queue
     /INVALID_SNAPSHOT/u,
   );
   assert.deepEqual(await store.read(), before);
+});
+
+test("a personal best is judged on the committed regular attempts, never on repeats or the attempt itself", () => {
+  const data = emptyRecords();
+  const session = (mode) => {
+    const id = crypto.randomUUID();
+    addSession(data, id, crypto.randomUUID(), { event: "333", mode, name: mode, createdAt: "2026-12-20T10:00:00.000Z" });
+    return id;
+  };
+  const regular = session("REGULAR");
+  const repeat = session("REPEAT");
+  let minute = 0;
+  const save = (sessionId, rawMs, extra = {}) => {
+    const entityId = crypto.randomUUID();
+    saveAttempt(data, {
+      entityId,
+      operationId: crypto.randomUUID(),
+      sessionId,
+      measurement: {
+        occurredAt: `2026-12-20T10:${String(++minute).padStart(2, "0")}:00.000Z`,
+        rawMs,
+        source: "MANUAL",
+        inspectionMs: null,
+        incidents: [],
+        override: null,
+        interrupted: false,
+        setup: null,
+        ...extra,
+      },
+    });
+    const entries = Object.values(projection(data))
+      .filter((value) => value.kind === "ATTEMPT")
+      .map((value) => ({ id: value.entityId, attempt: value.payload }));
+    return newPersonalBest(entries, entityId);
+  };
+  assert.equal(save(regular, 10_000), null, "first attempt has nothing to beat");
+  assert.deepEqual(save(regular, 9_000), { value: 9_000, previous: 10_000 });
+  assert.equal(save(regular, 9_000), null, "a tie is not a record");
+  assert.equal(save(repeat, 1_000), null, "repeat attempts never celebrate");
+  assert.deepEqual(save(regular, 8_500), { value: 8_500, previous: 9_000 }, "repeats never become the record to beat");
+  assert.equal(save(regular, 7_000, { override: "PLUS_TWO" }), null, "+2 is judged on its effective 9.00");
+  assert.deepEqual(save(regular, 6_000, { override: "PLUS_TWO" }), { value: 8_000, previous: 8_500 });
+  assert.equal(save(regular, 1_000, { override: "DNF" }), null, "DNF has no result");
+  // Another tab committed 7.50 first: the same transaction sees it.
+  save(regular, 7_500);
+  assert.equal(save(regular, 7_900), null, "a concurrent save in the same account raises the bar");
 });

@@ -600,6 +600,76 @@ test("training surfaces: PB chip and save state fit 320 px, landscape and 200% t
   }
 });
 
+test("personal best: repeats, a stale same-account tab, remount and retry never celebrate falsely", { timeout: 180_000 }, async () => {
+  const harness = await startTrainingHarness();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const chip = page.locator(".cc-best-chip");
+  const bestFigure = page.locator(".training-best b");
+  try {
+    await page.goto(harness.url + "/training");
+    const manual = await trainingSession(page, "en");
+    await manual(10);
+    await page.getByText("Saved on this device").waitFor();
+    await manual(9);
+    await chip.getByText("Personal best · −1.00 s").waitFor();
+
+    // Repeat the setup and save a much faster time: repeats are never records.
+    const tools = page.locator(".training-tools");
+    if ((await tools.getAttribute("open")) === null) await tools.locator(":scope > summary").click();
+    await page.getByRole("button", { name: "Repeat this setup" }).click();
+    // The button only exists in regular sessions.
+    await page.getByRole("button", { name: "Repeat this setup" }).waitFor({ state: "detached" });
+    await manual(1);
+    await page.waitForFunction(() => !document.querySelector(".cc-best-chip"));
+    await page.getByText("Saved on this device").waitFor();
+    assert.equal(await chip.count(), 0, "a repeat attempt is not a personal best");
+    assert.equal(await bestFigure.textContent(), "9.00");
+
+    // Back in a regular session the record to beat is still 9.00.
+    if ((await tools.getAttribute("open")) === null) await tools.locator(":scope > summary").click();
+    if (!(await page.getByLabel("Session name").isVisible()))
+      await page.locator(".training-tools summary").getByText("New session", { exact: true }).click();
+    await page.getByLabel("Session name").fill("Second");
+    await page.getByRole("button", { name: "New session", exact: true }).click();
+    await page.waitForFunction(() => /^[UDFBRL](?:2|')? /u.test(document.querySelector(".training-scramble p")?.textContent ?? ""));
+    await manual(8.5);
+    await chip.getByText("Personal best · −0.50 s").waitFor();
+
+    // A second tab of the same account saves 7.00; this tab still shows 8.50.
+    const second = await context.newPage();
+    await second.goto(harness.url + "/training");
+    await second.locator(".training-tools").waitFor();
+    const secondTools = second.locator(".training-tools");
+    if ((await secondTools.getAttribute("open")) === null) await secondTools.locator(":scope > summary").click();
+    const field = second.getByRole("textbox", { name: "Time in seconds" });
+    if (!(await field.isVisible())) await second.getByText("Manual time", { exact: true }).click();
+    await field.fill("7");
+    await second.getByRole("button", { name: "Save manual time" }).click();
+    await second.getByText("Saved on this device").waitFor();
+    await second.close();
+    assert.equal(await bestFigure.textContent(), "8.50", "this tab has not read the other tab's save");
+    await manual(8);
+    await page.waitForFunction(() => document.querySelector(".training-best b")?.textContent === "7.00");
+    assert.equal(await chip.count(), 0, "8.00 is not a record after the other tab saved 7.00");
+
+    // Failed save then retry celebrates once; a remount does not replay it.
+    await page.evaluate(() => window.trainingFixture.failSave());
+    await manual(6);
+    await page.getByRole("alert").getByText("Could not save on this device.").waitFor();
+    assert.equal(await chip.count(), 0);
+    await page.getByRole("button", { name: "Retry save" }).click();
+    await chip.getByText("Personal best · −1.00 s").waitFor();
+    await page.reload();
+    await page.locator(".training-tools").waitFor();
+    await page.waitForFunction(() => document.querySelector(".training-best b")?.textContent === "6.00");
+    assert.equal(await chip.count(), 0, "a remount never replays the celebration");
+  } finally {
+    await context.close();
+    await harness.close();
+  }
+});
+
 test("timer: no animation or cube during inspection and solve; PB glow after save, once, never on a tie, cancelled by input", { timeout: 120_000 }, async () => {
   const harness = await startTrainingHarness();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });

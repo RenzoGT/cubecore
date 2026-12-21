@@ -35,6 +35,7 @@ import {
   average,
   chronological,
   inspectionPenalty,
+  newPersonalBest,
   parseManual,
   personalBest,
   single,
@@ -42,6 +43,16 @@ import {
 import { generate333, ScrambleRequest } from "./scramble.ts";
 import type { Generate } from "./scramble.ts";
 import { useTimerInput } from "./timer-input.ts";
+
+function attemptEntries(records: AccountRecords) {
+  return Object.values(projection(records))
+    .flatMap((value) =>
+      value.kind === "ATTEMPT" && value.payload
+        ? [{ id: value.entityId, attempt: value.payload }]
+        : [],
+    )
+    .sort(chronological);
+}
 
 function exportJson(value: unknown) {
   const url = URL.createObjectURL(
@@ -244,13 +255,7 @@ export function TrainingScreen({
   const all = Object.values(projection(records));
   const sessions = all.filter((value) => value.kind === "SESSION");
   const session = sessions.find((value) => value.entityId === sessionId);
-  const attempts = all
-    .flatMap((value) =>
-      value.kind === "ATTEMPT" && value.payload
-        ? [{ id: value.entityId, attempt: value.payload }]
-        : [],
-    )
-    .sort(chronological);
+  const attempts = attemptEntries(records);
   const history = attempts.filter(
     ({ attempt }) => attempt.sessionId === sessionId,
   );
@@ -314,29 +319,32 @@ export function TrainingScreen({
   async function commit(next: Candidate) {
     if (submitInProgress.current) return;
     submitInProgress.current = true;
-    // The record to beat is read before saving; a retry sees the same value.
-    const previousBest = best;
     setCandidate(next);
     setStatus("saving");
     setCelebration(null);
     try {
-      setRecords(await store.update((data) => saveAttempt(data, next)));
-      // Celebrate only after the local commit, once per attempt, never for a tie.
-      const value = single(next.measurement);
-      if (
-        value !== null &&
-        previousBest !== null &&
-        value < previousBest &&
-        !celebrated.current.has(next.entityId)
-      ) {
+      // Only the transaction that inserts the attempt may celebrate it: a
+      // replayed or already-saved candidate leaves the store unchanged.
+      let inserted = false;
+      const committed = await store.update((data) => {
+        inserted = !projection(data)[`ATTEMPT/${next.entityId}`];
+        saveAttempt(data, next);
+      });
+      setRecords(committed);
+      // Celebrate after the local commit, once, from the committed records.
+      const record = inserted
+        ? newPersonalBest(attemptEntries(committed), next.entityId)
+        : null;
+      if (record && !celebrated.current.has(next.entityId)) {
         celebrated.current.add(next.entityId);
+        const difference = formatTime(record.previous - record.value);
         setCelebration({
           id: next.entityId,
-          chip: copy.newBest + " · −" + formatTime(previousBest - value) + " s",
-          detail: copy.previousBest + " " + formatTime(previousBest),
+          chip: copy.newBest + " · −" + difference + " s",
+          detail: copy.previousBest + " " + formatTime(record.previous),
           announcement: copy.bestAnnouncement
-            .replace("%time", formatTime(value))
-            .replace("%diff", formatTime(previousBest - value)),
+            .replace("%time", formatTime(record.value))
+            .replace("%diff", difference),
         });
       }
       marker.current = null;

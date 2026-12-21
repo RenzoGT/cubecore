@@ -11,7 +11,7 @@ Four independent starts. Use the exact code base [488cbe3](https://github.com/Re
 | Task | Branch | Feature folder | Work | State |
 | --- | --- | --- | --- | --- |
 | [WEB4-DATA](../prompts/web4-data.md) | `feat/social-client` | `data/` | GraphQL client, session and media transport | [Retest pending](../prompts/web4-data-retest.md) |
-| [WEB4-A](../prompts/web4-a.md) | `feat/social-feed` | `feed/` | Feed, post detail and playback | [Blocked · expiry retest](../prompts/web4-a-retest.md) |
+| [WEB4-A](../prompts/web4-a.md) | `feat/social-feed` | `feed/` | Feed, post detail and playback | [Blocked · R3](../prompts/web4-a-r3.md) |
 | [WEB4-B](../prompts/web4-b.md) | `feat/social-composer` | `composer/` | Private drafts, video upload and publication | [Review on hold](../prompts/web4-b-review.md) |
 | [WEB4-C](../prompts/web4-c.md) | `feat/social-community` | `community/` | Profiles, follows and interactions | [Review on hold](../prompts/web4-c-review.md) |
 | [WEB4-INT](../prompts/web4-int.md) | `feat/social-integration` | `integration/` | Authenticated app integration and end-to-end proof | Waiting |

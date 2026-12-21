@@ -326,6 +326,8 @@ test("late responses and already-aborted calls cannot cross generations", async 
 test("upload requires a current client grant, exact type, length and origin", async (t) => {
   let url = "/media/upload?grant=synthetic%2Bopaque";
   let expiresAt = new Date(Date.now() + 60_000).toISOString();
+  let holdTransfer = false;
+  const started = Promise.withResolvers();
   const { client, state } = mockSession(
     t,
     () =>
@@ -355,6 +357,16 @@ test("upload requires a current client grant, exact type, length and origin", as
         assert.equal(init.referrerPolicy, "no-referrer");
         assert.equal(init.headers["Content-Type"], "video/webm");
         assert.equal(init.body.size, 3);
+        if (holdTransfer) {
+          return new Promise((resolve, reject) => {
+            init.signal.addEventListener(
+              "abort",
+              () => reject(init.signal.reason),
+              { once: true },
+            );
+            started.resolve();
+          });
+        }
         return new Response(null, { status: 204 });
       },
     },
@@ -419,4 +431,14 @@ test("upload requires a current client grant, exact type, length and origin", as
     [0, 3],
     [3, 3],
   ]);
+  holdTransfer = true;
+  const stop = new AbortController();
+  const interrupted = client.putUpload(
+    { capability, file, onProgress: (...bytes) => progress.push(bytes) },
+    stop.signal,
+  );
+  await started.promise;
+  stop.abort();
+  await assert.rejects(interrupted, { name: "AbortError" });
+  assert.deepEqual(progress.at(-1), [0, 3]);
 });

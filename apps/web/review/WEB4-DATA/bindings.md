@@ -2,14 +2,14 @@
 
 Code base `488cbe3bce7ba502245e564cc97547424740cbe2` · planning `2417d4924e40e92dea3452ad44a7c98caed15081` · schema `be4-posts-1` and `be2-identity-1`.
 
-From the repository root after the frozen install:
+After the frozen install, run these commands from the repository root.
 
 ```sh
 node apps/web/scripts/generate-social.mjs
 node apps/web/scripts/generate-social.mjs --check
 ```
 
-The public entry is `apps/web/features/social/data/index.ts`. Exports include the named documents, their variables, their response types and reusable projections. For example:
+The public entry is `apps/web/features/social/data/index.ts`. Exports include the named documents, their variables, their response types and reusable projections.
 
 ```ts
 import type {

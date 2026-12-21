@@ -384,13 +384,36 @@ export const EditPostDocument = "fragment PostReceiptFields on PostReceipt{postI
 
 export type ProfileVariables = {
   handle: string;
+  followersFirst?: number | null;
+  followersAfter?: string | null;
 };
 const ProfileEncoder = inputRecord({
   handle: text,
+  followersFirst: optional(nullable(integer)),
+  followersAfter: optional(nullable(text)),
 });
-const ProfileDecoder = nullable(ProfileFieldsDecoder);
+const ProfileDecoder = nullable(record({
+  id: id,
+  handle: text,
+  displayName: text,
+  visibility: oneOf(ProfileVisibilityValues),
+  isViewer: boolean,
+  viewerFollowState: oneOf(FollowStateValues),
+  followsViewer: boolean,
+  canViewContent: boolean,
+  canViewStatistics: boolean,
+  followerCount: nullable(integer),
+  followingCount: nullable(integer),
+  followers: nullable(record({
+    nodes: list(MemberSummaryFieldsDecoder),
+    pageInfo: PageInfoFieldsDecoder,
+  })),
+  settings: nullable(record({
+    statisticsVisibility: oneOf(StatisticsVisibilityValues),
+  })),
+}));
 export type ProfileData = { profile: ReturnType<typeof ProfileDecoder> };
-export const ProfileDocument = "fragment MemberSummaryFields on MemberSummary{id handle displayName}fragment PageInfoFields on PageInfo{endCursor hasNextPage}fragment ProfileFields on Profile{id handle displayName visibility isViewer viewerFollowState followsViewer canViewContent canViewStatistics followerCount followingCount followers{nodes{...MemberSummaryFields}pageInfo{...PageInfoFields}}settings{statisticsVisibility}}query Profile($handle:String!){profile(handle:$handle){...ProfileFields}}";
+export const ProfileDocument = "fragment MemberSummaryFields on MemberSummary{id handle displayName}fragment PageInfoFields on PageInfo{endCursor hasNextPage}query Profile($handle:String!$followersFirst:Int$followersAfter:String){profile(handle:$handle){id handle displayName visibility isViewer viewerFollowState followsViewer canViewContent canViewStatistics followerCount followingCount followers(first:$followersFirst after:$followersAfter){nodes{...MemberSummaryFields}pageInfo{...PageInfoFields}}settings{statisticsVisibility}}}";
 
 export type FollowRequestsVariables = {
   first?: number | null;

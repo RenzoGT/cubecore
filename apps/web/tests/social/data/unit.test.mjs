@@ -267,6 +267,114 @@ test("explicit null, partial responses, rate limits and unknown mutations stay d
   assert.equal(state.requests, 7);
 });
 
+test("Profile encodes named follower page variables and preserves omitted defaults", async (t) => {
+  const { client } = mockSession(t, (name, variables) => {
+    assert.equal(name, "Profile");
+    assert.deepEqual(variables, expected);
+    return json({ data: { profile: null } });
+  });
+  let expected = { handle: "synthetic" };
+  assert.equal(await client.profile(expected), null);
+  expected = {
+    handle: "synthetic",
+    followersFirst: 10,
+    followersAfter: "opaque cursor",
+  };
+  assert.equal(await client.profile(expected), null);
+  expected = {
+    handle: "synthetic",
+    followersFirst: null,
+    followersAfter: null,
+  };
+  assert.equal(await client.profile(expected), null);
+});
+
+test("relationship errors preserve SELF_FOLLOW and INVALID_INPUT reasons", async (t) => {
+  const { client } = mockSession(t, (name) =>
+    json(
+      issue("BAD_USER_INPUT", {
+        reason: name === "RequestFollow" ? "SELF_FOLLOW" : "INVALID_INPUT",
+      }),
+    ),
+  );
+  await assert.rejects(
+    client.requestFollow({ memberId: "A" }),
+    (error) =>
+      isError("BAD_USER_INPUT")(error) && error.reason === "SELF_FOLLOW",
+  );
+  await assert.rejects(
+    client.updateProfile({ input: {} }),
+    (error) =>
+      isError("BAD_USER_INPUT")(error) && error.reason === "INVALID_INPUT",
+  );
+});
+
+for (const skewMinutes of [-2, 2, 16]) {
+  test(
+    "server enforces media expiry with device offset " + skewMinutes + " min",
+    async (t) => {
+      const serverNow = Date.parse(date);
+      t.mock.method(Date, "now", () => serverNow + skewMinutes * 60_000);
+      const playbackExpiry = new Date(serverNow + 60_000).toISOString();
+      const uploadExpiry = new Date(serverNow + 15 * 60_000).toISOString();
+      let putStatus = 204;
+      let playbackExpiresAt = playbackExpiry;
+      const { client, state } = mockSession(
+        t,
+        (name) => {
+          if (name === "PostMediaGrant") {
+            return json({
+              data: {
+                postMediaGrant: {
+                  url: "/media/view?grant=synthetic",
+                  expiresAt: playbackExpiresAt,
+                },
+              },
+            });
+          }
+          return json({
+            data: {
+              beginUpload: {
+                upload: {
+                  mediaId: "opaque",
+                  state: "UPLOADING",
+                  bytesExpected: 3,
+                  bytesReceived: 0,
+                  uploadExpiresAt: uploadExpiry,
+                  failure: null,
+                },
+                capability: {
+                  url: "/media/upload?grant=synthetic",
+                  expiresAt: uploadExpiry,
+                  contentType: "video/webm",
+                },
+              },
+            },
+          });
+        },
+        { put: () => new Response(null, { status: putStatus }) },
+      );
+      const media = () =>
+        client.postMediaGrant({ postId: "opaque", purpose: "PLAYBACK" });
+      assert.equal((await media()).expiresAt, playbackExpiry);
+      const { capability } = await client.beginUpload({
+        input: { operationId: "opaque", bytes: 3, mediaType: "WEBM" },
+      });
+      assert.equal(capability.expiresAt, uploadExpiry);
+      const input = {
+        capability,
+        file: new Blob(["123"], { type: "video/webm" }),
+      };
+      await client.putUpload(input);
+      putStatus = 404;
+      await assert.rejects(client.putUpload(input), isError("GRANT_EXPIRED"));
+      assert.equal(state.puts, 2);
+      playbackExpiresAt = "invalid date";
+      await assert.rejects(media(), isError("INVALID_RESPONSE"));
+    },
+  );
+}
+
 test("safe integer milliseconds are preserved and malformed projections fail closed", () => {
   const result = {
     source: "TIMER",
@@ -414,12 +522,8 @@ test("upload requires a current client grant, exact type, length and origin", as
       isError("INVALID_GRANT"),
     );
   }
-  expiresAt = date;
-  const expired = await begin();
-  await assert.rejects(
-    client.putUpload({ capability: expired.capability, file }),
-    isError("GRANT_EXPIRED"),
-  );
+  expiresAt = "invalid date";
+  await assert.rejects(begin(), isError("INVALID_RESPONSE", "unknown"));
   assert.equal(state.puts, 0);
   const progress = [];
   await client.putUpload({

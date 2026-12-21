@@ -259,9 +259,30 @@ mutation EditPost(
   }
 }
 
-query Profile($handle: String!) {
+query Profile($handle: String!, $followersFirst: Int, $followersAfter: String) {
   profile(handle: $handle) {
-    ...ProfileFields
+    id
+    handle
+    displayName
+    visibility
+    isViewer
+    viewerFollowState
+    followsViewer
+    canViewContent
+    canViewStatistics
+    followerCount
+    followingCount
+    followers(first: $followersFirst, after: $followersAfter) {
+      nodes {
+        ...MemberSummaryFields
+      }
+      pageInfo {
+        ...PageInfoFields
+      }
+    }
+    settings {
+      statisticsVisibility
+    }
   }
 }
 

@@ -25,4 +25,21 @@ type ProfileOrNull = ProfileData["profile"];
 type Confirmation = CreatePostVariables;
 ```
 
-Wire operation names use PascalCase versions of the root field names. The generator validates the complete SDL and checks the expanded field count on each standalone document. Profile projections include the default follower page. A separate agreed signature for paging the nested `Profile.followers(first, after)` field is pending because the root `profile` field only takes `handle`.
+Wire operation names use PascalCase versions of the root field names. The generator validates the complete SDL and checks the expanded field count on each standalone document.
+
+## WEB4-C follower paging
+
+```ts
+type ProfileVariables = {
+  handle: string;
+  followersFirst?: number | null;
+  followersAfter?: string | null;
+};
+
+type ProfileMethod = (
+  args: ProfileVariables,
+  signal?: AbortSignal,
+) => Promise<ProfileData["profile"]>;
+```
+
+`profile({ handle })` keeps the server's default page of 20. To continue, pass the opaque `profile.followers.pageInfo.endCursor` as `followersAfter` while `hasNextPage` is true. Keep the same viewer and profile across pages. The outer profile and nested followers are both nullable. A private profile can return its discovery fields with `followers: null`. Follow request cursors stay with `followRequests`. Profile mutations keep the default projection.

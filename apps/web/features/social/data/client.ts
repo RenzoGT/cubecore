@@ -184,23 +184,13 @@ export function createSocialClient(options: SocialClientOptions) {
   }
 
   const beginUpload = bind<Wire.BeginUploadVariables>()(operations.beginUpload);
-  const mediaGrant = bind<Wire.PostMediaGrantVariables>()(
-    operations.postMediaGrant,
-  );
 
   return {
     postFeed: bind<Wire.PostFeedVariables>()(operations.postFeed),
     post: bind<Wire.PostVariables>()(operations.post),
-    async postMediaGrant(
-      args: Wire.PostMediaGrantVariables,
-      signal?: AbortSignal,
-    ) {
-      const grant = await mediaGrant(args, signal);
-      check(signal);
-      if (Date.now() >= Date.parse(grant.expiresAt))
-        throw new SocialError("GRANT_EXPIRED");
-      return grant;
-    },
+    postMediaGrant: bind<Wire.PostMediaGrantVariables>()(
+      operations.postMediaGrant,
+    ),
     deletePost: bind<Wire.DeletePostVariables>()(operations.deletePost),
     async beginUpload(args: Wire.BeginUploadVariables, signal?: AbortSignal) {
       const result = await beginUpload(args, signal);

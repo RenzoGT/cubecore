@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { AsyncLocalStorage } from "node:async_hooks";
+import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { request } from "node:http";
 import process from "node:process";
 import { test } from "node:test";
 import { setTimeout } from "node:timers/promises";
@@ -21,6 +23,41 @@ if (!localhost.test(origin ?? "") || !localhost.test(control ?? ""))
 const raw = globalThis.fetch;
 const active = new AsyncLocalStorage();
 
+// BE2 counts sign-in mail by TCP peer. Give batches of synthetic actors
+// distinct loopback sources on the mail-triggering request.
+function exchangeFrom(url, options, headers, localAddress) {
+  return new Promise((resolve, reject) => {
+    const exchange = request(
+      url,
+      {
+        family: 4,
+        localAddress,
+        method: options.method,
+        headers: Object.fromEntries(headers),
+        signal: options.signal,
+      },
+      (response) => {
+        const responseHeaders = new Headers();
+        for (const [name, value] of Object.entries(response.headersDistinct)) {
+          for (const field of value) responseHeaders.append(name, field);
+        }
+        Array.fromAsync(response)
+          .then((chunks) => {
+            resolve(
+              new Response(Buffer.concat(chunks), {
+                status: response.statusCode,
+                headers: responseHeaders,
+              }),
+            );
+          })
+          .catch(reject);
+      },
+    );
+    exchange.on("error", reject);
+    exchange.end(options.body);
+  });
+}
+
 async function wire(path, options = {}) {
   const actor = active.getStore();
   const url = new URL(path, origin);
@@ -33,7 +70,10 @@ async function wire(path, options = {}) {
       Array.from(actor.cookies, ([key, value]) => key + "=" + value).join("; "),
     );
   }
-  const response = await raw(url, { ...options, headers });
+  const response =
+    actor?.mailSource && url.pathname === "/auth/login/exchange"
+      ? await exchangeFrom(url, options, headers, actor.mailSource)
+      : await raw(url, { ...options, headers });
   if (options.credentials === "same-origin" && actor) {
     for (const cookie of response.headers.getSetCookie()) {
       const [name, value] = cookie.split(";", 1)[0].split("=", 2);
@@ -70,10 +110,11 @@ async function json(path, payload) {
   return envelope.data;
 }
 
-async function signup(label, suffix, existing) {
+async function signup(label, suffix, { existing, mailSource } = {}) {
   const actor = existing ?? {
     cookies: new Map(),
     scope: new AbortController(),
+    mailSource,
   };
   return active.run(actor, async () => {
     const handle = "web4_" + label + suffix;
@@ -507,7 +548,7 @@ test(
     );
 
     const previousClient = a.client;
-    await signup("d", suffix, a);
+    await signup("d", suffix, { existing: a });
     await assert.rejects(
       a.run(() =>
         previousClient.deletePost({
@@ -524,5 +565,102 @@ test(
     );
     const expired = await media(playback, { Range: "bytes=0-7" });
     assert.equal(expired.status, 404);
+  },
+);
+
+test(
+  "PROFILE-02–05 pages accepted followers and binds cursors to viewer and connection",
+  { timeout: 60_000 },
+  async (t) => {
+    t.mock.method(globalThis, "fetch", wire);
+    const suffix = randomUUID().slice(0, 6);
+    const owner = await signup("owner", suffix, { mailSource: "127.0.0.2" });
+    await owner.run((web) =>
+      web.updateProfile({ input: { visibility: "PRIVATE" } }),
+    );
+    const accepted = [];
+    const pending = [];
+    for (let index = 0; index < 26; index++) {
+      const mailSource = "127.0.0." + (3 + Math.floor(index / 5));
+      const actor = await signup("peer" + index, suffix, { mailSource });
+      const requested = await actor.run((web) =>
+        web.requestFollow({ memberId: owner.id }),
+      );
+      assert.equal(requested.viewerFollowState, "PENDING");
+      if (index < 23) {
+        const decided = await owner.run((web) =>
+          web.decideFollow({
+            requesterId: actor.id,
+            accept: true,
+          }),
+        );
+        assert.equal(decided, "ACCEPTED");
+        accepted.push(actor);
+      } else {
+        pending.push(actor);
+      }
+    }
+
+    const fetchProfile = (args = {}, viewer = owner) =>
+      viewer.run((web) => web.profile({ handle: owner.handle, ...args }));
+    const defaultPage = await fetchProfile();
+    assert.equal(defaultPage.followerCount, accepted.length);
+    assert.equal(defaultPage.followers.nodes.length, 20);
+    assert.equal(defaultPage.followers.pageInfo.hasNextPage, true);
+    const defaultCursor = defaultPage.followers.pageInfo.endCursor;
+    assert.ok(defaultCursor);
+
+    const seen = [];
+    const sizes = [];
+    let after = null;
+    for (;;) {
+      assert.ok(sizes.length < 3, "Follower pagination failed to finish");
+      const { followers } = await fetchProfile({
+        followersFirst: 10,
+        followersAfter: after,
+      });
+      assert.ok(followers);
+      sizes.push(followers.nodes.length);
+      seen.push(...followers.nodes.map(({ id }) => id));
+      if (!followers.pageInfo.hasNextPage) break;
+      after = followers.pageInfo.endCursor;
+      assert.ok(after);
+    }
+    assert.deepEqual(sizes, [10, 10, 3]);
+    assert.deepEqual(new Set(seen), new Set(accepted.map(({ id }) => id)));
+    assert.equal(seen.length, new Set(seen).size);
+    assert.ok(pending.every(({ id }) => !seen.includes(id)));
+
+    const continuation = await fetchProfile({ followersAfter: defaultCursor });
+    assert.equal(continuation.followers.pageInfo.hasNextPage, false);
+    assert.deepEqual(
+      defaultPage.followers.nodes
+        .concat(continuation.followers.nodes)
+        .map(({ id }) => id),
+      seen,
+    );
+
+    const requests = await owner.run((web) => web.followRequests({}));
+    assert.deepEqual(
+      new Set(requests.nodes.map(({ requester }) => requester.id)),
+      new Set(pending.map(({ id }) => id)),
+    );
+    const requestsCursor = requests.pageInfo.endCursor;
+    assert.ok(requestsCursor);
+    const invalidCursor = (error) =>
+      rejected("BAD_USER_INPUT")(error) && error.reason === "INVALID_CURSOR";
+    await assert.rejects(
+      fetchProfile({ followersAfter: defaultCursor }, accepted[0]),
+      invalidCursor,
+    );
+    await assert.rejects(
+      fetchProfile({ followersAfter: requestsCursor }),
+      invalidCursor,
+    );
+
+    const hidden = await fetchProfile({ followersFirst: 10 }, pending[0]);
+    assert.equal(hidden.canViewContent, false);
+    assert.equal(hidden.followerCount, null);
+    assert.equal(hidden.followers, null);
   },
 );

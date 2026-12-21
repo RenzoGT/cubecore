@@ -54,11 +54,8 @@ export function prepareUpload(
   bytesExpected: number,
   origin: string,
 ) {
-  if (
-    !Number.isFinite(Date.parse(capability.expiresAt)) ||
-    Date.now() >= Date.parse(capability.expiresAt)
-  )
-    throw new SocialError("GRANT_EXPIRED");
+  // The issued capability was decoded and pinned by the client. The server
+  // enforces its deadline when the PUT starts.
   if (
     !(file instanceof Blob) ||
     file.size === 0 ||

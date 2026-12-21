@@ -408,7 +408,8 @@ export type UploadPhase =
  * Upload and processing: an 8-move scramble is undone one move per 12.5% of
  * real bytes; processing runs the signature loop; ready lands solved, hops and
  * shows the check; failure jams a layer. The bar and percentage remain, and
- * are all that moves under reduced motion.
+ * are all that moves under reduced motion: ready shows the check and label
+ * without the hop, and a hop in flight stops when the preference turns on.
  */
 export function UploadCube({
   phase,
@@ -420,7 +421,11 @@ export function UploadCube({
   size?: number;
 }) {
   const director = useCubeDirector();
+  const reduced = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
+  const settled = useRef<Animation | undefined>(undefined);
+  const still = useRef(reduced);
+  still.current = reduced;
   const played = useRef(0);
   const solution = useRef<string[]>([]);
   const status = phase.status;
@@ -460,19 +465,26 @@ export function UploadCube({
           played.current = 8;
         }
         await director.finish(C.exitBudget);
-        if (!cancelled)
-          box.current?.animate?.([{ scale: 1 }, { scale: 1.08, offset: 0.14 }, { scale: 1 }], {
-            duration: 110 + bouncy.duration,
-            easing: "ease-out",
-          });
+        // Reduced motion keeps the check and label but never the hop.
+        if (!cancelled && !still.current)
+          settled.current = box.current?.animate?.(
+            [{ scale: 1 }, { scale: 1.08, offset: 0.14 }, { scale: 1 }],
+            { duration: 110 + bouncy.duration, easing: "ease-out" },
+          );
       })();
     } else if (status === "failed") {
       void director.jam("R");
     }
     return () => {
       cancelled = true;
+      settled.current?.cancel();
     };
   }, [status, director]);
+
+  // Turning reduced motion on stops a hop already running.
+  useEffect(() => {
+    if (reduced) settled.current?.cancel();
+  }, [reduced]);
 
   return (
     <div className="cc-upload-cube" data-status={status} role={status === "failed" ? "alert" : "status"}>

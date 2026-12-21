@@ -15,17 +15,29 @@ export type Progress = { done: number; total: number };
 
 const bouncy = springCurve(spring.bouncy);
 
-/** Short hop of the whole cube: 1 → 1.08 in 110 ms, back with the bouncy spring. */
-async function hop(element: Element | null | undefined) {
+type Hop = { cancelled: boolean; running?: Animation };
+
+/**
+ * Short hop of the whole cube: 1 → 1.08 in 110 ms, back with the bouncy
+ * spring. `cancel` stops it at once and restores the resting scale.
+ */
+async function hop(element: Element | null | undefined, run: Hop) {
   if (!element?.animate) return;
-  await element.animate([{ scale: 1 }, { scale: 1.08 }], {
-    duration: 110,
-    easing: "cubic-bezier(0.2, 0, 0, 1)",
-  }).finished.catch(() => {});
-  await element.animate([{ scale: 1.08 }, { scale: 1 }], {
-    duration: bouncy.duration,
-    easing: bouncy.easing,
-  }).finished.catch(() => {});
+  for (const [keyframes, timing] of [
+    [[{ scale: 1 }, { scale: 1.08 }], { duration: 110, easing: "cubic-bezier(0.2, 0, 0, 1)" }],
+    [[{ scale: 1.08 }, { scale: 1 }], { duration: bouncy.duration, easing: bouncy.easing }],
+  ] as const) {
+    if (run.cancelled) return;
+    run.running = element.animate([...keyframes], timing);
+    await run.running.finished.catch(() => {});
+  }
+  run.running = undefined;
+}
+
+function cancelHop(run: Hop) {
+  run.cancelled = true;
+  run.running?.cancel();
+  run.running = undefined;
 }
 
 type Plan = { solution: string[]; played: number };
@@ -133,6 +145,7 @@ export function ActivityStatus({
     }
     // The cube was visible: land solved, then hop or jam, then the icon.
     let cancelled = false;
+    const run: Hop = { cancelled: false };
     setLanding(true);
     void (async () => {
       // Completed work solves what is left; a failure keeps its honest state.
@@ -140,7 +153,7 @@ export function ActivityStatus({
         void director.run(pending.solution.slice(pending.played));
       await director.finish(C.exitBudget);
       if (cancelled) return;
-      if (result === "done") await hop(mark.current?.firstElementChild);
+      if (result === "done") await hop(mark.current?.firstElementChild, run);
       else await director.jam("U");
       if (cancelled) return;
       wasShown.current = false;
@@ -149,6 +162,8 @@ export function ActivityStatus({
     })();
     return () => {
       cancelled = true;
+      // A new state or a switch to reduced motion stops the hop mid-flight.
+      cancelHop(run);
     };
   }, [state, director, reduced]);
 

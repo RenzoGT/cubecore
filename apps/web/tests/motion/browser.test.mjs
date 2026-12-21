@@ -230,6 +230,148 @@ test("system reduced motion at runtime swaps loops for a still poster and back",
   });
 });
 
+// Records every animation or transition that moves geometry (scale,
+// translate, rotate, transform) for more than 0 ms.
+async function recordGeometry(page) {
+  await page.evaluate(() => {
+    const identity = new Set(["", "none", "1", "0", "0px", "0 0", "0px 0px", "0px 0px 0px", "matrix(1, 0, 0, 1, 0, 0)"]);
+    const moves = (frames) =>
+      frames.some((frame) =>
+        ["transform", "scale", "translate", "rotate"].some((key) => key in frame && !identity.has(String(frame[key]).trim())),
+      );
+    const name = (node) => (node instanceof Element ? node.className.toString() || node.tagName : String(node));
+    window.geometry = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (keyframes, options) {
+      const animation = animate.call(this, keyframes, options);
+      const timing = animation.effect.getComputedTiming();
+      if (timing.activeDuration > 0 && moves(animation.effect.getKeyframes()))
+        window.geometry.push({ kind: "waapi", target: name(this), frames: JSON.stringify(animation.effect.getKeyframes()) });
+      return animation;
+    };
+    document.addEventListener("animationstart", (event) => {
+      for (const animation of event.target.getAnimations())
+        if (animation.animationName === event.animationName && animation.effect.getComputedTiming().activeDuration > 0 && moves(animation.effect.getKeyframes()))
+          window.geometry.push({ kind: "css", target: name(event.target), name: event.animationName });
+    }, true);
+    document.addEventListener("transitionrun", (event) => {
+      if (["transform", "scale", "translate", "rotate"].includes(event.propertyName))
+        window.geometry.push({ kind: "transition", target: name(event.target), name: event.propertyName });
+    }, true);
+  });
+}
+
+test("reduced motion: upload ready keeps check and label without a hop; every entry and exit outcome stays still", { timeout: 120_000 }, async () => {
+  await withPage({ reducedMotion: "reduce" }, async (page) => {
+    await recordGeometry(page);
+    const geometry = () => page.evaluate(() => window.geometry);
+
+    // UploadCube: progress, processing, ready, then failure.
+    const upload = page.locator("#upload");
+    await upload.scrollIntoViewIfNeeded();
+    for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "+25% de bytes" }).click();
+    await page.getByRole("button", { name: "Processando", exact: true }).click();
+    await page.clock.runFor(500);
+    await page.getByRole("button", { name: "Pronto", exact: true }).click();
+    await page.clock.runFor(1000);
+    await upload.locator(".cc-upload-check").waitFor();
+    await upload.getByRole("status").getByText("Vídeo pronto").waitFor();
+    assert.deepEqual(await geometry(), [], "upload ready moved geometry under reduced motion");
+    if (evidence) await upload.screenshot({ path: join(evidence, "reduced-upload-ready.png") });
+    await page.getByRole("button", { name: "Falhar" }).click();
+    await page.clock.runFor(1000);
+    await upload.getByRole("alert").getByText("Envio interrompido em 100%").waitFor();
+
+    // Inline save: success and failure land on their icon.
+    await setWork(page, 1500);
+    await page.getByRole("button", { name: "Trabalho com sucesso" }).click();
+    await page.clock.runFor(500);
+    await page.clock.runFor(1300);
+    await inline(page).locator("[data-outcome=done] .cc-icon").waitFor();
+    await page.getByRole("button", { name: "Trabalho com falha" }).click();
+    await page.clock.runFor(500);
+    await page.clock.runFor(1300);
+    await inline(page).locator("[data-outcome=failed] .cc-icon").waitFor();
+
+    // Sync to completion, the shared Notice, the PB chip.
+    await page.getByRole("button", { name: "Iniciar (5 tempos)" }).click();
+    await page.clock.runFor(450);
+    for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Servidor confirmou 1" }).click();
+    await page.clock.runFor(1000);
+    await page.getByTestId("sync-status").getByText("Tudo sincronizado").waitFor();
+    await page.getByRole("button", { name: "Processar 1500 ms" }).click();
+    await page.clock.runFor(1600);
+    await page.getByTestId("notice").getByText("Vídeo pronto").waitFor();
+    await page.getByRole("button", { name: "Salvar recorde" }).click();
+    await page.locator(".cc-best-chip").waitFor();
+
+    // Page loader, pagination and splash enter and leave.
+    for (const [open, close] of [["Carregar página", "Página pronta"], ["Carregar mais", "Página seguinte pronta"], ["Abrir splash", "App pronto"]]) {
+      await page.getByRole("button", { name: open }).click();
+      await page.clock.runFor(800);
+      // The splash covers the page, so the fixture control is clicked directly.
+      await page.getByRole("button", { name: close }).evaluate((button) => button.click());
+      await page.clock.runFor(800);
+    }
+
+    // Like, count, bookmark toast, new post, full-screen video open and close.
+    const like = page.locator(".cc-reaction-button");
+    await like.click();
+    assert.equal(await like.getAttribute("aria-pressed"), "true");
+    await page.getByRole("button", { name: "Mudar contagem" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
+    await page.getByRole("status").getByText("Salvo. Só você vê.").waitFor();
+    await page.getByRole("button", { name: "Servidor confirmou a publicação" }).click();
+    await page.getByRole("button", { name: "Vídeo da resolução" }).click();
+    await page.getByRole("dialog", { name: "Vídeo da resolução" }).waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog", { name: "Vídeo da resolução" }).waitFor({ state: "detached" });
+    await page.clock.runFor(500);
+    assert.deepEqual(await geometry(), [], "an entry or exit moved geometry under reduced motion");
+  }, { clock: true });
+});
+
+test("a hop in flight stops when reduced motion turns on, for upload ready and inline success", { timeout: 120_000 }, async () => {
+  await withPage({}, async (page) => {
+    // Catch the hop and hold it mid-flight so the switch is deterministic.
+    await page.evaluate(() => {
+      const animate = Element.prototype.animate;
+      window.hops = [];
+      Element.prototype.animate = function (keyframes, options) {
+        const animation = animate.call(this, keyframes, options);
+        if (JSON.stringify(keyframes).includes("1.08")) {
+          animation.pause();
+          window.hops.push(animation);
+        }
+        return animation;
+      };
+    });
+    const upload = page.locator("#upload");
+    await upload.scrollIntoViewIfNeeded();
+    await page.getByRole("button", { name: "Pronto", exact: true }).click();
+    await page.clock.runFor(400);
+    await page.waitForFunction(() => window.hops.length === 1);
+    assert.equal(await page.evaluate(() => window.hops[0].playState), "paused");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForFunction(() => window.hops[0].playState === "idle");
+    await upload.locator(".cc-upload-check").waitFor();
+    await upload.getByText("Vídeo pronto").waitFor();
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await setWork(page, 1500);
+    await page.getByRole("button", { name: "Trabalho com sucesso" }).click();
+    // Separate steps let React commit the shown cube before the result.
+    await page.clock.runFor(500);
+    await inline(page).locator(".cc-cube").waitFor();
+    await page.clock.runFor(1300);
+    await page.waitForFunction(() => window.hops.length === 2);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForFunction(() => window.hops[1].playState === "idle");
+    await inline(page).locator("[data-outcome=done] .cc-icon").waitFor();
+    assert.equal(await page.evaluate(() => window.hops.length), 2, "no new hop after the switch");
+  }, { clock: true });
+});
+
 test("hidden tab and offscreen cubes stop drawing; visible again resumes", { timeout: 120_000 }, async () => {
   await withPage({}, async (page) => {
     const cube = page.getByTestId("cube-sizes").locator(".cc-cube").nth(4);

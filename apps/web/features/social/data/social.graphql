@@ -1,0 +1,405 @@
+fragment MemberSummaryFields on MemberSummary {
+  id
+  handle
+  displayName
+}
+
+fragment PageInfoFields on PageInfo {
+  endCursor
+  hasNextPage
+}
+
+fragment ProfileFields on Profile {
+  id
+  handle
+  displayName
+  visibility
+  isViewer
+  viewerFollowState
+  followsViewer
+  canViewContent
+  canViewStatistics
+  followerCount
+  followingCount
+  followers {
+    nodes {
+      ...MemberSummaryFields
+    }
+    pageInfo {
+      ...PageInfoFields
+    }
+  }
+  settings {
+    statisticsVisibility
+  }
+}
+
+fragment UploadStatusFields on UploadStatus {
+  mediaId
+  state
+  bytesExpected
+  bytesReceived
+  uploadExpiresAt
+  failure
+}
+
+fragment UploadCapabilityFields on UploadCapability {
+  url
+  expiresAt
+  contentType
+}
+
+fragment PostMediaFields on PostMedia {
+  id
+  kind
+  durationMs
+  width
+  height
+}
+
+fragment PostLessonFields on PostLesson {
+  lessonId
+  revision
+  fixture
+}
+
+fragment PostAverageFields on PostAverage {
+  effectiveMs
+  dnf
+}
+
+fragment PostResultFields on PostResult {
+  source
+  event
+  rawMs
+  penalty
+  effectiveMs
+  scramble
+  method
+  equipment
+  ao5 {
+    ...PostAverageFields
+  }
+  ao12 {
+    ...PostAverageFields
+  }
+}
+
+fragment PostPreviewFields on PostPreview {
+  previewId
+  expiresAt
+  caption
+  audience
+  requestFeedback
+  shared
+  excluded
+  lesson {
+    ...PostLessonFields
+  }
+  media {
+    ...PostMediaFields
+  }
+  result {
+    ...PostResultFields
+  }
+  solve
+}
+
+fragment PostReceiptFields on PostReceipt {
+  postId
+  revision
+  deleted
+}
+
+fragment PostFields on Post {
+  id
+  revision
+  author {
+    ...MemberSummaryFields
+  }
+  authorFollowState
+  publishedAt
+  editedAt
+  caption
+  audience
+  requestFeedback
+  lesson {
+    ...PostLessonFields
+  }
+  media {
+    ...PostMediaFields
+  }
+  result {
+    ...PostResultFields
+  }
+  solve
+  reactionCount
+  commentCount
+  viewerReaction
+  viewerSaved
+}
+
+fragment PostCommentFields on PostComment {
+  id
+  author {
+    ...MemberSummaryFields
+  }
+  text
+  createdAt
+  parentId
+  replyCount
+}
+
+query PostFeed($kind: PostFeedKind!, $first: Int, $after: String) {
+  postFeed(kind: $kind, first: $first, after: $after) {
+    nodes {
+      ...PostFields
+    }
+    pageInfo {
+      ...PageInfoFields
+    }
+  }
+}
+
+query Post($id: ID!) {
+  post(id: $id) {
+    ...PostFields
+  }
+}
+
+query PostMediaGrant($postId: ID!, $purpose: PostMediaPurpose!) {
+  postMediaGrant(postId: $postId, purpose: $purpose) {
+    url
+    expiresAt
+  }
+}
+
+mutation DeletePost($postId: ID!, $expectedRevision: Int!, $operationId: ID!) {
+  deletePost(
+    postId: $postId
+    expectedRevision: $expectedRevision
+    operationId: $operationId
+  ) {
+    ...PostReceiptFields
+  }
+}
+
+mutation BeginUpload($input: BeginUploadInput!) {
+  beginUpload(input: $input) {
+    upload {
+      ...UploadStatusFields
+    }
+    capability {
+      ...UploadCapabilityFields
+    }
+  }
+}
+
+query UploadStatus($mediaId: ID!) {
+  uploadStatus(mediaId: $mediaId) {
+    ...UploadStatusFields
+  }
+}
+
+mutation AbandonUpload($mediaId: ID!, $operationId: ID!) {
+  abandonUpload(mediaId: $mediaId, operationId: $operationId) {
+    ...UploadStatusFields
+  }
+}
+
+mutation PreviewPost($candidate: PostCandidateInput!) {
+  previewPost(candidate: $candidate) {
+    ...PostPreviewFields
+  }
+}
+
+mutation CreatePost(
+  $candidate: PostCandidateInput!
+  $previewId: ID!
+  $idempotencyKey: ID!
+) {
+  createPost(
+    candidate: $candidate
+    previewId: $previewId
+    idempotencyKey: $idempotencyKey
+  ) {
+    ...PostReceiptFields
+  }
+}
+
+mutation PreviewPostEdit(
+  $postId: ID!
+  $expectedRevision: Int!
+  $candidate: EditPostCandidateInput!
+) {
+  previewPostEdit(
+    postId: $postId
+    expectedRevision: $expectedRevision
+    candidate: $candidate
+  ) {
+    ...PostPreviewFields
+  }
+}
+
+mutation EditPost(
+  $postId: ID!
+  $expectedRevision: Int!
+  $candidate: EditPostCandidateInput!
+  $previewId: ID!
+  $operationId: ID!
+) {
+  editPost(
+    postId: $postId
+    expectedRevision: $expectedRevision
+    candidate: $candidate
+    previewId: $previewId
+    operationId: $operationId
+  ) {
+    ...PostReceiptFields
+  }
+}
+
+query Profile($handle: String!, $followersFirst: Int, $followersAfter: String) {
+  profile(handle: $handle) {
+    id
+    handle
+    displayName
+    visibility
+    isViewer
+    viewerFollowState
+    followsViewer
+    canViewContent
+    canViewStatistics
+    followerCount
+    followingCount
+    followers(first: $followersFirst, after: $followersAfter) {
+      nodes {
+        ...MemberSummaryFields
+      }
+      pageInfo {
+        ...PageInfoFields
+      }
+    }
+    settings {
+      statisticsVisibility
+    }
+  }
+}
+
+query FollowRequests($first: Int, $after: String) {
+  followRequests(first: $first, after: $after) {
+    nodes {
+      requester {
+        ...MemberSummaryFields
+      }
+      requestedAt
+    }
+    pageInfo {
+      ...PageInfoFields
+    }
+  }
+}
+
+mutation UpdateProfile($input: UpdateProfileInput!) {
+  updateProfile(input: $input) {
+    ...ProfileFields
+  }
+}
+
+mutation RequestFollow($memberId: ID!) {
+  requestFollow(memberId: $memberId) {
+    ...ProfileFields
+  }
+}
+
+mutation DecideFollow($requesterId: ID!, $accept: Boolean!) {
+  decideFollow(requesterId: $requesterId, accept: $accept)
+}
+
+mutation Unfollow($memberId: ID!) {
+  unfollow(memberId: $memberId) {
+    ...ProfileFields
+  }
+}
+
+mutation RemoveFollower($memberId: ID!) {
+  removeFollower(memberId: $memberId)
+}
+
+mutation SetMemberBlocked(
+  $memberId: ID!
+  $blocked: Boolean!
+  $operationId: ID!
+) {
+  setMemberBlocked(
+    memberId: $memberId
+    blocked: $blocked
+    operationId: $operationId
+  )
+}
+
+mutation SetPostReaction(
+  $postId: ID!
+  $reaction: PostReactionKind
+  $operationId: ID!
+) {
+  setPostReaction(
+    postId: $postId
+    reaction: $reaction
+    operationId: $operationId
+  ) {
+    ...PostFields
+  }
+}
+
+mutation SetPostSaved($postId: ID!, $saved: Boolean!, $operationId: ID!) {
+  setPostSaved(postId: $postId, saved: $saved, operationId: $operationId) {
+    ...PostFields
+  }
+}
+
+query PostComments($postId: ID!, $parentId: ID, $first: Int, $after: String) {
+  postComments(
+    postId: $postId
+    parentId: $parentId
+    first: $first
+    after: $after
+  ) {
+    nodes {
+      ...PostCommentFields
+    }
+    pageInfo {
+      ...PageInfoFields
+    }
+  }
+}
+
+mutation AddPostComment(
+  $postId: ID!
+  $parentId: ID
+  $text: String!
+  $operationId: ID!
+) {
+  addPostComment(
+    postId: $postId
+    parentId: $parentId
+    text: $text
+    operationId: $operationId
+  ) {
+    ...PostCommentFields
+  }
+}
+
+query PostReactions($postId: ID!, $first: Int, $after: String) {
+  postReactions(postId: $postId, first: $first, after: $after) {
+    nodes {
+      member {
+        ...MemberSummaryFields
+      }
+      kind
+    }
+    pageInfo {
+      ...PageInfoFields
+    }
+  }
+}

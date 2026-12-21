@@ -194,19 +194,47 @@ async function recover(
   });
 }
 
+export type SyncProgress = {
+  /** Operations queued when the sync started whose receipts are committed. */
+  done: number;
+  /** Of those, operations the server rejected; they stay queued for review. */
+  conflicted: number;
+  total: number;
+};
+
+/**
+ * Counts the operations queued at the start of a sync by operation ID:
+ * an operation is done only when its receipt is committed in this account's
+ * records, and conflicted while a rejection for it is recorded. Operations
+ * queued later, by this or another tab, never move the count.
+ */
+export function syncProgress(
+  records: AccountRecords,
+  tracked: ReadonlySet<string>,
+): SyncProgress {
+  let done = 0;
+  let conflicted = 0;
+  for (const id of tracked) {
+    if (records.receipts?.[id]) done++;
+    else if (records.conflicts[id]) conflicted++;
+  }
+  return { done, conflicted, total: tracked.size };
+}
+
 export async function syncTraining(
   store: AccountStore,
   transport: TrainingTransport,
   signal: AbortSignal,
   allowWrites = true,
-  onProgress?: (progress: { done: number; total: number }) => void,
+  onProgress?: (progress: SyncProgress) => void,
 ) {
   let records = await store.read();
-  // Progress counts only operations whose receipts were committed locally.
-  const total = allowWrites ? records.queue.length : 0;
-  const report = () =>
-    total &&
-    onProgress?.({ done: total - Math.min(total, records.queue.length), total });
+  const tracked = new Set(
+    allowWrites ? records.queue.map(({ operationId }) => operationId) : [],
+  );
+  const report = () => {
+    if (tracked.size) onProgress?.(syncProgress(records, tracked));
+  };
   report();
   let snapshotRecovered = false;
   for (;;) {

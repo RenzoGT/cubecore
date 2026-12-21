@@ -8,7 +8,7 @@ import { Choice, Picker } from "@repo/ui/choice";
 import { Button } from "@repo/ui/button";
 import { Icon } from "@repo/ui/icon";
 import { ActivityStatus } from "@repo/ui/cube-loader";
-import type { Progress } from "@repo/ui/cube-loader";
+import type { SyncProgress } from "./sync.ts";
 import { PersonalBest } from "@repo/ui/personal-best";
 import type { BestCelebration } from "@repo/ui/personal-best";
 import { TrainingTrend } from "@repo/ui/training-trend";
@@ -202,7 +202,7 @@ export function TrainingScreen({
   offline?: "ready" | "failed";
   onSync?: (
     signal: AbortSignal,
-    onProgress?: (progress: Progress) => void,
+    onProgress?: (progress: SyncProgress) => void,
   ) => Promise<AccountRecords>;
   syncReadOnly?: boolean;
   generate?: Generate;
@@ -232,9 +232,11 @@ export function TrainingScreen({
     | "syncComplete"
     | "syncReadComplete"
     | "syncBlocked"
+    | "syncPartial"
+    | "syncConflicted"
     | null
   >(null);
-  const [syncProgress, setSyncProgress] = useState<Progress>();
+  const [syncProgress, setSyncProgress] = useState<SyncProgress>();
   const [celebration, setCelebration] = useState<BestCelebration | null>(
     null,
   );
@@ -499,13 +501,25 @@ export function TrainingScreen({
     syncRequest.current = controller;
     setSyncStatus("syncing");
     setSyncProgress(undefined);
+    let final: SyncProgress | undefined;
     try {
       const next = await onSync(controller.signal, (progress) => {
+        final = progress;
         if (!controller.signal.aborted) setSyncProgress(progress);
       });
       if (controller.signal.aborted) return;
       setRecords(next);
-      setSyncStatus(syncReadOnly ? "syncReadComplete" : "syncComplete");
+      // Complete only when every operation queued at the start has a
+      // committed receipt; otherwise say what is still pending or conflicted.
+      setSyncStatus(
+        syncReadOnly
+          ? "syncReadComplete"
+          : final && final.conflicted > 0
+            ? "syncConflicted"
+            : final && final.done < final.total
+              ? "syncPartial"
+              : "syncComplete",
+      );
     } catch (error) {
       const blocked =
         error instanceof Error &&
@@ -820,13 +834,27 @@ export function TrainingScreen({
             state={
               syncStatus === "syncing"
                 ? "working"
-                : syncStatus === "syncFailed" || syncStatus === "syncBlocked"
-                  ? "failed"
-                  : "done"
+                : syncStatus === "syncComplete" ||
+                    syncStatus === "syncReadComplete"
+                  ? "done"
+                  : "failed"
             }
             tempo="calm"
-            progress={syncStatus === "syncing" ? syncProgress : undefined}
-            label={copy[syncStatus]}
+            progress={
+              syncStatus === "syncing" && syncProgress
+                ? { done: syncProgress.done, total: syncProgress.total }
+                : undefined
+            }
+            label={
+              (syncStatus === "syncPartial" ||
+                syncStatus === "syncConflicted") &&
+              syncProgress
+                ? copy[syncStatus]
+                    .replace("%done", String(syncProgress.done))
+                    .replace("%total", String(syncProgress.total))
+                    .replace("%conflicted", String(syncProgress.conflicted))
+                : copy[syncStatus]
+            }
             detail={
               syncStatus === "syncing" &&
               syncProgress && (

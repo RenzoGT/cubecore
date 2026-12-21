@@ -15,6 +15,7 @@ import {
   verifiedTrainingBoundary,
 } from "./graphql-transport.ts";
 import { syncTraining } from "./sync.ts";
+import type { SyncProgress } from "./sync.ts";
 import { trainingWritesEnabled } from "./training-release.ts";
 import { addSession } from "./records.ts";
 import type { AccountRecords } from "./records.ts";
@@ -34,7 +35,7 @@ type Ready = {
   initial: AccountRecords;
   onSync?: (
     signal: AbortSignal,
-    onProgress?: (progress: { done: number; total: number }) => void,
+    onProgress?: (progress: SyncProgress) => void,
   ) => Promise<AccountRecords>;
 };
 type State =
@@ -127,7 +128,7 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
           const onSync = transport
             ? (
                 signal: AbortSignal,
-                onProgress?: (progress: { done: number; total: number }) => void,
+                onProgress?: (progress: SyncProgress) => void,
               ) =>
                 syncTraining(
                   store,

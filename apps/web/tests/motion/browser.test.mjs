@@ -670,6 +670,42 @@ test("personal best: repeats, a stale same-account tab, remount and retry never 
   }
 });
 
+test("sync outcome: complete only with every receipt; a conflict is reported and kept", { timeout: 120_000 }, async () => {
+  const harness = await startTrainingHarness();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(harness.url + "/training");
+    const manual = await trainingSession(page, "en");
+    await manual(8);
+    await page.getByText("Saved on this device").waitFor();
+    const tools = page.locator(".training-tools");
+    const sync = async () => {
+      if ((await tools.getAttribute("open")) === null) await tools.locator(":scope > summary").click();
+      await page.getByRole("button", { name: "Sync now" }).click();
+    };
+    await sync();
+    await page.getByRole("status").getByText("Sync complete", { exact: true }).waitFor();
+    // Another device edits the attempt; this device edits it too, then syncs.
+    await page.evaluate(() => window.trainingFixture.serverOverride("A"));
+    await page.getByRole("button", { name: "See all" }).click();
+    const row = page.locator(".training-history li").first();
+    await row.getByRole("button", { name: "Edit penalties" }).click();
+    await row.getByRole("button", { name: "Add incident" }).click();
+    await row.getByRole("button", { name: "Save penalties" }).click();
+    await sync();
+    const alert = page.getByRole("alert").getByText("0 of 1 confirmed. 1 in conflict, kept for review.");
+    await alert.waitFor();
+    assert.equal(await page.getByText("Sync complete", { exact: true }).count(), 0);
+    assert.equal(await page.locator(".cc-activity[data-outcome=done]").count(), 0, "no success check for a conflict");
+    assert.equal((await page.evaluate(() => window.trainingFixture.records())).queue.length, 1, "the conflicted operation stays queued");
+    if (evidence) await page.locator(".training-status, .cc-activity").last().screenshot({ path: join(evidence, "sync-conflict-en.png") });
+  } finally {
+    await context.close();
+    await harness.close();
+  }
+});
+
 test("timer: no animation or cube during inspection and solve; PB glow after save, once, never on a tie, cancelled by input", { timeout: 120_000 }, async () => {
   const harness = await startTrainingHarness();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });

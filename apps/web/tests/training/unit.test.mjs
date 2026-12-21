@@ -529,3 +529,83 @@ test("a personal best is judged on the committed regular attempts, never on repe
   save(regular, 7_500);
   assert.equal(save(regular, 7_900), null, "a concurrent save in the same account raises the bar");
 });
+
+test("sync progress counts committed receipts by operation ID, not queue length", async () => {
+  const [session, first] = examples.initial.operations;
+  const peer = peerFixture();
+  const store = memoryStore({ ...emptyRecords(), queue: [session] });
+  const base = peer.transport(A);
+  let release;
+  const held = new Promise((done) => (release = done));
+  const adapter = {
+    ...base,
+    async write(operations, after, active) {
+      const reply = await base.write(operations, after, active);
+      if (operations.some(({ operationId }) => operationId === session.operationId)) await held;
+      return reply;
+    },
+  };
+  const events = [];
+  const running = syncTraining(store, adapter, signal, true, (progress) => events.push(progress));
+  await new Promise((done) => setTimeout(done, 20));
+  // Another operation is queued in the same account while the response is held.
+  await store.update((data) => data.queue.push(first));
+  release();
+  await running;
+  assert.deepEqual(events[0], { done: 0, conflicted: 0, total: 1 });
+  assert.deepEqual(events[1], { done: 1, conflicted: 0, total: 1 }, "the held receipt counts as soon as it commits");
+  assert.ok(events.every(({ total }) => total === 1), "a later enqueue never joins the count");
+
+  // A stale revision is a conflict: it stays queued and is reported, not completed.
+  const edit = examples.cases.find(({ step }) => step === "EDIT").operation;
+  const stale = examples.cases.find(({ step }) => step === "STALE").operation;
+  await syncTraining(store, base, signal);
+  peer.write(A, [edit], null);
+  await store.update((data) => {
+    data.queue.push(stale);
+  });
+  const conflict = [];
+  const done = await syncTraining(store, base, signal, true, (progress) => conflict.push(progress));
+  assert.deepEqual(conflict.at(-1), { done: 0, conflicted: 1, total: 1 });
+  assert.equal(done.queue[0]?.operationId, stale.operationId, "the conflicted operation keeps its original ID");
+});
+
+test("sync progress survives a lost acknowledgement and stops at an account switch", async () => {
+  const peer = peerFixture();
+  const operations = examples.initial.operations;
+  const store = memoryStore({ ...emptyRecords(), queue: operations });
+  const base = peer.transport(A);
+  let lose = true;
+  const losing = {
+    ...base,
+    async write(batch, after, active) {
+      const reply = await base.write(batch, after, active);
+      if (lose) {
+        lose = false;
+        throw new Error("UNAVAILABLE");
+      }
+      return reply;
+    },
+  };
+  const lost = [];
+  await assert.rejects(syncTraining(store, losing, signal, true, (progress) => lost.push(progress)), /UNAVAILABLE/u);
+  assert.deepEqual(lost.at(-1), { done: 0, conflicted: 0, total: operations.length }, "no receipt was committed");
+  const replay = [];
+  await syncTraining(store, losing, signal, true, (progress) => replay.push(progress));
+  assert.deepEqual(replay.at(-1), { done: operations.length, conflicted: 0, total: operations.length });
+
+  // A/B switch while A's response is held: the abort wins and nothing more is reported.
+  const other = memoryStore({ ...emptyRecords(), queue: operations.map((operation) => ({ ...operation, operationId: crypto.randomUUID() })) });
+  const switching = new AbortController();
+  const holding = {
+    ...peerFixture().transport(A),
+    async write() {
+      switching.abort(new Error("ACCOUNT_SWITCHED"));
+      throw switching.signal.reason;
+    },
+  };
+  const afterSwitch = [];
+  await assert.rejects(syncTraining(other, holding, switching.signal, true, (progress) => afterSwitch.push(progress)), /ACCOUNT_SWITCHED/u);
+  assert.equal(afterSwitch.length, 1, "only the starting count was reported");
+  assert.equal((await other.read()).queue.length, operations.length, "the queue keeps every original operation");
+});

@@ -7,6 +7,10 @@ import { formatTime, formatRawSeconds } from "./format.ts";
 import { Choice, Picker } from "@repo/ui/choice";
 import { Button } from "@repo/ui/button";
 import { Icon } from "@repo/ui/icon";
+import { ActivityStatus } from "@repo/ui/cube-loader";
+import type { SyncProgress } from "./sync.ts";
+import { PersonalBest } from "@repo/ui/personal-best";
+import type { BestCelebration } from "@repo/ui/personal-best";
 import { TrainingTrend } from "@repo/ui/training-trend";
 import { trainingCopy } from "./copy.ts";
 import type { TrainingCopy, TrainingLocale } from "./copy.ts";
@@ -31,6 +35,7 @@ import {
   average,
   chronological,
   inspectionPenalty,
+  newPersonalBest,
   parseManual,
   personalBest,
   single,
@@ -38,6 +43,18 @@ import {
 import { generate333, ScrambleRequest } from "./scramble.ts";
 import type { Generate } from "./scramble.ts";
 import { useTimerInput } from "./timer-input.ts";
+
+// Takes the projected values so a render projects the records only once:
+// the Timer re-renders on every frame while it runs.
+function attemptEntries(values: ReturnType<typeof projection>[string][]) {
+  return values
+    .flatMap((value) =>
+      value.kind === "ATTEMPT" && value.payload
+        ? [{ id: value.entityId, attempt: value.payload }]
+        : [],
+    )
+    .sort(chronological);
+}
 
 function exportJson(value: unknown) {
   const url = URL.createObjectURL(
@@ -185,7 +202,10 @@ export function TrainingScreen({
   store: AccountStore;
   initial: AccountRecords;
   offline?: "ready" | "failed";
-  onSync?: (signal: AbortSignal) => Promise<AccountRecords>;
+  onSync?: (
+    signal: AbortSignal,
+    onProgress?: (progress: SyncProgress) => void,
+  ) => Promise<AccountRecords>;
   syncReadOnly?: boolean;
   generate?: Generate;
   clock?: () => number;
@@ -214,8 +234,13 @@ export function TrainingScreen({
     | "syncComplete"
     | "syncReadComplete"
     | "syncBlocked"
+    | "syncPartial"
+    | "syncConflicted"
     | null
   >(null);
+  const [syncProgress, setSyncProgress] = useState<SyncProgress>();
+  const [celebration, setCelebration] = useState<BestCelebration | null>(null);
+  const celebrated = useRef(new Set<string>());
   const [last, setLast] = useState<number | null | undefined>();
   const [edit, setEdit] = useState<string | null>(null);
   const [deletion, setDeletion] = useState<string | null>(null);
@@ -232,13 +257,7 @@ export function TrainingScreen({
   const all = Object.values(projection(records));
   const sessions = all.filter((value) => value.kind === "SESSION");
   const session = sessions.find((value) => value.entityId === sessionId);
-  const attempts = all
-    .flatMap((value) =>
-      value.kind === "ATTEMPT" && value.payload
-        ? [{ id: value.entityId, attempt: value.payload }]
-        : [],
-    )
-    .sort(chronological);
+  const attempts = attemptEntries(all);
   const history = attempts.filter(
     ({ attempt }) => attempt.sessionId === sessionId,
   );
@@ -304,8 +323,35 @@ export function TrainingScreen({
     submitInProgress.current = true;
     setCandidate(next);
     setStatus("saving");
+    setCelebration(null);
     try {
-      setRecords(await store.update((data) => saveAttempt(data, next)));
+      // Only the transaction that inserts the attempt may celebrate it: a
+      // replayed or already-saved candidate leaves the store unchanged.
+      let inserted = false;
+      const committed = await store.update((data) => {
+        inserted = !projection(data)[`ATTEMPT/${next.entityId}`];
+        saveAttempt(data, next);
+      });
+      setRecords(committed);
+      // Celebrate after the local commit, once, from the committed records.
+      const record = inserted
+        ? newPersonalBest(
+            attemptEntries(Object.values(projection(committed))),
+            next.entityId,
+          )
+        : null;
+      if (record && !celebrated.current.has(next.entityId)) {
+        celebrated.current.add(next.entityId);
+        const difference = formatTime(record.previous - record.value);
+        setCelebration({
+          id: next.entityId,
+          chip: copy.newBest + " · −" + difference + " s",
+          detail: copy.previousBest + " " + formatTime(record.previous),
+          announcement: copy.bestAnnouncement
+            .replace("%time", formatTime(record.value))
+            .replace("%diff", difference),
+        });
+      }
       marker.current = null;
       setCandidate(null);
       setInterrupted(null);
@@ -457,11 +503,26 @@ export function TrainingScreen({
     const controller = new AbortController();
     syncRequest.current = controller;
     setSyncStatus("syncing");
+    setSyncProgress(undefined);
+    let final: SyncProgress | undefined;
     try {
-      const next = await onSync(controller.signal);
+      const next = await onSync(controller.signal, (progress) => {
+        final = progress;
+        if (!controller.signal.aborted) setSyncProgress(progress);
+      });
       if (controller.signal.aborted) return;
       setRecords(next);
-      setSyncStatus(syncReadOnly ? "syncReadComplete" : "syncComplete");
+      // Complete only when every operation queued at the start has a
+      // committed receipt; otherwise say what is still pending or conflicted.
+      setSyncStatus(
+        syncReadOnly
+          ? "syncReadComplete"
+          : final && final.conflicted > 0
+            ? "syncConflicted"
+            : final && final.done < final.total
+              ? "syncPartial"
+              : "syncComplete",
+      );
     } catch (error) {
       const blocked =
         error instanceof Error &&
@@ -524,6 +585,14 @@ export function TrainingScreen({
       worker.controller?.postMessage("prune-training-cache");
     return () => worker.removeEventListener("message", respond);
   }, [offline, unavailable]);
+  // Any timer input ends the celebration at once. It follows the timer's own
+  // state: a separate window listener that re-rendered mid-event removed the
+  // timer's freshly attached Space handler before it ran, so the first hold
+  // after a personal best was dropped.
+  const timerInput = input.active;
+  useEffect(() => {
+    if (timerInput) setCelebration(null);
+  }, [timerInput]);
   const inspectionMark = inspectionPenalty(input.inspectionElapsed);
   const hint =
     input.state.phase === "running"
@@ -627,35 +696,40 @@ export function TrainingScreen({
               </Button>
             </div>
             <div className="training-reading">
-              <button
-                type="button"
-                className="training-pad"
-                ref={pad}
-                data-timer-pad=""
-                data-phase={input.state.phase}
-                data-armed={input.held || undefined}
-                aria-label={copy.time}
-                aria-describedby="training-hint"
-                aria-disabled={
-                  !setup ||
-                  !!candidate ||
-                  !!interrupted ||
-                  busy ||
-                  syncStatus === "syncing"
-                }
-                {...input.pointer}
+              <PersonalBest
+                celebration={input.active ? null : celebration}
+                className="training-best-moment"
               >
-                <b aria-hidden="true">{visibleTime}</b>
-                <span
-                  id="training-hint"
-                  className={focused ? "training-visually-hidden" : undefined}
-                  role="status"
+                <button
+                  type="button"
+                  className="training-pad"
+                  ref={pad}
+                  data-timer-pad=""
+                  data-phase={input.state.phase}
+                  data-armed={input.held || undefined}
+                  aria-label={copy.time}
+                  aria-describedby="training-hint"
+                  aria-disabled={
+                    !setup ||
+                    !!candidate ||
+                    !!interrupted ||
+                    busy ||
+                    syncStatus === "syncing"
+                  }
+                  {...input.pointer}
                 >
-                  {hint}
-                  {input.state.phase === "inspection" &&
-                    " · " + copy.cancel + " (Escape)"}
-                </span>
-              </button>
+                  <b aria-hidden="true">{visibleTime}</b>
+                  <span
+                    id="training-hint"
+                    className={focused ? "training-visually-hidden" : undefined}
+                    role="status"
+                  >
+                    {hint}
+                    {input.state.phase === "inspection" &&
+                      " · " + copy.cancel + " (Escape)"}
+                  </span>
+                </button>
+              </PersonalBest>
 
               <p className="training-best">
                 <Icon name="competitions" />
@@ -733,26 +807,63 @@ export function TrainingScreen({
         )}
 
         {status && (
-          <p role={status.endsWith("Error") ? "alert" : "status"}>
-            {status === "saved" && <Icon name="check" />}
-            {copy[status]}
-            {status === "saved" && last !== undefined && (
-              <span className="training-visually-hidden">
-                {" · " + formatTime(last)}
-              </span>
-            )}
-          </p>
+          <ActivityStatus
+            state={
+              status === "saving"
+                ? "working"
+                : status === "saved"
+                  ? "done"
+                  : "failed"
+            }
+            label={copy[status]}
+            detail={
+              status === "saved" &&
+              last !== undefined && (
+                <span className="training-visually-hidden">
+                  {" · " + formatTime(last)}
+                </span>
+              )
+            }
+          />
         )}
         {syncStatus && (
-          <p
-            role={
-              syncStatus === "syncFailed" || syncStatus === "syncBlocked"
-                ? "alert"
-                : "status"
+          <ActivityStatus
+            state={
+              syncStatus === "syncing"
+                ? "working"
+                : syncStatus === "syncComplete" ||
+                    syncStatus === "syncReadComplete"
+                  ? "done"
+                  : "failed"
             }
-          >
-            {copy[syncStatus]}
-          </p>
+            tempo="calm"
+            progress={
+              syncStatus === "syncing" && syncProgress
+                ? { done: syncProgress.done, total: syncProgress.total }
+                : undefined
+            }
+            label={
+              (syncStatus === "syncPartial" ||
+                syncStatus === "syncConflicted") &&
+              syncProgress
+                ? copy[syncStatus]
+                    .replace("%done", String(syncProgress.done))
+                    .replace("%total", String(syncProgress.total))
+                    .replace("%conflicted", String(syncProgress.conflicted))
+                : copy[syncStatus]
+            }
+            detail={
+              syncStatus === "syncing" &&
+              syncProgress && (
+                <span>
+                  {" · " +
+                    copy.syncProgress
+                      .replace("%done", String(syncProgress.done))
+                      .replace("%total", String(syncProgress.total))}
+                </span>
+              )
+            }
+          />
         )}
         {offline && (
           <p role={offline === "ready" ? "status" : "alert"}>

@@ -160,6 +160,17 @@
 .training-pad[data-phase="running"] span {
   color: var(--link);
 }
+.training-best-moment {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-8);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.training[data-focus] .training-best-moment {
+  position: static;
+  isolation: auto;
+}
 .training-best {
   display: inline-flex;
   flex-wrap: wrap;
@@ -388,7 +399,8 @@
 
 .training[data-focus] > :not(.training-stage, .training-focus-brand),
 .training[data-focus] .training-stage > :not(.training-reading),
-.training[data-focus] .training-reading > :not(.training-pad),
+.training[data-focus] .training-reading > :not(.training-pad, .training-best-moment),
+.training[data-focus] .training-best-moment > :not(.training-pad),
 body:has(.training[data-focus]) [data-training-toolbar] {
   display: none;
 }

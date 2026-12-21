@@ -17,6 +17,7 @@ import { verifyOffline } from "../../features/training/offline.ts";
 import type { AccountRecords } from "../../features/training/records.ts";
 import { generate333 } from "../../features/training/scramble.ts";
 import { syncTraining } from "../../features/training/sync.ts";
+import type { SyncProgress } from "../../features/training/sync.ts";
 import { TrainingScreen } from "../../features/training/training-screen.tsx";
 import { trainingCopy } from "../../features/training/copy.ts";
 import type { TrainingLocale } from "../../features/training/copy.ts";
@@ -63,6 +64,29 @@ const fixture = {
   head(member: "A" | "B") {
     return peer.head(member === "A" ? memberA : memberB);
   },
+  /** Another device marks the member's latest synced attempt DNF. */
+  serverOverride(member: "A" | "B") {
+    const id = member === "A" ? memberA : memberB;
+    const latest = peer
+      .read(id)
+      .filter(({ kind }) => kind === "ATTEMPT")
+      .at(-1);
+    if (!latest) throw new Error("NO_SYNCED_ATTEMPT");
+    peer.write(
+      id,
+      [
+        {
+          operationId: crypto.randomUUID(),
+          kind: "ATTEMPT",
+          entityId: latest.entityId,
+          action: "UPDATE",
+          expectedRevision: latest.revision,
+          payload: { incidents: [], override: "DNF" },
+        },
+      ],
+      null,
+    );
+  },
   advanceClock,
   async records() {
     const db = await dbPromise;
@@ -99,6 +123,7 @@ async function synchronize(
   access: Access,
   store: AccountStore,
   signal: AbortSignal,
+  onProgress?: (progress: SyncProgress) => void,
 ) {
   if (!(await fixtureIdentity.verifyOnline(access.member)))
     throw new Error("UNAUTHENTICATED");
@@ -122,7 +147,7 @@ async function synchronize(
   return navigator.locks.request(
     "training-sync:" + access.member,
     { signal },
-    () => syncTraining(store, transport, signal),
+    () => syncTraining(store, transport, signal, true, onProgress),
   );
 }
 
@@ -227,7 +252,9 @@ function Harness() {
           locale={locale}
           generate={fixtureGenerate}
           clock={fixtureClock}
-          onSync={(signal) => synchronize(open.access, open.store, signal)}
+          onSync={(signal, onProgress) =>
+            synchronize(open.access, open.store, signal, onProgress)
+          }
         />
       )}
       <aside className="training-harness" data-training-toolbar="">

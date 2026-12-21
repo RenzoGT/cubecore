@@ -12,7 +12,7 @@ The next parallel tasks are [BE3](backend.md#be3--durable-training-sync) and [WE
 | --- | --- | --- |
 | Days 1–3 | BE1 and WEB1 in parallel. Start BE2 and WEB2 when their dependencies clear. Check WCA access requirements, mail quotas and video limits | Independent service boot, anonymous denial, two themes and the first signed-in viewer once integrated |
 | Days 4–7 | BE2, WEB2, BE3 and WEB3. Prioritize G1 | Two accounts stay separate. Five offline attempts synchronize exactly once |
-| Days 8–11 | After WEB4-DRAFT, start [BE4 and WEB-MOTION](be4-web-motion.md) together. Full WEB4 follows the reviewed social contract | Timer draft becomes a video post only on confirmation. Removing a follower revokes access |
+| Days 8–11 | BE4 accepted. Start [WEB4 modules](web4/README.md) in parallel. Motion passed R2. Integrate after all four module approvals | Timer draft becomes a video post only on confirmation. Removing a follower revokes access |
 | Days 12–14 | BE5 and WEB5. Review G2 on desktop and phone | Post → Sune → practice → return. Source and age of an official result remain visible |
 
 If capacity is tight, reduce lesson and event breadth. Keep privacy, timing, access checks, explicit consent and safe writes. Carry unverified provider and device checks as named blockers.

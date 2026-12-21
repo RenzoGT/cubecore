@@ -33,11 +33,38 @@ For PowerShell, set these variables with `$env:NAME = 'value'` and run the same 
 
 ## Recovery and rollback
 
-The worker reconciles PROCESSING every second under 30-second leases. A missing result is reclaimed automatically. An adapter error is retryable until the third claim. Each provider completion token binds the event, object, lease and result. A committed event is replay-safe. An older lease can never overwrite a newer result. Delete or abandon acts under the media row lock. Cleanup runs every minute, in bounded batches, and expires unlinked content and stale previews. Unlinked accepted objects have a 24-hour retention window. Deleting a linked post preserves the last capability's expiry window before cleanup can remove its objects. The local adapter validates whole-file writes, so retry the same file after interrupted transfer or start a new upload after failure or expiry.
+The worker polls PROCESSING every second. Each claim uses one of three attempts and grants a 30-second lease. A valid third lease can still complete. If it expires without a completion, the next worker poll clears the lease, records FAILED / PROCESSING_FAILED, and deletes the private upload bytes in one PostgreSQL statement. The failed row retains its attempt count. This reconciliation sends no provider request and writes no provider event, post or outbox entry.
+
+Provider completion tokens bind the event, object, lease and result. Committed events are replay-safe. Expired and superseded leases cannot change the result. Cleanup runs every minute and expires unlinked content and stale previews in bounded batches. Unlinked accepted objects normally have a 24-hour retention window. Cleanup leaves the final processing lease to the worker and preserves its terminal PROCESSING_FAILED status after the bytes have been removed. Explicit abandonment can still move an unlinked failure to EXPIRED. Deleting a linked post preserves the last capability's expiry window before cleanup can remove its objects. The local adapter validates whole-file writes, so retry the same file after interrupted transfer or start a new upload after failure or expiry.
 
 A downstream outbox consumer must deduplicate on event ID, apply current authorization before any projection or delivery and recheck again on notification reads. A sink interruption leaves the event eligible after its one-minute lease. The local integration test exercises claim, interruption, retry and acknowledgement against PostgreSQL. No notification service is enabled.
 
 On a disposable database, stop BE4, run `go run ./cmd/migrate down` once to remove 00005 and restart the BE3 binary. The down migration drops social posts, media, previews, blocks, reactions, comments, saves, social receipts and outbox data. Keep 00004 applied so all training and training receipts survive. Reapply with `go run ./cmd/migrate up`. On any retained environment, take an owner-approved backup and use a reviewed rollback procedure before destructive DDL. If a binary rollback is needed without discarding social data, preserve the database first. BE3 readiness requires its exact schema version.
+
+## BE4-R1 retest (API-06)
+
+The reproduction used the reviewed worker at 04c5a7489990f71e7e30b41386260cf6072c51bf, a fresh test database on disposable PostgreSQL 17.12 and the deterministic processor. After three committed claims without completion, the original worker submitted a fourth attempt and recorded READY with attempts=4 and one processor call. The regression exited 1. The test of a completion within the third lease passed on the original worker.
+
+After the fix, a completion one microsecond before the third lease expired reached READY at attempt three even after the retention sweep. With the third lease expired, four concurrent worker polls and a concurrent late callback produced one transition to FAILED / PROCESSING_FAILED at attempt three and zero processor calls. The stored lease and local bytes were removed. Repeated polling, the late callback replay and cleanup past retention left the failure unchanged. The database contained zero new provider events, posts or outbox entries.
+
+Run from services/api with CUBECORE_API_REQUIRE_DB_TESTS=1 and the disposable database URL from the start instructions. Verification used Go 1.27.5 on Windows x64 and LLVM-MinGW for the race detector.
+
+| Command | Exit |
+| --- | --- |
+| Affected regression on the reviewed worker with only the regression test added | 1, reproduced fourth submission |
+| `go test -count=1 -v -run '^Test(Media\|ProviderEvent)' ./internal/social` | 0 |
+| `go test -count=1 ./...` | 0 |
+| `go test -race -count=1 ./...` | 0 |
+| `go vet ./...` | 0 |
+| `go mod verify` | 0 |
+| `go generate ./...` twice, generated files identical after each pass | 0 / 0 |
+| `pnpm verify` at repository root | 0 |
+
+A concurrent test run exited 1 while gqlgen was replacing its output. The full suite was rerun after both generation passes completed.
+
+The regression simulates a crash by committing a lease and omitting the completion, using a controlled clock to cross lease expiry. It exercises PostgreSQL row locks and a synthetic processor. Real provider submission and webhook delivery remain outside this retest. A worker must poll again for expiry to become FAILED. Previously over-claimed PROCESSING rows can reconcile without another submission and retain their historical attempt count.
+
+To roll back this fix, stop the media workers, revert BE4-R1 commit 36b3535 and restart the reviewed worker. Schema 00005 and the be4-posts-1 SDL are identical, so keep the migration applied. Rollback preserves recorded failures and does not restore discarded upload bytes. A new upload is required for those files. The reviewed worker can exceed the attempt ceiling on remaining PROCESSING jobs, so keep workers on one revision during the switch.
 
 ## Design and operational bounds
 

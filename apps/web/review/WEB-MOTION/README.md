@@ -39,7 +39,7 @@ Essential items come from the [catalog](../../../../docs/design/motion/README.md
 | Video upload and processing | Fixture | `UploadCube({phase, label})` (no ready hop under reduced motion; a hop in flight stops when it turns on) | Browser: layouts, reduced still, no geometric motion under reduced motion | Composer upload progress from BE4 upload events |
 | Success | Production: Timer save and sync. Fixture | `ActivityStatus state="done"` (last move, hop, check) | Browser: lands solved then check | Same component |
 | Error | Production: Timer save and sync. Fixture | `ActivityStatus state="failed"` (jam 18°, spring back, icon) | Browser and unit: jam commits nothing | Same component |
-| Reconnecting and sync | Production: Timer sync counted by committed receipts per operation ID (`syncTraining(..., onProgress)` reports `{done, conflicted, total}`). Fixture | `ActivityStatus progress={{done, total}}` | Unit: held response plus enqueue, conflict, lost acknowledgement, account switch. Browser: moves only on confirmation, lands solved; a conflict ends as an error with the count | Feed or draft outbox progress |
+| Reconnecting and sync | Production: Timer sync counted by committed receipts per operation ID over every operation the sync is accountable for (`syncTraining(..., onProgress)` reports `{done, conflicted, total}`). Fixture | `ActivityStatus progress={{done, total}}` | Unit: held response plus enqueue, late add, late stale edit, fenced pending edit, lost acknowledgement and replay, repeat, account switch. Browser: moves only on confirmation, lands solved; a conflict ends as an error with the count, also when another tab's late write is rejected | Feed or draft outbox progress |
 | Touch feedback | Production: every `Button` | CSS `:active` 90 ms, `snappy` release | WEB1/WEB2-UI regressions | None |
 | Double-tap like | Fixture | `DoubleTapLike` | Browser: likes once, never unlikes | Post media |
 | Reactions | Fixture | `ReactionButton` (hold 350 ms, drag, release; ArrowUp, arrows, Enter, Escape) | Browser: hold-drag and keyboard | Reaction mutation |
@@ -95,10 +95,10 @@ All runs used Linux (Ubuntu 24.04 container), Node 24.22.3, pnpm 9.11.0 and Chro
 | --- | --- | --- |
 | `pnpm install --frozen-lockfile` | 0 | Lockfile adds only `three@0.170.0` and `@types/three@0.169.0` to `packages/ui` |
 | `pnpm verify` | 0 | Specs, harness, lint, types, tests and builds |
-| `pnpm --filter web test:training` | 0 | 57/57 |
+| `pnpm --filter web test:training` | 0 | 59/59 |
 | `node docs/design/motion/prototypes/check-sequences.mjs` | 0 | 804 loader cases |
 | Motion unit suite | 0 | 10/10, including every 10 ms exit point over two loops (≤ 258 ms, ≤ 7 moves) |
-| Motion browser suite | 0 | 21/21 (list below) |
+| Motion browser suite | 0 | 22/22 (list below) |
 | WEB1 browser suite | 0 | 6/6, including the login cube motion, pause, resume and fallback |
 | WEB2 browser suite | 0 | 11/11 |
 | WEB2-UI browser suite | 0 | 9/9 |
@@ -125,6 +125,7 @@ The motion browser suite drives time with a paused Playwright clock, so threshol
 - reduced motion: upload ready keeps check and label with no hop, and no entry or exit in the fixture moves geometry; a hop held mid-flight is cancelled when the preference turns on
 - personal best: repeats, a stale same-account tab, remount and retry never celebrate
 - sync: complete only with every receipt; a conflict is reported and kept
+- sync: a write queued in a second tab of the same account during a held sync, then rejected, ends as a conflict ("1 of 2 confirmed. 1 in conflict"), never Sync complete
 - the first Space hold after a timed personal best starts the timer
 
 ### Cost against the base
@@ -205,11 +206,27 @@ Each finding was reproduced against `fb30fce` first; every regression test below
 
 Fix (`ff8b80f`): the celebration ends from the timer's own state (any hold, inspection or solve); no extra listener competes with the Timer input model, which is unchanged. A motion browser test reproduces it deterministically (3/3 failures before, 3/3 passes after). The BE2 suite then passed 10/10 clean uninstrumented runs, plus the full-suite run. Whether a given BE2 run sets a record depends on the solve times, so the deterministic test is the guard. Logs are under `review-fixes/be2/`.
 
+### Late writes during a running sync (retest of `0219aaf`)
+
+The retest found one P1 still open. Two tabs of account A: 8.00 is synced, the server revision moves on, a new attempt syncs with its response held, and the second tab edits 8.00. On release the new attempt was acknowledged, the late edit was sent and rejected with `STALE_REVISION`, it stayed queued with no receipt, and the first tab still said `Sync complete`.
+
+Cause: the outcome tracked only the operations queued when the sync started, while the sync loop kept sending operations queued later. A late rejection belonged to no tracked operation.
+
+Strategy: count everything the sync sends. Each operation joins the tracked set before it is sent, including operations queued after the sync started by this or another tab, and whatever is still queued when the sync ends (fenced behind a conflict or its parent) joins as pending. Done still needs a committed receipt by operation ID and conflicted a recorded rejection; nothing is discarded, no receipt is inferred and queue length is not used. The total can grow while a sync runs, and the terminal status says what happened: complete only when every tracked operation has a receipt, otherwise the partial or conflict message with counts. Transactions, replay, account isolation, account switch, expiry and the PT-BR/English messages are unchanged.
+
+| Check | Before (`0219aaf`) | After |
+| --- | --- | --- |
+| Two-tab late conflict, motion browser | Fails: outcome `done`, status `Sync complete`, 3 receipts, 1 queued `UPDATE` with `STALE_REVISION` | Passes: `1 of 2 confirmed. 1 in conflict, kept for review.`, same receipts and queue, no success check |
+| Unit: late add, late stale edit, fenced pending edit, late lost response with replay and an idempotent repeat | 3 tests fail | 59/59 |
+| Training browser TIMER-05/07 with the exact `Syncing…` text | Times out before the A/B switch (exit 1) | Waits for `Syncing… · 0 of 3 confirmed`; 7/7 with the hold, B isolation, original A queue and replay assertions unchanged |
+
+Full run at `9ecf0ff` after a production build, all exit 0 with no skipped tests: `pnpm verify`, `test:training` 59/59, check-sequences, motion unit 10/10, motion browser 22/22, training browser 7/7, BE2 2/2, post-drafts 5/5, WEB1 6/6, WEB2 11/11, WEB2-UI 9/9. Sanitized evidence (status text, receipt count, queue kinds and expected revisions, rejection codes) is in `review-fixes-2/` of the bundle.
+
 ## Decisions and limits
 
 - Production cubes use the CSS 3D renderer. It needs no WebGL context, costs nothing to load and matched the gallery at 20–110 px. WebGL is kept for large opt-in surfaces.
 - The first attempt in a session with no earlier best never celebrates; there is nothing to beat. Repeat-session attempts, ties, +2 that do not beat the best, DNF and replays never celebrate.
-- Sync says "Sync complete" only when every operation queued at the start has a committed receipt; conflicted operations stay queued for review.
+- Sync says "Sync complete" only when every operation it was accountable for (queued at the start, sent during the run, or still queued at the end) has a committed receipt; conflicted operations stay queued for review. Two tabs of one account share the queue, so the tab that syncs reports the other tab's late writes too.
 - The splash exit compresses the settle to the 250 ms exit budget instead of the gallery's 360 ms.
 - Profile open, theme transition and lesson completion are optional and not built (see the matrix).
 - The Timer frame comparison uses the training harness (React in development by default; `--react-production` for the shipped mode), not the production `/training` route with a real identity.

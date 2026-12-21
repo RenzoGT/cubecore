@@ -68,8 +68,23 @@ export function createFixture(options: { origin: string; now?: () => number }) {
     grantTtlMs: 60_000,
     /** One-shot TTLs used before grantTtlMs, e.g. an already expired grant. */
     nextTtlsMs: [] as number[],
+    /** One-shot TTLs for one post and purpose, used before the others. */
+    nextGrants: [] as {
+      postId: string;
+      purpose: PostMediaPurpose;
+      ttlMs: number;
+    }[],
     latencyMs: 0,
   };
+  /** Issued grants by serial: opaque IDs and times only, never URLs. */
+  const grants: {
+    serial: number;
+    postId: string;
+    purpose: PostMediaPurpose;
+    ttlMs: number;
+    issuedAt: number;
+    expiresAt: number;
+  }[] = [];
 
   const visible = (post: FeedPost) =>
     !revoked.has(post.id) && !deleted.has(post.id);
@@ -160,9 +175,24 @@ export function createFixture(options: { origin: string; now?: () => number }) {
       const found = find(postId);
       if (!found || !visible(found) || !found.media)
         throw { code: "UNAVAILABLE" };
-      const ttl = settings.nextTtlsMs.shift() ?? settings.grantTtlMs;
-      const expiresAt = now() + ttl;
+      const targeted = settings.nextGrants.findIndex(
+        (item) => item.postId === postId && item.purpose === purpose,
+      );
+      const ttl =
+        targeted >= 0
+          ? settings.nextGrants.splice(targeted, 1)[0]!.ttlMs
+          : (settings.nextTtlsMs.shift() ?? settings.grantTtlMs);
+      const issuedAt = now();
+      const expiresAt = issuedAt + ttl;
       tokens += 1;
+      grants.push({
+        serial: tokens,
+        postId,
+        purpose,
+        ttlMs: ttl,
+        issuedAt,
+        expiresAt,
+      });
       // The loopback media server checks expiry on the real clock.
       const realExpiry = Date.now() + ttl;
       const token = [postId, purpose, realExpiry, tokens].join(".");
@@ -198,6 +228,7 @@ export function createFixture(options: { origin: string; now?: () => number }) {
     settings,
     /** Sanitized call log: methods and opaque IDs only. */
     calls,
+    grants,
     hold(
       pattern: Partial<Call>,
       ignoreAbort = false,

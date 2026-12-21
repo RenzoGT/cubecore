@@ -378,6 +378,13 @@ const api = {
   queueGrantTtls(values: number[]) {
     fixture.settings.nextTtlsMs.push(...values);
   },
+  /** The next grant for this post and purpose lives ttlMs on the feed clock. */
+  queueGrant(postId: string, purpose: "POSTER" | "PLAYBACK", ttlMs: number) {
+    fixture.settings.nextGrants.push({ postId, purpose, ttlMs });
+  },
+  grants: () => fixture.grants.map((grant) => ({ ...grant })),
+  /** The feed's injected clock (ms). */
+  now: () => clock(),
   isDeleted: (id: string) => fixture.isDeleted(id),
   calls: () => fixture.calls.map((call) => ({ ...call })),
   receipt: (postId: string, revision: number) =>

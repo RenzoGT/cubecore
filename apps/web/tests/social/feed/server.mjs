@@ -59,19 +59,56 @@ export async function startFeedHarness(port = 0) {
     failRanges: new Map(),
     faultyTokens: new Set(),
     servedTokens: new Set(),
+    /**
+     * Test-owned expiry gates. The first request for a post and purpose
+     * parks its grant (by serial); every request of that serial then waits
+     * until the test releases it with the server time at which the expiry
+     * predicate runs, relative to the grant's own deadline.
+     */
+    mediaHolds: [],
   };
 
   function serveMedia(request, response, token) {
     const [postId, purpose, expires, serial] = token.split(".");
     const range = request.headers.range ?? null;
+    const arrivedAt = Date.now();
     const record = {
       postId,
       purpose,
       serial: Number(serial),
       range,
       status: 0,
+      // Sanitized timing relative to the grant's server deadline (ms).
+      arrival: arrivedAt - Number(expires),
+      check: null,
     };
     state.media.push(record);
+    const hold = state.mediaHolds.find(
+      (item) =>
+        item.serial === record.serial ||
+        (item.serial === null &&
+          item.postId === postId &&
+          item.purpose === purpose),
+    );
+    if (hold) {
+      if (hold.serial === null) {
+        hold.serial = record.serial;
+        hold.arrived({ serial: record.serial, deadline: Number(expires) });
+      }
+      record.held = true;
+      hold.parked.push((offsetMs) =>
+        respond(request, response, token, record, Number(expires) + offsetMs),
+      );
+      if (hold.offsetMs !== null) hold.parked.shift()(hold.offsetMs);
+      return;
+    }
+    respond(request, response, token, record, arrivedAt);
+  }
+
+  function respond(request, response, token, record, checkedAt) {
+    const [postId, purpose, expires] = token.split(".");
+    const range = record.range;
+    record.check = checkedAt - Number(expires);
     const send = (status, headers = {}, body) => {
       record.status = status;
       response.writeHead(status, {
@@ -81,8 +118,12 @@ export async function startFeedHarness(port = 0) {
       });
       response.end(body);
     };
+    if (response.destroyed) {
+      record.status = -1;
+      return;
+    }
     // A request starting after expiry fails; a started transfer can finish.
-    if (!postId || state.revoked.has(postId) || Date.now() > Number(expires))
+    if (!postId || state.revoked.has(postId) || checkedAt > Number(expires))
       return send(404);
     if (purpose === "POSTER")
       return send(
@@ -164,7 +205,33 @@ export async function startFeedHarness(port = 0) {
   return {
     url: "http://" + host + ":" + server.address().port,
     state,
+    /**
+     * Park the first grant that arrives for this post and purpose. Resolves
+     * `arrival` with its serial and server deadline; `release(offsetMs)` runs
+     * the expiry predicate for each of its requests at deadline + offsetMs.
+     */
+    holdMedia({ postId, purpose }) {
+      let arrived;
+      const hold = {
+        postId,
+        purpose,
+        serial: null,
+        offsetMs: null,
+        parked: [],
+        arrival: new Promise((done) => {
+          arrived = done;
+        }),
+        arrived: (value) => arrived(value),
+        release(offsetMs) {
+          hold.offsetMs = offsetMs;
+          for (const run of hold.parked.splice(0)) run(offsetMs);
+        },
+      };
+      state.mediaHolds.push(hold);
+      return hold;
+    },
     reset() {
+      for (const hold of state.mediaHolds.splice(0)) hold.release(-1);
       state.media.length = 0;
       state.revoked.clear();
       state.chunk = 0;

@@ -10,7 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { Brand } from "../../../components/brand";
 import { feedCopy } from "./copy.ts";
 import { browserConnectivity, ListView } from "./list-view.tsx";
@@ -138,6 +138,27 @@ export function FeedScreen({
     if (root) root.scrollTop = scroll.current[feed] ?? 0;
   }, [feed]);
 
+  // A pull belongs to the list that was active when it started. When another
+  // tab is selected first, a pointer still captured inside the old panel
+  // loses that capture now, so its gesture is cancelled before the release
+  // arrives and never commits in a hidden list. A released refresh is not
+  // captured any more and finishes in its own list.
+  const pointers = useRef(new Set<number>());
+  useLayoutEffect(() => {
+    for (const kind of feeds) {
+      const node = kind === feed ? null : panels.current[kind];
+      if (!node || pointers.current.size === 0) continue;
+      for (const element of [node, ...node.querySelectorAll("*")])
+        for (const pointerId of pointers.current)
+          if (element.hasPointerCapture(pointerId))
+            element.releasePointerCapture(pointerId);
+    }
+  }, [feed]);
+  const trackPointer = (event: PointerEvent<HTMLElement>) => {
+    if (event.type === "pointerdown") pointers.current.add(event.pointerId);
+    else pointers.current.delete(event.pointerId);
+  };
+
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
     let next: HomeFeed | null = null;
     if (event.key === "ArrowLeft" || event.key === "ArrowRight")
@@ -216,6 +237,7 @@ export function FeedScreen({
   const page = (kind: HomeFeed) => (
     <RefreshablePage
       list={lists[kind]}
+      active={kind === feed}
       Refreshable={Refreshable}
       label={copy.refresh}
       refreshingLabel={copy.refreshing}
@@ -226,7 +248,13 @@ export function FeedScreen({
   const TabPages = motion?.TabPages;
 
   return (
-    <section className="sf-screen sf-home" aria-labelledby={id + "-title"}>
+    <section
+      className="sf-screen sf-home"
+      aria-labelledby={id + "-title"}
+      onPointerDownCapture={trackPointer}
+      onPointerUpCapture={trackPointer}
+      onPointerCancelCapture={trackPointer}
+    >
       <h1 id={id + "-title"} className="sf-visually-hidden">
         {copy.feedLabel}
       </h1>
@@ -320,12 +348,14 @@ export function FeedScreen({
 
 function RefreshablePage({
   list,
+  active,
   Refreshable,
   label,
   refreshingLabel,
   children,
 }: {
   list: FeedList;
+  active: boolean;
   Refreshable: NonNullable<FeedMotion["Refreshable"]>;
   label: string;
   refreshingLabel: string;
@@ -336,9 +366,19 @@ function RefreshablePage({
     list.getState,
     list.getState,
   );
+  // Only the selected list commits a pull. A gesture that outlived its tab
+  // (see FeedScreen) resolves without a request or a success announcement.
+  const owner = useRef(active);
+  useLayoutEffect(() => {
+    owner.current = active;
+  }, [active]);
+  const onRefresh = useCallback(
+    () => (owner.current ? list.refresh() : Promise.resolve()),
+    [list],
+  );
   return (
     <Refreshable
-      onRefresh={list.refresh.bind(list)}
+      onRefresh={onRefresh}
       refreshing={state.refreshing}
       label={label}
       refreshingLabel={refreshingLabel}

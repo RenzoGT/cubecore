@@ -6,9 +6,10 @@
 // where [parts] is a comma list of stills, layouts, clips and pull (default:
 // all). "pull" films the real shared PullToRefresh frame by frame on a paused
 // Playwright clock (so the headless frame budget never downgrades the cube)
-// and needs ffmpeg on PATH to encode clips/pull-{early,touch}-<theme>.{webm,gif}:
+// and needs ffmpeg on PATH to encode clips/pull-{early,touch,tab}-<theme>.{webm,gif}:
 // "early" holds a 30 px touch (15 px open, cube already showing) and returns
-// it to the start; "touch" is a short pull and a full pull with a held request.
+// it to the start; "touch" is a short pull and a full pull with a held request;
+// "tab" selects For you with the keyboard during a held 180 px pull.
 // Output: <out>/stills/*.png (390x844 at 2x unless named otherwise),
 // <out>/clips/*.webm and <out>/keyboard-proof.json.
 import { spawnSync } from "node:child_process";
@@ -435,6 +436,32 @@ async function pullDemo(theme, variant = "touch") {
     }
     await touch("touchEnd");
     await shoot(30);
+  } else if (variant === "tab") {
+    // WEB4-A-R2-F2: a held 180 px touch pull in Following, then the keyboard
+    // selects For you before the finger lifts. The abandoned pull retracts
+    // and Following is not refreshed; returning shows it untouched.
+    const firstPages = (kind) =>
+      page.evaluate(
+        (k) =>
+          window.feedFixture
+            .calls()
+            .filter((c) => c.method === "postFeed" && c.kind === k && !c.after)
+            .length,
+        kind,
+      );
+    const before = await firstPages("FOLLOWING");
+    await pull(180, 18, false);
+    await shoot(20);
+    await page.getByRole("tab", { name: "Seguindo" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await shoot(30);
+    await touch("touchEnd");
+    await shoot(30);
+    await page.getByRole("tab", { name: "Seguindo" }).click();
+    await shoot(40);
+    const after = await firstPages("FOLLOWING");
+    if (after !== before) throw new Error("the hidden list was refreshed");
+    console.log(`tab ${theme}: Following first pages ${before} -> ${after}`);
   } else {
     // A short pull springs back without fetching.
     await pull(70, 10);
@@ -511,6 +538,7 @@ try {
     for (const theme of ["light", "dark"]) {
       await pullDemo(theme, "early");
       await pullDemo(theme, "touch");
+      await pullDemo(theme, "tab");
     }
   }
 } finally {

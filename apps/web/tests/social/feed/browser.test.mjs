@@ -46,8 +46,9 @@ after(async () => {
   await server?.close();
 });
 
-async function open(t, view = {}, context = {}) {
+async function open(t, view = {}, context = {}, prepare) {
   server.reset();
+  prepare?.();
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 1,
@@ -553,63 +554,6 @@ test("a failed byte range renews playback once and continues without a loop", as
   assert.equal(await videosWithSource(page), 0);
   await card(page, 4).getByRole("button", { name: "Tentar de novo" }).click();
   await playing(page, 4);
-});
-
-test("an expired playback grant is renewed for requests that start after expiry", async (t) => {
-  const { page } = await open(t);
-  await waitForArticles(page, 1);
-  // The first PLAYBACK grant expires before the player's first byte request.
-  await page.waitForTimeout(300);
-  await fx(page, () => window.feedFixture.queueGrantTtls([1]));
-  await play(page, 1);
-  const media = server.state.media.filter((m) => m.purpose === "PLAYBACK");
-  assert.equal(media[0].status, 404, "a request starting after expiry fails");
-  assert.ok(
-    media.at(-1).serial > media[0].serial && media.at(-1).status === 206,
-    "the renewed grant serves bytes",
-  );
-  assert.equal((await grants(page, "PLAYBACK")).length, 2);
-  assert.equal(
-    await card(page, 1)
-      .getByText("Não foi possível reproduzir o vídeo.")
-      .count(),
-    0,
-  );
-  // An expired poster grant is renewed once too. Let the nearby posters
-  // settle first so the one-shot short TTL goes to this card's next grant.
-  const posterLoaded = (id) =>
-    page.waitForFunction((postId) => {
-      const img = document.querySelector(
-        `article[data-post="${postId}"] .sf-video-poster`,
-      );
-      return !!img && img.complete && img.naturalWidth > 0;
-    }, id);
-  await card(page, 4).scrollIntoViewIfNeeded();
-  await posterLoaded(p(4));
-  await page.waitForTimeout(400);
-  const before = server.state.media.length;
-  await fx(page, () => window.feedFixture.queueGrantTtls([1]));
-  await fx(
-    page,
-    (id) => window.feedFixture.emit({ kind: "post", postId: id }),
-    p(4),
-  );
-  const renewed = () =>
-    server.state.media
-      .slice(before)
-      .some((m) => m.purpose === "POSTER" && m.status === 200);
-  for (let i = 0; i < 50 && !renewed(); i += 1) await page.waitForTimeout(100);
-  await posterLoaded(p(4));
-  const posters = server.state.media
-    .slice(before)
-    .filter((m) => m.purpose === "POSTER");
-  assert.deepEqual(
-    posters.map((m) => [m.postId, m.status]),
-    [
-      [p(4), 404],
-      [p(4), 200],
-    ],
-  );
 });
 
 test("slow grants for recycled cards are dropped and unavailable media is neutral", async (t) => {
@@ -1638,6 +1582,212 @@ test("pull: tab changes during a pull keep each list, scroll and status isolated
   assert.equal(await firstPages(page, "DISCOVERY"), 1);
 });
 
+// WEB4-A-R2-F2: a pull that still owns its pointer when another tab is
+// selected is abandoned. Panels are addressed by their tab, not by visibility.
+const tabNames = { FOLLOWING: "Seguindo", DISCOVERY: "Para você" };
+async function panelOf(page, kind) {
+  const tabId = await page
+    .getByRole("tab", { name: tabNames[kind] })
+    .getAttribute("id");
+  return page.locator(`[role=tabpanel][aria-labelledby="${tabId}"]`);
+}
+async function panelState(page, kind) {
+  const target = await panelOf(page, kind);
+  return target.evaluate((node) => {
+    const ptr = node.querySelector(".cc-ptr");
+    return {
+      hidden: node.hidden,
+      pull:
+        parseFloat(getComputedStyle(ptr).getPropertyValue("--cc-pull")) || 0,
+      refreshing: !!ptr.querySelector(".cc-ptr-band [role=status]"),
+      announced:
+        node.querySelector(".sf-list > [role=status]")?.textContent ?? "",
+    };
+  });
+}
+// Logs capture and release on the panel's scroller in the order the browser
+// delivers them (no positions, no content).
+async function watchCapture(page, kind) {
+  const target = await panelOf(page, kind);
+  await target.locator(".cc-ptr-scroller").evaluate((scroller) => {
+    window.captureOrder = [];
+    const log = (event) => {
+      if (event.type === "pointerup" || event.target === scroller)
+        window.captureOrder.push(event.type);
+    };
+    for (const type of ["gotpointercapture", "lostpointercapture"])
+      scroller.addEventListener(type, log);
+    window.addEventListener("pointerup", log, true);
+  });
+}
+async function waitFirstArticle(page, kind) {
+  const first = (kind === "FOLLOWING" ? followingPosts() : discoveryPosts())[0];
+  await (await panelOf(page, kind))
+    .locator(`article[data-post="${first.id}"]`)
+    .waitFor();
+}
+
+test("pull: selecting another tab before release abandons the pull in both directions at 71/72/90 px", async (t) => {
+  const { page } = await open(t);
+  await waitForArticles(page, 8);
+  const directions = [
+    ["FOLLOWING", "DISCOVERY", "ArrowRight"],
+    ["DISCOVERY", "FOLLOWING", "ArrowLeft"],
+  ];
+  const results = [];
+  // Effective distances 71, 72 and 90 px at 0.5 resistance.
+  for (const [from, to, key] of directions)
+    for (const dy of [142, 144, 180]) {
+      await page.getByRole("tab", { name: tabNames[from] }).click();
+      await waitFirstArticle(page, from);
+      await page.waitForFunction(
+        () =>
+          !document.querySelector(
+            "[role=tabpanel]:not([hidden]) .cc-ptr-band [role=status]",
+          ),
+      );
+      const before = {
+        [from]: await firstPages(page, from),
+        [to]: await firstPages(page, to),
+      };
+      await watchCapture(page, from);
+      const start = await pullStart(page);
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(start.x, start.y + dy, { steps: 12 });
+      await page.waitForFunction(() =>
+        window.captureOrder.includes("gotpointercapture"),
+      );
+      assert.ok(
+        Math.abs((await panelState(page, from)).pull - dy / 2) < 0.5,
+        `${from} ${dy / 2} px pulled before the switch`,
+      );
+      // Keyboard tab navigation while the mouse is still pressed.
+      await page.getByRole("tab", { name: tabNames[from] }).focus();
+      await page.keyboard.press(key);
+      await waitFirstArticle(page, to);
+      assert.equal((await panelState(page, from)).hidden, true);
+      const loaded = await firstPages(page, to);
+      await page.mouse.up();
+      await page.waitForFunction(() =>
+        window.captureOrder.includes("pointerup"),
+      );
+      // The abandoned pull never commits: no request, no status, no success.
+      await page.waitForFunction(
+        async ([kind]) => {
+          const tab = [...document.querySelectorAll("[role=tab]")].find((el) =>
+            el.getAttribute("aria-controls")?.endsWith(kind),
+          );
+          const node = document.getElementById(
+            tab.getAttribute("aria-controls"),
+          );
+          const ptr = node.querySelector(".cc-ptr");
+          return (
+            (parseFloat(getComputedStyle(ptr).getPropertyValue("--cc-pull")) ||
+              0) < 0.5 && !ptr.querySelector(".cc-ptr-band [role=status]")
+          );
+        },
+        [from],
+      );
+      const state = await panelState(page, from);
+      const order = await page.evaluate(() => window.captureOrder);
+      const lost = order.indexOf("lostpointercapture");
+      results.push({
+        case: `${from} ${dy / 2} px`,
+        requests: (await firstPages(page, from)) - before[from],
+        announced: state.announced,
+        refreshing: state.refreshing,
+        // The newly selected list only loads its own first page, if it had none.
+        otherList: (await firstPages(page, to)) - loaded,
+        lostBeforeRelease:
+          lost > order.indexOf("gotpointercapture") &&
+          lost < order.indexOf("pointerup"),
+      });
+      t.diagnostic(JSON.stringify(results.at(-1)) + " " + order.join(","));
+    }
+  // No request, status or success for the hidden list in any case, and the
+  // capture is really lost before the release reaches the page.
+  assert.deepEqual(
+    results,
+    results.map((item) => ({
+      case: item.case,
+      requests: 0,
+      announced: "",
+      refreshing: false,
+      otherList: 0,
+      lostBeforeRelease: true,
+    })),
+  );
+});
+
+test("pull: a tab change before release is abandoned for touch with a secondary finger and in reduced motion; a short pull and the control still behave", async (t) => {
+  const { page, context } = await open(
+    t,
+    {},
+    { hasTouch: true, reducedMotion: "reduce" },
+  );
+  await waitForArticles(page, 8);
+  const cdp = await context.newCDPSession(page);
+  const touch = (type, points) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+
+  // Touch pull in Following, a second finger lands and lifts, then the
+  // keyboard selects For you before the owning finger lifts.
+  await watchCapture(page, "FOLLOWING");
+  const start = await pullStart(page);
+  const owner = (dy) => ({ x: start.x, y: start.y + dy, id: 1 });
+  await touch("touchStart", [owner(0)]);
+  for (let i = 1; i <= 15; i += 1) await touch("touchMove", [owner(i * 12)]);
+  await page.waitForFunction(() =>
+    window.captureOrder.includes("gotpointercapture"),
+  );
+  const second = { x: start.x - 120, y: start.y + 260, id: 2 };
+  await touch("touchStart", [owner(180), second]);
+  await touch("touchMove", [owner(180)]);
+  assert.ok(Math.abs((await panelState(page, "FOLLOWING")).pull - 90) < 0.5);
+  await page.getByRole("tab", { name: "Seguindo" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await waitFirstArticle(page, "DISCOVERY");
+  await touch("touchEnd", []);
+  await page.waitForFunction(() =>
+    window.captureOrder.includes("lostpointercapture"),
+  );
+  await page.getByRole("tab", { name: "Seguindo" }).click();
+  await retracted(page);
+  let state = await panelState(page, "FOLLOWING");
+  assert.equal(
+    await firstPages(page, "FOLLOWING"),
+    1,
+    "touch: no hidden refresh",
+  );
+  assert.notEqual(state.announced, "Feed atualizado");
+
+  // Same list, no switch: 71 px stays put, 72 px refreshes once (reduced motion).
+  await mousePull(page, { dy: 142 });
+  await retracted(page);
+  assert.equal(await firstPages(page, "FOLLOWING"), 1, "71 px");
+  await mousePull(page, { dy: 144 });
+  await page.waitForFunction(
+    () =>
+      window.feedFixture
+        .calls()
+        .filter(
+          (c) =>
+            c.method === "postFeed" &&
+            c.kind === "FOLLOWING" &&
+            c.after === null,
+        ).length === 2,
+  );
+  await retracted(page);
+  await page.waitForFunction(
+    () =>
+      document.querySelector(
+        "[role=tabpanel]:not([hidden]) .sf-list > [role=status]",
+      )?.textContent === "Feed atualizado",
+  );
+  assert.equal(await firstPages(page, "DISCOVERY"), 1);
+});
+
 test("pull: keyboard action, locales, themes and layouts; no persistent control or invisible hit target", async (t) => {
   const { page } = await open(t);
   await waitForArticles(page, 8);
@@ -1788,7 +1938,116 @@ test("pull: reduced motion still refreshes, announces and retracts", async (t) =
   assert.equal(await firstPages(page, "FOLLOWING"), 2);
 });
 
-// WEB4-A-F2: the client enforces the PLAYBACK grant deadline itself.
+// WEB4-A-R2-F1: the server deadline is decided per grant, not by timing.
+// The first request of the original grant is parked at the loopback server,
+// identified by serial, and its expiry predicate runs at a test-chosen
+// server time relative to that grant's own deadline. The client lease stays
+// valid (60 s), so the original request is always observable.
+const posterLoaded = (page, id) =>
+  page.waitForFunction((postId) => {
+    const img = document.querySelector(
+      `article[data-post="${postId}"] .sf-video-poster`,
+    );
+    return !!img && img.complete && img.naturalWidth > 0;
+  }, id);
+const grantLog = (page, id, purpose) =>
+  fx(
+    page,
+    ([postId, kind]) =>
+      window.feedFixture
+        .grants()
+        .filter((g) => g.postId === postId && g.purpose === kind),
+    [id, purpose],
+  );
+const mediaOf = (id, purpose) =>
+  server.state.media.filter((m) => m.postId === id && m.purpose === purpose);
+
+test("media deadline: the original POSTER and PLAYBACK grant is served when checked at or before its server deadline", async (t) => {
+  for (const purpose of ["POSTER", "PLAYBACK"])
+    for (const offset of [-1, 0]) {
+      let hold;
+      const { page } = await open(t, {}, {}, () => {
+        hold = server.holdMedia({ postId: p(1), purpose });
+      });
+      await waitForArticles(page, 1);
+      if (purpose === "PLAYBACK")
+        await card(page, 1).locator(".sf-video-play").click();
+      const original = await hold.arrival;
+      hold.release(offset);
+      if (purpose === "POSTER") await posterLoaded(page, p(1));
+      else await playing(page, 1);
+      const media = mediaOf(p(1), purpose);
+      const issued = await grantLog(page, p(1), purpose);
+      t.diagnostic(
+        JSON.stringify({
+          purpose,
+          offset,
+          requests: media.map((m) => [m.serial, m.check, m.status]),
+        }),
+      );
+      assert.deepEqual(
+        issued.map((g) => g.serial),
+        [original.serial],
+        `${purpose} ${offset}: one grant, no renewal`,
+      );
+      assert.ok(media.length >= 1 && media[0].held);
+      for (const m of media) {
+        assert.equal(m.serial, original.serial);
+        assert.equal(m.check, offset, "checked at deadline " + offset);
+        assert.equal(m.status, purpose === "POSTER" ? 200 : 206);
+      }
+    }
+});
+
+test("media deadline: an original POSTER and PLAYBACK request checked after its server deadline gets 404 and a distinct authorized replacement succeeds", async (t) => {
+  for (const purpose of ["POSTER", "PLAYBACK"]) {
+    let hold;
+    const { page } = await open(t, {}, {}, () => {
+      hold = server.holdMedia({ postId: p(1), purpose });
+    });
+    await waitForArticles(page, 1);
+    if (purpose === "PLAYBACK")
+      await card(page, 1).locator(".sf-video-play").click();
+    const original = await hold.arrival;
+    hold.release(1);
+    if (purpose === "POSTER") await posterLoaded(page, p(1));
+    else await playing(page, 1);
+    const media = mediaOf(p(1), purpose);
+    const issued = await grantLog(page, p(1), purpose);
+    t.diagnostic(
+      JSON.stringify({
+        purpose,
+        offset: 1,
+        requests: media.map((m) => [m.serial, m.check, m.status]),
+      }),
+    );
+    const first = media.filter((m) => m.serial === original.serial);
+    const replacement = media.filter((m) => m.serial !== original.serial);
+    assert.equal(first[0].held, true);
+    assert.equal(first[0].check, 1, "checked 1 ms after the deadline");
+    assert.equal(first[0].status, 404, "the original request is refused");
+    assert.ok(first.every((m) => m.status === 404 || m.status === -1));
+    // Exactly one renewal through the authorized grant path, by serial.
+    assert.equal(issued.length, 2);
+    assert.equal(issued[0].serial, original.serial);
+    assert.notEqual(issued[1].serial, original.serial);
+    assert.ok(replacement.length >= 1);
+    for (const m of replacement) {
+      assert.equal(m.serial, issued[1].serial);
+      assert.equal(m.status, purpose === "POSTER" ? 200 : 206);
+    }
+    assert.equal(
+      await card(page, 1)
+        .getByText("Não foi possível reproduzir o vídeo.")
+        .count(),
+      0,
+    );
+  }
+});
+
+// WEB4-A-F2: the client enforces the PLAYBACK grant deadline itself, on the
+// feed's injected clock. Grants are targeted by post and purpose, and source
+// changes are recorded synchronously (feed clock, serial, position, buffer).
 const videoState = (page, n) =>
   card(page, n)
     .locator("video")
@@ -1798,37 +2057,112 @@ const videoState = (page, n) =>
       time: video.currentTime,
     }));
 const playbackGrants = async (page) => (await grants(page, "PLAYBACK")).length;
+const untilClock = (page, at) =>
+  page.waitForFunction((t) => window.feedFixture.now() >= t, at, {
+    timeout: 10_000,
+  });
+async function watchSource(page, n) {
+  await card(page, n)
+    .locator("video")
+    .evaluate((video) => {
+      const serialOf = (url) =>
+        url
+          ? Number(decodeURIComponent(url.split("/media/")[1]).split(".")[3])
+          : null;
+      const ahead = () => {
+        const b = video.buffered;
+        for (let i = 0; i < b.length; i += 1)
+          if (b.start(i) <= video.currentTime && b.end(i) > video.currentTime)
+            return b.end(i) - video.currentTime;
+        return 0;
+      };
+      window.sourceLog = [];
+      const log = (kind, url) =>
+        window.sourceLog.push({
+          kind,
+          at: window.feedFixture.now(),
+          serial: serialOf(url),
+          time: video.currentTime,
+          ahead: ahead(),
+          paused: video.paused,
+        });
+      const descriptor = Object.getOwnPropertyDescriptor(
+        window.HTMLMediaElement.prototype,
+        "src",
+      );
+      Object.defineProperty(video, "src", {
+        configurable: true,
+        get: () => descriptor.get.call(video),
+        set: (url) => {
+          log("attach", url);
+          descriptor.set.call(video, url);
+        },
+      });
+      video.removeAttribute = (name) => {
+        if (name === "src") log("detach", video.getAttribute("src"));
+        return window.Element.prototype.removeAttribute.call(video, name);
+      };
+    });
+}
+const sourceLog = (page) => page.evaluate(() => window.sourceLog);
 
-test("expiry: an 800 ms grant on the 2 s clip is detached at its deadline and renewed once while playing", async (t) => {
+test("expiry: a buffered, playing 800 ms grant is detached at its client deadline and renewed once", async (t) => {
   const { page, consoleText } = await open(t);
   await waitForArticles(page, 2);
-  await page.waitForTimeout(300);
-  await fx(page, () => window.feedFixture.queueGrantTtls([800]));
-  await play(page, 1);
-  const first = (await videoState(page, 1)).src;
-  const issued = Date.now();
-  // Before the deadline the original source plays.
-  await page.waitForTimeout(400);
-  assert.equal((await videoState(page, 1)).src, first);
-  // After it, the expired source is gone and one authorized renewal resumes.
-  await page.waitForFunction(
-    ([id, url]) => {
-      const video = document.querySelector(`article[data-post="${id}"] video`);
-      return video.getAttribute("src") && video.getAttribute("src") !== url;
-    },
-    [p(1), first],
+  await fx(
+    page,
+    (id) => window.feedFixture.queueGrant(id, "PLAYBACK", 800),
+    p(1),
   );
-  assert.ok(Date.now() - issued >= 700, "not detached early");
+  await watchSource(page, 1);
+  await play(page, 1);
+  await page.waitForFunction(() =>
+    window.sourceLog.some(
+      (e) => e.kind === "attach" && e.serial !== window.sourceLog[0].serial,
+    ),
+  );
   await playing(page, 1);
+  const [original, renewed] = await grantLog(page, p(1), "PLAYBACK");
+  const log = await sourceLog(page);
+  const detach = log.find((e) => e.kind === "detach");
+  t.diagnostic(
+    JSON.stringify({
+      deadline: 0,
+      events: log.map((e) => [
+        e.kind,
+        e.serial,
+        Math.round(e.at - original.expiresAt),
+      ]),
+      ahead: detach.ahead,
+    }),
+  );
+  assert.equal(original.ttlMs, 800);
+  // Attached once, then detached at, not before, its own deadline.
+  assert.deepEqual(
+    log.map((e) => [e.kind, e.serial]),
+    [
+      ["attach", original.serial],
+      ["detach", original.serial],
+      ["attach", renewed.serial],
+    ],
+  );
+  assert.ok(detach.at >= original.expiresAt, "not detached early");
+  assert.equal(detach.paused, true);
+  assert.ok(detach.ahead > 0, "the source was buffered past its position");
+  assert.notEqual(renewed.serial, original.serial);
   assert.equal(await playbackGrants(page), 2);
   const after = await videoState(page, 1);
-  assert.ok(after.time >= 0.5, "resumed near the deadline position");
-  assert.equal(
-    server.state.media.filter(
-      (m) => m.purpose === "PLAYBACK" && m.status === 404,
-    ).length,
-    0,
-    "no request ever used the expired grant",
+  assert.ok(
+    after.time >= detach.time - 0.05,
+    "resumed at the deadline position",
+  );
+  // Every request of the original grant started before its server deadline.
+  const media = mediaOf(p(1), "PLAYBACK");
+  assert.ok(media.every((m) => m.status === 206));
+  assert.ok(
+    media
+      .filter((m) => m.serial === original.serial)
+      .every((m) => m.check <= 0),
   );
   assert.deepEqual(
     consoleText.filter((line) => line.startsWith("pageerror")),
@@ -1836,13 +2170,16 @@ test("expiry: an 800 ms grant on the 2 s clip is detached at its deadline and re
   );
 });
 
-test("expiry: a paused video drops its expired source; resume asks for a fresh grant at the same position", async (t) => {
+test("expiry: a buffered, paused source is detached at its deadline; resume asks for a fresh grant at the same position", async (t) => {
   const { page } = await open(t);
   await waitForArticles(page, 2);
-  await page.waitForTimeout(300);
-  await fx(page, () => window.feedFixture.queueGrantTtls([800]));
+  await fx(
+    page,
+    (id) => window.feedFixture.queueGrant(id, "PLAYBACK", 800),
+    p(1),
+  );
+  await watchSource(page, 1);
   await play(page, 1);
-  const first = (await videoState(page, 1)).src;
   await page.waitForFunction(
     (id) =>
       document.querySelector(`article[data-post="${id}"] video`).currentTime >
@@ -1851,32 +2188,102 @@ test("expiry: a paused video drops its expired source; resume asks for a fresh g
   );
   await card(page, 1).getByRole("button", { name: "Pausar vídeo" }).click();
   const pausedAt = (await videoState(page, 1)).time;
-  await page.waitForFunction(
-    (id) =>
-      !document
-        .querySelector(`article[data-post="${id}"] video`)
-        .hasAttribute("src"),
-    p(1),
-    { timeout: 3000 },
+  await page.waitForFunction(() =>
+    window.sourceLog.some((e) => e.kind === "detach"),
   );
+  const [original] = await grantLog(page, p(1), "PLAYBACK");
+  const detach = (await sourceLog(page)).find((e) => e.kind === "detach");
+  assert.ok(detach.at >= original.expiresAt, "not detached early");
+  assert.ok(detach.ahead > 0, "the paused source was buffered");
+  assert.equal(detach.serial, original.serial);
   assert.equal(await playbackGrants(page), 1, "no renewal while paused");
-  await page.waitForTimeout(500);
+  // Half a second later on the feed clock: still no source and no renewal.
+  await untilClock(page, original.expiresAt + 500);
   assert.equal(await playbackGrants(page), 1, "still none");
+  assert.equal((await videoState(page, 1)).src, null);
   await card(page, 1)
     .getByRole("button", { name: "Reproduzir vídeo", exact: true })
     .click();
   await playing(page, 1);
-  const resumed = await videoState(page, 1);
-  assert.notEqual(resumed.src, first);
+  const [, renewed] = await grantLog(page, p(1), "PLAYBACK");
+  assert.notEqual(renewed.serial, original.serial);
   assert.equal(await playbackGrants(page), 2);
-  assert.ok(resumed.time >= pausedAt - 0.05, "kept its position");
+  assert.ok(
+    (await videoState(page, 1)).time >= pausedAt - 0.05,
+    "kept its position",
+  );
+});
+
+test("expiry: the client deadline is enforced even when the original grant never reaches the server", async (t) => {
+  const { page } = await open(t);
+  await waitForArticles(page, 2);
+  await fx(
+    page,
+    (id) => window.feedFixture.queueGrant(id, "PLAYBACK", 800),
+    p(1),
+  );
+  // Stall the original grant's requests in the browser; later grants pass.
+  let stalledSerial = null;
+  const stalled = [];
+  await page.route("**/media/**", (route) => {
+    const token = decodeURIComponent(
+      new URL(route.request().url()).pathname.slice(7),
+    );
+    const [id, purpose, , serial] = token.split(".");
+    if (
+      purpose === "PLAYBACK" &&
+      id === p(1) &&
+      (stalledSerial ?? Number(serial)) === Number(serial)
+    ) {
+      stalledSerial = Number(serial);
+      stalled.push(route);
+      return;
+    }
+    return route.continue();
+  });
+  await watchSource(page, 1);
+  await card(page, 1).locator(".sf-video-play").click();
+  await page.waitForFunction(() =>
+    window.sourceLog.some((e) => e.kind === "detach"),
+  );
+  await playing(page, 1);
+  const [original, renewed] = await grantLog(page, p(1), "PLAYBACK");
+  const log = await sourceLog(page);
+  const detach = log.find((e) => e.kind === "detach");
+  assert.equal(stalledSerial, original.serial);
+  assert.ok(
+    stalled.length >= 1,
+    "the original request was held in the browser",
+  );
+  assert.ok(detach.at >= original.expiresAt, "detached at the client deadline");
+  assert.deepEqual(
+    log.map((e) => [e.kind, e.serial]),
+    [
+      ["attach", original.serial],
+      ["detach", original.serial],
+      ["attach", renewed.serial],
+    ],
+  );
+  const media = mediaOf(p(1), "PLAYBACK");
+  assert.ok(
+    !media.some((m) => m.serial === original.serial),
+    "never reached the server",
+  );
+  assert.ok(
+    media.length >= 1 &&
+      media.every((m) => m.serial === renewed.serial && m.status === 206),
+  );
+  for (const route of stalled) await route.abort().catch(() => {});
 });
 
 test("expiry: failed renewal shows a retry, repeated instant expiry stops without a loop, retry plays", async (t) => {
   const { page } = await open(t);
   await waitForArticles(page, 2);
-  await page.waitForTimeout(300);
-  await fx(page, () => window.feedFixture.queueGrantTtls([800]));
+  await fx(
+    page,
+    (id) => window.feedFixture.queueGrant(id, "PLAYBACK", 800),
+    p(1),
+  );
   await play(page, 1);
   await fx(page, () =>
     window.feedFixture.fail(
@@ -1910,7 +2317,11 @@ test("expiry: failed renewal shows a retry, repeated instant expiry stops withou
   await card(page, 1)
     .getByText("Não foi possível reproduzir o vídeo.")
     .waitFor({ timeout: 3000 });
-  await page.waitForTimeout(800);
+  // 800 ms past the last instant deadline on the feed clock: no third grant.
+  await untilClock(
+    page,
+    (await grantLog(page, p(1), "PLAYBACK")).at(-1).expiresAt + 800,
+  );
   assert.equal(await playbackGrants(page), before + 2, "bounded renewal");
   await fx(page, () => window.feedFixture.setGrantTtl(60_000));
   await card(page, 1).getByRole("button", { name: "Tentar de novo" }).click();
@@ -1920,9 +2331,12 @@ test("expiry: failed renewal shows a retry, repeated instant expiry stops withou
 test("expiry: guards belong to one source; stop, revocation, logout and unmount clear them", async (t) => {
   const { page, consoleText } = await open(t);
   await waitForArticles(page, 2);
-  await page.waitForTimeout(300);
   // A newer source survives the older source's deadline.
-  await fx(page, () => window.feedFixture.queueGrantTtls([800]));
+  await fx(
+    page,
+    (id) => window.feedFixture.queueGrant(id, "PLAYBACK", 800),
+    p(1),
+  );
   await play(page, 1);
   await fx(
     page,
@@ -1932,7 +2346,10 @@ test("expiry: guards belong to one source; stop, revocation, logout and unmount 
   await card(page, 1).locator(".sf-video-play").waitFor();
   await play(page, 1);
   const newer = (await videoState(page, 1)).src;
-  await page.waitForTimeout(1200);
+  // Past the older source's deadline on the feed clock.
+  const [older] = await grantLog(page, p(1), "PLAYBACK");
+  assert.equal(older.ttlMs, 800);
+  await untilClock(page, older.expiresAt + 400);
   const state = await videoState(page, 1);
   assert.equal(state.src, newer, "the old deadline left the new source alone");
   assert.equal(state.paused, false);
@@ -1944,7 +2361,11 @@ test("expiry: guards belong to one source; stop, revocation, logout and unmount 
     (id) => window.feedFixture.emit({ kind: "post", postId: id }),
     p(1),
   );
-  await fx(page, () => window.feedFixture.queueGrantTtls([600]));
+  await fx(
+    page,
+    (id) => window.feedFixture.queueGrant(id, "PLAYBACK", 600),
+    p(1),
+  );
   await play(page, 1);
   await fx(page, () => window.feedFixture.scrollTo(2400));
   await page.waitForFunction(
@@ -1955,22 +2376,35 @@ test("expiry: guards belong to one source; stop, revocation, logout and unmount 
     p(1),
   );
   const afterStop = await playbackGrants(page);
-  await page.waitForTimeout(900);
+  await untilClock(
+    page,
+    (await grantLog(page, p(1), "PLAYBACK")).at(-1).expiresAt + 300,
+  );
   assert.equal(await playbackGrants(page), afterStop, "no renewal after stop");
 
   // Logout and unmount with a pending deadline: nothing fires afterwards.
   await fx(page, () => window.feedFixture.scrollTo(0));
-  await fx(page, () => window.feedFixture.queueGrantTtls([600]));
+  await fx(
+    page,
+    (id) => window.feedFixture.queueGrant(id, "PLAYBACK", 600),
+    p(1),
+  );
   await play(page, 1);
   await fx(page, () => window.feedFixture.emit({ kind: "session" }));
   const afterLogout = await playbackGrants(page);
   await fx(page, () => window.feedFixture.reset());
   await waitForArticles(page, 2);
-  await page.waitForTimeout(300);
-  await fx(page, () => window.feedFixture.queueGrantTtls([600]));
+  await fx(
+    page,
+    (id) => window.feedFixture.queueGrant(id, "PLAYBACK", 600),
+    p(1),
+  );
   await play(page, 1);
   await fx(page, () => window.feedFixture.render({ screen: "saved" }));
-  await page.waitForTimeout(900);
+  await untilClock(
+    page,
+    (await grantLog(page, p(1), "PLAYBACK")).at(-1).expiresAt + 300,
+  );
   assert.ok(afterLogout >= 1);
   assert.equal(
     (await calls(page, "postMediaGrant")).filter(

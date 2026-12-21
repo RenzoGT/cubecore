@@ -236,6 +236,40 @@ function useLoaderPresence(
   return { visible: shown || leaving, leaving };
 }
 
+/**
+ * The mark of an inline notice: nothing for the first 400 ms of loading, then
+ * the looping mini cube; when loading ends the cube lands solved within
+ * 250 ms and `icon` takes its place. The slot keeps its size throughout.
+ */
+export function LoadingMark({
+  active,
+  icon,
+  size = 20,
+  renderer,
+}: {
+  active: boolean;
+  icon?: ReactNode;
+  size?: 20 | 24;
+  renderer?: CubeRenderer;
+}) {
+  const director = useCubeDirector();
+  const { visible } = useLoaderPresence(active, director);
+  return (
+    <span
+      className="cc-notice-cube"
+      aria-hidden="true"
+      data-loading={visible || undefined}
+      style={{ inlineSize: size, blockSize: size }}
+    >
+      {visible ? (
+        <MotionCube director={director} size={size} renderer={renderer} />
+      ) : active ? null : (
+        icon
+      )}
+    </span>
+  );
+}
+
 /** Page loading: no skeleton; a 96 px orbiting cube centred after 400 ms. Chrome stays in place. */
 export function PageLoader({
   active,

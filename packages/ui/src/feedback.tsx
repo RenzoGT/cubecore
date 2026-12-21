@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { LoopingCube } from "./cube-loader";
+import { LoadingMark } from "./cube-loader";
 import { Button } from "./button";
 import { Icon } from "./icon";
 
@@ -30,13 +30,12 @@ export function Notice({
       data-tone={tone}
       role={live ? (tone === "error" ? "alert" : "status") : undefined}
     >
-      {tone === "loading" ? (
-        <span className="cc-notice-cube" aria-hidden="true">
-          <LoopingCube size={20} />
-        </span>
-      ) : (
-        <Icon name={noticeIcons[tone]} />
-      )}
+      {/* One persistent mark: the 400 ms threshold and solved exit carry
+          across a change of tone, while the text updates at once. */}
+      <LoadingMark
+        active={tone === "loading"}
+        icon={tone === "loading" ? null : <Icon name={noticeIcons[tone]} />}
+      />
       <div>
         <strong>{title}</strong>
         {detail && <p>{detail}</p>}

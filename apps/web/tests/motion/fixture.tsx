@@ -14,6 +14,7 @@ import {
 } from "@repo/ui/cube-loader";
 import type { Activity, Progress } from "@repo/ui/cube-loader";
 import { Icon } from "@repo/ui/icon";
+import { UploadProgress } from "@repo/ui/feedback";
 import {
   ExpandableVideo,
   PullToRefresh,
@@ -250,6 +251,36 @@ function Best() {
   );
 }
 
+// The shared Notice through the exported UploadProgress, as WEB4 would use it.
+function Processing() {
+  const [status, setStatus] = useState<"processing" | "ready" | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  function run(ms: number) {
+    clearTimeout(timer.current);
+    setStatus("processing");
+    timer.current = setTimeout(() => setStatus("ready"), ms);
+  }
+  return (
+    <Section id="notice" title={t("Aviso de processamento", "Processing notice")}>
+      <div className="fx-row">
+        {[300, 400, 1500].map((ms) => (
+          <Button key={ms} variant="secondary" onClick={() => run(ms)}>
+            {t("Processar", "Process")} {ms} ms
+          </Button>
+        ))}
+      </div>
+      <div data-testid="notice">
+        {status && (
+          <UploadProgress
+            state={{ status }}
+            title={status === "ready" ? t("Vídeo pronto", "Video ready") : t("Processando vídeo", "Processing video")}
+          />
+        )}
+      </div>
+    </Section>
+  );
+}
+
 function Upload() {
   const [phase, setPhase] = useState<UploadPhase>({ status: "uploading", percent: 0 });
   const percent = "percent" in phase ? phase.percent : 100;
@@ -456,6 +487,7 @@ function App() {
         <Sync />
         <Pages />
         <Upload />
+        <Processing />
         <Best />
         <Social />
         <Navigation />

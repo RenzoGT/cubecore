@@ -1,4 +1,4 @@
-/* global document, window, getComputedStyle, CSS, HTMLCanvasElement */
+/* global document, window, getComputedStyle, CSS, HTMLCanvasElement, Element, requestAnimationFrame */
 // WEB-MOTION browser checks against the production components (isolated
 // fixtures), the production Next build and the training harness.
 // node apps/web/tests/motion/browser.test.mjs <tools> [evidence-dir]
@@ -121,6 +121,38 @@ test("loader thresholds: nothing under 400 ms, cube after, landing solved within
     // The cube lands, jams 18° once and springs back before the error icon.
     await page.clock.runFor(1466);
     await inline(page).locator("[data-outcome=failed] .cc-icon").waitFor();
+  }, { clock: true });
+});
+
+test("shared Notice and UploadProgress: no cube under 400 ms, cube at 400 ms, text released at once and a solved exit", { timeout: 120_000 }, async () => {
+  await withPage({}, async (page) => {
+    const notice = page.getByTestId("notice");
+    const cube = notice.locator(".cc-cube");
+    await page.evaluate(() => {
+      window.noticeCube = false;
+      new window.MutationObserver(() => {
+        if (document.querySelector("[data-testid=notice] .cc-cube")) window.noticeCube = true;
+      }).observe(document.body, { subtree: true, childList: true });
+    });
+    await page.getByRole("button", { name: "Processar 300 ms" }).click();
+    await page.clock.runFor(299);
+    assert.equal(await cube.count(), 0);
+    await page.clock.runFor(2);
+    await notice.getByText("Vídeo pronto").waitFor();
+    await notice.locator(".cc-icon").waitFor();
+    assert.equal(await page.evaluate(() => window.noticeCube), false, "no cube for 300 ms of processing");
+
+    await page.getByRole("button", { name: "Processar 1500 ms" }).click();
+    await page.clock.runFor(399);
+    assert.equal(await cube.count(), 0, "nothing at 399 ms");
+    await page.clock.runFor(1);
+    await cube.waitFor();
+    await page.clock.runFor(1100);
+    // The text changes in the same frame; the cube lands within the exit budget.
+    await notice.getByText("Vídeo pronto").waitFor();
+    await page.clock.runFor(266);
+    assert.equal(await cube.count(), 0, "the cube has landed and left");
+    await notice.locator(".cc-icon").waitFor();
   }, { clock: true });
 });
 

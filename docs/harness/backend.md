@@ -30,7 +30,7 @@ Publish the [training contract](../architecture/timer.md#local-records-and-sync-
 
 ## BE4 · Private media and posts
 
-**Review.** [Draft PR #28](https://github.com/RenzoGT/cubecore/pull/28) · [04c5a74 review](reviews/be4.md) · [Execution prompt](prompts/be4.md) · [Parallel handoff](be4-web-motion.md). Contract `be4-posts-1` is released for WEB4. Fix BE4-R1 (bounded media retries, API-06) on feat/social-posts-media without changing the SDL.
+**Accepted** · [PR #28](https://github.com/RenzoGT/cubecore/pull/28) · [51a9109 retest](reviews/be4.md#retest-at-51a9109) · [Contract](../../services/api/docs/posts-contract.md) revision `be4-posts-1`. Open P3 items BE4-R2 to BE4-R5 are listed in the review.
 
 Review [posts-v1](posts-v1/README.md) and the [video test plan](../infrastructure/video-beta.md). Publish a buildable SDL revision and vectors before web transport integration. After G1, issue bounded upload tickets and validate ownership, processing state and audience at publication. Attach immutable training snapshots only with consent. Support Following, reactions, one reply level and saves. Test [SOCIAL-01 through SOCIAL-05](../../specs/social/README.md), API-03, API-04, API-06 and API-07. Exercise a revoked follower against a nested post, saved link, fresh ticket and old signed URL. Measure processing with synthetic video before recommending hosting. Keep messaging and moderation scheduled in the [MVP plan](roadmap.md).
 

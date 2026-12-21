@@ -1,0 +1,21 @@
+# WEB4-INT · Authenticated app integration and end-to-end proof
+
+[Delivery plan](../web4/README.md) · [Interfaces](../web4/interfaces.md) · [Reviews](../review.md)
+
+```text
+Implement WEB4-INT for https://github.com/RenzoGT/cubecore. Your branch is feat/social-integration.
+WAITING. Use only the later coordinator-issued integration SHA.
+Fetch origin, inspect git status and preserve existing work. If the task branch exists, inspect and resume it safely. Do not merge planning, sibling or motion branches. Read the current assignment on origin/main or the pinned planning revision via git show, since the initial base predates the assignment.
+
+Read AGENTS.md, docs/harness/{README,contracts,review,web,roadmap}.md, docs/harness/web4/{README,interfaces}.md and this prompt. Read specs/README.md, docs/product/prd.md, docs/adr/README.md, specs/{social,profiles}/README.md, docs/harness/posts-v1/README.md, docs/harness/reviews/{be4,web4-draft}.md, services/api/docs/{posts-contract,posts-local-integration}.md and services/api/schema/{posts,profiles}.graphql. Inspect the approved docs/design/studio/frontend.md, docs/design/social screens, implementation notes, docs/design/motion/README.md and docs/harness/web4/interfaces.md. Newer founder motion decisions and reviewed wire fields override older prototype assumptions.
+
+Do not begin without the coordinator's new integration SHA containing accepted DATA, A, B, C and WEB-MOTION. Work in apps/web only. Own apps/web/features/social/integration, apps/web/tests/social/integration, apps/web/review/WEB4-INT and minimal app entry, authenticated routes, safe deep links, same-origin /media/* proxy, global styles, locale assembly, training entry and social adapter wiring. Preserve login and training routes, Next security headers, the offline shell and the existing worker. Return defects in an accepted module to its owner with reproduction steps.
+
+Mount real features behind verified identity. Compose typed clients and slots, generation changes, authorized navigation, cross-screen invalidation, timer after-save share and trusted receipt navigation. Wire approved motion primitives from packages/ui. No delays to inspection or recording. No competing auth, mutable global viewer cache or fake production data. Proxy only approved media paths, preserving Range, status, Content-Length and no-store. Avoid credential leakage, open proxying and unsafe redirects. Use the reviewed build setting NEXT_PUBLIC_CUBECORE_TRAINING_CONTRACT=be3-training-2 for integrated writes.
+
+Run the full acceptance matrix in web4/README.md using real local Go and disposable PostgreSQL, synthetic identity/media and at least three accounts. Include lost acknowledgement, delayed upload during account switch, cold offline restart, authorization after removing a follower and expiry of old playback grants. Verify both sides of sync, comments, edits, saves and deletion. Re-run motion, identity, training, post-draft and all WEB4 suites, including late-conflict regression and accessibility checks. Record actual service and browser versions, screenshots and clips, contract and tested SHAs, rollback and provider/device limitations. Do not declare G2 complete.
+
+With Node 24 and pnpm 9.11.0 run frozen install, pnpm verify, pnpm --filter web test:training and targeted regression suites. Build before production browser tests. Include reproducible commands with exact pins for external test tools and dynamic ports. Test PT-BR and English, light and dark, 320/390/430 px, landscape, desktop, 200% text, keyboard, touch and reduced motion. Document safe areas, overflow and focus. Use only synthetic accounts and local data. Never log content, cookies or capabilities.
+
+Write repository material and commits in English. Report to Renzo in Portuguese. Include a portable evidence README in your review directory. Distinguish observed UI, fixtures, real local services, missing devices and skipped tests. Document task, base and head, changed paths, criteria, commands and exit codes, remaining dependencies and rollback. Check staged paths and git diff --cached --check. Push only feat/social-integration, verify the remote head and return it for independent review. No force push, merge, shared board edits, third-party provisioning or deployment. Coordinator owns PRs, reviews, integration releases and merges.
+```

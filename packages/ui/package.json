@@ -4,6 +4,8 @@
   "private": true,
   "exports": {
     "./styles.css": "./src/styles.css",
+    "./motion-social.css": "./src/motion-social.css",
+    "./motion/*": "./src/motion/*.ts",
     "./*": "./src/*.tsx"
   },
   "scripts": {
@@ -17,11 +19,13 @@
     "@types/node": "^22.15.3",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
+    "@types/three": "0.169.0",
     "eslint": "^9.39.1",
     "typescript": "5.9.2"
   },
   "dependencies": {
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "three": "0.170.0"
   }
 }

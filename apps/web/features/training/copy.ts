@@ -77,6 +77,13 @@ export const trainingCopy = {
     offlineFailed: "Offline files could not be verified.",
     time: "Time",
     reportError: "Could not update training.",
+    syncProgress: "%done of %total confirmed",
+    syncPartial: "%done of %total confirmed. The rest are still pending.",
+    syncConflicted:
+      "%done of %total confirmed. %conflicted in conflict, kept for review.",
+    newBest: "Personal best",
+    previousBest: "Previous",
+    bestAnnouncement: "Personal best: %time seconds, %diff faster",
   },
   "pt-BR": {
     timer: "Timer",
@@ -157,6 +164,13 @@ export const trainingCopy = {
     offlineFailed: "Não foi possível verificar os arquivos offline.",
     time: "Tempo",
     reportError: "Não foi possível atualizar o treino.",
+    syncProgress: "%done de %total confirmados",
+    syncPartial: "%done de %total confirmados. O restante continua pendente.",
+    syncConflicted:
+      "%done de %total confirmados. %conflicted com conflito, mantidos para revisão.",
+    newBest: "Recorde pessoal",
+    previousBest: "Anterior",
+    bestAnnouncement: "Recorde pessoal: %time segundos, %diff mais rápido",
   },
 };
 export type TrainingLocale = keyof typeof trainingCopy;

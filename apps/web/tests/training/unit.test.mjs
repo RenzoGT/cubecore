@@ -6,12 +6,14 @@ import { localAccess } from "../../features/training/access.ts";
 import {
   average,
   inspectionPenalty,
+  newPersonalBest,
   parseManual,
   single,
 } from "../../features/training/scoring.ts";
 import { transition } from "../../features/training/timing.ts";
 import { ScrambleRequest } from "../../features/training/scramble.ts";
 import {
+  addSession,
   emptyRecords,
   projection,
   saveAttempt,
@@ -480,4 +482,372 @@ test("a malformed snapshot never replaces the acknowledged base or pending queue
     /INVALID_SNAPSHOT/u,
   );
   assert.deepEqual(await store.read(), before);
+});
+
+test("a personal best is judged on the committed regular attempts, never on repeats or the attempt itself", () => {
+  const data = emptyRecords();
+  const session = (mode) => {
+    const id = crypto.randomUUID();
+    addSession(data, id, crypto.randomUUID(), {
+      event: "333",
+      mode,
+      name: mode,
+      createdAt: "2026-12-20T10:00:00.000Z",
+    });
+    return id;
+  };
+  const regular = session("REGULAR");
+  const repeat = session("REPEAT");
+  let minute = 0;
+  const save = (sessionId, rawMs, extra = {}) => {
+    const entityId = crypto.randomUUID();
+    saveAttempt(data, {
+      entityId,
+      operationId: crypto.randomUUID(),
+      sessionId,
+      measurement: {
+        occurredAt: `2026-12-20T10:${String(++minute).padStart(2, "0")}:00.000Z`,
+        rawMs,
+        source: "MANUAL",
+        inspectionMs: null,
+        incidents: [],
+        override: null,
+        interrupted: false,
+        setup: null,
+        ...extra,
+      },
+    });
+    const entries = Object.values(projection(data))
+      .filter((value) => value.kind === "ATTEMPT")
+      .map((value) => ({ id: value.entityId, attempt: value.payload }));
+    return newPersonalBest(entries, entityId);
+  };
+  assert.equal(
+    save(regular, 10_000),
+    null,
+    "first attempt has nothing to beat",
+  );
+  assert.deepEqual(save(regular, 9_000), { value: 9_000, previous: 10_000 });
+  assert.equal(save(regular, 9_000), null, "a tie is not a record");
+  assert.equal(save(repeat, 1_000), null, "repeat attempts never celebrate");
+  assert.deepEqual(
+    save(regular, 8_500),
+    { value: 8_500, previous: 9_000 },
+    "repeats never become the record to beat",
+  );
+  assert.equal(
+    save(regular, 7_000, { override: "PLUS_TWO" }),
+    null,
+    "+2 is judged on its effective 9.00",
+  );
+  assert.deepEqual(save(regular, 6_000, { override: "PLUS_TWO" }), {
+    value: 8_000,
+    previous: 8_500,
+  });
+  assert.equal(
+    save(regular, 1_000, { override: "DNF" }),
+    null,
+    "DNF has no result",
+  );
+  // Another tab committed 7.50 first: the same transaction sees it.
+  save(regular, 7_500);
+  assert.equal(
+    save(regular, 7_900),
+    null,
+    "a concurrent save in the same account raises the bar",
+  );
+});
+
+test("sync progress counts committed receipts by operation ID, not queue length", async () => {
+  const [session, first] = examples.initial.operations;
+  const peer = peerFixture();
+  const store = memoryStore({ ...emptyRecords(), queue: [session] });
+  const base = peer.transport(A);
+  let release;
+  const held = new Promise((done) => (release = done));
+  const adapter = {
+    ...base,
+    async write(operations, after, active) {
+      const reply = await base.write(operations, after, active);
+      if (
+        operations.some(
+          ({ operationId }) => operationId === session.operationId,
+        )
+      )
+        await held;
+      return reply;
+    },
+  };
+  const events = [];
+  const running = syncTraining(store, adapter, signal, true, (progress) =>
+    events.push(progress),
+  );
+  await new Promise((done) => setTimeout(done, 20));
+  // Another operation is queued in the same account while the response is held.
+  await store.update((data) => data.queue.push(first));
+  release();
+  await running;
+  assert.deepEqual(events[0], { done: 0, conflicted: 0, total: 1 });
+  assert.deepEqual(
+    events[1],
+    { done: 1, conflicted: 0, total: 1 },
+    "the held receipt counts as soon as it commits",
+  );
+  assert.deepEqual(
+    events.slice(2),
+    [
+      { done: 1, conflicted: 0, total: 2 },
+      { done: 2, conflicted: 0, total: 2 },
+    ],
+    "a later enqueue joins the count when this sync sends it, and completes only with its receipt",
+  );
+
+  // A stale revision is a conflict: it stays queued and is reported, not completed.
+  const edit = examples.cases.find(({ step }) => step === "EDIT").operation;
+  const stale = examples.cases.find(({ step }) => step === "STALE").operation;
+  await syncTraining(store, base, signal);
+  peer.write(A, [edit], null);
+  await store.update((data) => {
+    data.queue.push(stale);
+  });
+  const conflict = [];
+  const done = await syncTraining(store, base, signal, true, (progress) =>
+    conflict.push(progress),
+  );
+  assert.deepEqual(conflict.at(-1), { done: 0, conflicted: 1, total: 1 });
+  assert.equal(
+    done.queue[0]?.operationId,
+    stale.operationId,
+    "the conflicted operation keeps its original ID",
+  );
+});
+
+test("sync progress survives a lost acknowledgement and stops at an account switch", async () => {
+  const peer = peerFixture();
+  const operations = examples.initial.operations;
+  const store = memoryStore({ ...emptyRecords(), queue: operations });
+  const base = peer.transport(A);
+  let lose = true;
+  const losing = {
+    ...base,
+    async write(batch, after, active) {
+      const reply = await base.write(batch, after, active);
+      if (lose) {
+        lose = false;
+        throw new Error("UNAVAILABLE");
+      }
+      return reply;
+    },
+  };
+  const lost = [];
+  await assert.rejects(
+    syncTraining(store, losing, signal, true, (progress) =>
+      lost.push(progress),
+    ),
+    /UNAVAILABLE/u,
+  );
+  assert.deepEqual(
+    lost.at(-1),
+    { done: 0, conflicted: 0, total: operations.length },
+    "no receipt was committed",
+  );
+  const replay = [];
+  await syncTraining(store, losing, signal, true, (progress) =>
+    replay.push(progress),
+  );
+  assert.deepEqual(replay.at(-1), {
+    done: operations.length,
+    conflicted: 0,
+    total: operations.length,
+  });
+
+  // A/B switch while A's response is held: the abort wins and nothing more is reported.
+  const other = memoryStore({
+    ...emptyRecords(),
+    queue: operations.map((operation) => ({
+      ...operation,
+      operationId: crypto.randomUUID(),
+    })),
+  });
+  const switching = new AbortController();
+  const holding = {
+    ...peerFixture().transport(A),
+    async write() {
+      switching.abort(new Error("ACCOUNT_SWITCHED"));
+      throw switching.signal.reason;
+    },
+  };
+  const afterSwitch = [];
+  await assert.rejects(
+    syncTraining(other, holding, switching.signal, true, (progress) =>
+      afterSwitch.push(progress),
+    ),
+    /ACCOUNT_SWITCHED/u,
+  );
+  assert.equal(afterSwitch.length, 1, "only the starting count was reported");
+  assert.equal(
+    (await other.read()).queue.length,
+    operations.length,
+    "the queue keeps every original operation",
+  );
+});
+
+test("a write queued during a held sync joins its outcome: a late rejection is a conflict and leftovers stay pending", async () => {
+  const operations = examples.initial.operations;
+  const last = operations.at(-1);
+  const edit = examples.cases.find(({ step }) => step === "EDIT").operation;
+  const stale = examples.cases.find(({ step }) => step === "STALE").operation;
+  const remove = examples.cases.find(({ step }) => step === "DELETE").operation;
+  const peer = peerFixture();
+  const store = memoryStore({
+    ...emptyRecords(),
+    queue: operations.slice(0, -1),
+  });
+  const base = peer.transport(A);
+  await syncTraining(store, base, signal);
+  // Another device moves attempt 1 to revision 2.
+  peer.write(A, [edit], null);
+  const holding = (id) => {
+    let release;
+    let waiting;
+    const reached = new Promise((done) => (waiting = done));
+    const held = new Promise((done) => (release = done));
+    return {
+      release,
+      reached,
+      adapter: {
+        ...base,
+        async write(batch, after, active) {
+          const reply = await base.write(batch, after, active);
+          if (batch.some(({ operationId }) => operationId === id)) {
+            waiting();
+            await held;
+          }
+          return reply;
+        },
+      },
+    };
+  };
+
+  // A new attempt is syncing with its response held; another tab of the
+  // same account queues a stale edit of attempt 1.
+  await store.update((data) => data.queue.push(last));
+  const first = holding(last.operationId);
+  const events = [];
+  const running = syncTraining(store, first.adapter, signal, true, (p) =>
+    events.push(p),
+  );
+  await first.reached;
+  await store.update((data) => data.queue.push(stale));
+  first.release();
+  const records = await running;
+  assert.ok(
+    records.receipts[last.operationId],
+    "the new attempt is acknowledged",
+  );
+  assert.equal(
+    records.receipts[stale.operationId],
+    undefined,
+    "no receipt is invented",
+  );
+  assert.equal(records.conflicts[stale.operationId]?.reason, "STALE_REVISION");
+  assert.deepEqual(
+    records.queue.map(({ operationId }) => operationId),
+    [stale.operationId],
+    "the rejected edit keeps its ID in the queue",
+  );
+  assert.deepEqual(events.at(-1), { done: 1, conflicted: 1, total: 2 });
+
+  // A dependent edit queued during the next held sync is fenced behind the
+  // conflict: it is never sent, and the sync ends with it pending.
+  const dependent = { ...stale, operationId: crypto.randomUUID() };
+  const second = holding(remove.operationId);
+  await store.update((data) => data.queue.push(remove));
+  const pending = [];
+  const again = syncTraining(store, second.adapter, signal, true, (p) =>
+    pending.push(p),
+  );
+  await second.reached;
+  await store.update((data) => data.queue.push(dependent));
+  second.release();
+  const after = await again;
+  assert.ok(after.receipts[remove.operationId]);
+  assert.equal(after.receipts[dependent.operationId], undefined);
+  assert.deepEqual(
+    pending.at(-1),
+    { done: 1, conflicted: 1, total: 3 },
+    "the fenced edit is counted as pending, not hidden",
+  );
+  assert.deepEqual(
+    after.queue.map(({ operationId }) => operationId),
+    [stale.operationId, dependent.operationId],
+  );
+});
+
+test("a late write whose response is lost is replayed with the same ID and receipt; repeats stay idempotent", async () => {
+  const operations = examples.initial.operations;
+  const last = operations.at(-1);
+  const peer = peerFixture();
+  const store = memoryStore({
+    ...emptyRecords(),
+    queue: operations.slice(0, 2),
+  });
+  const base = peer.transport(A);
+  let reached;
+  const started = new Promise((done) => (reached = done));
+  let release;
+  const held = new Promise((done) => (release = done));
+  const adapter = {
+    ...base,
+    async write(batch, after, active) {
+      const reply = await base.write(batch, after, active);
+      if (
+        batch.some(
+          ({ operationId }) => operationId === operations[0].operationId,
+        )
+      ) {
+        reached();
+        await held;
+      }
+      // The late attempt is committed by the server but its reply is lost.
+      if (batch.some(({ operationId }) => operationId === last.operationId))
+        throw new Error("UNAVAILABLE");
+      return reply;
+    },
+  };
+  const lost = [];
+  const running = syncTraining(store, adapter, signal, true, (p) =>
+    lost.push(p),
+  );
+  await started;
+  await store.update((data) => data.queue.push(last));
+  release();
+  await assert.rejects(running, /UNAVAILABLE/u);
+  // The session was acknowledged; the attempts wait for their parent, then
+  // travel with the late attempt in the batch whose reply is lost.
+  assert.deepEqual(lost.at(-1), { done: 1, conflicted: 0, total: 3 });
+  assert.equal(
+    (await store.read()).queue.at(-1)?.operationId,
+    last.operationId,
+    "the late attempt stays queued with its original ID",
+  );
+  const replay = [];
+  const records = await syncTraining(store, base, signal, true, (p) =>
+    replay.push(p),
+  );
+  assert.deepEqual(replay.at(-1), { done: 2, conflicted: 0, total: 2 });
+  assert.ok(records.receipts[last.operationId]);
+  // A repeat of the same operation ID is acknowledged again, never duplicated.
+  const repeated = memoryStore({ ...structuredClone(records), queue: [last] });
+  const repeat = [];
+  const twice = await syncTraining(repeated, base, signal, true, (p) =>
+    repeat.push(p),
+  );
+  assert.deepEqual(repeat.at(-1), { done: 1, conflicted: 0, total: 1 });
+  assert.equal(twice.queue.length, 0);
+  assert.equal(
+    peer.read(A).filter(({ entityId }) => entityId === last.entityId).length,
+    1,
+    "the server holds one attempt for the replayed ID",
+  );
 });

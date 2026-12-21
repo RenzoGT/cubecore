@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@repo/ui/button";
+import { Splash } from "@repo/ui/cube-loader";
 import { Brand } from "../../components/brand";
 import type { Locale, Theme } from "../../lib/i18n";
 import type { Access } from "./access.ts";
@@ -14,6 +15,7 @@ import {
   verifiedTrainingBoundary,
 } from "./graphql-transport.ts";
 import { syncTraining } from "./sync.ts";
+import type { SyncProgress } from "./sync.ts";
 import { trainingWritesEnabled } from "./training-release.ts";
 import { addSession } from "./records.ts";
 import type { AccountRecords } from "./records.ts";
@@ -31,7 +33,10 @@ type Ready = {
   access: Access;
   store: AccountStore;
   initial: AccountRecords;
-  onSync?: (signal: AbortSignal) => Promise<AccountRecords>;
+  onSync?: (
+    signal: AbortSignal,
+    onProgress?: (progress: SyncProgress) => void,
+  ) => Promise<AccountRecords>;
 };
 type State =
   | { kind: "loading" | "locked" | "failed" }
@@ -121,8 +126,17 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
                 )
               : undefined;
           const onSync = transport
-            ? (signal: AbortSignal) =>
-                syncTraining(store, transport, signal, trainingWritesEnabled)
+            ? (
+                signal: AbortSignal,
+                onProgress?: (progress: SyncProgress) => void,
+              ) =>
+                syncTraining(
+                  store,
+                  transport,
+                  signal,
+                  trainingWritesEnabled,
+                  onProgress,
+                )
             : undefined;
           setState({ kind: "ready", data: { access, store, initial, onSync } });
         } catch {
@@ -237,6 +251,13 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
 
   return (
     <>
+      {/* Splash for a slow start: nothing before 400 ms; the cube lands in the header mark. */}
+      <Splash
+        ready={state.kind !== "loading"}
+        target={() =>
+          document.querySelector("[data-training-toolbar] .brand-mark")
+        }
+      />
       <header className="entry-header" data-training-toolbar="">
         <Brand />
         {ready && (

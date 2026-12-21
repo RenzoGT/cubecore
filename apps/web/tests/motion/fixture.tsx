@@ -398,7 +398,12 @@ function Navigation() {
   const [tab, setTab] = useState("following");
   const [destination, setDestination] = useState("home");
   const [refreshes, setRefreshes] = useState(0);
-  const refresh = useCallback(() => new Promise<void>((done) => setTimeout(() => { setRefreshes((n) => n + 1); done(); }, 900)), []);
+  // Pull regressions count requests when they start, not when they settle.
+  const [starts, setStarts] = useState(0);
+  const refresh = useCallback(() => {
+    setStarts((n) => n + 1);
+    return new Promise<void>((done) => setTimeout(() => { setRefreshes((n) => n + 1); done(); }, 900));
+  }, []);
   return (
     <Section id="navigation" title={t("Abas, navegação e puxar para atualizar", "Tabs, navigation and pull to refresh")}>
       <div className="fx-phone" data-testid="tabs">
@@ -413,6 +418,7 @@ function Navigation() {
               content: (
                 <PullToRefresh onRefresh={refresh} label={t("Atualizar", "Refresh")} refreshingLabel={t("Atualizando feed", "Refreshing feed")}>
                   <p data-testid="refreshes">{t("Atualizações", "Refreshes")}: {refreshes}</p>
+                  <p data-testid="refresh-starts" hidden>{starts}</p>
                   <List label={t("Seguindo · post", "Following · post")} />
                 </PullToRefresh>
               ),

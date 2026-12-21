@@ -1,4 +1,4 @@
-/* global document, window, getComputedStyle, CSS, HTMLCanvasElement, Element, requestAnimationFrame */
+/* global document, window, getComputedStyle, CSS, HTMLCanvasElement, Element, requestAnimationFrame, PointerEvent */
 // WEB-MOTION browser checks against the production components (isolated
 // fixtures), the production Next build and the training harness.
 // node apps/web/tests/motion/browser.test.mjs <tools> [evidence-dir]
@@ -675,6 +675,259 @@ test("social primitives: pull, slides, timer bypass, like, reactions, counters, 
     await page.getByRole("dialog", { name: "Novo post" }).getByText("8.42").waitFor();
   });
 });
+
+test(
+  "pull to refresh: final displacement, exact return, capture loss, foreign pointers and an early visible cube",
+  { timeout: 180_000 },
+  async () => {
+    for (const [theme, reducedMotion] of [
+      ["light", "no-preference"],
+      ["dark", "reduce"],
+    ]) {
+      await withPage(
+        { hasTouch: true, reducedMotion },
+        async (page) => {
+          const scroller = page.getByTestId("tabs").locator(".cc-ptr-scroller");
+          await scroller.scrollIntoViewIfNeeded();
+          const box = await scroller.boundingBox();
+          const x = box.x + box.width / 2;
+          const y = box.y + 20;
+          const starts = async () =>
+            Number(await page.getByTestId("refresh-starts").textContent());
+          const pull = () =>
+            page.evaluate(() =>
+              getComputedStyle(
+                document.querySelector("[data-testid=tabs] .cc-ptr"),
+              )
+                .getPropertyValue("--cc-pull")
+                .trim(),
+            );
+          const pulled = () =>
+            page.evaluate(
+              () =>
+                parseFloat(
+                  getComputedStyle(
+                    document.querySelector(
+                      "[data-testid=tabs] .cc-ptr-scroller",
+                    ),
+                  ).translate.split(" ")[1] ?? "0",
+                ) || 0,
+            );
+          const settled = async () => {
+            await page.waitForFunction(
+              () => {
+                const ptr = document.querySelector(
+                  "[data-testid=tabs] .cc-ptr",
+                );
+                return (
+                  !ptr.querySelector("[role=status]") &&
+                  (parseFloat(
+                    getComputedStyle(ptr).getPropertyValue("--cc-pull"),
+                  ) || 0) < 0.5
+                );
+              },
+              null,
+              { timeout: 8000 },
+            );
+          };
+          // Record every visible pull value to prove the list never goes above its rest.
+          await page.evaluate(() => {
+            window.pullValues = [];
+            const ptr = document.querySelector("[data-testid=tabs] .cc-ptr");
+            new window.MutationObserver(() =>
+              window.pullValues.push(
+                parseFloat(ptr.style.getPropertyValue("--cc-pull")) || 0,
+              ),
+            ).observe(ptr, { attributes: true, attributeFilter: ["style"] });
+          });
+          const drag = async (path) => {
+            await page.mouse.move(x, y);
+            await page.mouse.down();
+            for (const dy of path)
+              await page.mouse.move(x, y + dy, { steps: 6 });
+            await page.mouse.up();
+          };
+          const expectStarts = async (expected, why) => {
+            await settled();
+            assert.equal(await starts(), expected, theme + ": " + why);
+          };
+
+          // One shared distance: band and list follow the same pull, and the list
+          // opens 15 px at a 30 px drag with the cube already visible in that gap.
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          await page.mouse.move(x, y + 30, { steps: 6 });
+          await sleep(150);
+          assert.equal(await pull(), "15px");
+          assert.equal(Math.round(await pulled()), 15);
+          const early = await page.evaluate(() => {
+            const ptr = document.querySelector("[data-testid=tabs] .cc-ptr");
+            const cube = ptr
+              .querySelector(".cc-ptr-cube")
+              .getBoundingClientRect();
+            const top = ptr.getBoundingClientRect().top;
+            return {
+              top: cube.top - top,
+              bottom: cube.bottom - top,
+              height: cube.height,
+              opacity: Number(
+                getComputedStyle(ptr.querySelector(".cc-ptr-band")).opacity,
+              ),
+            };
+          });
+          assert.ok(
+            early.height >= 8 && early.top >= -0.5 && early.bottom <= 15.5,
+            theme + " early cube inside the 15 px gap " + JSON.stringify(early),
+          );
+          assert.ok(
+            early.opacity >= 0.99,
+            theme + " early cube opaque " + JSON.stringify(early),
+          );
+          // The keyboard action stays clipped away while the pointer pulls.
+          assert.notEqual(
+            await page
+              .locator("[data-testid=tabs] .cc-ptr-action")
+              .evaluate((el) => getComputedStyle(el).clipPath),
+            "none",
+          );
+          await page.mouse.move(x, y, { steps: 1 });
+          await page.mouse.up();
+          await expectStarts(0, "early pull returned");
+
+          // Threshold on the final effective distance (0.5 resistance, 72 px).
+          await drag([142]);
+          await expectStarts(0, "71 px");
+          await drag([144]);
+          await expectStarts(1, "72 px");
+          await drag([180]);
+          await expectStarts(2, "90 px");
+          // Positive return below the threshold, exact origin and above the origin.
+          await drag([180, 50]);
+          await expectStarts(2, "return to 25 px");
+          await page.evaluate(() => (window.pullValues.length = 0));
+          await drag([180, 0]);
+          await expectStarts(2, "exact return to the origin");
+          assert.ok(
+            Math.min(...(await page.evaluate(() => window.pullValues))) >= 0,
+            "never above rest",
+          );
+          await drag([180, -40]);
+          await expectStarts(2, "return above the origin");
+          // Reversal: back to zero, then down again past the threshold commits once.
+          await drag([180, 0, 170]);
+          await expectStarts(3, "reversal then a new pull");
+          assert.equal(
+            await page.getByTestId("refreshes").textContent(),
+            "Atualizações: 3",
+          );
+
+          // Actual capture loss before release cancels once and never commits.
+          await page.evaluate(() => {
+            const element = document.querySelector(
+              "[data-testid=tabs] .cc-ptr-scroller",
+            );
+            window.captureLog = [];
+            element.addEventListener("gotpointercapture", (event) =>
+              window.captureLog.push(["got", event.pointerId]),
+            );
+            element.addEventListener("lostpointercapture", (event) =>
+              window.captureLog.push(["lost", event.pointerId]),
+            );
+          });
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          await page.mouse.move(x, y + 180, { steps: 8 });
+          await page.waitForFunction(() =>
+            window.captureLog.some(([kind]) => kind === "got"),
+          );
+          await page.evaluate(() => {
+            const [, id] = window.captureLog.find(([kind]) => kind === "got");
+            document
+              .querySelector("[data-testid=tabs] .cc-ptr-scroller")
+              .releasePointerCapture(id);
+          });
+          await page.mouse.move(x, y + 181);
+          await page.waitForFunction(() =>
+            window.captureLog.some(([kind]) => kind === "lost"),
+          );
+          await settled();
+          await page.mouse.up();
+          await expectStarts(3, "capture lost before release");
+
+          // A foreign pointer neither takes over nor cancels the owning drag.
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          await page.mouse.move(x, y + 180, { steps: 8 });
+          await page.evaluate(() => {
+            const element = document.querySelector(
+              "[data-testid=tabs] .cc-ptr-scroller",
+            );
+            element.dispatchEvent(
+              new PointerEvent("pointerdown", {
+                pointerId: 77,
+                pointerType: "touch",
+                isPrimary: false,
+                bubbles: true,
+                clientX: 10,
+                clientY: 10,
+                button: 0,
+              }),
+            );
+            element.dispatchEvent(
+              new PointerEvent("pointercancel", {
+                pointerId: 77,
+                pointerType: "touch",
+                isPrimary: false,
+                bubbles: true,
+              }),
+            );
+            element.dispatchEvent(
+              new PointerEvent("pointerup", {
+                pointerId: 77,
+                pointerType: "touch",
+                isPrimary: false,
+                bubbles: true,
+                clientX: 10,
+                clientY: 10,
+              }),
+            );
+          });
+          assert.ok(
+            Math.abs(parseFloat(await pull()) - 90) < 1,
+            "still pulled by the owning pointer",
+          );
+          // The ordinary capture release after a valid pointerup keeps the request.
+          await page.evaluate(() => (window.captureLog.length = 0));
+          await page.mouse.up();
+          await page.waitForFunction(() =>
+            window.captureLog.some(([kind]) => kind === "lost"),
+          );
+          await page.getByTestId("refreshes").getByText(": 4").waitFor();
+          await expectStarts(
+            4,
+            "owning pointer released after a foreign cancel",
+          );
+
+          // A real touch cancellation still retracts without a request.
+          const cdp = await page.context().newCDPSession(page);
+          const touch = (type, dy = 0) =>
+            cdp.send("Input.dispatchTouchEvent", {
+              type,
+              touchPoints:
+                type === "touchEnd" || type === "touchCancel"
+                  ? []
+                  : [{ x, y: y + dy }],
+            });
+          await touch("touchStart");
+          for (let dy = 12; dy <= 216; dy += 12) await touch("touchMove", dy);
+          await touch("touchCancel");
+          await expectStarts(4, "touch cancel");
+        },
+        { query: "?theme=" + theme },
+      );
+    }
+  },
+);
 
 test("no horizontal overflow at 320/390/430 px, landscape, desktop, both themes and locales, and 200% text", { timeout: 120_000 }, async () => {
   const results = [];

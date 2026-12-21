@@ -1,0 +1,212 @@
+[
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Criar post",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Mensagens",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "tab",
+    "name": "Seguindo",
+    "ring": "solid"
+  },
+  {
+    "key": "ArrowRight",
+    "role": "tab",
+    "name": "Para você",
+    "ring": "solid"
+  },
+  {
+    "key": "ArrowLeft",
+    "role": "tab",
+    "name": "Seguindo",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Atualizar feed",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Abrir perfil de Lu Martins",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Lu Martins @lumartins",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Abrir post, há 12 min.",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Mais opções do post de Lu Martins",
+    "ring": "solid"
+  },
+  {
+    "key": "Enter",
+    "role": "menuitem",
+    "name": "Detalhes da resolução",
+    "ring": "solid"
+  },
+  {
+    "key": "ArrowDown",
+    "role": "menuitem",
+    "name": "Compartilhar",
+    "ring": "solid"
+  },
+  {
+    "key": "End",
+    "role": "menuitem",
+    "name": "Compartilhar",
+    "ring": "solid"
+  },
+  {
+    "key": "Escape",
+    "role": "button",
+    "name": "Mais opções do post de Lu Martins",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Reproduzir vídeo. Vídeo de Lu Martins, 2 segundos",
+    "ring": "solid"
+  },
+  {
+    "key": "Enter",
+    "role": "button",
+    "name": "Pausar vídeo",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Ativar som",
+    "ring": "solid"
+  },
+  {
+    "key": "Enter",
+    "role": "button",
+    "name": "Desativar som",
+    "ring": "solid"
+  },
+  {
+    "key": "Shift+Tab",
+    "role": "button",
+    "name": "Pausar vídeo",
+    "ring": "solid"
+  },
+  {
+    "key": "Enter",
+    "role": "button",
+    "name": "Reproduzir vídeo",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Desativar som",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Tela cheia",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Detalhes da resolução",
+    "ring": "solid"
+  },
+  {
+    "key": "Enter",
+    "role": "h2",
+    "name": "Detalhes da resolução",
+    "ring": "none"
+  },
+  {
+    "key": "Escape",
+    "role": "button",
+    "name": "Detalhes da resolução",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Reagir, 124 (Espaço do WEB4-C (fixture))",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Comentar, 18 (Espaço do WEB4-C (fixture))",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Salvar (Espaço do WEB4-C (fixture))",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Compartilhar",
+    "ring": "solid"
+  },
+  {
+    "key": "Enter",
+    "role": "h2",
+    "name": "Compartilhar post",
+    "ring": "none"
+  },
+  {
+    "key": "Escape",
+    "role": "button",
+    "name": "Compartilhar",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Abrir perfil de Rafa Lima",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Rafa Lima @rafacube",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Abrir post, há 35 min.",
+    "ring": "solid"
+  },
+  {
+    "key": "Tab",
+    "role": "button",
+    "name": "Mais opções do post de Rafa Lima",
+    "ring": "solid"
+  }
+]

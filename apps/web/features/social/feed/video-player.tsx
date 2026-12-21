@@ -75,6 +75,9 @@ export function VideoPlayer({
   const posterStatus = useRef<"none" | "loaded" | "renewed" | "failed">("none");
   const [posterEpoch, setPosterEpoch] = useState(0);
   const posterTicket = useRef(0);
+  // Set when a start request leaves from a control inside this player, so
+  // focus follows the control that replaces it instead of falling to <body>.
+  const handoffFocus = useRef(false);
   const [fullscreen, setFullscreen] = useState(false);
   const muted = useSyncExternalStore(
     sound.subscribe,
@@ -263,6 +266,7 @@ export function VideoPlayer({
 
   const start = () => {
     if (phase === "starting") return;
+    handoffFocus.current = !!frame.current?.contains(document.activeElement);
     playback.claim(id, stop);
     renewals.current = 0;
     setPhase("starting");
@@ -327,6 +331,22 @@ export function VideoPlayer({
   };
 
   const active = phase === "playing" || phase === "paused" || phase === "ended";
+
+  useEffect(() => {
+    if (!handoffFocus.current || phase === "starting") return;
+    const root = frame.current;
+    if (
+      !root ||
+      (root.contains(document.activeElement) && document.activeElement !== root)
+    )
+      return;
+    const target =
+      root.querySelector<HTMLElement>(
+        ".sf-video-control, .sf-video-message button, .sf-video-play",
+      ) ?? null;
+    handoffFocus.current = false;
+    target?.focus();
+  }, [phase]);
   const ratio =
     media.width > 0 && media.height > 0
       ? Math.min(16 / 9, Math.max(3 / 4, media.width / media.height))

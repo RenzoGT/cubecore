@@ -135,7 +135,7 @@ export function PostCard({
               onNavigate({ kind: "profile", handle: post.author.handle })
             }
           >
-            <strong>{post.author.displayName}</strong>
+            <strong>{post.author.displayName}</strong>{" "}
             <span className="sf-handle">@{post.author.handle}</span>
           </button>
           <p className="sf-meta">

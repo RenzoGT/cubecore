@@ -576,26 +576,40 @@ test("an expired playback grant is renewed for requests that start after expiry"
       .count(),
     0,
   );
-  // An expired poster grant is renewed once too.
+  // An expired poster grant is renewed once too. Let the nearby posters
+  // settle first so the one-shot short TTL goes to this card's next grant.
+  const posterLoaded = (id) =>
+    page.waitForFunction((postId) => {
+      const img = document.querySelector(
+        `article[data-post="${postId}"] .sf-video-poster`,
+      );
+      return !!img && img.complete && img.naturalWidth > 0;
+    }, id);
+  await card(page, 4).scrollIntoViewIfNeeded();
+  await posterLoaded(p(4));
+  await page.waitForTimeout(400);
+  const before = server.state.media.length;
   await fx(page, () => window.feedFixture.queueGrantTtls([1]));
   await fx(
     page,
     (id) => window.feedFixture.emit({ kind: "post", postId: id }),
     p(4),
   );
-  await card(page, 4).scrollIntoViewIfNeeded();
-  await page.waitForFunction((id) => {
-    const img = document.querySelector(
-      `article[data-post="${id}"] .sf-video-poster`,
-    );
-    return !!img && img.complete && img.naturalWidth > 0;
-  }, p(4));
-  const posters = server.state.media.filter(
-    (m) => m.purpose === "POSTER" && m.postId === p(4),
-  );
+  const renewed = () =>
+    server.state.media
+      .slice(before)
+      .some((m) => m.purpose === "POSTER" && m.status === 200);
+  for (let i = 0; i < 50 && !renewed(); i += 1) await page.waitForTimeout(100);
+  await posterLoaded(p(4));
+  const posters = server.state.media
+    .slice(before)
+    .filter((m) => m.purpose === "POSTER");
   assert.deepEqual(
-    posters.slice(-2).map((m) => m.status),
-    [404, 200],
+    posters.map((m) => [m.postId, m.status]),
+    [
+      [p(4), 404],
+      [p(4), 200],
+    ],
   );
 });
 
@@ -1204,7 +1218,7 @@ test("keyboard reaches every control with a visible focus ring; touch plays vide
       "Seguindo",
       "Atualizar feed",
       "Abrir perfil de Lu Martins",
-      "Lu Martins@lumartins",
+      "Lu Martins @lumartins",
     ],
   );
   assert.ok(visited.some((v) => v.name.startsWith("Reproduzir vídeo")));
@@ -1216,4 +1230,22 @@ test("keyboard reaches every control with a visible focus ring; touch plays vide
   );
   await card(page, 1).locator(".sf-video-play").tap();
   await playing(page, 1);
+});
+
+test("starting playback from the keyboard hands focus to the player controls", async (t) => {
+  const { page } = await open(t);
+  await waitForArticles(page, 2);
+  await card(page, 1).locator(".sf-video-play").focus();
+  await page.keyboard.press("Enter");
+  await playing(page, 1);
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("aria-label") === "Pausar vídeo",
+  );
+  await page.keyboard.press("Enter");
+  assert.equal(
+    await card(page, 1)
+      .locator("video")
+      .evaluate((video) => video.paused),
+    true,
+  );
 });

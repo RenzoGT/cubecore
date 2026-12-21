@@ -1,6 +1,6 @@
-# BE4 review · Contract released, implementation returned
+# BE4 review · Accepted
 
-[BE4 PR #28](https://github.com/RenzoGT/cubecore/pull/28) · [Packet](../prompts/be4.md) · [Parallel handoff](../be4-web-motion.md) · [posts-v1](../posts-v1/README.md) · [Contract at 04c5a74](https://github.com/RenzoGT/cubecore/blob/04c5a7489990f71e7e30b41386260cf6072c51bf/services/api/docs/posts-contract.md)
+[BE4 PR #28](https://github.com/RenzoGT/cubecore/pull/28) · [Packet](../prompts/be4.md) · [Parallel handoff](../be4-web-motion.md) · [posts-v1](../posts-v1/README.md) · [Contract](../../../services/api/docs/posts-contract.md) · [Runbook](../../../services/api/docs/posts-local-integration.md)
 
 Reviewed on 20 December 2026. Branch `feat/social-posts-media`, base `46aa247`, proposal `8320572`, implementation `faac490`, evaluated head `04c5a74`. Main was `16f8b61`, so the review base matched the merge base. The coordinator used clean worktrees on Linux, Go 1.27.5, a disposable PostgreSQL 17.12 from `services/api/compose.yaml` under its own Compose project, Node 24.22.3 and pnpm 9.11.0. Only synthetic members, training fixtures and the shipped synthetic clips were used. No shared database, deployment, live provider or credential.
 
@@ -65,6 +65,15 @@ Not verified: browser and device behavior, real provider upload, transcoding, de
 
 BE4 is not merged. After merge, revert the merge commit through a PR. On disposable data, `go run ./cmd/migrate down` removes 00005 and keeps training. Retained environments need an owner-approved backup and a reviewed procedure before destructive DDL.
 
+## Retest at 51a9109
+
+The executor pushed `36b3535` (fix) and `51a9109` (runbook evidence) on the same branch. The SDL, generated bindings and migrations are unchanged from 04c5a74. Main had moved to `ecef8a0` with documentation only. The coordinator tested the merge of 51a9109 with that main.
+
+- BE4-R1 fixed. `ClaimMedia` now finishes an exhausted job in one statement: FAILED / PROCESSING_FAILED, lease cleared, local bytes deleted. A live third lease can still complete. Cleanup keeps the terminal failure instead of turning it into EXPIRED. The coordinator crash-loop probe now stops at attempts 3 with FAILED / PROCESSING_FAILED, where 04c5a74 reached 2,788 claims over 24 simulated hours. The executor's new tests cover concurrent workers with a late callback and found zero processor calls after the ceiling.
+- Rerun on Linux: go mod verify, go generate twice (no diff), go build, go vet, go test -count=1 ./..., go test -race ./..., migrate up, up, down, up with readiness 200, 503, 200 and a preserved foreign schema, pnpm frozen install, check:specs (92 files, 43 IDs), test:harness (4), pnpm verify, Compose config and up. All exited 0. The 39-check HTTP replay and all coordinator probes passed again.
+- PR #28 was marked ready and merged at the pinned head 51a9109 as `5bf1260`. The main tree equals the tested merge tree, and the main `verify` workflow passed.
+- BE4-R2 to BE4-R5 remain open as P3 decisions and risks. Retest evidence lives in the runbook rather than `posts-evidence.md`.
+
 ## Next step
 
-The BE4 executor fixes BE4-R1 on `feat/social-posts-media` without changing the SDL. The coordinator then reviews the delta, reruns the affected tests and decides on merge. WEB4 can plan against the released contract. It stays Waiting on the BE4 merge and on a dedicated integration base.
+Assign WEB4 a dedicated integration base from main `5bf1260` with the released be4-posts-1 contract. Coordinate overlapping client files with WEB-MOTION. Decide BE4-R2 (one live post per media) before WEB4 exposes video reuse. Measure BE4-R4 and BE4-R5 before public use. WEB4 and G2 remain open.

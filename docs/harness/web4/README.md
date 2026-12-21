@@ -4,7 +4,7 @@
 
 ## Release plan
 
-Four independent starts. Use the exact code base [488cbe3](https://github.com/RenzoGT/cubecore/commit/488cbe3bce7ba502245e564cc97547424740cbe2) for DATA, A, B and C. Read this planning revision separately. It includes no app changes. Use one isolated checkout per lane and never switch the root workspace. The open [motion fix](../reviews/web-motion-retest.md#opus-handoff) stays with its executor. Mobile experiments remain on hold.
+Four independent starts. Use the exact code base [488cbe3](https://github.com/RenzoGT/cubecore/commit/488cbe3bce7ba502245e564cc97547424740cbe2) for DATA, A, B and C. Read this planning revision separately. It includes no app changes. Use one isolated checkout per lane and never switch the root workspace. [WEB-MOTION passed R2](../reviews/web-motion-retest-2.md) and merged in a31eb22. Keep the module bases unchanged. Mobile experiments remain on hold.
 
 | Task | Branch | Feature folder | Work | State |
 | --- | --- | --- | --- | --- |
@@ -14,10 +14,10 @@ Four independent starts. Use the exact code base [488cbe3](https://github.com/Re
 | [WEB4-C](../prompts/web4-c.md) | `feat/social-community` | `community/` | Profiles, follows and interactions | Ready |
 | [WEB4-INT](../prompts/web4-int.md) | `feat/social-integration` | `integration/` | Authenticated app integration and end-to-end proof | Waiting |
 
-- With four slots start DATA, A, B and C immediately. With two, start DATA and B first to exercise the highest-risk path, then A and C. With one, follow DATA → B → A → C. No role waits for a sibling to start. Keep the motion correction in its own chat.
+- With four slots start DATA, A, B and C immediately. With two, start DATA and B first to exercise the highest-risk path, then A and C. With one, follow DATA → B → A → C. No role waits for a sibling to start.
 - DATA owns the real client. The UI lanes ship actual feature components with injected dependencies and standalone browser tests against typed fixtures. No fixture identity, bypass, fake publication or experimental route in the normal application. The existing Timer, app shell and login stay untouched until INT.
 - Request early evidence from DATA for its typed exports, operation selection and media adapter. The coordinator compares them to [interfaces](interfaces.md) and the other lanes. If a mismatch arises, report the exact field and suggested correction. Do not silently invent GraphQL fields or modify a sibling branch.
-- Merge independently accepted modules in order DATA → B → A → C, one SHA at a time, keeping them unmounted until integration. Motion may be accepted independently. Recheck each new main and rerun affected checks. Document accepted revisions in the board. Do not merge a UI lane whose tests depend on an unmerged sibling.
+- Merge independently accepted modules in order DATA → B → A → C, one SHA at a time, keeping them unmounted until integration. Recheck each new main and rerun affected checks. Document accepted revisions in the board. Do not merge a UI lane whose tests depend on an unmerged sibling.
 - Release INT only after all four accepted heads and the independently retested WEB-MOTION are present in main. Coordinator pins a new exact base and issues the [integration packet](../prompts/web4-int.md). INT alone mounts routes, connects the actual timer, maps approved motion components, applies global navigation and configures the private media proxy. No integration against the rejected motion SHA. Do not claim WEB4 or G2 acceptance from module PRs.
 
 ## Ownership

@@ -3,7 +3,10 @@
 // production routes, login cube frame timing under a 4x CPU slowdown, idle
 // frame callbacks on the Timer and frame pacing while a solve is running.
 // Run it against two checkouts (base and head) with the same tools:
-//   node apps/web/tests/motion/measure.mjs <tools> <checkout-root> <out.json> [--timer-only]
+//   node apps/web/tests/motion/measure.mjs <tools> <checkout-root> <out.json> [--timer-only] [--react-production]
+// The training harness bundles React in development mode; --react-production
+// serves the same harness entry bundled with NODE_ENV=production instead, as
+// the production app runs it.
 // The checkout must have a production build (pnpm --filter web build).
 import { spawn } from "node:child_process";
 import { readdir, readFile, writeFile } from "node:fs/promises";
@@ -16,7 +19,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
 const timerOnly = process.argv.includes("--timer-only");
-const [, , toolsDirectory, checkout = ".", output] = process.argv.filter((arg) => arg !== "--timer-only");
+const reactProduction = process.argv.includes("--react-production");
+const [, , toolsDirectory, checkout = ".", output] = process.argv.filter((arg) => !arg.startsWith("--"));
 if (!toolsDirectory) throw new Error("Pass the isolated browser tools directory.");
 const { chromium } = createRequire(join(resolve(toolsDirectory), "package.json"))("playwright");
 const web = join(resolve(checkout), "apps/web");
@@ -142,7 +146,31 @@ if (!timerOnly) try {
 const harness = await startTrainingHarness();
 try {
   const context = await browser.newContext(phone);
+  result.timerReact = reactProduction ? "production" : "development";
+  if (reactProduction) {
+    const { build } = requireWeb("esbuild");
+    const { outputFiles } = await build({
+      absWorkingDir: web,
+      entryPoints: { harness: "tests/training/harness.tsx" },
+      jsx: "automatic",
+      bundle: true,
+      format: "esm",
+      write: false,
+      outdir: "dist",
+      external: ["/fonts/*", "/three-faces*.svg", "/art/*"],
+      define: { "process.env.NODE_ENV": '"production"' },
+    });
+    const bundle = outputFiles.find(({ path }) => path.endsWith("harness.js")).contents;
+    await context.route(/\/harness\.js$/u, (route) => route.fulfill({ body: Buffer.from(bundle), contentType: "text/javascript" }));
+  }
   await context.addInitScript(() => {
+    // Space edges as the Timer reads them (event timestamps), for the
+    // precision check against the saved raw time.
+    window.spaceEdges = [];
+    for (const type of ["keydown", "keyup"])
+      window.addEventListener(type, (event) => {
+        if (event.code === "Space" && !event.repeat) window.spaceEdges.push({ type, at: event.timeStamp, phase: document.querySelector("[data-timer-pad]")?.dataset.phase });
+      }, true);
     window.frameRequests = 0;
     const raf = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (callback) => {
@@ -172,14 +200,30 @@ try {
   await pad.focus();
   const cdp = await context.newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-  // Three solves of 3 s each; frame pacing is pooled across them.
+  await cdp.send("Performance.enable");
+  const metrics = async () =>
+    Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(({ name, value }) => [name, value]));
+  // Three solves of 3 s each; frame pacing is pooled across them and also
+  // kept per solve with the main-thread time spent in each window.
   const solves = [];
   for (let solve = 0; solve < 3; solve++) {
     await page.keyboard.down("Space");
     await page.getByText("Release to start", { exact: true }).waitFor();
     await page.keyboard.up("Space");
     await page.getByText("Press to stop", { exact: true }).waitFor();
-    solves.push(await frameWindow(page, 3000));
+    const before = await metrics();
+    const window_ = await frameWindow(page, 3000);
+    const after = await metrics();
+    const spent = (name) => Math.round((after[name] - before[name]) * 1000);
+    window_.mainThreadMs = {
+      task: spent("TaskDuration"),
+      script: spent("ScriptDuration"),
+      style: spent("RecalcStyleDuration"),
+      layout: spent("LayoutDuration"),
+      styleRecalcs: after.RecalcStyleCount - before.RecalcStyleCount,
+      layouts: after.LayoutCount - before.LayoutCount,
+    };
+    solves.push(window_);
     result.timerRunningAnimations = Math.max(
       result.timerRunningAnimations ?? 0,
       await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length),
@@ -188,6 +232,27 @@ try {
     await page.getByText("Saved on this device").waitFor();
     await sleep(800);
   }
+  // Precision: each saved raw time must equal the stop keydown minus the
+  // start keyup, both event timestamps, whatever the frame rate was.
+  const precision = await page.evaluate(async () => {
+    const edges = window.spaceEdges;
+    const expected = [];
+    for (let i = 0; i < edges.length; i++)
+      if (edges[i].type === "keyup" && edges[i].phase === "ready") {
+        const stop = edges.slice(i + 1).find((edge) => edge.type === "keydown" && edge.phase === "running");
+        if (stop) expected.push(Math.floor(stop.at - edges[i].at));
+      }
+    const saved = new Set();
+    const walk = (value) => {
+      if (!value || typeof value !== "object") return;
+      if (typeof value.rawMs === "number") saved.add(value.rawMs);
+      Object.values(value).forEach(walk);
+    };
+    walk(await window.trainingFixture.records());
+    return { expected, saved: [...saved], matches: expected.filter((ms) => saved.has(ms)).length };
+  });
+  result.timerPrecision = precision;
+  result.timerRunning4xSolves = solves;
   result.timerRunning4x = {
     frames: solves.reduce((n, s) => n + s.frames, 0),
     over20: solves.reduce((n, s) => n + s.over20, 0),

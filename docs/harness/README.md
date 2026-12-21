@@ -1,6 +1,6 @@
 # CubeCore delivery harness
 
-**Next · [WEB4 parallel delivery](web4/README.md).** DATA awaits review. A is under review at b3323ae. B and C retain 488cbe3. [WEB-MOTION passed R2](reviews/web-motion-retest-2.md). WEB4-INT still waits for all four modules. Mobile experiments remain on hold.
+**Next · [WEB4 parallel delivery](web4/README.md).** DATA awaits review. A is blocked on [R2](prompts/web4-a-r2.md) at b3323ae. B and C retain 488cbe3. [WEB-MOTION passed R2](reviews/web-motion-retest-2.md). WEB4-INT still waits for all four modules. Mobile experiments remain on hold.
 
 ## Start here
 
@@ -34,7 +34,7 @@ The coordinator updates this table after receiving a start, block, review or acc
 | WEB-MOTION | Web | Shared motion, loaders and timer-safe integration | DESIGN-SOCIAL, WEB4-DRAFT | Accepted | [PR #30](https://github.com/RenzoGT/cubecore/pull/30) · [R2 at aec2c41](reviews/web-motion-retest-2.md) · Merged a31eb22. Two-tab sync conflict verified with synthetic peer |
 | DESIGN-SOCIAL | Design | Social screens and motion references | G1 | Accepted | [PR #22](https://github.com/RenzoGT/cubecore/pull/22) · [Retest](reviews/social-motion.md) |
 | WEB4-DATA | Web | GraphQL client, session and media transport | 488cbe3, approved BE4 and design | Review pending | [393905b](https://github.com/RenzoGT/cubecore/commit/393905b37bbb5ab89ef47b567d10f23bb76dfd54) · [Independent review](prompts/web4-data-review.md) |
-| WEB4-A | Web | Feed, post detail and playback | 488cbe3, approved BE4 and design | In review | [b3323ae](https://github.com/RenzoGT/cubecore/commit/b3323ae85c3e40cbf6b4b62562badfa0eea81e92) · [Pull to refresh](prompts/web4-a-r1.md) |
+| WEB4-A | Web | Feed, post detail and playback | 488cbe3, approved BE4 and design | Blocked | [Review at b3323ae](https://github.com/RenzoGT/cubecore/blob/ce281e930cd96e90e76b04a044a6beb73a2a048e/docs/harness/reviews/web4-a.md) · [R2 corrections](prompts/web4-a-r2.md) |
 | WEB4-B | Web | Private drafts, video upload and publication | 488cbe3, approved BE4 and design | Ready | [Packet](prompts/web4-b.md) |
 | WEB4-C | Web | Profiles, follows and interactions | 488cbe3, approved BE4 and design | Ready | [Packet](prompts/web4-c.md) |
 | WEB4-INT | Web | Authenticated app integration and end-to-end proof | DATA, A, B, C and WEB-MOTION | Waiting | [Packet](prompts/web4-int.md) |

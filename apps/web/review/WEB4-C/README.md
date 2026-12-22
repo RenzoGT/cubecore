@@ -15,14 +15,14 @@ Packet `docs/harness/prompts/web4-c-fix-r2.md` (planning revision 8852823), rete
 
 Before and after, the six round 2 browser regressions ran against `c642d11` (with this round's test folder copied in) and against this correction:
 
-| Regression (`node --test-name-pattern '^R2' …browser.test.mjs <tools>`)           | `c642d11`                                                                    | This correction |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------- |
-| R2 C1 access change during the initial read, stale success released, fresh denial | Fail: no fresh read started, and the stale projection rendered when released | Pass            |
-| R2 C1 rapid invalidations, failed fresh read, retry recovers                      | Fail: five events sent five reads                                            | Pass            |
-| R2 C1 same-member session rotation during the initial read                        | Pass (kept as a regression)                                                  | Pass            |
-| R2 C2 committed unblock answered after an account-switch remount                  | Fail: one extra access invalidation from the outgoing screen                 | Pass            |
-| R2 C2 late success or failure after unmount, navigation or rotation               | Fail: unmount then late success emitted an invalidation                      | Pass            |
-| R2 C2 distinct unblock intents get fresh IDs                                      | Pass (kept as a regression)                                                  | Pass            |
+| Regression (`node --test-name-pattern '^R2' …browser.test.mjs <tools>`)           | `c642d11`                                                                                                               | This correction |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------- |
+| R2 C1 access change during the initial read, stale success released, fresh denial | Fail: no fresh read started (the test timed out waiting for one). The retest saw the stale projection render on release | Pass            |
+| R2 C1 rapid invalidations, failed fresh read, retry recovers                      | Fail: five events sent five reads                                                                                       | Pass            |
+| R2 C1 same-member session rotation during the initial read                        | Pass (kept as a regression)                                                                                             | Pass            |
+| R2 C2 committed unblock answered after an account-switch remount                  | Fail: one extra access invalidation from the outgoing screen                                                            | Pass            |
+| R2 C2 late success or failure after unmount, navigation or rotation               | Fail: unmount then late success emitted an invalidation                                                                 | Pass            |
+| R2 C2 distinct unblock intents get fresh IDs                                      | Pass (kept as a regression)                                                                                             | Pass            |
 
 Transport evidence: in the merge with main, `data-binding.test.mjs` also runs the real DATA client against a held `SetMemberBlocked` acknowledgement whose fetch ignores the signal. With C's scoped signal aborted, the call rejects with `AbortError` and the result is never delivered. After a session rotation it rejects with `SESSION_CHANGED`. Each case wrote once. The browser suite uses the fixture client, which records whether a signal was passed and fired.
 

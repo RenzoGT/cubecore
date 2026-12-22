@@ -30,6 +30,8 @@ type Drag = {
   vx: number;
   vy: number;
   axis: "x" | "y" | null;
+  /** Pull to refresh: the drag has become a pull and owns the pointer. */
+  engaged?: boolean;
 };
 
 function startDrag(event: ReactPointerEvent): Drag {
@@ -61,6 +63,11 @@ function moveDrag(drag: Drag, event: PointerEvent | ReactPointerEvent) {
   return { dx: event.clientX - drag.x, dy: event.clientY - drag.y };
 }
 
+/** Effective pull for a vertical displacement: never above rest, at most 140 px. */
+function pullFor(dy: number) {
+  return Math.min(140, Math.max(0, dy * gesture.pullResistance));
+}
+
 /**
  * Pull to refresh: the cube turns its top layer in proportion to the pull.
  * Past 72 px (0.5 resistance) the turn completes and release runs the loop
@@ -80,16 +87,23 @@ export function PullToRefresh({
 }) {
   const reduced = useReducedMotion();
   const director = useCubeDirector();
+  const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const band = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const offset = useRef(new SpringValue(0, spring.release));
   const motion = useRef<AbortController | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [pulling, setPulling] = useState(false);
 
+  // One shared distance on the root drives the band, the cube and the list.
+  // A spring may overshoot below zero on the way back: the visible pull stays
+  // at rest instead of lifting the list above its top.
   const place = useCallback((value: number) => {
-    if (band.current) band.current.style.setProperty("--cc-pull", value + "px");
+    const node = root.current;
+    if (!node) return;
+    const pull = Math.max(0, value);
+    node.style.setProperty("--cc-pull", pull + "px");
+    node.style.setProperty("--cc-pull-n", String(pull));
   }, []);
   const springTo = useCallback(
     (target: number, velocity = 0) => {
@@ -117,9 +131,21 @@ export function PullToRefresh({
     }
   }, [director, onRefresh, refreshing, springTo]);
 
+  // Ends the owning pointer's pull without committing: pointer cancellation
+  // and a real loss of capture before release. Other pointers are ignored.
+  const cancel = (event: ReactPointerEvent) => {
+    const current = drag.current;
+    if (!current || current.id !== event.pointerId) return;
+    drag.current = null;
+    if (!current.engaged) return;
+    setPulling(false);
+    director.release(false);
+    void springTo(0);
+  };
+
   return (
-    <div className="cc-ptr" data-pulling={pulling || undefined}>
-      <div className="cc-ptr-band" ref={band} aria-hidden={!refreshing}>
+    <div className="cc-ptr" ref={root} data-pulling={pulling || undefined}>
+      <div className="cc-ptr-band" aria-hidden={!refreshing}>
         <div className="cc-ptr-cube">
           <MotionCube director={director} size={40} />
         </div>
@@ -143,6 +169,8 @@ export function PullToRefresh({
         ref={scroller}
         data-top=""
         onPointerDown={(event) => {
+          // One owner: a second finger never takes over or restarts a pull.
+          if (drag.current && (drag.current.engaged || !event.isPrimary)) return;
           if (refreshing || event.button !== 0 || (scroller.current?.scrollTop ?? 0) > 0)
             return;
           motion.current?.abort();
@@ -152,26 +180,37 @@ export function PullToRefresh({
           const current = drag.current;
           if (!current || current.id !== event.pointerId) return;
           const { dy } = moveDrag(current, event);
-          if (current.axis !== "y" || dy <= 0) {
-            if (current.axis === "x") drag.current = null;
-            return;
-          }
-          if (!pulling) {
+          if (!current.engaged) {
+            if (current.axis !== "y" || dy <= 0) {
+              if (current.axis === "x") drag.current = null;
+              return;
+            }
+            current.engaged = true;
             setPulling(true);
             document.getSelection()?.removeAllRanges();
-            scroller.current?.setPointerCapture(event.pointerId);
+            try {
+              scroller.current?.setPointerCapture(event.pointerId);
+            } catch {
+              // The pointer is already gone; its cancel or up ends the pull.
+            }
           }
-          const pull = Math.min(140, dy * gesture.pullResistance);
+          // Once engaged the pull follows the finger both ways, down to zero.
+          const pull = pullFor(dy);
           offset.current.jump(pull);
           place(pull);
           if (!reduced) director.pose("U", pull / gesture.pullThreshold);
         }}
         onPointerUp={(event) => {
           const current = drag.current;
+          if (!current || current.id !== event.pointerId) return;
           drag.current = null;
-          if (!current || current.id !== event.pointerId || !pulling) return;
+          if (!current.engaged) return;
           setPulling(false);
-          if (offset.current.value >= gesture.pullThreshold) void refresh();
+          // Commit on where the owning pointer is now, not on an earlier peak.
+          const pull = pullFor(event.clientY - current.y);
+          offset.current.jump(pull);
+          place(pull);
+          if (pull >= gesture.pullThreshold) void refresh();
           else {
             director.release(false);
             void springTo(0, current.vy * 1000 * gesture.pullResistance);
@@ -184,12 +223,15 @@ export function PullToRefresh({
           // A mouse pull over selected text would start a native drag.
           if (drag.current) event.preventDefault();
         }}
-        onPointerCancel={() => {
-          // The browser took the gesture (scroll or system): nothing commits.
-          drag.current = null;
-          setPulling(false);
-          director.release(false);
-          void springTo(0);
+        // The browser took the gesture (scroll or system), or capture was
+        // lost before release: nothing commits. After a valid pointerup the
+        // drag is already gone, so the ordinary capture release is ignored.
+        onPointerCancel={cancel}
+        onLostPointerCapture={(event) => {
+          // Only the scroller's own capture counts. Touch starts with an
+          // implicit capture on the touched child, which it loses (and
+          // bubbles here) when the pull moves capture to the scroller.
+          if (event.target === event.currentTarget) cancel(event);
         }}
       >
         {children}

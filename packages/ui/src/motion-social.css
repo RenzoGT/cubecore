@@ -6,16 +6,24 @@
   display: grid;
   min-block-size: 0;
   --cc-pull: 0px;
+  --cc-pull-n: 0;
 }
+/* The band is centred on the gap the list opens (--cc-pull-n is the same
+   pull as a number), so the cube shows from the first pixels of a pull and
+   grows to full size by 52 px; at the 72 px threshold it rests where it did
+   before. At rest it is transparent and takes no input. */
 .cc-ptr-band {
   position: absolute;
   inset: 0 0 auto;
   display: grid;
   place-items: center;
   block-size: 72px;
-  translate: 0 calc(var(--cc-pull) - 72px);
-  opacity: min(1, calc(var(--cc-pull) / 40px));
+  translate: 0 calc(var(--cc-pull-n, 0) * 0.5px - 36px);
+  opacity: clamp(0, calc(var(--cc-pull-n, 0) / 6), 1);
   pointer-events: none;
+}
+.cc-ptr-cube {
+  scale: clamp(0.3, calc(var(--cc-pull-n, 0) / 52), 1);
 }
 .cc-ptr-scroller {
   overflow: auto;

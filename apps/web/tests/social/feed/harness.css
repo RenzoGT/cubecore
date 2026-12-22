@@ -1,0 +1,61 @@
+@import "@repo/ui/styles.css";
+@import "../../../app/globals.css";
+
+/* Stand-ins for WEB4-C slots. Test harness only. */
+.fixture-actions {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-4);
+}
+.fixture-actions button,
+.fixture-follow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font: var(--type-action);
+  font-variant-numeric: tabular-nums;
+}
+.fixture-actions .fixture-save {
+  margin-inline-start: auto;
+}
+.fixture-actions [aria-pressed="true"] .cc-icon {
+  fill: currentColor;
+}
+.fixture-follow {
+  padding-inline: var(--space-16);
+  background: var(--tint);
+  color: var(--link);
+}
+.fixture-comments {
+  padding-block: var(--space-16);
+  border-block-start: 1px solid var(--divider);
+}
+.fixture-comments h2 {
+  margin: 0 0 var(--space-8);
+  font: var(--type-subtitle);
+}
+.fixture-comments p {
+  margin: 0;
+  color: var(--secondary);
+}
+.fixture-recycle {
+  max-inline-size: 37.5rem;
+  margin-inline: auto;
+}
+
+.fixture-refreshable {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 0;
+}
+.fixture-refreshable-scroller {
+  overflow: auto;
+}

@@ -169,7 +169,7 @@ export const h3 = (s, o = {}) => tx(s, { size: 17, w: 700, fill: true, ...o });
 export const p = (s, o = {}) => tx(s, { size: 15, color: 'secondary', fill: true, lh: '150%', ...o });
 export const small = (s, o = {}) => tx(s, { size: 13, color: 'secondary', fill: true, lh: '145%', ...o });
 export const cap = (s) => tx(s, { size: 12, w: 700, color: 'secondary', fill: true, ls: '4%' });
-export const lk = (s, o = {}) => fr(`Link · ${s}`, 'minH={44} flex="row" items="center" justify="center"', tx(s, { size: 14, w: 650, color: 'link', ...o }));
+export const lk = (s, o = {}) => fr(`Link · ${s}`, 'minW={44} minH={44} flex="row" items="center" justify="center"', tx(s, { size: 14, w: 650, color: 'link', ...o }));
 export const kv = (k, v, o = {}) => row(`${tx(k, { size: 14, color: 'secondary' })}${spacer}${tx(v, { size: 14, w: 600, align: 'right', tnum: true, ...o })}`, { extra: 'py={8}', name: `Dado · ${k}` });
 export const pad = (inner, { gap = 12, px = 20, pt = 8, pb = 24, grow, name = 'Seção' } = {}) => fr(name, `w="fill"${grow ? ' grow={1}' : ''} flex="col" px={${G.w < 360 ? Math.min(px, 16) : px}} pt={${pt}} pb={${pb}} gap={${gap}}`, inner);
 export const card = (inner, { gap = 8, p: pp = 16, bg = 'raised', extra = '', name = 'Cartão' } = {}) => fr(name, `w="fill" flex="col" gap={${gap}} p={${pp}} rounded={20} bg=${c(bg)} ${extra}`, inner);

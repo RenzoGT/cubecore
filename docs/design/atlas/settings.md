@@ -2,8 +2,6 @@
 
 [Atlas](README.md) · [Inventory](inventory.md)
 
-> **Batches 2 to 4, the checks and the area map are drafts.** Their previews are exported, but they are not in CubeCore-Atlas.fig yet. See [Progress](PROGRESS.md).
-
 Every setting in the MVP, with what it offers, what a new member gets, where it is kept and what happens when saving fails. 53 entries. Statuses follow the [inventory](inventory.md).
 
 Switches and radio rows without a footer save on tap and confirm with an undo ([S47](inventory.md#s47)). Forms with a footer warn before discarding ([S49](inventory.md#s49)). Account and privacy changes need the network and are never queued ([S50](inventory.md#s50)).

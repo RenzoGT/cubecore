@@ -2,8 +2,6 @@
 
 [Atlas](README.md) · [Inventory](inventory.md)
 
-> **Batches 2 to 4, the checks and the area map are drafts.** Their previews are exported, but they are not in CubeCore-Atlas.fig yet. See [Progress](PROGRESS.md).
-
 One diagram per area. Rounded boxes belong to another area. The same connections are drawn on the **Mapa de navegação** page of [CubeCore-Atlas.fig](CubeCore-Atlas.fig). OpenPencil 0.18 has no frame-to-frame prototype links, so the connections are documented here and as arrows on that page.
 
 ## Abertura, navegação e bloqueios

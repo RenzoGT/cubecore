@@ -4,15 +4,15 @@ Read this first to resume the work. Branch `design/product-atlas`, base `13ae4f7
 
 | Batch | Scope | State |
 | --- | --- | --- |
-| 1 | Navigation, sign-in, onboarding, settings | Drawn in light and dark, previews exported. The next redraw also fixes small icons |
-| 2 | Feed, post, composer, profile, search, communities, messages, activity, moderation | Draft drawn and reviewed in both themes, previews exported. Not yet in the delivered file |
-| 3 | Timer, sessions, statistics, import, sync | Draft drawn and reviewed, previews exported. Not yet in the delivered file |
-| 4 | Learn, Sune, practice, WCA, goals, achievements, support, privacy | Draft drawn and reviewed, previews exported. Not yet in the delivered file |
-| Checks | 320 px, large text, English, reduced motion, safe areas, desktop | Draft drawn and reviewed, previews exported. Not yet in the delivered file |
+| 1 | Navigation, sign-in, onboarding, settings | Drawn in light and dark, previews exported |
+| 2 | Feed, post, composer, profile, search, communities, messages, activity, moderation | Drawn in light and dark, previews exported |
+| 3 | Timer, sessions, statistics, import, sync | Drawn, previews exported |
+| 4 | Learn, Sune, practice, WCA, goals, achievements, support, privacy | Drawn, previews exported |
+| Checks | 320 px, large text, English, reduced motion, safe areas, desktop | Drawn, previews exported |
 
 ## Waiting for
 
-OpenPencil refuses to write new files: "The person did not allow create_document to write". The drafts were drawn in memory over the open atlas and were not saved. When Renzo allows the write, run step 3 below. It draws everything into one clean file, with fewer leftovers than the draft.
+Renzo's review of the galleries, and answers to the open questions in [Coverage](coverage.md). Nothing here is approved yet.
 
 ## Resume
 

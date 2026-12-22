@@ -36,7 +36,7 @@ async function render(pg, jsx, x, y, label) {
   } catch (e) { fs.writeFileSync(path.join(process.env.TEMP, 'atlas-last-error.jsx'), jsx); throw new Error(`${label}: ${e.message}`); }
 }
 const bounds = async (pg, id) => (await call('get_bounds', { document_id: D, page_id: pg, ids: [id] }).catch(() => call('get_node', { document_id: D, page_id: pg, id, depth: 0 }))).json;
-async function png(pg, ids, file, scale = 1) { const e = await call('export_image', { document_id: D, page_id: pg, ids, scale, format: 'PNG' }); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from(e.images[0], 'base64')); }
+async function png(pg, ids, file, scale = 1) { const e = await call('export_image', { document_id: D, page_id: pg, ids, scale, maxEdge: 4096, format: /webp$/.test(file) ? 'WEBP' : 'PNG' }); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from(e.images[0], 'base64')); }
 
 // 1. Draw every screen once in memory. This also collects the icon components in use.
 const themes = [['Claro', false], ['Escuro', true]]; const drawn = opt('theme', ''); // --theme=Escuro redraws one theme
@@ -95,13 +95,13 @@ for (const [i, m] of mods.entries()) for (const [th, dark] of themes) {
   for (const [g, title] of m.groups) {
     const ss = list.filter((s) => s.batch === batches[i] && s.id.replace(/\d+$/, '') === g); const n = Math.ceil(ss.length / 5);
     for (let k = 0; k < n; k++) { const part = ss.slice(k * 5, k * 5 + 5); const nm = `${g}-${k + 1}`;
-      defs.push({ key: nm, batch: batches[i], theme: th, title, screens: part, name: `Painel ${nm} · ${title} · ${th}`, file: `batch-${batches[i]}/${dark ? 'dark' : 'light'}/${nm}.png`,
+      defs.push({ key: nm, batch: batches[i], theme: th, title, screens: part, name: `Painel ${nm} · ${title} · ${th}`, file: `batch-${batches[i]}/${dark ? 'dark' : 'light'}/${nm}.webp`,
         jsx: board(`Painel ${nm} · ${title} · ${th}`, title, `Lote ${batches[i]} · Painel ${nm} · ${th}`, part.map((s) => col(caption(s) + s.jsx[th], { gap: 14, w: 'hug', name: `Coluna ${s.id}` })).join(''), dark) }); }
   }
   if (!defs.length) continue;
   const pg = await page(`Lote ${batches[i]} · ${th}`); PG[`${batches[i]}${th}`] = pg; await putBoards(pg, defs); log('batch', batches[i], th, defs.length, 'boards');
 }
-if (checkBoards.length) { const pg = await page('Verificações'); await putBoards(pg, checkBoards.map((b) => ({ ...b, name: `Painel ${b.key} · ${b.title}`, file: `checks/${b.key}.png`, jsx: board(`Painel ${b.key} · ${b.title}`, b.title, b.sub, b.cells.join(''), b.dark) }))); log('checks', checkBoards.length); }
+if (checkBoards.length) { const pg = await page('Verificações'); await putBoards(pg, checkBoards.map((b) => ({ ...b, name: `Painel ${b.key} · ${b.title}`, file: `checks/${b.key}.webp`, jsx: board(`Painel ${b.key} · ${b.title}`, b.title, b.sub, b.cells.join(''), b.dark) }))); log('checks', checkBoards.length); }
 
 if (args.includes('--map')) {
   const M = await import('./map.mjs'); const pg = await page('Mapa de navegação'); const at = {}; const cs = M.cards(mods);

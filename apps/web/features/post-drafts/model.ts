@@ -1,4 +1,5 @@
 import type { Visibility } from "../web2/profile-model.ts";
+import type { PendingPublication } from "./publication.ts";
 
 const shareFields = ["SCRAMBLE", "METHOD", "EQUIPMENT", "AO5", "AO12"] as const;
 export type ShareField = (typeof shareFields)[number];
@@ -19,6 +20,9 @@ export type PrivateDraft = EditableDraft & {
   revision: number;
   updatedAt: string;
   attempt: { attemptId: string; revision: number | null } | null;
+  // Optional v1 extensions. An edit draft uses its post ID as the draft key.
+  editRevision?: number;
+  pending?: PendingPublication;
 };
 
 export type DraftEdit = Partial<EditableDraft> & {
@@ -41,6 +45,7 @@ export class DraftError extends Error {
       | "DRAFT_NOT_FOUND"
       | "DRAFT_CONFLICT"
       | "ATTEMPT_UNAVAILABLE"
+      | "PUBLICATION_PENDING"
       | "DATABASE_BLOCKED",
   ) {
     super(code);
@@ -125,6 +130,10 @@ export function validateDraft(
       "revision",
       "updatedAt",
       "attempt",
+      ...(object(value) && Object.hasOwn(value, "editRevision")
+        ? ["editRevision"]
+        : []),
+      ...(object(value) && Object.hasOwn(value, "pending") ? ["pending"] : []),
     ]) ||
     value.ownerId !== ownerId ||
     !isId(value.ownerId) ||
@@ -133,6 +142,12 @@ export function validateDraft(
     !isInstant(value.updatedAt) ||
     typeof value.caption !== "string" ||
     typeof value.requestFeedback !== "boolean" ||
+    (Object.hasOwn(value, "editRevision") &&
+      (!isRevision(value.editRevision) ||
+        value.attempt !== null ||
+        value.video !== null ||
+        value.lesson !== null ||
+        value.requestFeedback !== false)) ||
     (value.audience !== "APPROVED_FOLLOWERS" && value.audience !== "MEMBERS") ||
     (value.attempt !== null &&
       (!exact(value.attempt, ["attemptId", "revision"]) ||

@@ -16,6 +16,9 @@ import {
 } from "./model.ts";
 import type { DraftEdit, PrivateDraft } from "./model.ts";
 import { derivePreview, resolveAttempt } from "./preview.ts";
+import type { ReadyAttachment } from "./preview.ts";
+import { publicationKey, validatePublication } from "./publication.ts";
+import type { EditCandidate, PendingPublication } from "./publication.ts";
 
 type CreateOptions = { attemptId?: string; profileVisibility?: Visibility };
 
@@ -56,6 +59,8 @@ export function privateDraftStore(
   function savedDraft(value: unknown, expectedRevision?: number) {
     if (value === undefined) throw new DraftError("DRAFT_NOT_FOUND");
     validateDraft(value, owner);
+    if (Object.hasOwn(value, "pending"))
+      validatePublication(value.pending, value);
     if (expectedRevision !== undefined && value.revision !== expectedRevision)
       throw new DraftError("DRAFT_CONFLICT");
     return value;
@@ -76,7 +81,25 @@ export function privateDraftStore(
     );
   }
 
+  function writeDraft<T>(
+    draftId: string,
+    write: (value: unknown, store: IDBObjectStore, now: number) => T,
+  ) {
+    const draftKey = key(draftId);
+    return withDatabase((db) =>
+      withGateWriteFence(trainingDb, access, clock, (now) =>
+        draftTransaction(
+          db,
+          "readwrite",
+          (store) => store.get(draftKey),
+          (value, store) => write(value, store, now()),
+        ),
+      ),
+    );
+  }
+
   return {
+    ownerId: owner,
     create({ attemptId, profileVisibility }: CreateOptions = {}) {
       return withDatabase(async (db) => {
         const attempt =
@@ -136,6 +159,82 @@ export function privateDraftStore(
       return withDatabase((db) => readDraft(db, draftId));
     },
 
+    openEdit(postId: string, postRevision: number, input: EditCandidate) {
+      const { caption, audience } = input;
+      return writeDraft(postId, (value, store, now) => {
+        if (value !== undefined) {
+          const existing = savedDraft(value);
+          if (existing.editRevision === undefined)
+            throw new DraftError("DRAFT_CONFLICT");
+          return existing;
+        }
+        const draft: PrivateDraft = {
+          schemaVersion: 1,
+          ownerId: owner,
+          draftId: postId,
+          revision: 1,
+          updatedAt: new Date(now).toISOString(),
+          caption,
+          audience,
+          editRevision: postRevision,
+          attempt: null,
+          video: null,
+          lesson: null,
+          requestFeedback: false,
+          share: [],
+        };
+        validateDraft(draft, owner);
+        store.add(draft);
+        return draft;
+      });
+    },
+
+    rebaseEdit(postId: string, expectedRevision: number, postRevision: number) {
+      return writeDraft(postId, (value, store, now) => {
+        const current = savedDraft(value, expectedRevision);
+        if (current.pending) throw new DraftError("PUBLICATION_PENDING");
+        if (current.editRevision === undefined)
+          throw new DraftError("INVALID_DRAFT");
+        const next = {
+          ...current,
+          editRevision: postRevision,
+          revision: current.revision + 1,
+          updatedAt: new Date(now).toISOString(),
+        };
+        validateDraft(next, owner);
+        store.put(next);
+        return next;
+      });
+    },
+
+    claimPublication(draftId: string, publication: PendingPublication) {
+      const pending = structuredClone(publication);
+      return writeDraft(draftId, (value, store) => {
+        const draft = savedDraft(value);
+        if (draft.pending) throw new DraftError("PUBLICATION_PENDING");
+        if (draft.revision !== pending.draftRevision)
+          throw new DraftError("DRAFT_CONFLICT");
+        validatePublication(pending, draft);
+        store.put({ ...draft, pending });
+        return pending;
+      });
+    },
+
+    settlePublication(draftId: string, operation: string, consumed: boolean) {
+      return writeDraft(draftId, (value, store) => {
+        if (value === undefined) return null;
+        const { pending, ...draft } = savedDraft(value);
+        if (!pending || publicationKey(pending) !== operation)
+          throw new DraftError("DRAFT_CONFLICT");
+        if (consumed && pending.draftRevision === draft.revision) {
+          store.delete(key(draftId));
+          return null;
+        }
+        store.put(draft);
+        return draft;
+      });
+    },
+
     edit(draftId: string, expectedRevision: number, changes: DraftEdit) {
       const draftKey = key(draftId);
       if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1)
@@ -191,7 +290,8 @@ export function privateDraftStore(
             "readwrite",
             (store) => store.get(draftKey),
             (value, store) => {
-              savedDraft(value, expectedRevision);
+              if (savedDraft(value, expectedRevision).pending)
+                throw new DraftError("PUBLICATION_PENDING");
               now();
               store.delete(draftKey);
             },
@@ -200,13 +300,13 @@ export function privateDraftStore(
       );
     },
 
-    preview(draftId: string) {
+    preview(draftId: string, verified?: ReadyAttachment) {
       return withDatabase(async (db) => {
         const draft = await readDraft(db, draftId);
         const records = draft.attempt ? await training.read() : null;
         if (draft.revision !== (await readDraft(db, draftId)).revision)
           throw new DraftError("DRAFT_CONFLICT");
-        return derivePreview(draft, records);
+        return derivePreview(draft, records, verified);
       });
     },
   };

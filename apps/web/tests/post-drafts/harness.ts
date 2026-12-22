@@ -173,7 +173,7 @@ type FixtureWindow = Window & {
     databaseName: string;
   };
 };
-(window as unknown as FixtureWindow).fixture = {
+export const draftFixture: FixtureWindow["fixture"] = {
   ownerA,
   ownerB,
   attemptId,
@@ -190,3 +190,4 @@ type FixtureWindow = Window & {
   },
   databaseName: draftDatabaseName,
 };
+(window as unknown as FixtureWindow).fixture = draftFixture;

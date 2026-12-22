@@ -4,7 +4,27 @@ Task: WEB4-C from `docs/harness/prompts/web4-c.md` (planning revision f4cc54a, r
 Branch `feat/social-community`, base `488cbe3bce7ba502245e564cc97547424740cbe2` (accepted BE4 baseline, before motion integration).
 Head: the commit that adds this file. Run `git log -1 origin/feat/social-community` and compare it with the head reported in the handoff.
 
-Status: delivered for independent review. Nothing is merged, deployed or bound to a real transport. No planning, sibling, motion or main branch was merged. The pending revisions b3323ae (A) and 393905b (DATA) were read with `git show` only. Nothing was imported or copied from them.
+Status: correction WEB4-C-FIX delivered for independent review on draft PR #46. Nothing is merged, deployed or bound to a real transport. No planning, sibling, motion or main branch was merged into this branch. The pending revisions b3323ae (A) and 393905b (DATA) were read with `git show` only, and the accepted DATA binding was exercised only in a disposable merge with main (below). Nothing was imported or copied from them.
+
+## WEB4-C-FIX · Access withdrawal and unblock replay
+
+Packet `docs/harness/prompts/web4-c-fix.md` (planning revision 58e7f9c), review `docs/harness/reviews/web4-c.md` (eb1c43d), both read with `git show`. The branch resumed at `263c3021cc63bb7fb145003993c8f65e65ac8445` and gained normal commits only.
+
+- **C1 (P1), withdraw before revalidating.** `ProfileScreen` now has a `checking` state. When an access change names the viewer or the open profile, or a follower continuation comes back null or unavailable, the screen keeps only the neutral discovery fields of the last authorized projection (avatar initials, display name and handle) with a "Verificando seu acesso…" status. Counts, follow state, privacy and "follows you" chips, the more menu, statistics, posts and every follower row leave the rendered and accessibility trees in that same render, before the new read answers. Each read aborts the previous profile and follower requests and carries a generation, so a late initial read or follower page cannot land after a newer read, a navigation to another handle, a viewer change or a session rotation. Follow-action projections are adopted only for the read they started from. A failed recheck shows a neutral error with retry, never the old content. The owner's own profile refreshes in place, since nothing on it can be revoked from the owner, and a blocked view ignores access changes so its unblock control survives.
+- **Session rotation.** The new optional `session` prop is the session generation. A change, including a same-member rotation, drops the projection, the follower list, dialogs and pending block and unblock intents, then reloads. INT can pass it or remount the screen.
+- **C2 (P2), one unblock intent.** Unblock keeps one intent per viewer, session and member. While it is in flight the button stays focused, reads "Desbloqueando…" with `aria-disabled`, and further activations send nothing. After an unknown outcome the intent keeps its operation ID and arguments, the status says the unblock is unconfirmed and the button reads "Tentar de novo". The retry sends the same member, `blocked: false` and operation ID. A definitive answer clears the intent. A session change drops it without sending it again. Block confirmation and its operation ID replay are unchanged.
+- **Accepted DATA binding.** `CommunityClient.profile` now takes DATA's `followersFirst` and `followersAfter`. `profileFollowersFrom(client)` builds the follower capability from it. Without the capability, the first-page label and the absence of "load more" are unchanged.
+
+Before and after, the same six new browser regressions ran against the submitted head (its harness given the same adapter inline) and against this correction:
+
+| Regression                                             | `263c302`                                                                                       | This correction |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | --------------- |
+| C1 access loss with held recheck: delayed, then denied | Fail: 20 rows, counts, follow button, menu and three sections stayed while the recheck was held | Pass            |
+| C1 failed recheck, then retry recovers                 | Fail: 20 rows stayed while the recheck was held                                                 | Pass            |
+| C1 empty or `NOT_FOUND` continuation                   | Fail: 20 rows stayed during the recheck                                                         | Pass            |
+| C1 same-member rotation and navigation with late reads | Fail: the old screen ignored the rotation and sent no new read                                  | Pass            |
+| C2 rapid, delayed and lost unblock acknowledgements    | Fail: two unblock submissions while the first was in flight                                     | Pass            |
+| C2 rotation drops an unconfirmed unblock               | Fail: no unconfirmed state or retry control                                                     | Pass            |
 
 ## Changed paths
 
@@ -15,10 +35,11 @@ Only the exclusive paths. No root, lockfile, dependency, route, global style, au
   - `errors.ts` maps failures to `unavailable`, `uncertain`, `rateLimited`, `staleCursor`, `invalid`, `session`, `conflict` and `failed`. Unknown codes fail closed.
   - `interactions.ts` is the shared action store (`createInteractions`) behind the action row, media double-tap and follow buttons.
   - `pages.ts` merges pages in server order, dedupes by ID and knows when a list is complete.
+  - `followers.ts` holds `profileFollowersFrom(client)`, the follower page capability over DATA's `profile`.
   - `post-actions.tsx`, `reaction-list.tsx`, `follow-button.tsx`, `comment-thread.tsx`, `profile-screen.tsx`, `follow-requests.tsx`, `member-row.tsx` and `dialog.tsx` are the components.
   - `copy.ts`, `format.ts` and `hooks.ts` hold PT-BR/EN copy, relative times and the store hooks.
   - `community.css` holds the scoped `cm-` styles. The components import it the way `training-app.tsx` imports its CSS.
-- `apps/web/tests/social/community/` holds the unit suite, the browser suite, the typed fixture server and client, the loopback harness (`server.mjs`, `harness.tsx`, `harness.css`) and the evidence `capture.mjs`. Nothing here is reachable from an app route.
+- `apps/web/tests/social/community/` holds the unit suite, the browser suite, the DATA fetch-boundary suite `data-binding.test.mjs` (it skips when `features/social/data` is absent, as on this branch), the typed fixture server and client, the loopback harness (`server.mjs`, `harness.tsx`, `harness.css`) and the evidence `capture.mjs`. Nothing here is reachable from an app route.
 - `apps/web/review/WEB4-C/` holds this README and `captures/`.
 
 ## Integration map (for INT)
@@ -48,29 +69,33 @@ Layout notes for A: the share button sits after `.sf-actions-slot`, so save is n
 
 ### Screens
 
-| Export           | Props beyond the shared ones                                                       | Notes                                                                                                                                                                                |
-| ---------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ProfileScreen`  | `handle`, `interactions`, `profileFollowers?`, `onBack?`, `createId?`, `pageSize?` | Client subset `profile`, `updateProfile`, `removeFollower`, `setMemberBlocked`. Owner rows navigate to `{ kind: "requests" }` and `{ kind: "feed", feedKind: "SAVED" }` (A's Saved). |
-| `FollowRequests` | `onBack?`, `now?`, `pageSize?`                                                     | Client subset `followRequests`, `decideFollow`.                                                                                                                                      |
-| `ReactionList`   | `postId`, `isAuthor`, `pageSize?`                                                  | Client subset `postReactions`. `PostActions` opens it for the author. A non-author never sends the request.                                                                          |
+| Export           | Props beyond the shared ones                                                                   | Notes                                                                                                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ProfileScreen`  | `handle`, `interactions`, `profileFollowers?`, `session?`, `onBack?`, `createId?`, `pageSize?` | Client subset `profile`, `updateProfile`, `removeFollower`, `setMemberBlocked`. Owner rows navigate to `{ kind: "requests" }` and `{ kind: "feed", feedKind: "SAVED" }` (A's Saved). |
+| `FollowRequests` | `onBack?`, `now?`, `pageSize?`                                                                 | Client subset `followRequests`, `decideFollow`.                                                                                                                                      |
+| `ReactionList`   | `postId`, `isAuthor`, `pageSize?`                                                              | Client subset `postReactions`. `PostActions` opens it for the author. A non-author never sends the request.                                                                          |
 
 Invalidations C emits: `{ kind: "post", postId }` after a confirmed comment, or when a post turns out unavailable; `{ kind: "access", memberId }` after a follow, unfollow, request decision, follower removal, block or privacy change; `{ kind: "session" }` when the server reports a session failure. They carry IDs only, never text, handles or capabilities, so they are safe for cross-tab relay.
 
-Invalidations C consumes: `session` clears everything. `access` for the viewer or the open profile reloads that profile or thread. `post` for the open thread reloads it.
+Invalidations C consumes: `session` clears everything. `access` for the viewer or the open profile withdraws the restricted profile projection at once and rechecks it, and reloads an open thread. `post` for the open thread reloads it.
 
-### Client methods and DATA (393905b)
+### Client methods and DATA
 
-`CommunityClient` uses DATA's method names, its one args object plus optional `AbortSignal`, and its selections (`ProfileFields`, `PostCommentFields`, `PostFields`, the follow request and reaction nodes). Optional arguments (`first`, `after`, `parentId`, `reaction`) match DATA's generated variables. No profile operation receives an `operationId`. Only `setPostReaction`, `setPostSaved`, `addPostComment` and `setMemberBlocked` do, each with a stable ID per intent. C never constructs a transport.
+`CommunityClient` uses DATA's method names, its one args object plus optional `AbortSignal`, and its selections (`ProfileFields`, `PostCommentFields`, `PostFields`, the follow request and reaction nodes). Optional arguments (`first`, `after`, `parentId`, `reaction`, `followersFirst`, `followersAfter`) match DATA's generated variables. No profile operation receives an `operationId`. Only `setPostReaction`, `setPostSaved`, `addPostComment` and `setMemberBlocked` do, each with a stable ID per intent. C never constructs a transport. In the merge with main, a scratch strict check assigned DATA's `SocialClient` to `CommunityClient` and passed it to `profileFollowersFrom` without casts.
 
 Errors: C reads `code`, `outcome` (`"unknown"` keeps the intent and offers a replay), `reason` (`INVALID_CURSOR` or `INVALID_PAGE` restart a list; `DISPLAY_NAME_INVALID` marks the field) and `retryAfterSeconds`. A paged `BAD_USER_INPUT` without a reason (another viewer's cursor) also restarts.
 
-### Missing binding: follower pagination
+### Follower pagination
 
-The schema has `Profile.followers(first, after)`, but DATA's `Profile($handle)` query only selects the default first page. Its page size is a server default.
+The accepted DATA binding (`5c5af14`, merged in PR #36) pages `Profile.followers` through `profile({ handle, followersFirst, followersAfter })`. Bind it with:
 
-- C takes a narrow injected capability, `profileFollowers({ handle, first?, after? }, signal?) => Promise<MemberConnection | null>`. The tests bind it to the typed fixture.
-- Without it, C shows the first page and says it is only the first page ("Mostrando os primeiros N. A lista completa ainda não está disponível aqui."). It never says "end of list" unless `hasNextPage` is false. There is no dead "load more" control.
-- **DATA and INT:** add a query such as `ProfileFollowers($handle: String!, $first: Int, $after: String) { profile(handle: $handle) { followers(first: $first, after: $after) { nodes { ...MemberSummaryFields } pageInfo { ...PageInfoFields } } } }`, expose it on the client and pass it as `profileFollowers`. A `null` profile or `null` followers ends the list with the restricted note.
+```ts
+<ProfileScreen profileFollowers={profileFollowersFrom(client)} … />
+```
+
+- A `null` profile or `null` followers ends the list: C withdraws the rows and rechecks the profile.
+- Without the capability, C shows the server's first page and says it is only the first page ("Mostrando os primeiros N. A lista completa ainda não está disponível aqui."). It never says "end of list" unless `hasNextPage` is false. There is no dead "load more" control.
+- `data-binding.test.mjs` runs the real DATA client and wire encoding at the fetch boundary against a synthetic peer: default page 20 then 3, explicit pages 10/10/3 with the same 23 members, restricted followers between pages, and `INVALID_INPUT`/`INVALID_CURSOR` for a stale cursor.
 
 ### Motion
 
@@ -80,38 +105,50 @@ WEB-MOTION is not in this base, so C uses CSS only, with the shared tokens: pick
 
 "Browser" means the browser suite on the loopback harness with production components and the typed fixture server. "Unit" means `unit.test.mjs`. Server enforcement belongs to BE4. These tests prove the client responsibilities only.
 
-| Criterion  | Client responsibility shown                                                                                                                                              | Evidence                                                                                                       |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| PROFILE-01 | Server only (handle claims). C opens profiles by handle and treats missing and suspended accounts as the same neutral "Perfil indisponível".                             | Browser "open by handle…", still 16                                                                            |
-| PROFILE-02 | No follow button on one's own profile. One pending request. The button shows "Solicitado" and cancels it.                                                                | Browser "PROFILE-02/03…", still 10                                                                             |
-| PROFILE-03 | A third member (B) deciding C's request to A is rejected as `NOT_FOUND`. C still sees the locked profile.                                                                | Browser "PROFILE-02/03…"                                                                                       |
-| PROFILE-04 | B is approved and sees A's post, A removes B only after confirmation, and B's card then turns unavailable.                                                               | Browser "PROFILE-04…", "saves are private…", still 13, clip `follow-approve-remove`                            |
-| PROFILE-05 | Privacy and statistics controls appear only to the owner. Others get the locked state and nullable counts. Pending grants nothing.                                       | Browser "PROFILE-05…", stills 09, 15                                                                           |
-| PROFILE-06 | A viewer change remounts every screen and rechecks access. No data of the previous member stays.                                                                         | Browser "PROFILE-06…", "access loss and session change…"                                                       |
-| SOCIAL-04  | One reversible reaction from the four kinds, server counts, author-only actor list, one reply level (a reply to a reply targets its root), private and reversible saves. | Browser tests 1–12, unit suite, stills 01–05, clips `reactions-touch-and-keyboard`, `comment-replay-and-reply` |
-| SOCIAL-05  | B saves A's post, A removes B, and B's stale card can no longer act: the post invalidates and leaves B's view. The author never sees B's save.                           | Browser "saves are private… a revoked post drops its save"                                                     |
+| Criterion  | Client responsibility shown                                                                                                                                                                                                                                    | Evidence                                                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| PROFILE-01 | Server only (handle claims). C opens profiles by handle and treats missing and suspended accounts as the same neutral "Perfil indisponível".                                                                                                                   | Browser "open by handle…", still 16                                                                                      |
+| PROFILE-02 | No follow button on one's own profile. One pending request. The button shows "Solicitado" and cancels it.                                                                                                                                                      | Browser "PROFILE-02/03…", still 10                                                                                       |
+| PROFILE-03 | A third member (B) deciding C's request to A is rejected as `NOT_FOUND`. C still sees the locked profile.                                                                                                                                                      | Browser "PROFILE-02/03…"                                                                                                 |
+| PROFILE-04 | B is approved and sees A's post, A removes B only after confirmation, and B's card then turns unavailable. On A's profile, B's view of followers and counts leaves on the access change, before the recheck answers, and held or late reads cannot restore it. | Browser "PROFILE-04…", "saves are private…", the four "C1: …" tests, stills 13 and 18, clip `follow-approve-remove`      |
+| PROFILE-05 | Privacy and statistics controls appear only to the owner. Others get the locked state and nullable counts. Pending grants nothing. Block and unblock each keep one intent with a stable operation ID.                                                          | Browser "PROFILE-05…", "block needs confirmation…", the two "C2: …" tests, stills 09, 15, 19                             |
+| PROFILE-06 | A viewer change remounts every screen and rechecks access. A same-member session rotation drops the projection and intents without remounting. No data of the previous member or session stays.                                                                | Browser "PROFILE-06…", "access loss and session change…", "C1: same-member session rotation…", "C2: a session rotation…" |
+| SOCIAL-04  | One reversible reaction from the four kinds, server counts, author-only actor list, one reply level (a reply to a reply targets its root), private and reversible saves.                                                                                       | Browser tests 1–12, unit suite, stills 01–05, clips `reactions-touch-and-keyboard`, `comment-replay-and-reply`           |
+| SOCIAL-05  | B saves A's post, A removes B, and B's stale card can no longer act: the post invalidates and leaves B's view. The author never sees B's save.                                                                                                                 | Browser "saves are private… a revoked post drops its save"                                                               |
 
 Also covered in the browser suite: rapid repeated taps, lost acknowledgements, failures, rate limiting with a countdown, out-of-order responses, comment replay without duplicates, stale cursors, block confirmation with a stable operation ID and unblock, follow request paging with accept, decline and withdrawn requests, the followers capability versus the first page, and no content, cookies or capabilities in console, storage or invalidation messages.
 
 ## Commands
 
-Environment: Node 24.22.3, pnpm 9.11.0, Chrome for Testing 158.0.8127.88 (Playwright `channel: "chrome"`). External test tools stay outside the repository, at exact pins:
+Environment: Linux x64, Node 24.22.3, pnpm 9.11.0, Chrome for Testing 158.0.8127.88 (Playwright `channel: "chrome"`). External test tools stay outside the repository, at exact pins:
 
 ```sh
 npm install --prefix /tmp/community-tools --no-package-lock --no-audit --no-fund \
   esbuild@0.25.12 playwright@1.58.2 axe-core@4.11.1
 ```
 
-| Command                                                                       | Exit | Result                                                      |
-| ----------------------------------------------------------------------------- | ---- | ----------------------------------------------------------- |
-| `pnpm install --frozen-lockfile`                                              | 0    |                                                             |
-| `pnpm verify`                                                                 | 0    | specs, harness, lint, types, API tests and production build |
-| `pnpm --filter web test:training`                                             | 0    | 54/54                                                       |
-| `node --test apps/web/tests/social/community/unit.test.mjs`                   | 0    | 13/13                                                       |
-| `node apps/web/tests/social/community/browser.test.mjs /tmp/community-tools`  | 0    | 25/25, three consecutive runs                               |
-| `node apps/web/tests/web2-ui.test.mjs /tmp/community-tools`                   | 0    | 8 pass, 1 skipped (capture needs an output folder)          |
-| `node apps/web/tests/post-drafts/browser.test.mjs /tmp/community-tools`       | 0    | 5/5                                                         |
-| `node apps/web/tests/social/community/capture.mjs /tmp/community-tools <out>` | 0    | evidence below                                              |
+Two trees, both from fetched origin: the exact pushed head of `feat/social-community` in a clean detached checkout, and a disposable `git merge --no-commit --no-ff <head>` staged on `origin/main` `b65fa177ed63e0c37ea1cfa5695f28746bdb1e44` (accepted DATA, WEB-MOTION and training changes). Nothing from the merge was committed or pushed. Both Next production builds (inside `pnpm verify`) finished before the browser suites. `<tools>` is `/tmp/community-tools`.
+
+| Command                                                                                                | Exact head             | Merge with main        |
+| ------------------------------------------------------------------------------------------------------ | ---------------------- | ---------------------- |
+| `pnpm install --frozen-lockfile`                                                                       | 0                      | 0                      |
+| `pnpm verify`                                                                                          | 0                      | 0                      |
+| `git diff --cached --check`                                                                            | 0                      | 0                      |
+| `pnpm --filter web test:training`                                                                      | 0, 54 passed           | 0, 59 passed           |
+| `node --test apps/web/tests/social/community/unit.test.mjs`                                            | 0, 14 passed           | 0, 14 passed           |
+| `node --test apps/web/tests/social/community/data-binding.test.mjs`                                    | 0, 4 skipped (no DATA) | 0, 4 passed            |
+| `node apps/web/tests/social/community/browser.test.mjs <tools>`                                        | 0, 31 passed           | 0, 31 passed           |
+| `node apps/web/tests/web2.test.mjs <tools>`                                                            | 0, 11 passed           | 0, 11 passed           |
+| `node apps/web/tests/web2-ui.test.mjs <tools>`                                                         | 0, 8 passed, 1 skipped | 0, 8 passed, 1 skipped |
+| `node apps/web/tests/post-drafts/browser.test.mjs <tools>`                                             | 0, 5 passed            | 0, 5 passed            |
+| `node apps/web/tests/training/browser.test.mjs <tools>`                                                | 0, 7 passed            | 0, 7 passed            |
+| `node apps/web/tests/training/be2-browser.test.mjs <tools>`                                            | 0, 2 passed            | 0, 2 passed            |
+| `node apps/web/scripts/generate-social.mjs --check`                                                    | not in tree            | 0                      |
+| `node --test apps/web/tests/social/data/unit.test.mjs`                                                 | not in tree            | 0, 14 passed           |
+| Scratch strict `tsc --noEmit` assigning `SocialClient` to `CommunityClient` and `profileFollowersFrom` | not in tree            | 0 (file not kept)      |
+| `node apps/web/tests/social/community/capture.mjs <tools> <out>`                                       | 0                      |                        |
+
+Before and after: `node --test-name-pattern 'C1|C2' apps/web/tests/social/community/browser.test.mjs <tools>` ran in a detached checkout of `263c302` with this correction's test folder copied in and the harness's `profileFollowersFrom` import replaced by the same three-line adapter inline. It exited 1 with the six failures listed above. On the corrected head the same command exits 0.
 
 The harness bundles the production components with esbuild (production React) and serves them on `127.0.0.1` at a dynamic port. It accepts only GET and HEAD, checks the Host header and sends a strict CSP with `no-store`. `pnpm verify` runs the Next production build before the browser suites.
 
@@ -119,7 +156,7 @@ The harness bundles the production components with esbuild (production React) an
 
 All accounts and content are synthetic: Ada (A, private owner), Bia (B, public member), Caio (C, unauthorized third member), Lu, 25 followers and 23 requesters. All data is local. Captures come from `capture.mjs` as PNG and are stored as WebP (Pillow 13.0.0, `quality=90`).
 
-- `captures/states/` has 17 states in light and dark at 390×844 (DSF 2): action row (01), reaction picker (02), author's reaction list (03), comments with a reply (04), an unconfirmed comment (05), a rate-limited action (06), own profile (07), public profile (08), private profile (09), pending request (10), followers first page (11), follow requests (12), remove follower (13), block (14), edit profile (15), unavailable profile (16) and unfollow (17). `en-*` repeats 01, 02, 04, 07 and 12 in English.
+- `captures/states/` has 19 states in light and dark at 390×844 (DSF 2): action row (01), reaction picker (02), author's reaction list (03), comments with a reply (04), an unconfirmed comment (05), a rate-limited action (06), own profile (07), public profile (08), private profile (09), pending request (10), followers first page (11), follow requests (12), remove follower (13), block (14), edit profile (15), unavailable profile (16), unfollow (17), access withdrawn while the recheck is held (18, WEB4-C-FIX) and an unconfirmed unblock ready to replay (19, WEB4-C-FIX). `en-*` repeats 01, 02, 04, 07 and 12 in English.
 - `captures/layouts/` has 320×640, 430×932, landscape 844×390 and desktop 1280×800 for 01, 04, 07 and 12, plus `text-200-*` at 320 px with 200% text.
 - `captures/clips/` has four recordings: reactions by tap, long press with slide and keyboard; a comment whose acknowledgement is lost, then replayed without a duplicate, then a reply; follow request, approval and removal; and a block whose acknowledgement is lost, replayed, then undone.
 
@@ -129,7 +166,7 @@ All accounts and content are synthetic: Ada (A, private owner), Bia (B, public m
 - **Fixtures:** the typed fixture server enforces follow state, privacy, blocks, author-only reactions, one reply level, idempotent operation IDs and viewer-bound cursors. It is not the Go service.
 - **Real local services:** none. No run against the Go API or PostgreSQL for C. INT should repeat the flows against BE4 once DATA's transport is bound.
 - **Missing devices:** no physical phone, no iOS Safari and no screen reader run. Long press on iOS (`-webkit-touch-callout`, text selection) and VoiceOver announcements of the live status are untested.
-- **Skipped:** nothing in the suites is skipped. Axe runs with `region` and `page-has-heading-one` disabled for the slot harness only. The profile and requests screens assert exactly one `h1` themselves.
+- **Skipped:** on this branch `data-binding.test.mjs` skips its four cases because DATA is not in C's base. They run in the merge with main. The WEB2-UI capture case skips without an output folder. Nothing else is skipped. Axe runs with `region` and `page-has-heading-one` disabled for the slot harness only. The profile and requests screens assert exactly one `h1` themselves.
 
 ### Layout, safe areas and focus
 
@@ -140,12 +177,12 @@ All accounts and content are synthetic: Ada (A, private owner), Bia (B, public m
 
 ## Remaining dependencies
 
-- DATA: the `ProfileFollowers` query and `profileFollowers` binding (above).
-- INT: bind the DATA client, create the interaction store per session, map A's slots as above, relay `Change` across tabs, route `requests`, `profile`, `post` and `feed: SAVED`, and map the approved motion components.
+- DATA: none for C. The accepted binding pages followers. Pass `profileFollowersFrom(client)`.
+- INT: bind the DATA client, create the interaction store per session, pass the session generation as `session` (or remount), map A's slots as above, relay `Change` across tabs, route `requests`, `profile`, `post` and `feed: SAVED`, and map the approved motion components.
 - A: optional header wrap at large text sizes. Save sits before A's share button.
 - BE4: real enforcement of everything the fixture enforces, checked by INT on local integration.
 - Unsupported, and reported in the UI: profile posts tab, WCA results and claims, profile search and messages. C never infers profile posts from a partial feed.
 
 ## Rollback
 
-Delete the three exclusive directories, or revert the WEB4-C commit on `feat/social-community`. Nothing else references them until INT binds them.
+Delete the three exclusive directories, or revert the WEB4-C commits on `feat/social-community`. To drop only the correction, revert the WEB4-C-FIX commits, which brings back the reviewed C1 and C2 defects. Nothing else references these paths until INT binds them, and there is no migration.

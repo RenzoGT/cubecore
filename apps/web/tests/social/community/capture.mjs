@@ -191,6 +191,44 @@ const stills = [
       await p.locator("dialog[open]").waitFor();
     },
   ],
+  [
+    "18-profile-checking-access",
+    { screen: "profile", viewer: "b", handle: "ada" },
+    async (p) => {
+      // Bia was approved, then Ada removed her; the recheck is held.
+      await as(p, "b", "requestFollow", { memberId: ada.id });
+      await as(p, "a", "decideFollow", { requesterId: bia.id, accept: true });
+      await fx(p, () => window.communityFixture.render({ session: 1 }));
+      await p.locator(".cm-profile .cm-member").first().waitFor();
+      await as(p, "a", "removeFollower", { memberId: bia.id });
+      await queue(p, "profile", { kind: "hold" });
+      await fx(
+        p,
+        (id) => window.communityFixture.emit({ kind: "access", memberId: id }),
+        ada.id,
+      );
+      await p.locator("[data-checking]").waitFor();
+      return "held";
+    },
+  ],
+  [
+    "19-unblock-unconfirmed",
+    { screen: "profile", viewer: "c", handle: "biacosta" },
+    async (p) => {
+      await p.getByRole("button", { name: "Mais opções" }).click();
+      await p.getByRole("button", { name: "Bloquear" }).click();
+      await p
+        .getByRole("dialog", { name: "Bloquear @biacosta?" })
+        .getByRole("button", { name: "Bloquear" })
+        .click();
+      await p
+        .getByRole("heading", { name: "Você bloqueou @biacosta." })
+        .waitFor();
+      await queue(p, "setMemberBlocked", { kind: "lose" });
+      await p.locator(".cm-state .cc-button").click();
+      await p.getByRole("button", { name: "Tentar de novo" }).waitFor();
+    },
+  ],
 ];
 
 async function shoot(
@@ -202,8 +240,9 @@ async function shoot(
 ) {
   await reset(p, { ...view, theme, locale });
   await idle(p);
-  if (setup) await setup(p);
-  await idle(p);
+  // A setup that leaves a read held returns "held": wait for frames instead.
+  if ((setup ? await setup(p) : null) === "held") await p.waitForTimeout(200);
+  else await idle(p);
   await mkdir(join(out, dir), { recursive: true });
   await p.screenshot({
     path: join(out, dir, `${name}-${theme}.png`),

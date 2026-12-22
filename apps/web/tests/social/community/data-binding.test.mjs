@@ -186,3 +186,99 @@ test(
     );
   },
 );
+
+/**
+ * A held SetMemberBlocked acknowledgement from a transport that ignores
+ * cancellation: the response arrives whatever the signal says.
+ */
+function heldMutation(t) {
+  const abort = new AbortController();
+  let session = { viewerId: "viewer", generation: 1, signal: abort.signal };
+  const client = data.createSocialClient({
+    getSession: () => session,
+    uploadOrigin: "https://upload.example.test",
+  });
+  const writes = [];
+  let deliver;
+  const arrived = new Promise((resolve) => {
+    t.mock.method(globalThis, "fetch", async (url, init) => {
+      const { operationName, variables } = JSON.parse(init.body);
+      if (!operationName)
+        return Response.json({
+          data: {
+            me: {
+              id: "viewer",
+              handle: "viewer",
+              displayName: "Viewer",
+              createdAt: "2026-10-01T12:00:00Z",
+            },
+          },
+        });
+      assert.equal(operationName, "SetMemberBlocked");
+      writes.push(variables);
+      resolve();
+      // Committed on the peer; the answer waits and ignores init.signal.
+      return new Promise((answer) => {
+        deliver = () =>
+          answer(Response.json({ data: { setMemberBlocked: true } }));
+      });
+    });
+  });
+  return {
+    client,
+    writes,
+    arrived,
+    release: () => deliver(),
+    rotate() {
+      abort.abort();
+      session = {
+        ...session,
+        generation: 2,
+        signal: new AbortController().signal,
+      };
+    },
+  };
+}
+const unblockArgs = {
+  memberId: "member",
+  blocked: false,
+  operationId: "00000000-0000-4000-8000-0000000000b1",
+};
+
+test(
+  "C's scoped abort signal on setMemberBlocked: a late acknowledgement is not delivered",
+  { skip },
+  async (t) => {
+    const peer = heldMutation(t);
+    const scope = new AbortController();
+    const pending = peer.client.setMemberBlocked(unblockArgs, scope.signal);
+    await peer.arrived;
+    scope.abort();
+    peer.release();
+    await assert.rejects(pending, (error) => error?.name === "AbortError");
+    assert.equal(peer.writes.length, 1);
+    assert.deepEqual(peer.writes[0], unblockArgs);
+  },
+);
+
+test(
+  "a session rotation retires an unblock whose acknowledgement arrives later",
+  { skip },
+  async (t) => {
+    const peer = heldMutation(t);
+    const pending = peer.client.setMemberBlocked(
+      unblockArgs,
+      new AbortController().signal,
+    );
+    await peer.arrived;
+    peer.rotate();
+    peer.release();
+    await assert.rejects(
+      pending,
+      (error) =>
+        error instanceof data.SocialError &&
+        (error.code === "SESSION_CHANGED" || error.name === "AbortError"),
+    );
+    assert.equal(peer.writes.length, 1);
+  },
+);

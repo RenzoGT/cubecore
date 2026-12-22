@@ -1589,6 +1589,230 @@ test("C2: a session rotation drops an unconfirmed unblock without sending it aga
   );
 });
 
+// Round 2 · C1: reads started before the target ID is known are fenced too.
+async function heldInitialRead(t, view = {}) {
+  const opened = await open(t, {});
+  await approveBia(opened.page);
+  // The authorized projection is computed now and delivered on release, even
+  // after cancellation, like a transport that ignores abort.
+  await queue(opened.page, "profile", {
+    kind: "hold",
+    snapshot: true,
+    ignoreAbort: true,
+  });
+  await render(opened.page, {
+    screen: "profile",
+    viewer: "b",
+    handle: "ada",
+    generation: 1,
+    ...view,
+  });
+  const stale = await nextHold(opened.page, []);
+  await opened.page.getByText("Carregando", { exact: true }).waitFor();
+  return { ...opened, stale };
+}
+const profileReads = async (page) => (await calls(page, "profile")).length;
+
+test("R2 C1: an access event during the initial read fences it; the stale success never renders; a fresh denial wins", async (t) => {
+  const { page, stale } = await heldInitialRead(t);
+  await as(page, "a", "removeFollower", { memberId: bia.id });
+  await queue(page, "profile", { kind: "hold" });
+  // The event names Ada, whose ID the screen does not know yet.
+  await emit(page, { kind: "access", memberId: ada.id });
+  const fresh = await nextHold(page, [stale]);
+  assert.equal(await profileReads(page), 2, "one fresh read");
+  const [first] = await calls(page, "profile");
+  assert.equal(first.signalAborted, true, "the old read was cancelled");
+  await releaseHold(page, stale.id);
+  await frames(page);
+  assert.deepEqual(
+    { ...(await surface(page)), checking: undefined, title: undefined },
+    { ...nothingRestricted, checking: undefined, title: undefined },
+    "the stale authorized projection never reached the DOM",
+  );
+  await assertTreeWithdrawn(page);
+  await releaseHold(page, fresh.id);
+  await page.getByRole("heading", { name: "Este perfil é privado" }).waitFor();
+  assert.equal((await surface(page)).rows, 0);
+  await assertTreeWithdrawn(page);
+  // Once the target is known, an unrelated member's change reads nothing.
+  await emit(page, { kind: "access", memberId: caio.id });
+  await frames(page);
+  assert.equal(await profileReads(page), 2, "no refetch for unrelated changes");
+});
+
+test("R2 C1: rapid invalidations coalesce into one read; a failed fresh read stays empty; retry recovers", async (t) => {
+  const { page, stale } = await heldInitialRead(t);
+  await queue(page, "profile", { kind: "hold" });
+  await page.evaluate(
+    ([a, b]) => {
+      for (const memberId of [a, b, a, a, b])
+        window.communityFixture.emit({ kind: "access", memberId });
+    },
+    [ada.id, bia.id],
+  );
+  const fresh = await nextHold(page, [stale]);
+  await frames(page);
+  assert.equal(await profileReads(page), 2, "five events, one fresh read");
+  await releaseHold(page, fresh.id, false);
+  await page.getByText("Não foi possível concluir. Tente de novo.").waitFor();
+  await releaseHold(page, stale.id);
+  await frames(page);
+  assert.equal((await surface(page)).rows, 0, "late stale success fenced");
+  await assertTreeWithdrawn(page);
+  // Bia is still approved: an explicit retry restores the authorized page.
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+  await until(
+    page,
+    () => document.querySelectorAll(".cm-profile .cm-member").length === 20,
+  );
+  assert.equal(await profileReads(page), 3);
+});
+
+test("R2 C1: a same-member session rotation during the initial read fences the old answer", async (t) => {
+  const { page, stale } = await heldInitialRead(t);
+  await as(page, "a", "removeFollower", { memberId: bia.id });
+  await queue(page, "profile", { kind: "hold" });
+  await render(page, { session: 1 });
+  const fresh = await nextHold(page, [stale]);
+  await releaseHold(page, stale.id);
+  await frames(page);
+  assert.equal((await surface(page)).rows, 0);
+  await assertTreeWithdrawn(page);
+  await releaseHold(page, fresh.id);
+  await page.getByRole("heading", { name: "Este perfil é privado" }).waitFor();
+  assert.equal((await surface(page)).counts, 0);
+});
+
+// Round 2 · C2: an unblock belongs to the screen, viewer, profile and session
+// that started it. Late answers after any of them change are silent.
+async function blockedBia(t) {
+  const opened = await open(t, {
+    screen: "profile",
+    viewer: "c",
+    handle: "biacosta",
+  });
+  const { page } = opened;
+  await page.getByRole("button", { name: "Mais opções" }).click();
+  await page.getByRole("button", { name: "Bloquear" }).click();
+  await page
+    .getByRole("dialog", { name: "Bloquear @biacosta?" })
+    .getByRole("button", { name: "Bloquear" })
+    .click();
+  await page
+    .getByRole("heading", { name: "Você bloqueou @biacosta." })
+    .waitFor();
+  return opened;
+}
+const unblockWrites = async (page) =>
+  (await calls(page, "setMemberBlocked")).filter(
+    (c) => c.args.blocked === false,
+  );
+
+test("R2 C2: a committed unblock answered after an account switch remount is silent", async (t) => {
+  const { page } = await blockedBia(t);
+  await queue(page, "setMemberBlocked", {
+    kind: "hold",
+    snapshot: true,
+    ignoreAbort: true,
+  });
+  await page.locator(".cm-state .cc-button").click();
+  const held = await nextHold(page, []);
+  assert.deepEqual((await inspect(page)).blocks, [], "committed on the server");
+  // Switch to Ada and remount the profile screen.
+  await render(page, { viewer: "a", handle: "ada", generation: 9 });
+  await page.getByRole("button", { name: "Editar perfil" }).waitFor();
+  await page.getByRole("button", { name: "Editar perfil" }).focus();
+  const before = {
+    invalidations: (await log(page)).invalidations.length,
+    reads: await profileReads(page),
+    html: await page.locator(".cm-profile").innerHTML(),
+  };
+  await releaseHold(page, held.id);
+  await frames(page);
+  await page.waitForTimeout(100);
+  assert.equal(
+    (await log(page)).invalidations.length,
+    before.invalidations,
+    "no callback from the outgoing screen",
+  );
+  assert.equal(await profileReads(page), before.reads, "no reload");
+  assert.equal(await page.locator(".cm-profile").innerHTML(), before.html);
+  assert.equal(
+    await page.evaluate(() => document.activeElement.textContent),
+    "Editar perfil",
+    "focus untouched",
+  );
+  const writes = await unblockWrites(page);
+  assert.equal(writes.length, 1, "one write in total");
+  assert.equal(writes[0].signal, true, "the write carried a signal");
+  assert.equal(writes[0].signalAborted, true, "cleanup cancelled it");
+});
+
+test("R2 C2: late success or failure after unmount, navigation or session rotation has no effect", async (t) => {
+  const cases = [
+    ["unmount", { screen: "cards", postIds: [biaPostId] }, true],
+    ["navigation", { handle: "caio" }, false],
+    ["rotation", { session: 1 }, true],
+    ["rotation", { session: 1 }, false],
+  ];
+  for (const [label, change, success] of cases) {
+    const { page } = await blockedBia(t);
+    await queue(page, "setMemberBlocked", {
+      kind: "hold",
+      snapshot: success,
+      ignoreAbort: true,
+    });
+    await page.locator(".cm-state .cc-button").click();
+    const held = await nextHold(page, []);
+    const invalidations = (await log(page)).invalidations.length;
+    await render(page, change);
+    await frames(page);
+    const reads = await profileReads(page);
+    const html = await page.locator("main").innerHTML();
+    await releaseHold(page, held.id, success);
+    await frames(page);
+    await page.waitForTimeout(100);
+    const what = `${label} then late ${success ? "success" : "failure"}`;
+    assert.equal(
+      (await log(page)).invalidations.length,
+      invalidations,
+      `${what}: no invalidation`,
+    );
+    assert.equal(await profileReads(page), reads, `${what}: no reload`);
+    assert.equal(
+      await page.locator("main").innerHTML(),
+      html,
+      `${what}: no UI`,
+    );
+    assert.equal((await unblockWrites(page)).length, 1, `${what}: one write`);
+  }
+});
+
+test("R2 C2: distinct unblock intents get fresh operation IDs", async (t) => {
+  const { page } = await blockedBia(t);
+  await page.locator(".cm-state .cc-button").click();
+  await page.locator(".cm-counts").waitFor();
+  await page.getByRole("button", { name: "Mais opções" }).click();
+  await page.getByRole("button", { name: "Bloquear" }).click();
+  await page
+    .getByRole("dialog", { name: "Bloquear @biacosta?" })
+    .getByRole("button", { name: "Bloquear" })
+    .click();
+  await page
+    .getByRole("heading", { name: "Você bloqueou @biacosta." })
+    .waitFor();
+  await page.locator(".cm-state .cc-button").click();
+  await page.locator(".cm-counts").waitFor();
+  const writes = await unblockWrites(page);
+  assert.equal(writes.length, 2);
+  assert.notEqual(writes[0].args.operationId, writes[1].args.operationId);
+  const blocks = (await calls(page, "setMemberBlocked")).filter(
+    (c) => c.args.blocked === true,
+  );
+  assert.equal(new Set(blocks.map((c) => c.args.operationId)).size, 2);
+});
+
 test("block needs confirmation; an unconfirmed block replays the same operation ID; unblock", async (t) => {
   const { page } = await open(t, {
     screen: "profile",

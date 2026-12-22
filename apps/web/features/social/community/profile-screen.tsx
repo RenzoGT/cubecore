@@ -157,11 +157,31 @@ export function ProfileScreen({
   } | null>(null);
   const generation = useRef(0);
   const loading = useRef(false);
+  // The latest view, readable synchronously by change handlers that run
+  // before React renders.
+  const viewRef = useRef<View>(view);
+  // The profile ID behind the current handle, once a read has told us. Until
+  // then every access change could concern it.
+  const target = useRef<string | null>(null);
+  // Lifetime of this viewer, session and handle. Cleanup bumps it and aborts
+  // the scope, so nothing started before can act after.
+  const lifetime = useRef(0);
+  const scope = useRef<AbortController>(new AbortController());
+  const recheckQueued = useRef(false);
 
-  const adopt = useCallback((profile: Profile) => {
-    setView({ kind: "ready", profile, run: generation.current });
-    setFollowers(seedFollowers(profile));
+  const show = useCallback((next: View) => {
+    viewRef.current = next;
+    setView(next);
   }, []);
+
+  const adopt = useCallback(
+    (profile: Profile) => {
+      target.current = profile.id;
+      show({ kind: "ready", profile, run: generation.current });
+      setFollowers(seedFollowers(profile));
+    },
+    [show],
+  );
 
   /**
    * Fetch the profile again. "reset" shows a spinner, "withdraw" keeps only
@@ -185,11 +205,11 @@ export function ProfileScreen({
       request.current = controller;
       loading.current = true;
       if (mode.kind === "reset") {
-        setView({ kind: "loading" });
+        show({ kind: "loading" });
         setFollowers(null);
       } else if (mode.kind === "withdraw") {
         const { id, handle: summaryHandle, displayName } = mode.summary;
-        setView({
+        show({
           kind: "checking",
           summary: { id, handle: summaryHandle, displayName },
         });
@@ -200,7 +220,7 @@ export function ProfileScreen({
         if (run !== generation.current || controller.signal.aborted) return;
         loading.current = false;
         if (!profile) {
-          setView({ kind: "unavailable" });
+          show({ kind: "unavailable" });
           setFollowers(null);
           return;
         }
@@ -211,10 +231,10 @@ export function ProfileScreen({
         const failure = readFailure(error);
         setFollowers(null);
         if (failure.kind === "unavailable" || failure.kind === "session")
-          setView({ kind: "unavailable" });
+          show({ kind: "unavailable" });
         // A read has no intent to confirm: say it failed, never "unconfirmed".
         else
-          setView({
+          show({
             kind: "error",
             message:
               failure.kind === "rateLimited"
@@ -223,10 +243,13 @@ export function ProfileScreen({
           });
       }
     },
-    [client, handle, copy, adopt],
+    [client, handle, copy, adopt, show],
   );
 
   useEffect(() => {
+    const own = new AbortController();
+    scope.current = own;
+    target.current = null;
     setPending(null);
     setEditing(false);
     setMenuOpen(false);
@@ -236,9 +259,17 @@ export function ProfileScreen({
     setUnblockState(null);
     void load();
     return () => {
+      // Retire everything this viewer, session and handle started: reads,
+      // pages, mutations, intents and queued rechecks.
+      lifetime.current += 1;
       generation.current += 1;
+      own.abort();
       request.current?.abort();
       followerRequest.current?.abort();
+      loading.current = false;
+      recheckQueued.current = false;
+      blockIntent.current = null;
+      unblockIntent.current = null;
     };
   }, [load, viewerId, session]);
 
@@ -251,12 +282,42 @@ export function ProfileScreen({
         ? view.summary
         : null;
 
-  /** Recheck access. Anything restricted leaves the screen first. */
+  /**
+   * Recheck access. Synchronously: fence and abort every earlier read and
+   * withdraw anything restricted (only the owner's own projection stays).
+   * Then one read per burst of changes, in a microtask.
+   */
   const revalidate = useCallback(() => {
-    if (profile?.isViewer) return void load({ kind: "refresh" });
-    if (shown) return void load({ kind: "withdraw", summary: shown });
-    return void load();
-  }, [load, profile, shown]);
+    generation.current += 1;
+    request.current?.abort();
+    followerRequest.current?.abort();
+    followerRequest.current = null;
+    loading.current = true;
+    const current = viewRef.current;
+    if (current.kind === "ready" && !current.profile.isViewer) {
+      const { id, handle: summaryHandle, displayName } = current.profile;
+      show({
+        kind: "checking",
+        summary: { id, handle: summaryHandle, displayName },
+      });
+      setFollowers(null);
+    } else if (current.kind !== "ready" && current.kind !== "checking") {
+      show({ kind: "loading" });
+      setFollowers(null);
+    }
+    if (recheckQueued.current) return;
+    recheckQueued.current = true;
+    const life = lifetime.current;
+    queueMicrotask(() => {
+      if (life !== lifetime.current || !recheckQueued.current) return;
+      recheckQueued.current = false;
+      const now = viewRef.current;
+      if (now.kind === "ready") void load({ kind: "refresh" });
+      else if (now.kind === "checking")
+        void load({ kind: "withdraw", summary: now.summary });
+      else void load();
+    });
+  }, [load, show]);
 
   useChanges(changes, (change) => {
     if (change.kind === "session") {
@@ -264,6 +325,7 @@ export function ProfileScreen({
       request.current?.abort();
       followerRequest.current?.abort();
       loading.current = false;
+      recheckQueued.current = false;
       blockIntent.current = null;
       unblockIntent.current = null;
       setUnblockState(null);
@@ -271,15 +333,20 @@ export function ProfileScreen({
       setEditing(false);
       setMenuOpen(false);
       setFollowers(null);
-      setView({ kind: "unavailable" });
+      show({ kind: "unavailable" });
       return;
     }
-    if (
-      change.kind === "access" &&
-      view.kind !== "blocked" &&
-      (change.memberId === viewerId || (shown && change.memberId === shown.id))
-    )
-      revalidate();
+    if (change.kind !== "access") return;
+    const current = viewRef.current;
+    if (current.kind === "blocked") return;
+    const known = target.current;
+    const relevant =
+      change.memberId === viewerId ||
+      change.memberId === known ||
+      // A read in flight for a profile whose ID is not known yet may be the
+      // one this change revokes: fence it.
+      (known === null && loading.current);
+    if (relevant) revalidate();
   });
 
   /**
@@ -326,13 +393,25 @@ export function ProfileScreen({
     }
   }
 
+  /** Captures this screen's lifetime; `live()` is false once it ends. */
+  function mutationScope() {
+    const life = lifetime.current;
+    const { signal } = scope.current;
+    return {
+      signal,
+      live: () => life === lifetime.current && !signal.aborted,
+    };
+  }
+
   async function confirmPending(): Promise<boolean> {
     if (!pending) return false;
     const { member } = pending;
+    const { signal, live } = mutationScope();
     setDialogError(null);
     try {
       if (pending.kind === "remove") {
-        await client.removeFollower({ memberId: member.id });
+        await client.removeFollower({ memberId: member.id }, signal);
+        if (!live()) return false;
         setAnnouncement(copy.removed(member.handle));
         if (followers)
           setFollowers({
@@ -343,23 +422,30 @@ export function ProfileScreen({
         revalidate();
         return true;
       }
-      await client.setMemberBlocked({
-        memberId: member.id,
-        blocked: true,
-        operationId: pending.operationId,
-      });
+      await client.setMemberBlocked(
+        {
+          memberId: member.id,
+          blocked: true,
+          operationId: pending.operationId,
+        },
+        signal,
+      );
+      if (!live()) return false;
       blockIntent.current = null;
       generation.current += 1;
       request.current?.abort();
+      followerRequest.current?.abort();
+      loading.current = false;
+      target.current = member.id;
       setFollowers(null);
-      setView({ kind: "blocked", member });
+      show({ kind: "blocked", member });
       onInvalidate?.({ kind: "access", memberId: member.id });
       return true;
     } catch (error) {
-      if (isAbort(error)) return false;
+      if (!live() || isAbort(error)) return false;
       const failure = readFailure(error);
       if (failure.kind === "session") {
-        setView({ kind: "unavailable" });
+        show({ kind: "unavailable" });
         return true;
       }
       if (pending.kind === "block" && failure.kind !== "uncertain")
@@ -405,26 +491,33 @@ export function ProfileScreen({
     unblockIntent.current = intent;
     setUnblockState({ status: "sending" });
     const run = generation.current;
+    const { signal, live } = mutationScope();
+    // Before any observable effect: this screen, viewer, session and handle
+    // are still the ones that started it, and so is the intent.
+    const stillCurrent = () => live() && unblockIntent.current === intent;
     try {
-      await client.setMemberBlocked({
-        memberId: intent.memberId,
-        blocked: false,
-        operationId: intent.operationId,
-      });
-      if (unblockIntent.current !== intent) return;
+      await client.setMemberBlocked(
+        {
+          memberId: intent.memberId,
+          blocked: false,
+          operationId: intent.operationId,
+        },
+        signal,
+      );
+      if (!stillCurrent()) return;
       unblockIntent.current = null;
       setUnblockState(null);
       onInvalidate?.({ kind: "access", memberId: member.id });
       if (run === generation.current) void load();
     } catch (error) {
-      if (unblockIntent.current !== intent) return;
+      if (!stillCurrent()) return;
       const failure = isAbort(error)
         ? ({ kind: "uncertain" } as const)
         : readFailure(error);
       if (failure.kind === "session") {
         unblockIntent.current = null;
         setUnblockState(null);
-        setView({ kind: "unavailable" });
+        show({ kind: "unavailable" });
         return;
       }
       if (failure.kind === "uncertain") {
@@ -795,6 +888,7 @@ export function ProfileScreen({
               copy={copy}
               client={client}
               returnFocus={editButton}
+              scope={mutationScope}
               onClose={() => setEditing(false)}
               onSaved={(updated) => {
                 adopt(updated);
@@ -837,6 +931,7 @@ function EditProfile({
   copy,
   client,
   returnFocus,
+  scope,
   onClose,
   onSaved,
 }: {
@@ -846,6 +941,8 @@ function EditProfile({
   copy: CommunityCopy;
   client: Pick<CommunityClient, "updateProfile">;
   returnFocus: RefObject<HTMLElement | null>;
+  /** The screen's mutation scope: an abort signal and a liveness check. */
+  scope: () => { signal: AbortSignal; live: () => boolean };
   onClose: () => void;
   onSaved: (profile: Profile) => void;
 }) {
@@ -885,12 +982,14 @@ function EditProfile({
     setBusy(true);
     setError(null);
     setNameError(null);
+    const { signal, live } = scope();
     try {
-      const updated = await client.updateProfile({ input });
+      const updated = await client.updateProfile({ input }, signal);
+      if (!live()) return;
       onSaved(updated);
       onClose();
     } catch (failure) {
-      if (isAbort(failure)) return;
+      if (!live() || isAbort(failure)) return;
       const read = readFailure(failure);
       if (read.kind === "invalid" && read.reason === "DISPLAY_NAME_INVALID")
         setNameError(copy.displayNameInvalid);

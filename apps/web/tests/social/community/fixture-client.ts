@@ -61,7 +61,11 @@ export type Behavior =
    * Wait for release. With `snapshot`, the answer is computed at call time,
    * so a release after a revocation delivers the stale projection.
    */
-  | { kind: "hold"; snapshot?: boolean }
+  /**
+   * With `ignoreAbort`, the client behaves like a transport that ignores
+   * cancellation: an aborted call still resolves or rejects on release.
+   */
+  | { kind: "hold"; snapshot?: boolean; ignoreAbort?: boolean }
   | {
       kind: "fail";
       code: string;
@@ -81,6 +85,9 @@ export type Call = {
   method: Method;
   args: Record<string, unknown>;
   outcome?: "ok" | "error" | "aborted" | "lost";
+  /** Whether the caller passed an AbortSignal, and whether it fired. */
+  signal?: boolean;
+  signalAborted?: boolean;
 };
 
 type Follow = {
@@ -663,14 +670,25 @@ export function createFixture() {
         calls.push(call);
         const behavior = queues.get(method)?.shift();
         return new Promise<R>((resolve, reject) => {
+          call.signal = !!signal;
+          signal?.addEventListener(
+            "abort",
+            () => {
+              call.signalAborted = true;
+            },
+            { once: true },
+          );
+          const ignoreAbort =
+            behavior?.kind === "hold" && behavior.ignoreAbort === true;
           const abort = () => {
             call.outcome ??= "aborted";
             reject(new DOMException("aborted", "AbortError"));
           };
-          if (signal?.aborted) return abort();
-          signal?.addEventListener("abort", abort, { once: true });
+          if (signal?.aborted && !ignoreAbort) return abort();
+          if (!ignoreAbort)
+            signal?.addEventListener("abort", abort, { once: true });
           const settle = () => {
-            if (signal?.aborted) return;
+            if (signal?.aborted && !ignoreAbort) return;
             try {
               const result = apply(args);
               if (behavior?.kind === "lose") {
@@ -723,7 +741,7 @@ export function createFixture() {
             release: (ok) => {
               holds.delete(id);
               if (ok && snapshot) {
-                if (signal?.aborted) return;
+                if (signal?.aborted && !ignoreAbort) return;
                 if ("error" in snapshot) {
                   call.outcome = "error";
                   reject(snapshot.error);

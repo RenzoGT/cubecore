@@ -33,9 +33,8 @@ type Endpoints struct {
 	EventsJWKSURL                      string // Google Cross-Account Protection
 }
 
-// Published endpoints. Google's come from its OpenID and RISC discovery
-// documents, read on 2026-12-22. Apple's come from its REST API documentation;
-// the marked value needs confirmation against Apple's discovery document.
+// Published endpoints, compared with each provider's OpenID discovery document
+// and Google's RISC document on 2026-12-22.
 var (
 	GoogleEndpoints = Endpoints{
 		Issuer:        "https://accounts.google.com",
@@ -48,7 +47,7 @@ var (
 		Issuer:    "https://appleid.apple.com",
 		AuthURL:   "https://appleid.apple.com/auth/authorize",
 		TokenURL:  "https://appleid.apple.com/auth/token",
-		JWKSURL:   "https://appleid.apple.com/auth/keys", // confirm in discovery
+		JWKSURL:   "https://appleid.apple.com/auth/keys",
 		RevokeURL: "https://appleid.apple.com/auth/revoke",
 	}
 )
@@ -302,12 +301,12 @@ type AppleConfig struct {
 // NewApple returns the Apple adapter.
 func NewApple(cfg AppleConfig) *Apple {
 	return &Apple{cfg: cfg, client: newClient(trial.ProviderApple, cfg.Endpoints, cfg.ServicesID, cfg.RedirectURL,
-		// Apple's prose names ES256. Accept both until the live key set is read.
-		[]string{"name", "email"}, []string{goidc.RS256, goidc.ES256}, cfg.HTTP, cfg.Now)}
+		// Apple's discovery lists only RS256, although its prose names ES256.
+		[]string{"name", "email"}, []string{goidc.RS256}, cfg.HTTP, cfg.Now)}
 }
 
 // AuthorizationURL uses form_post, which Apple requires with any scope. Its
-// documentation lists no PKCE parameter, so none is sent: the nonce and the
+// documentation and discovery list no PKCE support, so none is sent: the nonce and the
 // signed client secret bind the code instead.
 func (a *Apple) AuthorizationURL(r trial.AuthorizationRequest) string {
 	return a.conf.AuthCodeURL(r.State, goidc.Nonce(r.Nonce), oauth2.SetAuthURLParam("response_mode", "form_post"))

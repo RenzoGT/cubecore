@@ -28,7 +28,7 @@ Render a stable poster immediately, reserve its layout space, and load animation
 
 Replace the default-looking dropdowns across product screens and previews. Choose controls by meaning and number of options. A switch is for a true binary setting. Keep semantic native inputs where appropriate, with intentional styling and accessible labels.
 
-- Theme retains System, Light and Dark only in Settings, with Light as the initial default. Align one flag button to the far right of the login mark row. Follow the [founder decisions](../../harness/parallel.md#product-decisions).
+- Theme retains System, Light and Dark only in Settings, with System as the default and Light as fallback. Align one flag button to the far right of the login mark row. Follow the [founder decisions](../../harness/parallel.md#product-decisions).
 - Short mutually exclusive options such as penalties or playback speed suit a radio group or segmented choice. Session lists and longer collections suit an accessible picker or sheet that shows the current value. Avoid forcing a binary control onto a multi-value preference.
 - Audit the current preference component, training session and incident controls, training harness, WEB2 preferences and scenario controls, and Sune speed. Check all new screens too. Preserve preference persistence, explicit System behavior, keyboard operation, Escape and focus return for popovers, visible focus, touch targets and non-color selection cues.
 
@@ -39,7 +39,7 @@ For all four rules, require evidence in PT-BR and English, light and dark, at 32
 1. [Feature specifications](../../../specs/README.md) govern behavior, authorization, evidence labels and data. Keep the [WEB2 review fixes](../../harness/reviews/web2.md) and [viewer contract](../../harness/contracts.md#web2-viewer-fixtures).
 2. Use the 16 screens in [CubeCore-Mobile.fig](CubeCore-Mobile.fig) and both themes of the gallery for hierarchy, density, illustration, alignment and interaction. Inspect individual phones at 390 × 844. The outer gallery controls, frames, numbers and phone shadows belong to the review tool. Earlier mobile boards and WEB1/WEB2 captures are historical references.
 3. Use [Three faces](../identity.md) for the mark. Keep [component semantics](../system/README.md) and [shared tokens](../system/tokens.json). Reconcile the differences below once in the UI package. The [screen stylesheet](screen.css) provides measurements. Keep preview-only logic, rasterized controls and synthetic data out of production.
-4. The founder approved the visual direction in light and dark. Use Light by default and preserve explicit preferences. Desktop uses the same hierarchy and components. Its exact arrangement is an implementation proposal to verify in review.
+4. The founder approved the visual direction in light and dark. Follow System by default with Light fallback and preserve explicit preferences. Desktop uses the same hierarchy and components. Its exact arrangement is an implementation proposal to verify in review.
 
 ## Screen inventory
 

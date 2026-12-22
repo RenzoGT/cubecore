@@ -8,7 +8,7 @@ This document supersedes conflicting scope and stack choices in the December 17 
 
 ## Founder update · Login and mobile acceptance
 
-Follow the [login and phone decisions](../harness/parallel.md#product-decisions) for the light default, settings-only theme, compact flag switch, decorative motion and first-class Google and Apple sign-in. Evaluate the installable PWA on phones before full MVP acceptance. These decisions supersede earlier conflicting preferences.
+Follow the [login and phone decisions](../harness/parallel.md#product-decisions) for the System default with Light fallback, settings-only theme, compact flag switch, decorative motion and first-class Google and Apple sign-in. Defer PWA installation and founder phone testing to roughly 80–90% MVP readiness. Design mobile first now. These decisions supersede earlier conflicting preferences.
 
 ## Audience and priorities · Q1–6
 
@@ -107,7 +107,7 @@ The Learn player should show a physical-looking 3×3 with rounded pieces and fac
 | Mobile web and PWA | Home · Explore · Timer · Learn · Profile. Provide direct access to inbox and notifications |
 | Desktop | Home · Explore · Timer · Performance · Learn · Competitions · Rankings · Notifications · Profile · Create, plus inbox |
 
-The first month targets web and installable PWA. Prepare native mobile work early and prioritize it immediately after that beta. The native framework remains open.
+Start with web. Schedule the installable PWA by MVP readiness. Prepare native mobile work early and prioritize it immediately after that beta. The native framework remains open.
 
 **Access rule** · Require login for the product. For now, treat public profiles as visible to signed-in members. A shared link should resume at its destination after login and recheck authorization. Public indexing of member content from the older plan needs a separate decision. Keep private posts, statistics, messages and media out of public caches and metadata.
 

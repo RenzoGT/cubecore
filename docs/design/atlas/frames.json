@@ -1,0 +1,2112 @@
+{
+ "document": "tab-7",
+ "pages": {
+  "lib": "34512191:19331",
+  "1Claro": "34512191:20520",
+  "1Escuro": "34512191:27062"
+ },
+ "boards": [
+  {
+   "key": "N-1",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Abertura, navegação e bloqueios",
+   "name": "Painel N-1 · Abertura, navegação e bloqueios · Claro",
+   "file": "batch-1/light/N-1.png",
+   "id": "34512191:20521",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "N-2",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Abertura, navegação e bloqueios",
+   "name": "Painel N-2 · Abertura, navegação e bloqueios · Claro",
+   "file": "batch-1/light/N-2.png",
+   "id": "34512191:20857",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "N-3",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Abertura, navegação e bloqueios",
+   "name": "Painel N-3 · Abertura, navegação e bloqueios · Claro",
+   "file": "batch-1/light/N-3.png",
+   "id": "34512191:21169",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "A-1",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Entrar e recuperar acesso",
+   "name": "Painel A-1 · Entrar e recuperar acesso · Claro",
+   "file": "batch-1/light/A-1.png",
+   "id": "34512191:21338",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "A-2",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Entrar e recuperar acesso",
+   "name": "Painel A-2 · Entrar e recuperar acesso · Claro",
+   "file": "batch-1/light/A-2.png",
+   "id": "34512191:21678",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "A-3",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Entrar e recuperar acesso",
+   "name": "Painel A-3 · Entrar e recuperar acesso · Claro",
+   "file": "batch-1/light/A-3.png",
+   "id": "34512191:21975",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "A-4",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Entrar e recuperar acesso",
+   "name": "Painel A-4 · Entrar e recuperar acesso · Claro",
+   "file": "batch-1/light/A-4.png",
+   "id": "34512191:22252",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "O-1",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Primeiro acesso",
+   "name": "Painel O-1 · Primeiro acesso · Claro",
+   "file": "batch-1/light/O-1.png",
+   "id": "34512191:22584",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "O-2",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Primeiro acesso",
+   "name": "Painel O-2 · Primeiro acesso · Claro",
+   "file": "batch-1/light/O-2.png",
+   "id": "34512191:22991",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "S-1",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Configurações",
+   "name": "Painel S-1 · Configurações · Claro",
+   "file": "batch-1/light/S-1.png",
+   "id": "34512191:23242",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "S-2",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Configurações",
+   "name": "Painel S-2 · Configurações · Claro",
+   "file": "batch-1/light/S-2.png",
+   "id": "34512191:23782",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "S-3",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Configurações",
+   "name": "Painel S-3 · Configurações · Claro",
+   "file": "batch-1/light/S-3.png",
+   "id": "34512191:24159",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "S-4",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Configurações",
+   "name": "Painel S-4 · Configurações · Claro",
+   "file": "batch-1/light/S-4.png",
+   "id": "34512191:24535",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "S-5",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Configurações",
+   "name": "Painel S-5 · Configurações · Claro",
+   "file": "batch-1/light/S-5.png",
+   "id": "34512191:24949",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "S-6",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Configurações",
+   "name": "Painel S-6 · Configurações · Claro",
+   "file": "batch-1/light/S-6.png",
+   "id": "34512191:25288",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "S-7",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Configurações",
+   "name": "Painel S-7 · Configurações · Claro",
+   "file": "batch-1/light/S-7.png",
+   "id": "34512191:25712",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "S-8",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Configurações",
+   "name": "Painel S-8 · Configurações · Claro",
+   "file": "batch-1/light/S-8.png",
+   "id": "34512191:26161",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "S-9",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Configurações",
+   "name": "Painel S-9 · Configurações · Claro",
+   "file": "batch-1/light/S-9.png",
+   "id": "34512191:26503",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "S-10",
+   "batch": 1,
+   "theme": "Claro",
+   "title": "Configurações",
+   "name": "Painel S-10 · Configurações · Claro",
+   "file": "batch-1/light/S-10.png",
+   "id": "34512191:26898",
+   "page": "34512191:20520"
+  },
+  {
+   "key": "N-1",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Abertura, navegação e bloqueios",
+   "name": "Painel N-1 · Abertura, navegação e bloqueios · Escuro",
+   "file": "batch-1/dark/N-1.png",
+   "id": "34512191:27063",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "N-2",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Abertura, navegação e bloqueios",
+   "name": "Painel N-2 · Abertura, navegação e bloqueios · Escuro",
+   "file": "batch-1/dark/N-2.png",
+   "id": "34512191:27399",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "N-3",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Abertura, navegação e bloqueios",
+   "name": "Painel N-3 · Abertura, navegação e bloqueios · Escuro",
+   "file": "batch-1/dark/N-3.png",
+   "id": "34512191:27711",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "A-1",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Entrar e recuperar acesso",
+   "name": "Painel A-1 · Entrar e recuperar acesso · Escuro",
+   "file": "batch-1/dark/A-1.png",
+   "id": "34512191:27880",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "A-2",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Entrar e recuperar acesso",
+   "name": "Painel A-2 · Entrar e recuperar acesso · Escuro",
+   "file": "batch-1/dark/A-2.png",
+   "id": "34512191:28220",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "A-3",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Entrar e recuperar acesso",
+   "name": "Painel A-3 · Entrar e recuperar acesso · Escuro",
+   "file": "batch-1/dark/A-3.png",
+   "id": "34512191:28517",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "A-4",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Entrar e recuperar acesso",
+   "name": "Painel A-4 · Entrar e recuperar acesso · Escuro",
+   "file": "batch-1/dark/A-4.png",
+   "id": "34512191:28794",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "O-1",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Primeiro acesso",
+   "name": "Painel O-1 · Primeiro acesso · Escuro",
+   "file": "batch-1/dark/O-1.png",
+   "id": "34512191:29126",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "O-2",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Primeiro acesso",
+   "name": "Painel O-2 · Primeiro acesso · Escuro",
+   "file": "batch-1/dark/O-2.png",
+   "id": "34512191:29533",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "S-1",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Configurações",
+   "name": "Painel S-1 · Configurações · Escuro",
+   "file": "batch-1/dark/S-1.png",
+   "id": "34512191:29782",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "S-2",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Configurações",
+   "name": "Painel S-2 · Configurações · Escuro",
+   "file": "batch-1/dark/S-2.png",
+   "id": "34512191:30322",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "S-3",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Configurações",
+   "name": "Painel S-3 · Configurações · Escuro",
+   "file": "batch-1/dark/S-3.png",
+   "id": "34512191:30699",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "S-4",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Configurações",
+   "name": "Painel S-4 · Configurações · Escuro",
+   "file": "batch-1/dark/S-4.png",
+   "id": "34512191:31075",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "S-5",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Configurações",
+   "name": "Painel S-5 · Configurações · Escuro",
+   "file": "batch-1/dark/S-5.png",
+   "id": "34512191:31489",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "S-6",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Configurações",
+   "name": "Painel S-6 · Configurações · Escuro",
+   "file": "batch-1/dark/S-6.png",
+   "id": "34512191:31828",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "S-7",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Configurações",
+   "name": "Painel S-7 · Configurações · Escuro",
+   "file": "batch-1/dark/S-7.png",
+   "id": "34512191:32252",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "S-8",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Configurações",
+   "name": "Painel S-8 · Configurações · Escuro",
+   "file": "batch-1/dark/S-8.png",
+   "id": "34512191:32701",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "S-9",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Configurações",
+   "name": "Painel S-9 · Configurações · Escuro",
+   "file": "batch-1/dark/S-9.png",
+   "id": "34512191:33043",
+   "page": "34512191:27062"
+  },
+  {
+   "key": "S-10",
+   "batch": 1,
+   "theme": "Escuro",
+   "title": "Configurações",
+   "name": "Painel S-10 · Configurações · Escuro",
+   "file": "batch-1/dark/S-10.png",
+   "id": "34512191:33438",
+   "page": "34512191:27062"
+  }
+ ],
+ "frames": [
+  {
+   "id": "N01",
+   "frame": "N01 · Abertura do app · Claro",
+   "node": "34512191:20539",
+   "w": 390,
+   "h": 844,
+   "board": "N-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/N-1.png"
+  },
+  {
+   "id": "N02",
+   "frame": "N02 · Carregando uma página · Claro",
+   "node": "34512191:20556",
+   "w": 390,
+   "h": 844,
+   "board": "N-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/N-1.png"
+  },
+  {
+   "id": "N03",
+   "frame": "N03 · Link compartilhado, antes do login · Claro",
+   "node": "34512191:20622",
+   "w": 390,
+   "h": 844,
+   "board": "N-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/N-1.png"
+  },
+  {
+   "id": "N04",
+   "frame": "N04 · Sessão encerrada · Claro",
+   "node": "34512191:20700",
+   "w": 390,
+   "h": 844,
+   "board": "N-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/N-1.png"
+  },
+  {
+   "id": "N05",
+   "frame": "N05 · Aberto sem conexão · Claro",
+   "node": "34512191:20778",
+   "w": 390,
+   "h": 844,
+   "board": "N-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/N-1.png"
+  },
+  {
+   "id": "N06",
+   "frame": "N06 · Treino offline bloqueado · Claro",
+   "node": "34512191:20875",
+   "w": 390,
+   "h": 844,
+   "board": "N-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/N-2.png"
+  },
+  {
+   "id": "N07",
+   "frame": "N07 · Sem permissão · Claro",
+   "node": "34512191:20915",
+   "w": 390,
+   "h": 844,
+   "board": "N-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/N-2.png"
+  },
+  {
+   "id": "N08",
+   "frame": "N08 · Página indisponível · Claro",
+   "node": "34512191:20973",
+   "w": 390,
+   "h": 844,
+   "board": "N-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/N-2.png"
+  },
+  {
+   "id": "N09",
+   "frame": "N09 · Serviço fora do ar · Claro",
+   "node": "34512191:21031",
+   "w": 390,
+   "h": 844,
+   "board": "N-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/N-2.png"
+  },
+  {
+   "id": "N10",
+   "frame": "N10 · Muitas tentativas · Claro",
+   "node": "34512191:21098",
+   "w": 390,
+   "h": 844,
+   "board": "N-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/N-2.png"
+  },
+  {
+   "id": "N11",
+   "frame": "N11 · Nova versão disponível · Claro",
+   "node": "34512191:21187",
+   "w": 390,
+   "h": 844,
+   "board": "N-3",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/N-3.png"
+  },
+  {
+   "id": "A01",
+   "frame": "A01 · Entrar · Claro",
+   "node": "34512191:21356",
+   "w": 390,
+   "h": 844,
+   "board": "A-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-1.png"
+  },
+  {
+   "id": "A02",
+   "frame": "A02 · Aguardando o provedor · Claro",
+   "node": "34512191:21427",
+   "w": 390,
+   "h": 844,
+   "board": "A-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-1.png"
+  },
+  {
+   "id": "A03",
+   "frame": "A03 · Login cancelado no provedor · Claro",
+   "node": "34512191:21466",
+   "w": 390,
+   "h": 844,
+   "board": "A-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-1.png"
+  },
+  {
+   "id": "A04",
+   "frame": "A04 · Falha no provedor · Claro",
+   "node": "34512191:21543",
+   "w": 390,
+   "h": 844,
+   "board": "A-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-1.png"
+  },
+  {
+   "id": "A05",
+   "frame": "A05 · Provedores indisponíveis · Claro",
+   "node": "34512191:21621",
+   "w": 390,
+   "h": 844,
+   "board": "A-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-1.png"
+  },
+  {
+   "id": "A06",
+   "frame": "A06 · Entrar com senha · Claro",
+   "node": "34512191:21696",
+   "w": 390,
+   "h": 844,
+   "board": "A-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-2.png"
+  },
+  {
+   "id": "A07",
+   "frame": "A07 · E-mail ou senha incorretos · Claro",
+   "node": "34512191:21760",
+   "w": 390,
+   "h": 844,
+   "board": "A-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-2.png"
+  },
+  {
+   "id": "A08",
+   "frame": "A08 · Código por e-mail · Claro",
+   "node": "34512191:21831",
+   "w": 390,
+   "h": 844,
+   "board": "A-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-2.png"
+  },
+  {
+   "id": "A09",
+   "frame": "A09 · Código incorreto ou vencido · Claro",
+   "node": "34512191:21903",
+   "w": 390,
+   "h": 844,
+   "board": "A-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-2.png"
+  },
+  {
+   "id": "A10",
+   "frame": "A10 · Limite de códigos · Claro",
+   "node": "34512191:21949",
+   "w": 390,
+   "h": 844,
+   "board": "A-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-2.png"
+  },
+  {
+   "id": "A11",
+   "frame": "A11 · Sem conexão no login · Claro",
+   "node": "34512191:21993",
+   "w": 390,
+   "h": 844,
+   "board": "A-3",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-3.png"
+  },
+  {
+   "id": "A12",
+   "frame": "A12 · Criar conta com senha · Claro",
+   "node": "34512191:22064",
+   "w": 390,
+   "h": 844,
+   "board": "A-3",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-3.png"
+  },
+  {
+   "id": "A13",
+   "frame": "A13 · Confirmar e-mail do cadastro · Claro",
+   "node": "34512191:22129",
+   "w": 390,
+   "h": 844,
+   "board": "A-3",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-3.png"
+  },
+  {
+   "id": "A14",
+   "frame": "A14 · Recuperar senha · Claro",
+   "node": "34512191:22172",
+   "w": 390,
+   "h": 844,
+   "board": "A-3",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-3.png"
+  },
+  {
+   "id": "A15",
+   "frame": "A15 · Link de recuperação enviado · Claro",
+   "node": "34512191:22217",
+   "w": 390,
+   "h": 844,
+   "board": "A-3",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-3.png"
+  },
+  {
+   "id": "A16",
+   "frame": "A16 · Escolher nova senha · Claro",
+   "node": "34512191:22270",
+   "w": 390,
+   "h": 844,
+   "board": "A-4",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-4.png"
+  },
+  {
+   "id": "A17",
+   "frame": "A17 · Link vencido ou já usado · Claro",
+   "node": "34512191:22319",
+   "w": 390,
+   "h": 844,
+   "board": "A-4",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-4.png"
+  },
+  {
+   "id": "A18",
+   "frame": "A18 · Já existe uma conta com este e-mail · Claro",
+   "node": "34512191:22351",
+   "w": 390,
+   "h": 844,
+   "board": "A-4",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-4.png"
+  },
+  {
+   "id": "A19",
+   "frame": "A19 · Vincular depois de entrar · Claro",
+   "node": "34512191:22388",
+   "w": 390,
+   "h": 844,
+   "board": "A-4",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-4.png"
+  },
+  {
+   "id": "A20",
+   "frame": "A20 · Conta já vinculada a outra pessoa · Claro",
+   "node": "34512191:22541",
+   "w": 390,
+   "h": 844,
+   "board": "A-4",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/A-4.png"
+  },
+  {
+   "id": "O01",
+   "frame": "O01 · Idade e termos · Claro",
+   "node": "34512191:22602",
+   "w": 390,
+   "h": 844,
+   "board": "O-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/O-1.png"
+  },
+  {
+   "id": "O02",
+   "frame": "O02 · Nome e usuário · Claro",
+   "node": "34512191:22675",
+   "w": 390,
+   "h": 844,
+   "board": "O-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/O-1.png"
+  },
+  {
+   "id": "O03",
+   "frame": "O03 · Seus interesses · Claro",
+   "node": "34512191:22738",
+   "w": 390,
+   "h": 844,
+   "board": "O-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/O-1.png"
+  },
+  {
+   "id": "O04",
+   "frame": "O04 · Quem vê seu perfil · Claro",
+   "node": "34512191:22840",
+   "w": 390,
+   "h": 844,
+   "board": "O-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/O-1.png"
+  },
+  {
+   "id": "O05",
+   "frame": "O05 · Tudo pronto · Claro",
+   "node": "34512191:22903",
+   "w": 390,
+   "h": 844,
+   "board": "O-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/O-1.png"
+  },
+  {
+   "id": "O06",
+   "frame": "O06 · Idade mínima não atendida · Claro",
+   "node": "34512191:23009",
+   "w": 390,
+   "h": 844,
+   "board": "O-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/O-2.png"
+  },
+  {
+   "id": "O07",
+   "frame": "O07 · Usuário indisponível · Claro",
+   "node": "34512191:23053",
+   "w": 390,
+   "h": 844,
+   "board": "O-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/O-2.png"
+  },
+  {
+   "id": "O08",
+   "frame": "O08 · Falha ao criar o perfil · Claro",
+   "node": "34512191:23180",
+   "w": 390,
+   "h": 844,
+   "board": "O-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/O-2.png"
+  },
+  {
+   "id": "S01",
+   "frame": "S01 · Configurações · Claro",
+   "node": "34512191:23260",
+   "w": 390,
+   "h": 984,
+   "board": "S-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-1.png"
+  },
+  {
+   "id": "S02",
+   "frame": "S02 · Conta e segurança · Claro",
+   "node": "34512191:23490",
+   "w": 390,
+   "h": 844,
+   "board": "S-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-1.png"
+  },
+  {
+   "id": "S03",
+   "frame": "S03 · Usuário · Claro",
+   "node": "34512191:23638",
+   "w": 390,
+   "h": 844,
+   "board": "S-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-1.png"
+  },
+  {
+   "id": "S04",
+   "frame": "S04 · Trocar e-mail · Claro",
+   "node": "34512191:23679",
+   "w": 390,
+   "h": 844,
+   "board": "S-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-1.png"
+  },
+  {
+   "id": "S05",
+   "frame": "S05 · Alterar senha · Claro",
+   "node": "34512191:23725",
+   "w": 390,
+   "h": 844,
+   "board": "S-1",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-1.png"
+  },
+  {
+   "id": "S06",
+   "frame": "S06 · Formas de entrar · Claro",
+   "node": "34512191:23800",
+   "w": 390,
+   "h": 844,
+   "board": "S-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-2.png"
+  },
+  {
+   "id": "S07",
+   "frame": "S07 · Desvincular uma forma de entrar · Claro",
+   "node": "34512191:23860",
+   "w": 390,
+   "h": 844,
+   "board": "S-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-2.png"
+  },
+  {
+   "id": "S08",
+   "frame": "S08 · Vincular a Apple · Claro",
+   "node": "34512191:23930",
+   "w": 390,
+   "h": 844,
+   "board": "S-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-2.png"
+  },
+  {
+   "id": "S09",
+   "frame": "S09 · Confirmar que é você · Claro",
+   "node": "34512191:24000",
+   "w": 390,
+   "h": 844,
+   "board": "S-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-2.png"
+  },
+  {
+   "id": "S10",
+   "frame": "S10 · Sessões abertas · Claro",
+   "node": "34512191:24086",
+   "w": 390,
+   "h": 844,
+   "board": "S-2",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-2.png"
+  },
+  {
+   "id": "S11",
+   "frame": "S11 · Encerrar uma sessão · Claro",
+   "node": "34512191:24177",
+   "w": 390,
+   "h": 844,
+   "board": "S-3",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-3.png"
+  },
+  {
+   "id": "S12",
+   "frame": "S12 · Sessão encerrada · Claro",
+   "node": "34512191:24265",
+   "w": 390,
+   "h": 844,
+   "board": "S-3",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-3.png"
+  },
+  {
+   "id": "S13",
+   "frame": "S13 · Excluir conta · Claro",
+   "node": "34512191:24326",
+   "w": 390,
+   "h": 844,
+   "board": "S-3",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-3.png"
+  },
+  {
+   "id": "S14",
+   "frame": "S14 · Confirmar exclusão · Claro",
+   "node": "34512191:24417",
+   "w": 390,
+   "h": 844,
+   "board": "S-3",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-3.png"
+  },
+  {
+   "id": "S15",
+   "frame": "S15 · Exclusão agendada · Claro",
+   "node": "34512191:24475",
+   "w": 390,
+   "h": 844,
+   "board": "S-3",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-3.png"
+  },
+  {
+   "id": "S16",
+   "frame": "S16 · Conta suspensa · Claro",
+   "node": "34512191:24553",
+   "w": 390,
+   "h": 844,
+   "board": "S-4",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-4.png"
+  },
+  {
+   "id": "S17",
+   "frame": "S17 · Privacidade e proteção · Claro",
+   "node": "34512191:24597",
+   "w": 390,
+   "h": 844,
+   "board": "S-4",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-4.png"
+  },
+  {
+   "id": "S18",
+   "frame": "S18 · Perfil e posts · Claro",
+   "node": "34512191:24729",
+   "w": 390,
+   "h": 844,
+   "board": "S-4",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-4.png"
+  },
+  {
+   "id": "S19",
+   "frame": "S19 · Tornar o perfil privado · Claro",
+   "node": "34512191:24777",
+   "w": 390,
+   "h": 844,
+   "board": "S-4",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-4.png"
+  },
+  {
+   "id": "S20",
+   "frame": "S20 · Treinos e estatísticas · Claro",
+   "node": "34512191:24836",
+   "w": 390,
+   "h": 844,
+   "board": "S-4",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-4.png"
+  },
+  {
+   "id": "S21",
+   "frame": "S21 · Escolher quem vê · Claro",
+   "node": "34512191:24967",
+   "w": 390,
+   "h": 844,
+   "board": "S-5",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-5.png"
+  },
+  {
+   "id": "S22",
+   "frame": "S22 · Quem pode mandar mensagem · Claro",
+   "node": "34512191:25061",
+   "w": 390,
+   "h": 844,
+   "board": "S-5",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-5.png"
+  },
+  {
+   "id": "S25",
+   "frame": "S25 · Pessoas bloqueadas · Claro",
+   "node": "34512191:25125",
+   "w": 390,
+   "h": 844,
+   "board": "S-5",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-5.png"
+  },
+  {
+   "id": "S23",
+   "frame": "S23 · Desbloquear alguém · Claro",
+   "node": "34512191:25187",
+   "w": 390,
+   "h": 844,
+   "board": "S-5",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-5.png"
+  },
+  {
+   "id": "S24",
+   "frame": "S24 · Ninguém bloqueado · Claro",
+   "node": "34512191:25267",
+   "w": 390,
+   "h": 844,
+   "board": "S-5",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-5.png"
+  },
+  {
+   "id": "S26",
+   "frame": "S26 · Idioma · Claro",
+   "node": "34512191:25306",
+   "w": 390,
+   "h": 844,
+   "board": "S-6",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-6.png"
+  },
+  {
+   "id": "S27",
+   "frame": "S27 · Aparência · Claro",
+   "node": "34512191:25345",
+   "w": 390,
+   "h": 844,
+   "board": "S-6",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-6.png"
+  },
+  {
+   "id": "S28",
+   "frame": "S28 · Movimento e acessibilidade · Claro",
+   "node": "34512191:25408",
+   "w": 390,
+   "h": 844,
+   "board": "S-6",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-6.png"
+  },
+  {
+   "id": "S30",
+   "frame": "S30 · Timer e modalidades · Claro",
+   "node": "34512191:25470",
+   "w": 390,
+   "h": 844,
+   "board": "S-6",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-6.png"
+  },
+  {
+   "id": "S31",
+   "frame": "S31 · Modalidade preferida · Claro",
+   "node": "34512191:25576",
+   "w": 390,
+   "h": 914,
+   "board": "S-6",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-6.png"
+  },
+  {
+   "id": "S32",
+   "frame": "S32 · Cubo principal por modalidade · Claro",
+   "node": "34512191:25730",
+   "w": 390,
+   "h": 844,
+   "board": "S-7",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-7.png"
+  },
+  {
+   "id": "S33",
+   "frame": "S33 · Editar cubo principal · Claro",
+   "node": "34512191:25804",
+   "w": 390,
+   "h": 844,
+   "board": "S-7",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-7.png"
+  },
+  {
+   "id": "S34",
+   "frame": "S34 · Tempo para armar · Claro",
+   "node": "34512191:25893",
+   "w": 390,
+   "h": 844,
+   "board": "S-7",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-7.png"
+  },
+  {
+   "id": "S35",
+   "frame": "S35 · Dados, backup e sincronização · Claro",
+   "node": "34512191:25976",
+   "w": 390,
+   "h": 844,
+   "board": "S-7",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-7.png"
+  },
+  {
+   "id": "S36",
+   "frame": "S36 · Apagar dados do dispositivo · Claro",
+   "node": "34512191:26086",
+   "w": 390,
+   "h": 844,
+   "board": "S-7",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-7.png"
+  },
+  {
+   "id": "S39",
+   "frame": "S39 · Treino offline · Claro",
+   "node": "34512191:26179",
+   "w": 390,
+   "h": 844,
+   "board": "S-8",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-8.png"
+  },
+  {
+   "id": "S40",
+   "frame": "S40 · Preparando o treino offline · Claro",
+   "node": "34512191:26230",
+   "w": 390,
+   "h": 844,
+   "board": "S-8",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-8.png"
+  },
+  {
+   "id": "S41",
+   "frame": "S41 · Treino offline não ativado · Claro",
+   "node": "34512191:26260",
+   "w": 390,
+   "h": 844,
+   "board": "S-8",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-8.png"
+  },
+  {
+   "id": "S42",
+   "frame": "S42 · Aprendizado e progresso · Claro",
+   "node": "34512191:26293",
+   "w": 390,
+   "h": 844,
+   "board": "S-8",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-8.png"
+  },
+  {
+   "id": "S43",
+   "frame": "S43 · Método principal · Claro",
+   "node": "34512191:26407",
+   "w": 390,
+   "h": 844,
+   "board": "S-8",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-8.png"
+  },
+  {
+   "id": "S45",
+   "frame": "S45 · Notificações · Claro",
+   "node": "34512191:26521",
+   "w": 390,
+   "h": 844,
+   "board": "S-9",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-9.png"
+  },
+  {
+   "id": "S47",
+   "frame": "S47 · Alteração salva · Claro",
+   "node": "34512191:26614",
+   "w": 390,
+   "h": 844,
+   "board": "S-9",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-9.png"
+  },
+  {
+   "id": "S48",
+   "frame": "S48 · Não foi possível salvar · Claro",
+   "node": "34512191:26671",
+   "w": 390,
+   "h": 844,
+   "board": "S-9",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-9.png"
+  },
+  {
+   "id": "S49",
+   "frame": "S49 · Sair sem salvar · Claro",
+   "node": "34512191:26726",
+   "w": 390,
+   "h": 844,
+   "board": "S-9",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-9.png"
+  },
+  {
+   "id": "S50",
+   "frame": "S50 · Configurações sem conexão · Claro",
+   "node": "34512191:26780",
+   "w": 390,
+   "h": 844,
+   "board": "S-9",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-9.png"
+  },
+  {
+   "id": "S51",
+   "frame": "S51 · Sair da conta · Claro",
+   "node": "34512191:26916",
+   "w": 390,
+   "h": 844,
+   "board": "S-10",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-10.png"
+  },
+  {
+   "id": "S52",
+   "frame": "S52 · Sair com treinos pendentes · Claro",
+   "node": "34512191:27000",
+   "w": 390,
+   "h": 844,
+   "board": "S-10",
+   "page": "34512191:20520",
+   "preview": "batch-1/light/S-10.png"
+  },
+  {
+   "id": "N01",
+   "frame": "N01 · Abertura do app · Escuro",
+   "node": "34512191:27081",
+   "w": 390,
+   "h": 844,
+   "board": "N-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/N-1.png"
+  },
+  {
+   "id": "N02",
+   "frame": "N02 · Carregando uma página · Escuro",
+   "node": "34512191:27098",
+   "w": 390,
+   "h": 844,
+   "board": "N-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/N-1.png"
+  },
+  {
+   "id": "N03",
+   "frame": "N03 · Link compartilhado, antes do login · Escuro",
+   "node": "34512191:27164",
+   "w": 390,
+   "h": 844,
+   "board": "N-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/N-1.png"
+  },
+  {
+   "id": "N04",
+   "frame": "N04 · Sessão encerrada · Escuro",
+   "node": "34512191:27242",
+   "w": 390,
+   "h": 844,
+   "board": "N-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/N-1.png"
+  },
+  {
+   "id": "N05",
+   "frame": "N05 · Aberto sem conexão · Escuro",
+   "node": "34512191:27320",
+   "w": 390,
+   "h": 844,
+   "board": "N-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/N-1.png"
+  },
+  {
+   "id": "N06",
+   "frame": "N06 · Treino offline bloqueado · Escuro",
+   "node": "34512191:27417",
+   "w": 390,
+   "h": 844,
+   "board": "N-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/N-2.png"
+  },
+  {
+   "id": "N07",
+   "frame": "N07 · Sem permissão · Escuro",
+   "node": "34512191:27457",
+   "w": 390,
+   "h": 844,
+   "board": "N-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/N-2.png"
+  },
+  {
+   "id": "N08",
+   "frame": "N08 · Página indisponível · Escuro",
+   "node": "34512191:27515",
+   "w": 390,
+   "h": 844,
+   "board": "N-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/N-2.png"
+  },
+  {
+   "id": "N09",
+   "frame": "N09 · Serviço fora do ar · Escuro",
+   "node": "34512191:27573",
+   "w": 390,
+   "h": 844,
+   "board": "N-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/N-2.png"
+  },
+  {
+   "id": "N10",
+   "frame": "N10 · Muitas tentativas · Escuro",
+   "node": "34512191:27640",
+   "w": 390,
+   "h": 844,
+   "board": "N-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/N-2.png"
+  },
+  {
+   "id": "N11",
+   "frame": "N11 · Nova versão disponível · Escuro",
+   "node": "34512191:27729",
+   "w": 390,
+   "h": 844,
+   "board": "N-3",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/N-3.png"
+  },
+  {
+   "id": "A01",
+   "frame": "A01 · Entrar · Escuro",
+   "node": "34512191:27898",
+   "w": 390,
+   "h": 844,
+   "board": "A-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-1.png"
+  },
+  {
+   "id": "A02",
+   "frame": "A02 · Aguardando o provedor · Escuro",
+   "node": "34512191:27969",
+   "w": 390,
+   "h": 844,
+   "board": "A-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-1.png"
+  },
+  {
+   "id": "A03",
+   "frame": "A03 · Login cancelado no provedor · Escuro",
+   "node": "34512191:28008",
+   "w": 390,
+   "h": 844,
+   "board": "A-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-1.png"
+  },
+  {
+   "id": "A04",
+   "frame": "A04 · Falha no provedor · Escuro",
+   "node": "34512191:28085",
+   "w": 390,
+   "h": 844,
+   "board": "A-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-1.png"
+  },
+  {
+   "id": "A05",
+   "frame": "A05 · Provedores indisponíveis · Escuro",
+   "node": "34512191:28163",
+   "w": 390,
+   "h": 844,
+   "board": "A-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-1.png"
+  },
+  {
+   "id": "A06",
+   "frame": "A06 · Entrar com senha · Escuro",
+   "node": "34512191:28238",
+   "w": 390,
+   "h": 844,
+   "board": "A-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-2.png"
+  },
+  {
+   "id": "A07",
+   "frame": "A07 · E-mail ou senha incorretos · Escuro",
+   "node": "34512191:28302",
+   "w": 390,
+   "h": 844,
+   "board": "A-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-2.png"
+  },
+  {
+   "id": "A08",
+   "frame": "A08 · Código por e-mail · Escuro",
+   "node": "34512191:28373",
+   "w": 390,
+   "h": 844,
+   "board": "A-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-2.png"
+  },
+  {
+   "id": "A09",
+   "frame": "A09 · Código incorreto ou vencido · Escuro",
+   "node": "34512191:28445",
+   "w": 390,
+   "h": 844,
+   "board": "A-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-2.png"
+  },
+  {
+   "id": "A10",
+   "frame": "A10 · Limite de códigos · Escuro",
+   "node": "34512191:28491",
+   "w": 390,
+   "h": 844,
+   "board": "A-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-2.png"
+  },
+  {
+   "id": "A11",
+   "frame": "A11 · Sem conexão no login · Escuro",
+   "node": "34512191:28535",
+   "w": 390,
+   "h": 844,
+   "board": "A-3",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-3.png"
+  },
+  {
+   "id": "A12",
+   "frame": "A12 · Criar conta com senha · Escuro",
+   "node": "34512191:28606",
+   "w": 390,
+   "h": 844,
+   "board": "A-3",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-3.png"
+  },
+  {
+   "id": "A13",
+   "frame": "A13 · Confirmar e-mail do cadastro · Escuro",
+   "node": "34512191:28671",
+   "w": 390,
+   "h": 844,
+   "board": "A-3",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-3.png"
+  },
+  {
+   "id": "A14",
+   "frame": "A14 · Recuperar senha · Escuro",
+   "node": "34512191:28714",
+   "w": 390,
+   "h": 844,
+   "board": "A-3",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-3.png"
+  },
+  {
+   "id": "A15",
+   "frame": "A15 · Link de recuperação enviado · Escuro",
+   "node": "34512191:28759",
+   "w": 390,
+   "h": 844,
+   "board": "A-3",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-3.png"
+  },
+  {
+   "id": "A16",
+   "frame": "A16 · Escolher nova senha · Escuro",
+   "node": "34512191:28812",
+   "w": 390,
+   "h": 844,
+   "board": "A-4",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-4.png"
+  },
+  {
+   "id": "A17",
+   "frame": "A17 · Link vencido ou já usado · Escuro",
+   "node": "34512191:28861",
+   "w": 390,
+   "h": 844,
+   "board": "A-4",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-4.png"
+  },
+  {
+   "id": "A18",
+   "frame": "A18 · Já existe uma conta com este e-mail · Escuro",
+   "node": "34512191:28893",
+   "w": 390,
+   "h": 844,
+   "board": "A-4",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-4.png"
+  },
+  {
+   "id": "A19",
+   "frame": "A19 · Vincular depois de entrar · Escuro",
+   "node": "34512191:28930",
+   "w": 390,
+   "h": 844,
+   "board": "A-4",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-4.png"
+  },
+  {
+   "id": "A20",
+   "frame": "A20 · Conta já vinculada a outra pessoa · Escuro",
+   "node": "34512191:29083",
+   "w": 390,
+   "h": 844,
+   "board": "A-4",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/A-4.png"
+  },
+  {
+   "id": "O01",
+   "frame": "O01 · Idade e termos · Escuro",
+   "node": "34512191:29144",
+   "w": 390,
+   "h": 844,
+   "board": "O-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/O-1.png"
+  },
+  {
+   "id": "O02",
+   "frame": "O02 · Nome e usuário · Escuro",
+   "node": "34512191:29217",
+   "w": 390,
+   "h": 844,
+   "board": "O-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/O-1.png"
+  },
+  {
+   "id": "O03",
+   "frame": "O03 · Seus interesses · Escuro",
+   "node": "34512191:29280",
+   "w": 390,
+   "h": 844,
+   "board": "O-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/O-1.png"
+  },
+  {
+   "id": "O04",
+   "frame": "O04 · Quem vê seu perfil · Escuro",
+   "node": "34512191:29382",
+   "w": 390,
+   "h": 844,
+   "board": "O-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/O-1.png"
+  },
+  {
+   "id": "O05",
+   "frame": "O05 · Tudo pronto · Escuro",
+   "node": "34512191:29445",
+   "w": 390,
+   "h": 844,
+   "board": "O-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/O-1.png"
+  },
+  {
+   "id": "O06",
+   "frame": "O06 · Idade mínima não atendida · Escuro",
+   "node": "34512191:29551",
+   "w": 390,
+   "h": 844,
+   "board": "O-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/O-2.png"
+  },
+  {
+   "id": "O07",
+   "frame": "O07 · Usuário indisponível · Escuro",
+   "node": "34512191:29595",
+   "w": 390,
+   "h": 844,
+   "board": "O-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/O-2.png"
+  },
+  {
+   "id": "O08",
+   "frame": "O08 · Falha ao criar o perfil · Escuro",
+   "node": "34512191:29722",
+   "w": 390,
+   "h": 844,
+   "board": "O-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/O-2.png"
+  },
+  {
+   "id": "S01",
+   "frame": "S01 · Configurações · Escuro",
+   "node": "34512191:29800",
+   "w": 390,
+   "h": 984,
+   "board": "S-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-1.png"
+  },
+  {
+   "id": "S02",
+   "frame": "S02 · Conta e segurança · Escuro",
+   "node": "34512191:30030",
+   "w": 390,
+   "h": 844,
+   "board": "S-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-1.png"
+  },
+  {
+   "id": "S03",
+   "frame": "S03 · Usuário · Escuro",
+   "node": "34512191:30178",
+   "w": 390,
+   "h": 844,
+   "board": "S-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-1.png"
+  },
+  {
+   "id": "S04",
+   "frame": "S04 · Trocar e-mail · Escuro",
+   "node": "34512191:30219",
+   "w": 390,
+   "h": 844,
+   "board": "S-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-1.png"
+  },
+  {
+   "id": "S05",
+   "frame": "S05 · Alterar senha · Escuro",
+   "node": "34512191:30265",
+   "w": 390,
+   "h": 844,
+   "board": "S-1",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-1.png"
+  },
+  {
+   "id": "S06",
+   "frame": "S06 · Formas de entrar · Escuro",
+   "node": "34512191:30340",
+   "w": 390,
+   "h": 844,
+   "board": "S-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-2.png"
+  },
+  {
+   "id": "S07",
+   "frame": "S07 · Desvincular uma forma de entrar · Escuro",
+   "node": "34512191:30400",
+   "w": 390,
+   "h": 844,
+   "board": "S-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-2.png"
+  },
+  {
+   "id": "S08",
+   "frame": "S08 · Vincular a Apple · Escuro",
+   "node": "34512191:30470",
+   "w": 390,
+   "h": 844,
+   "board": "S-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-2.png"
+  },
+  {
+   "id": "S09",
+   "frame": "S09 · Confirmar que é você · Escuro",
+   "node": "34512191:30540",
+   "w": 390,
+   "h": 844,
+   "board": "S-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-2.png"
+  },
+  {
+   "id": "S10",
+   "frame": "S10 · Sessões abertas · Escuro",
+   "node": "34512191:30626",
+   "w": 390,
+   "h": 844,
+   "board": "S-2",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-2.png"
+  },
+  {
+   "id": "S11",
+   "frame": "S11 · Encerrar uma sessão · Escuro",
+   "node": "34512191:30717",
+   "w": 390,
+   "h": 844,
+   "board": "S-3",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-3.png"
+  },
+  {
+   "id": "S12",
+   "frame": "S12 · Sessão encerrada · Escuro",
+   "node": "34512191:30805",
+   "w": 390,
+   "h": 844,
+   "board": "S-3",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-3.png"
+  },
+  {
+   "id": "S13",
+   "frame": "S13 · Excluir conta · Escuro",
+   "node": "34512191:30866",
+   "w": 390,
+   "h": 844,
+   "board": "S-3",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-3.png"
+  },
+  {
+   "id": "S14",
+   "frame": "S14 · Confirmar exclusão · Escuro",
+   "node": "34512191:30957",
+   "w": 390,
+   "h": 844,
+   "board": "S-3",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-3.png"
+  },
+  {
+   "id": "S15",
+   "frame": "S15 · Exclusão agendada · Escuro",
+   "node": "34512191:31015",
+   "w": 390,
+   "h": 844,
+   "board": "S-3",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-3.png"
+  },
+  {
+   "id": "S16",
+   "frame": "S16 · Conta suspensa · Escuro",
+   "node": "34512191:31093",
+   "w": 390,
+   "h": 844,
+   "board": "S-4",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-4.png"
+  },
+  {
+   "id": "S17",
+   "frame": "S17 · Privacidade e proteção · Escuro",
+   "node": "34512191:31137",
+   "w": 390,
+   "h": 844,
+   "board": "S-4",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-4.png"
+  },
+  {
+   "id": "S18",
+   "frame": "S18 · Perfil e posts · Escuro",
+   "node": "34512191:31269",
+   "w": 390,
+   "h": 844,
+   "board": "S-4",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-4.png"
+  },
+  {
+   "id": "S19",
+   "frame": "S19 · Tornar o perfil privado · Escuro",
+   "node": "34512191:31317",
+   "w": 390,
+   "h": 844,
+   "board": "S-4",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-4.png"
+  },
+  {
+   "id": "S20",
+   "frame": "S20 · Treinos e estatísticas · Escuro",
+   "node": "34512191:31376",
+   "w": 390,
+   "h": 844,
+   "board": "S-4",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-4.png"
+  },
+  {
+   "id": "S21",
+   "frame": "S21 · Escolher quem vê · Escuro",
+   "node": "34512191:31507",
+   "w": 390,
+   "h": 844,
+   "board": "S-5",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-5.png"
+  },
+  {
+   "id": "S22",
+   "frame": "S22 · Quem pode mandar mensagem · Escuro",
+   "node": "34512191:31601",
+   "w": 390,
+   "h": 844,
+   "board": "S-5",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-5.png"
+  },
+  {
+   "id": "S25",
+   "frame": "S25 · Pessoas bloqueadas · Escuro",
+   "node": "34512191:31665",
+   "w": 390,
+   "h": 844,
+   "board": "S-5",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-5.png"
+  },
+  {
+   "id": "S23",
+   "frame": "S23 · Desbloquear alguém · Escuro",
+   "node": "34512191:31727",
+   "w": 390,
+   "h": 844,
+   "board": "S-5",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-5.png"
+  },
+  {
+   "id": "S24",
+   "frame": "S24 · Ninguém bloqueado · Escuro",
+   "node": "34512191:31807",
+   "w": 390,
+   "h": 844,
+   "board": "S-5",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-5.png"
+  },
+  {
+   "id": "S26",
+   "frame": "S26 · Idioma · Escuro",
+   "node": "34512191:31846",
+   "w": 390,
+   "h": 844,
+   "board": "S-6",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-6.png"
+  },
+  {
+   "id": "S27",
+   "frame": "S27 · Aparência · Escuro",
+   "node": "34512191:31885",
+   "w": 390,
+   "h": 844,
+   "board": "S-6",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-6.png"
+  },
+  {
+   "id": "S28",
+   "frame": "S28 · Movimento e acessibilidade · Escuro",
+   "node": "34512191:31948",
+   "w": 390,
+   "h": 844,
+   "board": "S-6",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-6.png"
+  },
+  {
+   "id": "S30",
+   "frame": "S30 · Timer e modalidades · Escuro",
+   "node": "34512191:32010",
+   "w": 390,
+   "h": 844,
+   "board": "S-6",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-6.png"
+  },
+  {
+   "id": "S31",
+   "frame": "S31 · Modalidade preferida · Escuro",
+   "node": "34512191:32116",
+   "w": 390,
+   "h": 914,
+   "board": "S-6",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-6.png"
+  },
+  {
+   "id": "S32",
+   "frame": "S32 · Cubo principal por modalidade · Escuro",
+   "node": "34512191:32270",
+   "w": 390,
+   "h": 844,
+   "board": "S-7",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-7.png"
+  },
+  {
+   "id": "S33",
+   "frame": "S33 · Editar cubo principal · Escuro",
+   "node": "34512191:32344",
+   "w": 390,
+   "h": 844,
+   "board": "S-7",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-7.png"
+  },
+  {
+   "id": "S34",
+   "frame": "S34 · Tempo para armar · Escuro",
+   "node": "34512191:32433",
+   "w": 390,
+   "h": 844,
+   "board": "S-7",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-7.png"
+  },
+  {
+   "id": "S35",
+   "frame": "S35 · Dados, backup e sincronização · Escuro",
+   "node": "34512191:32516",
+   "w": 390,
+   "h": 844,
+   "board": "S-7",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-7.png"
+  },
+  {
+   "id": "S36",
+   "frame": "S36 · Apagar dados do dispositivo · Escuro",
+   "node": "34512191:32626",
+   "w": 390,
+   "h": 844,
+   "board": "S-7",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-7.png"
+  },
+  {
+   "id": "S39",
+   "frame": "S39 · Treino offline · Escuro",
+   "node": "34512191:32719",
+   "w": 390,
+   "h": 844,
+   "board": "S-8",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-8.png"
+  },
+  {
+   "id": "S40",
+   "frame": "S40 · Preparando o treino offline · Escuro",
+   "node": "34512191:32770",
+   "w": 390,
+   "h": 844,
+   "board": "S-8",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-8.png"
+  },
+  {
+   "id": "S41",
+   "frame": "S41 · Treino offline não ativado · Escuro",
+   "node": "34512191:32800",
+   "w": 390,
+   "h": 844,
+   "board": "S-8",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-8.png"
+  },
+  {
+   "id": "S42",
+   "frame": "S42 · Aprendizado e progresso · Escuro",
+   "node": "34512191:32833",
+   "w": 390,
+   "h": 844,
+   "board": "S-8",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-8.png"
+  },
+  {
+   "id": "S43",
+   "frame": "S43 · Método principal · Escuro",
+   "node": "34512191:32947",
+   "w": 390,
+   "h": 844,
+   "board": "S-8",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-8.png"
+  },
+  {
+   "id": "S45",
+   "frame": "S45 · Notificações · Escuro",
+   "node": "34512191:33061",
+   "w": 390,
+   "h": 844,
+   "board": "S-9",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-9.png"
+  },
+  {
+   "id": "S47",
+   "frame": "S47 · Alteração salva · Escuro",
+   "node": "34512191:33154",
+   "w": 390,
+   "h": 844,
+   "board": "S-9",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-9.png"
+  },
+  {
+   "id": "S48",
+   "frame": "S48 · Não foi possível salvar · Escuro",
+   "node": "34512191:33211",
+   "w": 390,
+   "h": 844,
+   "board": "S-9",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-9.png"
+  },
+  {
+   "id": "S49",
+   "frame": "S49 · Sair sem salvar · Escuro",
+   "node": "34512191:33266",
+   "w": 390,
+   "h": 844,
+   "board": "S-9",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-9.png"
+  },
+  {
+   "id": "S50",
+   "frame": "S50 · Configurações sem conexão · Escuro",
+   "node": "34512191:33320",
+   "w": 390,
+   "h": 844,
+   "board": "S-9",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-9.png"
+  },
+  {
+   "id": "S51",
+   "frame": "S51 · Sair da conta · Escuro",
+   "node": "34512191:33456",
+   "w": 390,
+   "h": 844,
+   "board": "S-10",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-10.png"
+  },
+  {
+   "id": "S52",
+   "frame": "S52 · Sair com treinos pendentes · Escuro",
+   "node": "34512191:33540",
+   "w": 390,
+   "h": 844,
+   "board": "S-10",
+   "page": "34512191:27062",
+   "preview": "batch-1/dark/S-10.png"
+  }
+ ]
+}

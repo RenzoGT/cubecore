@@ -6,7 +6,7 @@ The two-week demo is an estimate. Schedule by evidence and dependencies. Keep th
 
 ## First demonstration
 
-The next parallel tasks are [BE3](backend.md#be3--durable-training-sync) and [WEB3-INT](web.md#web3-int--connect-identity-and-training). Check [UI-01–04](../design/studio/frontend.md#product-ui-rules) during web review. G1 still requires integrated account isolation and durable sync before social publishing.
+Follow the [clickable release plan](clickable.md) for current dependencies and parallel assignments. The original target windows below are historical planning estimates.
 
 | Target window | Coordinated work | What Renzo can verify |
 | --- | --- | --- |

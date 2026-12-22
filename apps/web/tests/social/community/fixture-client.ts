@@ -97,7 +97,12 @@ type Follow = {
   at: number;
 };
 
-type Hold = { id: number; method: Method; release: (ok: boolean) => void };
+type Hold = {
+  id: number;
+  method: Method;
+  /** `code` turns a failed release into a definitive server rejection. */
+  release: (ok: boolean, code?: string) => void;
+};
 
 export type ServerState = ReturnType<typeof createServer>;
 
@@ -738,7 +743,7 @@ export function createFixture() {
           holds.set(id, {
             id,
             method,
-            release: (ok) => {
+            release: (ok, code) => {
               holds.delete(id);
               if (ok && snapshot) {
                 if (signal?.aborted && !ignoreAbort) return;
@@ -750,7 +755,10 @@ export function createFixture() {
                   resolve(structuredClone(snapshot.result));
                 }
               } else if (ok) settle();
-              else {
+              else if (code) {
+                call.outcome = "error";
+                reject(new FixtureError(code));
+              } else {
                 call.outcome = "lost";
                 reject(new FixtureError("TRANSPORT", { outcome: "unknown" }));
               }
@@ -841,8 +849,8 @@ export function createFixture() {
       queues.set(method, [...(queues.get(method) ?? []), ...behaviors]);
     },
     holds: () => [...holds.values()].map(({ id, method }) => ({ id, method })),
-    release(id: number, ok = true) {
-      holds.get(id)?.release(ok);
+    release(id: number, ok = true, code?: string) {
+      holds.get(id)?.release(ok, code);
     },
     calls: () => calls.map((call) => ({ ...call, args: { ...call.args } })),
   };

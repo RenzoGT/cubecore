@@ -57,6 +57,9 @@ export type ProfileScreenProps = {
   /**
    * The session generation. A change, including a same-member rotation,
    * drops everything on screen and every pending intent before reloading.
+   * A `session` change event closes the screen at once and it stays closed for
+   * this value and viewer, so send the event before the new value. Hosts that
+   * omit this prop must remount the screen for the next session.
    */
   session?: string | number;
   createId?: () => string;
@@ -163,11 +166,16 @@ export function ProfileScreen({
   // The profile ID behind the current handle, once a read has told us. Until
   // then every access change could concern it.
   const target = useRef<string | null>(null);
-  // Lifetime of this viewer, session and handle. Cleanup bumps it and aborts
-  // the scope, so nothing started before can act after.
+  // Lifetime of this viewer, session and handle. Retiring it bumps the count
+  // and aborts the scope, so nothing started before can act after.
   const lifetime = useRef(0);
   const scope = useRef<AbortController>(new AbortController());
   const recheckQueued = useRef(false);
+  // The viewer and session that ended while mounted. The screen stays closed
+  // until the host supplies another one.
+  const ended = useRef<{ viewerId: string; session: typeof session } | null>(
+    null,
+  );
 
   const show = useCallback((next: View) => {
     viewRef.current = next;
@@ -184,6 +192,42 @@ export function ProfileScreen({
   );
 
   /**
+   * End the current lifetime, synchronously: reads, pages, mutations, intents
+   * and queued rechecks. Safe to repeat.
+   */
+  const retire = useCallback(() => {
+    lifetime.current += 1;
+    generation.current += 1;
+    scope.current.abort();
+    request.current?.abort();
+    followerRequest.current?.abort();
+    followerRequest.current = null;
+    loading.current = false;
+    recheckQueued.current = false;
+    blockIntent.current = null;
+    unblockIntent.current = null;
+    target.current = null;
+  }, []);
+
+  /**
+   * The session ended while the screen is still mounted. Retire its lifetime
+   * now, without waiting for new props or an unmount, and close the screen.
+   */
+  const endSession = useCallback(() => {
+    if (ended.current) return;
+    ended.current = { viewerId, session };
+    retire();
+    setUnblockState(null);
+    setPending(null);
+    setDialogError(null);
+    setEditing(false);
+    setMenuOpen(false);
+    setAnnouncement("");
+    setFollowers(null);
+    show({ kind: "unavailable" });
+  }, [viewerId, session, retire, show]);
+
+  /**
    * Fetch the profile again. "reset" shows a spinner, "withdraw" keeps only
    * the neutral discovery fields of the given summary, and "refresh" keeps
    * the owner's own projection (nothing on it can be revoked from them).
@@ -196,6 +240,7 @@ export function ProfileScreen({
         | { kind: "withdraw"; summary: MemberSummary }
         | { kind: "refresh" } = { kind: "reset" },
     ) => {
+      if (ended.current) return;
       generation.current += 1;
       const run = generation.current;
       request.current?.abort();
@@ -229,9 +274,9 @@ export function ProfileScreen({
         if (run !== generation.current || isAbort(error)) return;
         loading.current = false;
         const failure = readFailure(error);
+        if (failure.kind === "session") return endSession();
         setFollowers(null);
-        if (failure.kind === "unavailable" || failure.kind === "session")
-          show({ kind: "unavailable" });
+        if (failure.kind === "unavailable") show({ kind: "unavailable" });
         // A read has no intent to confirm: say it failed, never "unconfirmed".
         else
           show({
@@ -243,35 +288,23 @@ export function ProfileScreen({
           });
       }
     },
-    [client, handle, copy, adopt, show],
+    [client, handle, copy, adopt, show, endSession],
   );
 
   useEffect(() => {
-    const own = new AbortController();
-    scope.current = own;
-    target.current = null;
+    const last = ended.current;
+    // Still the ended session (a new handle or locale, say): stay closed.
+    if (last && last.viewerId === viewerId && last.session === session) return;
+    ended.current = null;
+    scope.current = new AbortController();
     setPending(null);
     setEditing(false);
     setMenuOpen(false);
     setAnnouncement("");
-    blockIntent.current = null;
-    unblockIntent.current = null;
     setUnblockState(null);
     void load();
-    return () => {
-      // Retire everything this viewer, session and handle started: reads,
-      // pages, mutations, intents and queued rechecks.
-      lifetime.current += 1;
-      generation.current += 1;
-      own.abort();
-      request.current?.abort();
-      followerRequest.current?.abort();
-      loading.current = false;
-      recheckQueued.current = false;
-      blockIntent.current = null;
-      unblockIntent.current = null;
-    };
-  }, [load, viewerId, session]);
+    return retire;
+  }, [load, retire, viewerId, session]);
 
   const profile = view.kind === "ready" ? view.profile : null;
   const readyRun = view.kind === "ready" ? view.run : -1;
@@ -288,6 +321,7 @@ export function ProfileScreen({
    * Then one read per burst of changes, in a microtask.
    */
   const revalidate = useCallback(() => {
+    if (ended.current) return;
     generation.current += 1;
     request.current?.abort();
     followerRequest.current?.abort();
@@ -320,23 +354,8 @@ export function ProfileScreen({
   }, [load, show]);
 
   useChanges(changes, (change) => {
-    if (change.kind === "session") {
-      generation.current += 1;
-      request.current?.abort();
-      followerRequest.current?.abort();
-      loading.current = false;
-      recheckQueued.current = false;
-      blockIntent.current = null;
-      unblockIntent.current = null;
-      setUnblockState(null);
-      setPending(null);
-      setEditing(false);
-      setMenuOpen(false);
-      setFollowers(null);
-      show({ kind: "unavailable" });
-      return;
-    }
-    if (change.kind !== "access") return;
+    if (change.kind === "session") return endSession();
+    if (change.kind !== "access" || ended.current) return;
     const current = viewRef.current;
     if (current.kind === "blocked") return;
     const known = target.current;
@@ -359,7 +378,7 @@ export function ProfileScreen({
   }
 
   async function loadFollowers(restart = false) {
-    if (!profile || !followers || !profileFollowers) return;
+    if (!profile || !followers || !profileFollowers || ended.current) return;
     const list = restart ? null : followers.list;
     const after = list?.pageInfo.endCursor ?? null;
     followerRequest.current?.abort();
@@ -383,8 +402,8 @@ export function ProfileScreen({
       if (run !== generation.current || isAbort(error)) return;
       const failure = readFailure(error, after !== null);
       if (failure.kind === "staleCursor") return void loadFollowers(true);
-      if (failure.kind === "unavailable" || failure.kind === "session")
-        return revalidate();
+      if (failure.kind === "session") return endSession();
+      if (failure.kind === "unavailable") return revalidate();
       setFollowers({
         list: followers.list,
         status: "error",
@@ -407,6 +426,7 @@ export function ProfileScreen({
     if (!pending) return false;
     const { member } = pending;
     const { signal, live } = mutationScope();
+    if (!live()) return false;
     setDialogError(null);
     try {
       if (pending.kind === "remove") {
@@ -445,7 +465,7 @@ export function ProfileScreen({
       if (!live() || isAbort(error)) return false;
       const failure = readFailure(error);
       if (failure.kind === "session") {
-        show({ kind: "unavailable" });
+        endSession();
         return true;
       }
       if (pending.kind === "block" && failure.kind !== "uncertain")
@@ -461,12 +481,14 @@ export function ProfileScreen({
   }
 
   function askRemove(member: MemberSummary, from: HTMLElement | null) {
+    if (ended.current) return;
     returnFocus.current = from;
     setDialogError(null);
     setPending({ kind: "remove", member });
   }
 
   function askBlock(member: MemberSummary) {
+    if (ended.current) return;
     returnFocus.current = menuButton.current;
     setDialogError(null);
     // Reuse the operation ID of an unconfirmed block of the same member.
@@ -480,6 +502,8 @@ export function ProfileScreen({
   }
 
   async function unblock(member: MemberSummary) {
+    const { signal, live } = mutationScope();
+    if (!live()) return;
     const current = unblockIntent.current;
     // One submission at a time for this intent.
     if (current?.status === "sending") return;
@@ -491,7 +515,6 @@ export function ProfileScreen({
     unblockIntent.current = intent;
     setUnblockState({ status: "sending" });
     const run = generation.current;
-    const { signal, live } = mutationScope();
     // Before any observable effect: this screen, viewer, session and handle
     // are still the ones that started it, and so is the intent.
     const stillCurrent = () => live() && unblockIntent.current === intent;
@@ -515,9 +538,7 @@ export function ProfileScreen({
         ? ({ kind: "uncertain" } as const)
         : readFailure(error);
       if (failure.kind === "session") {
-        unblockIntent.current = null;
-        setUnblockState(null);
-        show({ kind: "unavailable" });
+        endSession();
         return;
       }
       if (failure.kind === "uncertain") {
@@ -889,6 +910,7 @@ export function ProfileScreen({
               client={client}
               returnFocus={editButton}
               scope={mutationScope}
+              onSessionEnd={endSession}
               onClose={() => setEditing(false)}
               onSaved={(updated) => {
                 adopt(updated);
@@ -932,6 +954,7 @@ function EditProfile({
   client,
   returnFocus,
   scope,
+  onSessionEnd,
   onClose,
   onSaved,
 }: {
@@ -943,6 +966,7 @@ function EditProfile({
   returnFocus: RefObject<HTMLElement | null>;
   /** The screen's mutation scope: an abort signal and a liveness check. */
   scope: () => { signal: AbortSignal; live: () => boolean };
+  onSessionEnd: () => void;
   onClose: () => void;
   onSaved: (profile: Profile) => void;
 }) {
@@ -979,10 +1003,11 @@ function EditProfile({
       setNameError(copy.displayNameInvalid);
       return;
     }
+    const { signal, live } = scope();
+    if (!live()) return;
     setBusy(true);
     setError(null);
     setNameError(null);
-    const { signal, live } = scope();
     try {
       const updated = await client.updateProfile({ input }, signal);
       if (!live()) return;
@@ -991,11 +1016,12 @@ function EditProfile({
     } catch (failure) {
       if (!live() || isAbort(failure)) return;
       const read = readFailure(failure);
+      if (read.kind === "session") return onSessionEnd();
       if (read.kind === "invalid" && read.reason === "DISPLAY_NAME_INVALID")
         setNameError(copy.displayNameInvalid);
       else setError(failureMessage(copy, read));
     } finally {
-      setBusy(false);
+      if (live()) setBusy(false);
     }
   }
 

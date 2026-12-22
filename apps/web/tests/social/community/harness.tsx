@@ -49,6 +49,8 @@ type View = {
   generation: number;
   /** Session generation passed to ProfileScreen without a remount. */
   session: number;
+  /** Keep one mounted ProfileScreen across viewers and generations. */
+  sameInstance: boolean;
   followersCapability: boolean;
   pageSize: number;
   theme: "light" | "dark";
@@ -64,6 +66,7 @@ const initial: View = {
   postIds: [biaPostId, luPostId, adaPostId],
   generation: 0,
   session: 0,
+  sameInstance: false,
   followersCapability: true,
   pageSize: 20,
   theme: "light",
@@ -271,7 +274,7 @@ function App() {
         // Not keyed by handle: navigation and session rotation reuse the
         // mounted screen, the harder case for fencing late responses.
         <ProfileScreen
-          key={key}
+          key={view.sameInstance ? "same" : key}
           {...shared}
           handle={view.handle}
           session={view.session}
@@ -361,7 +364,8 @@ const api = {
     fixture.queue(method, ...behaviors);
   },
   holds: () => fixture.holds(),
-  release: (id: number, ok = true) => fixture.release(id, ok),
+  release: (id: number, ok = true, code?: string) =>
+    fixture.release(id, ok, code),
   inspect: () => fixture.server.inspect(),
   /** An inbound change from another module or tab. */
   emit(change: Change) {

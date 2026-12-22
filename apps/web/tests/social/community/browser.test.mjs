@@ -1813,6 +1813,342 @@ test("R2 C2: distinct unblock intents get fresh operation IDs", async (t) => {
   assert.equal(new Set(blocks.map((c) => c.args.operationId)).size, 2);
 });
 
+// Round 3 · C2: a session event retires everything the mounted screen started,
+// before the host changes a prop or unmounts it.
+const sessionPaths = {
+  edit: {
+    method: "updateProfile",
+    view: { viewer: "a", handle: "ada" },
+    async start(page) {
+      await page.getByRole("button", { name: "Editar perfil" }).click();
+      const dialog = page.getByRole("dialog", { name: "Editar perfil" });
+      await dialog.getByLabel("Nome de exibição").fill("Ada Editada");
+      await dialog.getByRole("button", { name: "Salvar alterações" }).click();
+    },
+  },
+  remove: {
+    method: "removeFollower",
+    view: { viewer: "a", handle: "ada" },
+    async start(page) {
+      await page.locator(".cm-member .cm-chip-button").first().click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Remover" })
+        .click();
+    },
+  },
+  block: {
+    method: "setMemberBlocked",
+    view: { viewer: "c", handle: "biacosta" },
+    async start(page) {
+      await page.getByRole("button", { name: "Mais opções" }).click();
+      await page.getByRole("button", { name: "Bloquear" }).click();
+      await page
+        .getByRole("dialog", { name: "Bloquear @biacosta?" })
+        .getByRole("button", { name: "Bloquear" })
+        .click();
+    },
+  },
+  unblock: {
+    method: "setMemberBlocked",
+    view: { viewer: "c", handle: "biacosta" },
+    async prepare(page) {
+      await sessionPaths.block.start(page);
+      await page
+        .getByRole("heading", { name: "Você bloqueou @biacosta." })
+        .waitFor();
+    },
+    async start(page) {
+      await page.locator(".cm-state .cc-button").click();
+    },
+  },
+};
+const lateAnswers = [
+  ["success", true],
+  ["unknown outcome", false],
+  ["rejection", false, "NOT_FOUND"],
+];
+const settleHold = (page, id, ok, code) =>
+  fx(
+    page,
+    ([i, o, c]) => window.communityFixture.release(i, o, c ?? undefined),
+    [id, ok, code ?? null],
+  );
+const unavailable = (page) =>
+  page.getByRole("heading", { name: "Perfil indisponível" });
+
+/** Start one mutation whose committed answer ignores abort until released. */
+async function heldMutation(t, path, view = {}) {
+  const opened = await open(t, { screen: "profile", ...path.view, ...view });
+  const { page } = opened;
+  await page.locator(".cm-counts").waitFor();
+  await path.prepare?.(page);
+  const sent = (await calls(page, path.method)).length;
+  await queue(page, path.method, {
+    kind: "hold",
+    snapshot: true,
+    ignoreAbort: true,
+  });
+  await path.start(page);
+  const held = await nextHold(page, []);
+  const write = async () => {
+    const all = (await calls(page, path.method)).slice(sent);
+    return { writes: all.length, aborted: all[0].signalAborted === true };
+  };
+  return { ...opened, held, write };
+}
+
+/** Record every restricted node or text that appears, even for one frame. */
+const watchExposure = (page) =>
+  page.evaluate(() => {
+    const restricted =
+      ".cm-member, .cm-counts, .cm-section, .cm-follow-button, .cm-rows, " +
+      ".cm-private, .cm-chip, .cm-profile-identity, dialog, [role=alert]";
+    window.exposed = [];
+    const root = document.querySelector("main");
+    const initial = root.textContent;
+    new window.MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes) {
+          if (node.nodeType !== 1) continue;
+          for (const hit of [node, ...node.querySelectorAll("*")])
+            if (hit.matches(restricted)) window.exposed.push(hit.className);
+        }
+      if (root.textContent !== initial) window.exposed.push("text changed");
+    }).observe(root, { childList: true, subtree: true, characterData: true });
+  });
+
+/** What an outgoing session could still change. */
+async function footprint(page) {
+  return {
+    callbacks: (await log(page)).invalidations.length,
+    reads: await profileReads(page),
+    pages: (await calls(page, "profile")).filter((c) => c.args.followersAfter)
+      .length,
+    html: await page.locator(".cm-profile").innerHTML(),
+    tree: await page.locator(".cm-profile").ariaSnapshot(),
+    focus: await page.evaluate(
+      () => document.activeElement.getAttribute("aria-label") ?? "",
+    ),
+  };
+}
+
+for (const [name, path] of Object.entries(sessionPaths))
+  for (const [answer, ok, code] of lateAnswers)
+    test(`R3 C2: session end while mounted retires a held ${name}; late ${answer} is silent`, async (t) => {
+      const { page, held, write } = await heldMutation(t, path);
+      await emit(page, { kind: "session" });
+      await unavailable(page).waitFor();
+      const closed = await surface(page);
+      assert.deepEqual(
+        { ...closed, checking: undefined, title: undefined },
+        { ...nothingRestricted, checking: undefined, title: undefined },
+      );
+      assert.equal(await page.locator("dialog").count(), 0, "no dialog left");
+      await assertTreeWithdrawn(page);
+      await page.getByRole("button", { name: "Voltar" }).focus();
+      const { aborted } = await write();
+      const before = await footprint(page);
+      await watchExposure(page);
+      await settleHold(page, held.id, ok, code);
+      await frames(page);
+      await page.waitForTimeout(100);
+      const after = await footprint(page);
+      // One comparison, so a failure reports every counter of the path.
+      assert.deepEqual(
+        {
+          aborted,
+          callbacks: after.callbacks - before.callbacks,
+          reads: after.reads - before.reads,
+          rows: (await surface(page)).rows,
+          unavailable: await unavailable(page).count(),
+          exposed: await page.evaluate(() => window.exposed),
+          writes: (await write()).writes,
+        },
+        {
+          aborted: true,
+          callbacks: 0,
+          reads: 0,
+          rows: 0,
+          unavailable: 1,
+          exposed: [],
+          writes: 1,
+        },
+      );
+      assert.deepEqual(after, before, "markup, tree and focus untouched");
+      assert.equal(await page.locator('[role="alert"], dialog').count(), 0);
+      await assertTreeWithdrawn(page);
+    });
+
+test("R3 C2: repeated session and access events before a remount start nothing; a new session resumes", async (t) => {
+  for (const name of ["edit", "remove", "block"]) {
+    const path = sessionPaths[name];
+    const { page, held, write } = await heldMutation(t, path);
+    await emit(page, { kind: "session" });
+    await unavailable(page).waitFor();
+    const before = await footprint(page);
+    await watchExposure(page);
+    const ownId = path.view.viewer === "a" ? ada.id : caio.id;
+    const otherId = path.view.viewer === "a" ? lu.id : bia.id;
+    // The viewer's own ID is relevant to every profile they can open.
+    await emit(page, { kind: "access", memberId: ownId });
+    await emit(page, { kind: "session" });
+    await emit(page, { kind: "access", memberId: otherId });
+    await emit(page, { kind: "session" });
+    await frames(page);
+    await settleHold(page, held.id, true);
+    await emit(page, { kind: "access", memberId: ownId });
+    await frames(page);
+    await page.waitForTimeout(100);
+    // A new locale or handle is still the ended session.
+    assert.deepEqual(await footprint(page), before, `${name}: closed`);
+    assert.deepEqual(await page.evaluate(() => window.exposed), [], name);
+    await render(page, { handle: "caio" });
+    await render(page, { locale: "en" });
+    await render(page, { locale: "pt-BR", handle: path.view.handle });
+    assert.equal(await profileReads(page), before.reads, `${name}: no read`);
+    await unavailable(page).waitFor();
+    // The host supplies the next session to the same mounted screen.
+    await render(page, { session: 1 });
+    if (name === "block") await unavailable(page).waitFor();
+    else
+      await until(
+        page,
+        () => document.querySelectorAll(".cm-profile .cm-member").length === 20,
+      );
+    assert.equal(
+      await profileReads(page),
+      before.reads + 1,
+      `${name}: resumed`,
+    );
+    assert.deepEqual(await write(), { writes: 1, aborted: true }, name);
+    // Access changes work again in the new session.
+    await emit(page, { kind: "access", memberId: ownId });
+    await frames(page);
+    assert.equal(await profileReads(page), before.reads + 2, `${name}: live`);
+  }
+});
+
+test("R3 C2: an answer held across the session end stays silent in the next session, which can write", async (t) => {
+  const { page, held } = await heldMutation(t, sessionPaths.remove);
+  await emit(page, { kind: "session" });
+  await unavailable(page).waitFor();
+  await render(page, { session: 1 });
+  await until(
+    page,
+    () => document.querySelectorAll(".cm-profile .cm-member").length === 20,
+  );
+  await page.getByRole("button", { name: "Editar perfil" }).focus();
+  const before = await footprint(page);
+  await settleHold(page, held.id, true);
+  await frames(page);
+  await page.waitForTimeout(100);
+  assert.deepEqual(await footprint(page), before);
+  await sessionPaths.edit.start(page);
+  await page.getByText("Ada Editada").waitFor();
+  await until(page, () => !document.querySelector("dialog[open]"));
+  const [write] = await calls(page, "updateProfile");
+  assert.equal(write.signalAborted, undefined, "a fresh, live scope");
+  assert.equal((await calls(page, "updateProfile")).length, 1);
+  assert.equal((await calls(page, "removeFollower")).length, 1);
+  assert.equal(
+    (await log(page)).invalidations.length,
+    before.callbacks + 1,
+    "only the new session's edit is announced",
+  );
+});
+
+test("R3 C2: the same mounted screen under another account never receives the old answer", async (t) => {
+  for (const [answer, ok, code] of lateAnswers) {
+    const { page, held, write } = await heldMutation(t, sessionPaths.edit, {
+      sameInstance: true,
+    });
+    await emit(page, { kind: "session" });
+    await unavailable(page).waitFor();
+    // Caio opens the same screen: Ada is private to him.
+    await render(page, { viewer: "c", generation: 9 });
+    await page
+      .getByRole("heading", { name: "Este perfil é privado" })
+      .waitFor();
+    await page.getByRole("button", { name: "Voltar" }).focus();
+    const before = await footprint(page);
+    await watchExposure(page);
+    await settleHold(page, held.id, ok, code);
+    await frames(page);
+    await page.waitForTimeout(100);
+    assert.deepEqual(await footprint(page), before, answer);
+    assert.deepEqual(await page.evaluate(() => window.exposed), [], answer);
+    assert.equal((await surface(page)).rows, 0, answer);
+    await assertTreeWithdrawn(page);
+    assert.deepEqual(await write(), { writes: 1, aborted: true }, answer);
+  }
+});
+
+test("R3 C2: held reads and announcements end with the session", async (t) => {
+  // Initial read, then the end of the session, then a relevant access event.
+  const initial = await heldInitialRead(t);
+  await emit(initial.page, { kind: "session" });
+  await unavailable(initial.page).waitFor();
+  await emit(initial.page, { kind: "access", memberId: bia.id });
+  await releaseHold(initial.page, initial.stale.id);
+  await frames(initial.page);
+  await unavailable(initial.page).waitFor();
+  assert.equal(await profileReads(initial.page), 1, "the only read");
+  assert.equal((await surface(initial.page)).rows, 0);
+  // A recheck queued in the same task as the session event never starts.
+  const queued = await biaOnAda(t);
+  const reads = await profileReads(queued.page);
+  await queued.page.evaluate((id) => {
+    window.communityFixture.emit({ kind: "access", memberId: id });
+    window.communityFixture.emit({ kind: "session" });
+    window.communityFixture.emit({ kind: "access", memberId: id });
+  }, ada.id);
+  await unavailable(queued.page).waitFor();
+  await frames(queued.page);
+  assert.equal(await profileReads(queued.page), reads, "no queued recheck");
+  // A finished removal names the follower in the status region.
+  const { page } = await open(t, {
+    screen: "profile",
+    viewer: "a",
+    handle: "ada",
+  });
+  await page.locator(".cm-counts").waitFor();
+  await sessionPaths.remove.start(page);
+  const status = page.locator(".cm-profile > .cm-visually-hidden");
+  await until(
+    page,
+    () =>
+      document.querySelector(".cm-profile > .cm-visually-hidden")
+        .textContent !== "",
+  );
+  assert.match(await status.textContent(), /@/u);
+  await emit(page, { kind: "session" });
+  await unavailable(page).waitFor();
+  assert.equal(await status.textContent(), "", "no name left announced");
+});
+
+test("R3 C2: a server-reported session end closes the screen for good", async (t) => {
+  for (const name of ["edit", "remove", "block", "unblock"]) {
+    const path = sessionPaths[name];
+    const { page, held, write } = await heldMutation(t, path);
+    const before = await footprint(page);
+    await settleHold(page, held.id, false, "UNAUTHENTICATED");
+    await unavailable(page).waitFor();
+    assert.equal(await page.locator("dialog").count(), 0, name);
+    await emit(page, {
+      kind: "access",
+      memberId: path.view.viewer === "a" ? ada.id : caio.id,
+    });
+    await frames(page);
+    await unavailable(page).waitFor();
+    const after = await footprint(page);
+    assert.equal(after.reads, before.reads, `${name}: no read`);
+    assert.equal(after.callbacks, before.callbacks, `${name}: no callback`);
+    assert.equal((await write()).writes, 1, name);
+    await assertTreeWithdrawn(page);
+  }
+});
+
 test("block needs confirmation; an unconfirmed block replays the same operation ID; unblock", async (t) => {
   const { page } = await open(t, {
     screen: "profile",

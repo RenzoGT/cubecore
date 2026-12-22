@@ -1,46 +1,84 @@
-## Needs a product decision
+## Decisions and open questions
 
-Each drawing shows one option so the choice can be discussed. None of them is approved.
+Every question has one ID, and each frame points to it. **Founder decision** means Renzo set the rule in R1. **Proposal** is the option drawn, not an approval. **Technical dependency** needs a contract or a service change. **Open** has no answer yet. A question that is not marked as a founder decision is not approved, even when nobody objected to it.
 
-| Frame | Open question |
+| Class | MVP | Future | Legal text |
+| --- | --- | --- | --- |
+<!--SUM-->
+
+### MVP
+
+<!--MVP-->
+
+### Proposals for later
+
+Nothing in this table is part of the MVP or has a date.
+
+<!--FUTURE-->
+
+### Provisional legal content
+
+These texts show where the information goes. They are not a policy and need a legal review.
+
+<!--LEGAL-->
+
+### Where the drawing and the current service differ
+
+| Topic | Drawing | Service today |
+| --- | --- | --- |
+| Video size | Up to 500 MB, a product target | 32 MiB |
+| Video length | Up to 10 minutes | 10 minutes |
+| New profile | Private | Public |
+| Age | Date of birth, then a confirmation method | One confirmation, `ageConfirmed` |
+| Messages, communities, guardian link | Full flow | No contract |
+
+### The 60 questions of R0
+
+The first version listed 60 frames in one table. Each one now points to its decision.
+
+| Frame | Decision and class |
 | --- | --- |
-<!--GAPS-->
+<!--R0-->
 
-## What the checks found
+### References for the age rules
+
+- [Instagram, minimum age and teen protections](https://about.fb.com/br/news/2026/05/novas-medidas-para-garantir-que-adolescentes-tenham-experiencias-adequadas-a-faixa-etaria/), used as a product reference.
+- [Law 15.211 of 2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15211.htm), articles 7, 16 and 24, for the legal review. This atlas does not interpret the law.
+
+## What was measured
+
+These values come from node sizes in the file or from exported pixels.
+
+| Check | Result |
+| --- | --- |
+| Touch areas | The four areas from R0 now reach the minimum of 44 × 44 px: notice action 44 × 44, toast action 61 × 44, “Responder” 68 × 44, audience selector 186 × 44. The V-TQ panels draw the real rectangle over each one. Icons kept their size |
+| Contrast over covers | Lowest text value 8.1:1 (video time in full screen, busy cover), target 4.5:1. Lowest control value 6.6:1 (feed progress bar, busy cover), target 3:1. Badges, thumbnail times and feed durations: 8.7:1. Captions: 13.9:1. Full screen icons: 11.8:1. Measured pixel by pixel on the bright, dark and busy covers, in light and dark, over 150 texts and controls (panels V-CPa and V-CPb) |
+| Active tab line | `#A86B00` on white has 4.4:1, against 1.7:1 in R0. In dark, `#FFBE17` has 11.3:1. The active tab also changes weight and color, and the active item of the bottom navigation changes icon color and weight |
+| Text and background pairs | The OpenPencil contrast rule found no failure on the 13 drawn pages |
+| Navigation labels | 12 px fits at 320 and 390 px in Portuguese and English, light and dark. V-NAV shows both sizes side by side |
+| Saved file | Closed, reopened from disk and compared: all 985 frames of the index are there, with 33 variables, two themes and no empty frames. The overlap analysis has no critical finding. The rest are icon strokes on the edge of their box, and avatars and bubbles that overlap or scroll on purpose |
+
+## What was only checked by eye
 
 | Check | Frames | Result |
 | --- | --- | --- |
-| 320 px | 10 | The Timer tools button, the profile tabs and the audience label ran off the screen. All three were fixed. The seven moves of a lesson wrap to two lines |
-| Text 35% larger | 8 | No cut text. Rows and screens grow in height |
-| English | 10 | Every label fits. Posts written by members stay in their own language |
+| Keyboard open | 6, light and dark | Sign-in, composer, messages, comments, search and settings keep the field and its main action above the keyboard |
+| Visible focus | 5 controls | 2 px outline with a 2 px gap |
+| Landscape | 10 | 844 × 390 with 50 px on each side and 24 px at the bottom. The main action moves to a side column |
+| Text at 200% | 6 | Buttons, titles and chips break into lines and screens scroll. Labels of the bottom navigation stop at 15.6 px, because five full-size labels do not fit. The app needs an enlarged label on long press |
+| Text 35% larger | 8 | No cut text |
+| 320 px | 15 | No text runs off the screen |
+| English | 17 | Every label fits. Posts written by members stay in their own language |
 | Reduced motion | 4 | The cube is still and each lesson step shows before and after |
 | Safe areas | 5 | 47 px at the top and 34 px at the bottom stay free |
-| Desktop, 1280 px | 10 | Side navigation from 1024 px, two-column messages and centered dialogs. The Timer bar and the repeated sign-in art were fixed |
-| Contrast | All pages | Text and background color pairs reach 4.5:1 in both themes. Control borders reach 3.9:1. The yellow line under the active tab has 1.7:1 on white, so the active tab also changes weight and color |
-| Touch targets | All pages | Buttons, chips, rows and icon buttons are 44 px or more. The exceptions are listed below |
-| Text size | All pages | 12 px or more, except the 11 px labels of the bottom navigation |
-| Empty frames | All pages | None |
-| Saved file | 173 panels | The file was closed, opened again and exported. The panels match the drawing, and every id in `frames.json` exists |
-
-All panels were inspected in light and dark, on the exports of the final file, with no cut text, overlap or empty frame left.
-
-### Touch areas to extend in the app
-
-The measurement found four elements drawn smaller than 44 px. The file keeps them as they are. The app must extend the tappable area around each one to 44 px, which does not change the drawing.
-
-| Element | Drawn height | Where |
-| --- | --- | --- |
-| Action inside a notice, such as “Tentar” | 16 px | Notices in every family |
-| Action inside a toast, such as “Desfazer” | 17 px | Toasts |
-| “Responder” under a comment | 32 px | H15 to H18 |
-| Audience selector under the author | 28 px | Composer, C01 to C25 |
+| Desktop, 1280 px | 10 | Side navigation from 1024 px, two-column messages and centered dialogs |
 
 ## Not covered, or covered only in part
 
+- **Real devices.** Every check runs on the drawing. Keyboard height, safe areas and text scaling still need a test on iOS and Android.
 - **Prototype links.** OpenPencil 0.18 has no frame-to-frame links. Connections are arrows on the map page and the entry and exit columns of the inventory.
 - **Motion.** Frames are still. Durations and curves stay in the motion system, and each animated state names its rule in the inventory.
 - **Emoji.** Reactions use vector drawings, because the editor turns system emoji into cropped bitmaps. The app uses the system emoji.
-- **Contrast over pictures.** Times and labels on top of video covers were checked by eye, not measured.
-- **Size checks.** Narrow, large-text, English and desktop checks cover the most demanding screens of each family, not every frame.
-- **Install flow.** The drawings are for the phone browser. Installation, push and splash assets of a PWA are left out as asked.
-- **Legal text.** Terms, privacy, age and retention texts are placeholders until a legal review.
+- **Covers.** Contrast was measured on three synthetic covers. A member's video can have other colors, but the panels behind text bound the result: on pure white they keep the same minimum as the light cover.
+- **Size checks.** They cover the most demanding screens of each family, not every frame.
+- **Install flow.** Installation, push and splash assets of a PWA are left out as asked.

@@ -1,6 +1,6 @@
 // Area map: one card per area with its main screens, joined by connectors. Screen-level links are in navigation.md.
 import { tx, fr, row, col, c, ic, icTile } from './ui.mjs';
-const POS = { N: [0, 1, 'home'], A: [0, 0, 'lock'], O: [0, 2, 'sparkle'], H: [1, 0, 'comment'], C: [1, 1, 'edit'], P: [1, 2, 'profile'], S: [1, 3, 'settings'], E: [2, 0, 'explore'], K: [2, 1, 'people'], I: [2, 2, 'inbox'], T: [2, 3, 'timer'], L: [3, 0, 'learn'], W: [3, 1, 'globe'], G: [3, 2, 'chart'], Q: [3, 3, 'history'], R: [4, 0, 'flag'], M: [4, 1, 'shield'], D: [4, 2, 'upload'], Y: [4, 3, 'cloud'], GOL: [5, 1, 'target'], BAD: [5, 2, 'cup'], U: [5, 0, 'question'] };
+const POS = { N: [0, 1, 'home'], A: [0, 0, 'lock'], O: [0, 2, 'sparkle'], H: [1, 0, 'comment'], C: [1, 1, 'edit'], P: [1, 2, 'profile'], S: [1, 3, 'settings'], E: [2, 0, 'explore'], K: [2, 1, 'people'], I: [2, 2, 'inbox'], T: [2, 3, 'timer'], L: [3, 0, 'learn'], W: [3, 1, 'globe'], G: [3, 2, 'chart'], Q: [3, 3, 'history'], R: [4, 0, 'flag'], M: [4, 1, 'shield'], D: [4, 2, 'upload'], Y: [4, 3, 'cloud'], GOL: [5, 1, 'target'], BAD: [5, 2, 'cup'], U: [5, 0, 'question'], F: [0, 3, 'people'], J: [5, 3, 'sparkle'] };
 export const area = (id) => id.replace(/\d+$/, '');
 export function cards(mods) {
   const out = [];

@@ -95,7 +95,7 @@ flowchart LR
   A19["A19 · Vincular depois de entrar"]
   A20["A20 · Conta já vinculada a outra pessoa"]
   H01(["H01 · Início · Seguindo"])
-  O01(["O01 · Idade e termos"])
+  O01(["O01 · Data de nascimento"])
   U02(["U02 · Falar com o suporte"])
   S08(["S08 · Vincular a Apple"])
   S06(["S06 · Formas de entrar"])
@@ -160,37 +160,136 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  O01["O01 · Idade e termos"]
+  O01["O01 · Data de nascimento"]
   O02["O02 · Nome e usuário"]
   O03["O03 · Seus interesses"]
   O04["O04 · Quem vê seu perfil"]
   O05["O05 · Tudo pronto"]
-  O06["O06 · Idade mínima não atendida"]
+  O06["O06 · Conta indisponível nesta idade"]
   O07["O07 · Usuário indisponível"]
   O08["O08 · Falha ao criar o perfil"]
+  O09["O09 · Termos e privacidade"]
+  O10["O10 · Confirmar a idade"]
+  O11["O11 · O que muda entre privado e público"]
+  O12["O12 · Perfil público escolhido"]
+  O13["O13 · Corrigir a data de nascimento"]
+  O14["O14 · Correção em análise"]
+  O15["O15 · Perfil protegido no cadastro"]
   T01(["T01 · Timer pronto"])
   L02(["L02 · Primeira montagem"])
   H08(["H08 · Seguindo vazio"])
   S39(["S39 · Treino offline"])
   A01(["A01 · Entrar"])
+  U07(["U07 · Termos de Uso"])
+  U08(["U08 · Política de Privacidade"])
+  S18(["S18 · Visibilidade do perfil"])
+  F01(["F01 · Convidar um responsável"])
   A02(["A02 · Aguardando o provedor"])
   A13(["A13 · Confirmar e-mail do cadastro"])
-  O01 --> O02
+  S55(["S55 · Proteções da conta"])
+  O01 --> O09
   O01 --> O06
+  O01 --> O10
   O02 --> O03
   O02 --> O07
   O03 --> O04
+  O03 --> O15
   O04 --> O05
+  O04 --> O11
+  O04 --> O12
   O05 --> T01
   O05 --> L02
   O05 --> H08
   O05 --> S39
   O06 --> A01
+  O06 --> O13
   O07 --> O02
   O08 --> O05
+  O09 --> O02
+  O09 --> U07
+  O09 --> U08
+  O10 --> O09
+  O10 --> O14
+  O11 --> O04
+  O11 --> S18
+  O12 --> O05
+  O13 --> O10
+  O13 --> O14
+  O14 --> A01
+  O15 --> F01
+  O15 --> O05
   A02 --> O01
   A13 --> O01
   O04 --> O08
+  S18 --> O11
+  S55 --> O13
+```
+
+## Responsável e proteção
+
+```mermaid
+flowchart LR
+  F01["F01 · Convidar um responsável"]
+  F02["F02 · Esperando o responsável"]
+  F03["F03 · Convite reenviado"]
+  F04["F04 · Convite expirou"]
+  F05["F05 · Responsável recusou"]
+  F06["F06 · Vínculo aceito"]
+  F07["F07 · Convite, visto pelo responsável"]
+  F08["F08 · Confirmar o responsável"]
+  F09["F09 · Aceitar e escolher proteções"]
+  F10["F10 · Recusar o convite"]
+  F11["F11 · Convite inválido"]
+  F12["F12 · Painel do responsável"]
+  F13["F13 · Aprovar uma conexão"]
+  F14["F14 · O que o responsável vê"]
+  F15["F15 · Encerrar o vínculo"]
+  F16["F16 · Conta pausada sem responsável"]
+  T01(["T01 · Timer pronto"])
+  L01(["L01 · Aprender"])
+  S13(["S13 · Excluir conta"])
+  H01(["H01 · Início · Seguindo"])
+  A01(["A01 · Entrar"])
+  S55(["S55 · Proteções da conta"])
+  O15(["O15 · Perfil protegido no cadastro"])
+  S01(["S01 · Configurações"])
+  F01 --> F02
+  F02 --> F03
+  F02 --> F01
+  F02 --> T01
+  F02 --> L01
+  F02 --> F06
+  F03 --> F02
+  F04 --> F03
+  F04 --> F01
+  F05 --> F01
+  F05 --> S13
+  F06 --> H01
+  F06 --> F14
+  F07 --> F08
+  F07 --> F10
+  F07 --> F11
+  F08 --> F09
+  F09 --> F06
+  F09 --> F12
+  F10 --> F05
+  F11 --> A01
+  F12 --> F13
+  F12 --> F15
+  F12 --> F14
+  F13 --> F12
+  F14 --> F15
+  F14 --> S55
+  F15 --> F16
+  F16 --> F01
+  F16 --> T01
+  O15 --> F01
+  F02 --> F04
+  F02 --> F05
+  F09 --> F10
+  S01 --> F12
+  F01 --> F14
+  S55 --> F14
 ```
 
 ## Configurações
@@ -214,11 +313,11 @@ flowchart LR
   S15["S15 · Exclusão agendada"]
   S16["S16 · Conta suspensa"]
   S17["S17 · Privacidade e proteção"]
-  S18["S18 · Perfil e posts"]
+  S18["S18 · Visibilidade do perfil"]
   S19["S19 · Tornar o perfil privado"]
   S20["S20 · Treinos e estatísticas"]
   S21["S21 · Escolher quem vê"]
-  S22["S22 · Quem pode mandar mensagem"]
+  S22["S22 · Quem pode mandar solicitação"]
   S25["S25 · Pessoas bloqueadas"]
   S23["S23 · Desbloquear alguém"]
   S24["S24 · Ninguém bloqueado"]
@@ -244,29 +343,53 @@ flowchart LR
   S50["S50 · Configurações sem conexão"]
   S51["S51 · Sair da conta"]
   S52["S52 · Sair com treinos pendentes"]
+  S53["S53 · Tornar o perfil público"]
+  S54["S54 · Revisar seguidores"]
+  S55["S55 · Proteções da conta"]
+  S56["S56 · Quem pode pedir para seguir"]
+  S57["S57 · Público padrão dos posts"]
+  S58["S58 · Menções"]
+  S59["S59 · Falha ao excluir"]
+  S60["S60 · Entrar durante o prazo"]
+  S61["S61 · Conta reativada"]
+  S62["S62 · Prazo encerrado"]
+  S63["S63 · Falha ao reativar"]
+  S64["S64 · Quem pode comentar"]
   U01(["U01 · Ajuda"])
+  F12(["F12 · Painel do responsável"])
   P14(["P14 · Editar perfil"])
   W01(["W01 · Conectar à WCA"])
   A08(["A08 · Código por e-mail"])
   A20(["A20 · Conta já vinculada a outra pessoa"])
   A02(["A02 · Aguardando o provedor"])
   D13(["D13 · Exportar"])
+  U09(["U09 · Pedir meus dados"])
   A01(["A01 · Entrar"])
-  H01(["H01 · Início · Seguindo"])
   M06(["M06 · Decisão sobre meu conteúdo"])
   U02(["U02 · Falar com o suporte"])
   P09(["P09 · Solicitações para seguir"])
   M07(["M07 · Minhas denúncias"])
+  P21(["P21 · Meu perfil, visto por desconhecido"])
+  O11(["O11 · O que muda entre privado e público"])
   Y02(["Y02 · Treinos esperando envio"])
   D01(["D01 · De onde vêm os tempos?"])
   D16(["D16 · Armazenamento"])
   GOL1(["GOL1 · Metas"])
   Y03(["Y03 · Sincronizando"])
+  P12(["P12 · Remover seguidor"])
+  F14(["F14 · O que o responsável vê"])
+  O13(["O13 · Corrigir a data de nascimento"])
+  H01(["H01 · Início · Seguindo"])
+  A12(["A12 · Criar conta com senha"])
+  H29(["H29 · Comentários limitados"])
   P01(["P01 · Meu perfil · Posts"])
   A19(["A19 · Vincular depois de entrar"])
+  F05(["F05 · Responsável recusou"])
+  I05(["I05 · Solicitações"])
   T34(["T34 · Ferramentas do Timer"])
   O05(["O05 · Tudo pronto"])
   I01(["I01 · Atividade"])
+  P10(["P10 · Meus seguidores"])
   S01 --> S02
   S01 --> S17
   S01 --> S26
@@ -275,6 +398,7 @@ flowchart LR
   S01 --> S45
   S01 --> U01
   S01 --> S51
+  S01 --> F12
   S02 --> P14
   S02 --> S03
   S02 --> S04
@@ -297,17 +421,20 @@ flowchart LR
   S08 --> S06
   S08 --> A20
   S09 --> S06
-  S09 --> S15
+  S09 --> S14
   S10 --> S11
   S10 --> S12
   S11 --> S10
   S12 --> S10
+  S13 --> S09
   S13 --> S14
   S13 --> D13
-  S14 --> S09
+  S13 --> U09
   S14 --> S15
+  S14 --> S59
+  S14 --> S02
   S15 --> A01
-  S15 --> H01
+  S15 --> S60
   S16 --> M06
   S16 --> U02
   S17 --> S18
@@ -316,11 +443,20 @@ flowchart LR
   S17 --> S22
   S17 --> S25
   S17 --> M07
+  S17 --> S56
+  S17 --> P21
+  S17 --> S57
+  S17 --> S58
+  S17 --> S64
   S18 --> S19
   S18 --> S48
+  S18 --> S53
+  S18 --> O11
+  S19 --> S54
   S19 --> S47
   S19 --> S18
   S20 --> S47
+  S20 --> S21
   S21 --> S20
   S22 --> S47
   S25 --> S23
@@ -330,6 +466,7 @@ flowchart LR
   S26 --> S47
   S27 --> S47
   S28 --> S47
+  S28 --> S30
   S30 --> S31
   S30 --> S32
   S30 --> S34
@@ -363,12 +500,37 @@ flowchart LR
   S52 --> Y03
   S52 --> D13
   S52 --> A01
+  S53 --> S47
+  S53 --> S18
+  S54 --> P12
+  S54 --> S18
+  S55 --> F14
+  S55 --> O13
+  S55 --> S25
+  S56 --> S47
+  S57 --> S17
+  S58 --> S17
+  S59 --> S14
+  S59 --> U02
+  S60 --> S61
+  S60 --> S63
+  S60 --> A01
+  S61 --> H01
+  S61 --> S17
+  S62 --> A12
+  S62 --> U02
+  S63 --> S61
+  S63 --> U02
+  S64 --> S17
+  S64 --> H29
   P01 --> S01
   A19 --> S08
   S10 --> S09
   S11 --> S12
+  F05 --> S13
   A01 --> S16
-  S20 --> S21
+  S18 --> S20
+  I05 --> S22
   S17 --> S24
   S01 --> S27
   S01 --> S28
@@ -385,6 +547,12 @@ flowchart LR
   P14 --> S49
   S01 --> S50
   S01 --> S52
+  P10 --> S54
+  S17 --> S55
+  F14 --> S55
+  S18 --> S57
+  A01 --> S60
+  A01 --> S62
 ```
 
 ## Início e posts
@@ -419,6 +587,8 @@ flowchart LR
   H26["H26 · Post indisponível"]
   H27["H27 · Detalhes da resolução"]
   H28["H28 · Quem reagiu"]
+  H29["H29 · Comentários limitados"]
+  H30["H30 · Vídeo vertical com legendas"]
   C01(["C01 · Novo post"])
   I01(["I01 · Atividade"])
   I04(["I04 · Mensagens"])
@@ -500,6 +670,8 @@ flowchart LR
   H26 --> H01
   H27 --> T23
   H28 --> P06
+  H29 --> P06
+  H30 --> H15
   N01 --> H01
   A01 --> H01
   N08 --> H01
@@ -523,6 +695,9 @@ flowchart LR
   H01 --> H27
   H21 --> H28
   I01 --> H28
+  H15 --> H29
+  N03 --> H29
+  H12 --> H30
 ```
 
 ## Criar e publicar
@@ -555,6 +730,15 @@ flowchart LR
   C24["C24 · Post publicado"]
   C25["C25 · Rascunho aberto em outra aba"]
   C26["C26 · Compartilhar uma sessão"]
+  C27["C27 · Vídeo no limite exato"]
+  C28["C28 · Vídeo grande demais"]
+  C29["C29 · Vídeo longo demais"]
+  C30["C30 · Vídeo grande e longo demais"]
+  C31["C31 · Envio pausado sem rede"]
+  C32["C32 · Trocar o vídeo"]
+  C33["C33 · Cancelar o envio"]
+  C34["C34 · Vídeo pronto"]
+  C35["C35 · Vídeo não pôde ser processado"]
   H01(["H01 · Início · Seguindo"])
   Y03(["Y03 · Sincronizando"])
   H15(["H15 · Post com comentários"])
@@ -575,8 +759,14 @@ flowchart LR
   C04 --> C01
   C04 --> C13
   C05 --> C06
+  C05 --> C27
+  C05 --> C28
+  C05 --> C29
+  C05 --> C30
   C06 --> C07
   C06 --> C08
+  C06 --> C31
+  C06 --> C33
   C07 --> C13
   C07 --> C08
   C08 --> C06
@@ -616,6 +806,24 @@ flowchart LR
   C24 --> H15
   C25 --> C01
   C26 --> C13
+  C27 --> C06
+  C28 --> C05
+  C28 --> C13
+  C29 --> C05
+  C29 --> C13
+  C30 --> C05
+  C30 --> C13
+  C31 --> C06
+  C31 --> C08
+  C31 --> C33
+  C32 --> C05
+  C32 --> C34
+  C33 --> C11
+  C33 --> C06
+  C34 --> C13
+  C34 --> C32
+  C35 --> C05
+  C35 --> C13
   H01 --> C01
   C01 --> C03
   T16 --> C11
@@ -629,6 +837,9 @@ flowchart LR
   C14 --> C24
   C01 --> C25
   Q02 --> C26
+  C08 --> C32
+  C07 --> C34
+  C07 --> C35
 ```
 
 ## Perfil e seguidores
@@ -654,6 +865,11 @@ flowchart LR
   P17["P17 · Opções do perfil"]
   P18["P18 · Pessoa que eu bloqueei"]
   P19["P19 · Meu perfil sem posts"]
+  P21["P21 · Meu perfil, visto por desconhecido"]
+  P22["P22 · Meu perfil, visto por quem pediu"]
+  P23["P23 · Meu perfil, visto por seguidor"]
+  P24["P24 · Perfil sem novas solicitações"]
+  P25["P25 · Perfil público, visto por outro membro"]
   H25(["H25 · Salvos"])
   S01(["S01 · Configurações"])
   H15(["H15 · Post com comentários"])
@@ -673,6 +889,8 @@ flowchart LR
   S23(["S23 · Desbloquear alguém"])
   C01(["C01 · Novo post"])
   T01(["T01 · Timer pronto"])
+  S18(["S18 · Visibilidade do perfil"])
+  I18(["I18 · Primeira mensagem para alguém"])
   H01(["H01 · Início · Seguindo"])
   E03(["E03 · Resultados · Pessoas"])
   I01(["I01 · Atividade"])
@@ -680,6 +898,7 @@ flowchart LR
   S02(["S02 · Conta e segurança"])
   S25(["S25 · Pessoas bloqueadas"])
   O05(["O05 · Tudo pronto"])
+  H02(["H02 · Início · Para você"])
   P01 --> P02
   P01 --> P03
   P01 --> P04
@@ -725,6 +944,15 @@ flowchart LR
   P18 --> S23
   P19 --> C01
   P19 --> T01
+  P21 --> P22
+  P21 --> P23
+  P21 --> S18
+  P22 --> P09
+  P23 --> S20
+  P24 --> P17
+  P25 --> H15
+  P25 --> P16
+  P25 --> I18
   H01 --> P01
   H01 --> P06
   E03 --> P06
@@ -737,6 +965,12 @@ flowchart LR
   R04 --> P18
   S25 --> P18
   O05 --> P19
+  S17 --> P21
+  P01 --> P21
+  E03 --> P24
+  P07 --> P24
+  H02 --> P25
+  E03 --> P25
 ```
 
 ## Explorar e buscar
@@ -799,21 +1033,48 @@ flowchart LR
   K06["K06 · Sair da comunidade"]
   K07["K07 · Pedido para entrar"]
   K08["K08 · Criar comunidade"]
-  K09["K09 · Oficial e não oficial"]
+  K09["K09 · Quem cuida de cada comunidade"]
   K10["K10 · Sem comunidades"]
+  K12["K12 · Entrada, visibilidade e regras"]
+  K14["K14 · Comunidade criada"]
+  K15["K15 · Nome indisponível"]
+  K16["K16 · Gerenciar comunidade"]
+  K17["K17 · Editar comunidade"]
+  K18["K18 · Pedidos para entrar"]
+  K19["K19 · Moderação da comunidade"]
+  K20["K20 · Nomear moderador"]
+  K21["K21 · Transferir a administração"]
+  K22["K22 · Convite para administrar"]
+  K23["K23 · Sair sendo a única pessoa que administra"]
+  K24["K24 · Remover conteúdo da comunidade"]
+  K25["K25 · Tirar alguém da comunidade"]
+  K26["K26 · Denúncias da comunidade"]
+  K27["K27 · Passar para a equipe CubeCore"]
+  K28["K28 · Encerrar comunidade"]
+  K29["K29 · Criação indisponível"]
+  K30["K30 · Comunidade encerrada"]
+  K31["K31 · Comunidade com contato protegido"]
   C01(["C01 · Novo post"])
   H15(["H15 · Post com comentários"])
   R01(["R01 · Motivo da denúncia"])
   P06(["P06 · Perfil de outra pessoa"])
+  S49(["S49 · Sair sem salvar"])
+  M06(["M06 · Decisão sobre meu conteúdo"])
+  M01(["M01 · Fila de moderação"])
+  U02(["U02 · Falar com o suporte"])
+  S55(["S55 · Proteções da conta"])
   E01(["E01 · Explorar"])
   E05(["E05 · Resultados · Comunidades"])
+  I01(["I01 · Atividade"])
   K01 --> K02
   K01 --> K03
   K01 --> K08
   K01 --> K09
+  K01 --> K16
   K02 --> K03
   K02 --> K04
   K02 --> K07
+  K02 --> K31
   K03 --> C01
   K03 --> H15
   K03 --> K04
@@ -824,12 +1085,63 @@ flowchart LR
   K05 --> P06
   K06 --> K02
   K07 --> K02
-  K08 --> K03
+  K08 --> K12
+  K08 --> K15
+  K08 --> K29
   K09 --> K01
   K10 --> K01
+  K10 --> K08
+  K12 --> K14
+  K12 --> K15
+  K14 --> K03
+  K14 --> K16
+  K14 --> C01
+  K15 --> K08
+  K16 --> K17
+  K16 --> K18
+  K16 --> K19
+  K16 --> K21
+  K16 --> K26
+  K16 --> K28
+  K16 --> K23
+  K17 --> K16
+  K17 --> S49
+  K18 --> K16
+  K18 --> P06
+  K19 --> K20
+  K19 --> K21
+  K20 --> K19
+  K21 --> K22
+  K21 --> K16
+  K22 --> K16
+  K22 --> K03
+  K23 --> K21
+  K23 --> K28
+  K24 --> K26
+  K24 --> M06
+  K25 --> K05
+  K26 --> K24
+  K26 --> K25
+  K26 --> K27
+  K27 --> K26
+  K27 --> M01
+  K28 --> K30
+  K29 --> K01
+  K29 --> U02
+  K30 --> K01
+  K31 --> K03
+  K31 --> S55
   E01 --> K01
   E05 --> K02
   K01 --> K10
+  K03 --> K16
+  I01 --> K18
+  K05 --> K20
+  I01 --> K22
+  K06 --> K23
+  K03 --> K24
+  K05 --> K25
+  I01 --> K30
 ```
 
 ## Atividade e mensagens
@@ -840,19 +1152,25 @@ flowchart LR
   I02["I02 · Atividade · só Pessoas"]
   I03["I03 · Sem atividade"]
   I04["I04 · Mensagens"]
-  I05["I05 · Pedidos de mensagem"]
-  I06["I06 · Ver um pedido"]
+  I05["I05 · Solicitações"]
+  I06["I06 · Ver uma solicitação"]
   I07["I07 · Conversa"]
   I08["I08 · Escrevendo"]
   I09["I09 · Mensagem não enviada"]
   I10["I10 · Conversa sem conexão"]
   I11["I11 · Nova mensagem"]
-  I12["I12 · Não dá para enviar"]
+  I12["I12 · Contato indisponível"]
   I13["I13 · Opções da conversa"]
   I14["I14 · Conversa encerrada"]
   I15["I15 · Sem conversas"]
-  I16["I16 · Muitos pedidos enviados"]
-  I17["I17 · Contato protegido"]
+  I16["I16 · Muitas solicitações enviadas"]
+  I17["I17 · Contato com conta protegida"]
+  I18["I18 · Primeira mensagem para alguém"]
+  I19["I19 · Solicitação enviada"]
+  I20["I20 · Solicitação aceita"]
+  I21["I21 · Solicitação recusada"]
+  I22["I22 · Nenhuma solicitação"]
+  I23["I23 · Solicitação não enviada"]
   P09(["P09 · Solicitações para seguir"])
   H15(["H15 · Post com comentários"])
   P06(["P06 · Perfil de outra pessoa"])
@@ -860,7 +1178,7 @@ flowchart LR
   S45(["S45 · Notificações"])
   M06(["M06 · Decisão sobre meu conteúdo"])
   H02(["H02 · Início · Para você"])
-  S22(["S22 · Quem pode mandar mensagem"])
+  S22(["S22 · Quem pode mandar solicitação"])
   R01(["R01 · Motivo da denúncia"])
   R04(["R04 · Bloquear alguém"])
   S23(["S23 · Desbloquear alguém"])
@@ -880,8 +1198,12 @@ flowchart LR
   I04 --> I07
   I04 --> I11
   I04 --> S22
+  I04 --> I22
   I05 --> I06
-  I06 --> I07
+  I05 --> I22
+  I05 --> S22
+  I06 --> I20
+  I06 --> I21
   I06 --> R01
   I06 --> R04
   I07 --> I08
@@ -893,6 +1215,7 @@ flowchart LR
   I10 --> I07
   I11 --> I07
   I11 --> I12
+  I11 --> I18
   I12 --> I04
   I13 --> R01
   I13 --> R04
@@ -901,6 +1224,19 @@ flowchart LR
   I15 --> I11
   I16 --> I04
   I17 --> P06
+  I18 --> I19
+  I18 --> I23
+  I18 --> I12
+  I18 --> I16
+  I19 --> I04
+  I19 --> I20
+  I20 --> I07
+  I21 --> I05
+  I21 --> R04
+  I22 --> I04
+  I22 --> S22
+  I23 --> I19
+  I23 --> I18
   H01 --> I01
   H01 --> I03
   H01 --> I04
@@ -913,6 +1249,7 @@ flowchart LR
   I11 --> I16
   P06 --> I17
   I11 --> I17
+  P06 --> I18
 ```
 
 ## Denunciar e bloquear
@@ -959,28 +1296,51 @@ flowchart LR
   M05["M05 · Fila vazia"]
   M06["M06 · Decisão sobre meu conteúdo"]
   M07["M07 · Minhas denúncias"]
-  M08["M08 · Pedir revisão"]
+  M08["M08 · Contestar decisão"]
+  M09["M09 · Contestação em análise"]
+  M10["M10 · Decisão mantida"]
+  M11["M11 · Decisão revertida"]
+  M12["M12 · Prazo para contestar encerrado"]
+  M13["M13 · Revisar uma contestação"]
+  M14["M14 · Caso com risco grave"]
   N07(["N07 · Sem permissão"])
   U02(["U02 · Falar com o suporte"])
   I01(["I01 · Atividade"])
+  H15(["H15 · Post com comentários"])
   S01(["S01 · Configurações"])
   S16(["S16 · Conta suspensa"])
+  K24(["K24 · Remover conteúdo da comunidade"])
   S17(["S17 · Privacidade e proteção"])
   R03(["R03 · Denúncia enviada"])
+  K27(["K27 · Passar para a equipe CubeCore"])
   M01 --> M02
   M01 --> N07
   M02 --> M03
   M03 --> M04
   M04 --> M01
   M06 --> M08
+  M06 --> M12
   M07 --> U02
-  M08 --> I01
+  M08 --> M09
+  M09 --> M10
+  M09 --> M11
+  M10 --> I01
+  M10 --> U02
+  M11 --> H15
+  M12 --> U02
+  M13 --> M10
+  M13 --> M11
+  M14 --> M03
   S01 --> M01
   M01 --> M05
   I01 --> M06
   S16 --> M06
+  K24 --> M06
   S17 --> M07
   R03 --> M07
+  M01 --> M13
+  M01 --> M14
+  K27 --> M14
 ```
 
 ## Timer
@@ -1630,7 +1990,7 @@ flowchart LR
   W07(["W07 · Conta já conectada a outro perfil"])
   Y08(["Y08 · Identificação repetida"])
   N10(["N10 · Muitas tentativas"])
-  O01(["O01 · Idade e termos"])
+  O01(["O01 · Data de nascimento"])
   A01(["A01 · Entrar"])
   S13(["S13 · Excluir conta"])
   U01 --> U05
@@ -1672,4 +2032,32 @@ flowchart LR
   A01 --> U08
   S13 --> U09
   U02 --> U11
+```
+
+## Conceito · Espaço infantil com responsável
+
+```mermaid
+flowchart LR
+  J01["J01 · O responsável conhece a ideia"]
+  J02["J02 · Criar o espaço infantil"]
+  J03["J03 · Início da criança"]
+  J04["J04 · Timer da criança"]
+  J05["J05 · Aula da criança"]
+  J06["J06 · Porta do responsável"]
+  J07["J07 · Controles do responsável"]
+  J08["J08 · Apagar o espaço"]
+
+  J01 --> J02
+  J02 --> J03
+  J02 --> J07
+  J03 --> J04
+  J03 --> J05
+  J03 --> J06
+  J04 --> J03
+  J05 --> J03
+  J06 --> J07
+  J06 --> J03
+  J07 --> J08
+  J07 --> J03
+  J08 --> J01
 ```

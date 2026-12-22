@@ -13,7 +13,9 @@ const batches = opt('batches', '1').split(',').filter(Boolean).map(Number); cons
 const previews = opt('previews', ''); const checks = args.includes('--checks');
 const reuse = opt('reuse', '');
 if (!reuse && (!target.endsWith('.fig') || fs.existsSync(target))) throw new Error(`Give a new .fig path (exists: ${fs.existsSync(target)})`);
-export const ST = { aprovado: ['Referência aprovada', 'success', 'successSurface'], proposta: ['Proposta', 'link', 'tint'], pendente: ['Decisão pendente', 'bestInk', 'bestSurface'], 'pós-MVP': ['Depois do MVP', 'secondary', 'raised'] };
+export const ST = { fundador: ['Decidido pelo Renzo', 'success', 'successSurface'], aprovado: ['Referência aprovada', 'success', 'successSurface'], proposta: ['Proposta', 'link', 'tint'], pendente: ['Decisão pendente', 'bestInk', 'bestSurface'], 'pós-MVP': ['Depois do MVP', 'secondary', 'raised'], conceito: ['Conceito, fora do MVP', 'secondary', 'raised'] };
+// Batch 5 is a concept. It gets its own pages so nobody reads it as part of the MVP.
+const BATCH = (b) => (b === 5 ? { page: 'Conceito infantil', dir: 'concept', sub: 'Conceito, fora do MVP' } : { page: `Lote ${b}`, dir: `batch-${b}`, sub: `Lote ${b}` });
 const KIND = { screen: 'Tela', state: 'Estado', sheet: 'Folha', dialog: 'Diálogo' };
 const mods = []; for (const b of batches) mods.push(await import(`./batch${b}.mjs`));
 const T0 = Date.now(); const log = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(1), ...a);
@@ -81,11 +83,24 @@ async function settle(pg, id) {
   (function walk(n) { if (/^[A-Z]+\d+[a-z]? · /.test(n.name || '')) { const h = n.height ?? n.h; if (h <= 844.5) ops.push({ id: n.id, props: { sizing_vertical: 'FIXED' } }); return; } (n.children || []).forEach(walk); })(t);
   if (ops.length) await call('batch_update', { document_id: D, page_id: pg, operations: JSON.stringify(ops) });
 }
+// Inspection layer: reads the real rectangle of each named control and draws it, with its size, over the screen.
+const touchSizes = [];
+async function inspect(pg, id, wanted) {
+  const t = (await call('get_node', { document_id: D, page_id: pg, id, depth: 4 })).json; const screens_ = [];
+  (function walk(n) { if (/^[A-Z]+\d+ · /.test(n.name || '')) { screens_.push(n); return; } (n.children || []).forEach(walk); })(t);
+  for (const s of screens_) {
+    const full = (await call('get_node', { document_id: D, page_id: pg, id: s.id })).json; const hits = [];
+    (function walk(n, x, y) { for (const k of n.children || []) { if (k.visible === false) continue; const kx = x + (k.x || 0), ky = y + (k.y || 0); if (k.type !== 'TEXT' && wanted.includes(k.name)) hits.push([k.name, kx, ky, k.width ?? k.w, k.height ?? k.h]); walk(k, kx, ky); } })(full, 0, 0);
+    for (const [n, x, y, w, h] of hits) touchSizes.push({ frame: s.name, control: n, x: +x.toFixed(1), y: +y.toFixed(1), w: +w.toFixed(1), h: +h.toFixed(1) });
+    if (hits.length) await call('render', { document_id: D, page_id: pg, parent_id: s.id, x: 0, y: 0, jsx: `${PRE}return <Frame name="Inspeção · área de toque" position="absolute" x={0} y={0} w={${s.width ?? s.w}} h={${s.height ?? s.h}}>${hits.map(([n, x, y, w, h]) => `<Frame name="${n} · ${Math.round(w)} × ${Math.round(h)}" position="absolute" x={${x}} y={${y}} w={${w}} h={${h}} bg="#E0007A2E" stroke="#E0007A" strokeWidth={1.5} flex="row"></Frame><Frame name="Medida" position="absolute" x={${x + w + 70 < (s.width ?? s.w) && n !== 'Responder' ? x + w + 4 : n === 'Responder' ? x + w + 58 : Math.max(2, Math.min(x, (s.width ?? s.w) - 64))}} y={${x + w + 70 < (s.width ?? s.w) ? y + h / 2 - 8.5 : y - 21}} h={17} px={5} rounded={4} bg="#E0007A" flex="row" items="center"><Text font="Inter" size={11} weight={700} color="#FFFFFF">${Math.round(w)} × ${Math.round(h)}</Text></Frame>`).join('')}</Frame>` });
+  }
+}
 async function putBoards(pg, defs) {
   let by = 0;
   for (const b of defs) {
     const id = await render(pg, b.jsx, 0, by, b.name); await settle(pg, id); const n = (await call('get_node', { document_id: D, page_id: pg, id, depth: 2 })).json;
     by += (n.height ?? n.h ?? 1100) + 120; b.id = id; b.page = pg; boardsOut.push(b);
+    if (b.touch) await inspect(pg, id, b.touch);
     if (previews) await png(pg, [id], path.join(previews, b.file));
   }
 }
@@ -95,11 +110,11 @@ for (const [i, m] of mods.entries()) for (const [th, dark] of themes) {
   for (const [g, title] of m.groups) {
     const ss = list.filter((s) => s.batch === batches[i] && s.id.replace(/\d+$/, '') === g); const n = Math.ceil(ss.length / 5);
     for (let k = 0; k < n; k++) { const part = ss.slice(k * 5, k * 5 + 5); const nm = `${g}-${k + 1}`;
-      defs.push({ key: nm, batch: batches[i], theme: th, title, screens: part, name: `Painel ${nm} · ${title} · ${th}`, file: `batch-${batches[i]}/${dark ? 'dark' : 'light'}/${nm}.webp`,
-        jsx: board(`Painel ${nm} · ${title} · ${th}`, title, `Lote ${batches[i]} · Painel ${nm} · ${th}`, part.map((s) => col(caption(s) + s.jsx[th], { gap: 14, w: 'hug', name: `Coluna ${s.id}` })).join(''), dark) }); }
+      defs.push({ key: nm, batch: batches[i], theme: th, title, screens: part, name: `Painel ${nm} · ${title} · ${th}`, file: `${BATCH(batches[i]).dir}/${dark ? 'dark' : 'light'}/${nm}.webp`,
+        jsx: board(`Painel ${nm} · ${title} · ${th}`, title, `${BATCH(batches[i]).sub} · Painel ${nm} · ${th}`, part.map((s) => col(caption(s) + s.jsx[th], { gap: 14, w: 'hug', name: `Coluna ${s.id}` })).join(''), dark) }); }
   }
   if (!defs.length) continue;
-  const pg = await page(`Lote ${batches[i]} · ${th}`); PG[`${batches[i]}${th}`] = pg; await putBoards(pg, defs); log('batch', batches[i], th, defs.length, 'boards');
+  const pg = await page(`${BATCH(batches[i]).page} · ${th}`); PG[`${batches[i]}${th}`] = pg; await putBoards(pg, defs); log('batch', batches[i], th, defs.length, 'boards');
 }
 if (checkBoards.length) { const pg = await page('Verificações'); await putBoards(pg, checkBoards.map((b) => ({ ...b, name: `Painel ${b.key} · ${b.title}`, file: `checks/${b.key}.webp`, jsx: board(`Painel ${b.key} · ${b.title}`, b.title, b.sub, b.cells.join(''), b.dark) }))); log('checks', checkBoards.length); }
 
@@ -122,6 +137,7 @@ log('frames', index.length); void pages; void issues;
 for (const s of names.values()) for (const k of [...(s.from || []), ...(s.to || [])]) if (k !== 'EXT' && !names.has(k)) unresolved.add(`${s.id}>${k}`);
 if (unresolved.size) console.log('unresolved links', [...unresolved].join(' '));
 if (!reuse) { await call('save_document', { document_id: D }); log('saved', fs.statSync(target).size); }
-fs.writeFileSync(opt('index', path.join(process.env.TEMP, 'atlas-index.json')), JSON.stringify({ document: D, pages: PG, boards: boardsOut.map(({ jsx, screens, cells, ...b }) => b), frames: index }, null, 1));
+if (touchSizes.length) console.log('touch', JSON.stringify(touchSizes));
+fs.writeFileSync(opt('index', path.join(process.env.TEMP, 'atlas-index.json')), JSON.stringify({ document: D, pages: PG, boards: boardsOut.map(({ jsx, screens, cells, ...b }) => b), frames: index, touch: touchSizes }, null, 1));
 for (const [l, w] of warnings.slice(0, 20)) console.log('WARN', l, JSON.stringify(w).slice(0, 300)); console.log('warnings', warnings.length);
 void TOK; void cmp; void bounds;

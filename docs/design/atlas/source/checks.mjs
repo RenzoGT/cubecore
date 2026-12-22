@@ -1,6 +1,6 @@
 // Extra frames that stress the same screens: narrow width, large text, English, still motion, safe areas and desktop.
-import { G, tx, fr, row, col, sp, spacer, vspacer, c, ic, btn, btn2, mini, li, notice, card, h3, p, small, kv, avatar, logo, screen, homeTop, art, div } from './ui.mjs';
-import { person, stat, line } from './parts.mjs';
+import { G, tx, fr, row, col, sp, spacer, vspacer, c, ic, btn, btn2, mini, li, notice, card, h2, h3, p, small, kv, avatar, logo, screen, homeTop, art, div, cmp, field, iconBtn, top, search, toggle, video } from './ui.mjs';
+import { person, stat, line, tile, tallVideo } from './parts.mjs';
 const withG = (o, fn) => { const old = { ...G }; Object.assign(G, o); try { return fn(); } finally { for (const k of Object.keys(o)) G[k] = old[k]; } };
 const cap2 = (t, d) => col(`${tx(t, { size: 18, w: 700 })}${d ? tx(d, { size: 13, color: 'secondary' }) : ''}`, { w: 'hug', gap: 2, name: 'Legenda' });
 const cell = (id, title, note, frame) => col(`${withG({ lang: 'pt' }, () => cap2(`${id} · ${title}`, note))}${frame}`, { w: 'hug', gap: 14, name: `Coluna ${id}` });
@@ -19,13 +19,49 @@ export function boards(names) {
   const setNav = (a) => withG({ w: 320 }, () => `${['Conta e segurança', 'Privacidade e proteção', 'Idioma', 'Aparência', 'Movimento e acessibilidade', 'Notificações', 'Timer e modalidades', 'Dados, backup e sincronização', 'Aprendizado e progresso', 'Ajuda e feedback'].map((l) => fr(l, `w="fill" minH={44} px={12} py={8} rounded={12} flex="row" items="center" bg=${c(l === a ? 'tint' : '#00000000')}`, tx(l, { size: 15, w: l === a ? 650 : 500, color: l === a ? 'link' : 'ink', fill: true }))).join('')}`);
   const shSheet = names.get('H24').draw().over.sheet; const dlg = `${sp(16)}${without(shSheet, 'Alça')}`;
   const login = (() => { const s = names.get('A01'); return cell('A01', s.title, 'Desktop 1280 px', `<Frame name="A01 · ${s.title} · Desktop" w={1280} h={800} flex="row" bg=${c('surface')} overflow="hidden">${art(700, 800, { radius: 0, cubeSize: 380 })}${fr('Coluna de acesso', 'grow={1} h="fill" flex="col" items="center" justify="center"', withG({ w: 420 }, () => fr('Acesso', 'w={420} flex="col"', without(s.draw().body, 'Arte de boas-vindas'))))}</Frame>`); })();
+  // ---- R1: navigation labels, touch areas, covers, 200% text, keyboard and landscape
+  const bars = (w, lang) => col([11, 12].map((n) => col(`${withG({ lang: 'pt' }, () => tx(`${n} px`, { size: 14, w: 700, color: n === 12 ? 'link' : 'secondary' }))}${withG({ raw: true, w, lang, navSize: n }, () => cmp('C/Barra de navegação', { Ativa: 'Aprender' }, { w }))}${withG({ raw: true, w, lang, navSize: n }, () => cmp('C/Barra de navegação', { Ativa: 'Timer' }, { w }))}`, { w: 'hug', gap: 8, name: `Rótulos de ${n} px` })).join(''), { w: 'hug', gap: 22 });
+  const navs = () => [[390, 'pt', 'Português'], [390, 'en', 'English'], [320, 'pt', 'Português'], [320, 'en', 'English']].map(([w, l, n]) => col(`${cap2(`${w} px`, n)}${bars(w, l)}`, { w: 'hug', gap: 14, name: `Coluna ${w} ${l}` }));
+  const cover = (v, n) => col(`${cap2(n, 'Vídeo no feed, miniaturas e tela cheia')}${col([['pausado', 'Pausado'], ['mudo', 'Tocando sem som']].map(([st, l]) => withG({ raw: true }, () => video({ w: 350, h: 200, variant: v, state: st })).replace('name="Vídeo"', `name="Capa ${n} · ${l}"`)).join(''), { w: 'hug', gap: 12 })}${row([['8.42', true], ['Sune', false], ['13.02+', true]].map(([x, s]) => tile(x, { variant: v, solve: s, w: 112 })).join(''), { w: 'hug', gap: 7 })}${tallVideo({ variant: v })}`, { w: 'hug', gap: 14, name: `Coluna ${v}` });
+  const covers = () => [['clara', 'Capa clara'], ['escura', 'Capa escura'], ['detalhe', 'Capa com muitos detalhes']].map(([v, n]) => cover(v, n));
+  const typed = (id, title, frame) => cell(id, title, 'Teclado aberto', frame);
+  const kbd = (dark) => [
+    typed('A06', 'Entrar com senha', screen('A06 · Entrar com senha · Teclado', { dark, kbd: 'Texto', body: `${top('Entrar')}${fr('Conteúdo rolado', 'w="fill" flex="col" gap={14} px={20} pt={8}', `${field('E-mail', 'ada@cubecore.example')}${field('Senha', '•••••••••••', { state: 'Foco', icon: 'eye' })}${btn('Entrar')}${p('Esqueci minha senha')}`)}` })),
+    ...['C02', 'I18', 'H16', 'E02'].map((id) => { const s = names.get(id); return typed(id, s.title, screen(`${id} · ${s.title} · Teclado`, { ...s.draw(), dark })); }),
+    typed('S04', 'Trocar e-mail', screen('S04 · Trocar e-mail · Teclado', { dark, kbd: 'Texto', body: `${top('E-mail')}${fr('Conteúdo rolado', 'w="fill" flex="col" gap={14} px={20} pt={8}', `${field('Novo e-mail', 'ada.nova@cubecore.example', { state: 'Foco' })}${small('Vamos enviar um código para o novo endereço e um aviso para o atual.')}${btn('Enviar código')}`)}` })),
+  ];
+  const focusCell = () => cell('Foco', 'Foco do teclado físico', 'Contorno de 2 px, afastado 2 px', fr('Foco visível', `w={390} flex="col" gap={18} p={20} bg=${c('surface')}`, [btn('Publicar'), btn2('Cancelar'), li('Conta e segurança', { icon: 'key' }), search('Buscar', { focus: true }), toggle('Usar inspeção', true, '15 segundos')].map((x, i) => (i === 3 ? x : fr('Contorno de foco', `w="fill" p={${i > 1 ? 8 : 4}} rounded={19} stroke=${c('focus')} strokeWidth={2} flex="col"`, x))).join('')));
+  const kbRow = (r, pad_) => row([...r].map((k) => fr(`Tecla ${k}`, `grow={1} h={30} rounded={6} bg=${c('key')} flex="row" justify="center" items="center"`, tx(k, { size: 17, ls: '0%' }))).join(''), { gap: 6, extra: `px={${pad_}}` });
+  const kbLand = () => fr('Teclado horizontal', `w="fill" flex="col" gap={7} px={50} pt={7} pb={24} bg=${c('keyboard')}`, `${kbRow('qwertyuiop', 0)}${kbRow('asdfghjkl', 34)}${kbRow('zxcvbnm', 100)}${kbRow(' ', 160)}`);
+  const land = (id, title, left, right, o = {}) => cell(id, title, o.kbd ? 'Horizontal, 844 × 390, com teclado' : 'Horizontal, 844 × 390', `<Frame name="${id} · ${title} · Horizontal${o.kbd ? ' com teclado' : ''}" w={844} h={390} flex="col" bg=${c('surface')} overflow="hidden">${fr('Área entre as margens seguras', 'w="fill" grow={1} flex="row" gap={24} px={50} overflow="hidden"', `${fr('Conteúdo', 'grow={1} h="fill" flex="col" overflow="hidden"', left)}${right ? fr('Ação', `w={${o.rw || 250}} h="fill" flex="col" gap={10} pt={10} pb={24}`, right) : ''}`)}${o.kbd ? kbLand() : ''}${o.kbd ? '' : fr('Indicador do sistema', `position="absolute" x={322} y={377} w={200} h={5} rounded={3} bg=${c('ink')}`)}</Frame>`);
+  const LW = (fn, w = 470) => withG({ w: w + 40 }, fn); const dr = (id, w) => LW(() => names.get(id).draw(), w);
+  const lands = () => [
+    [land('A01', 'Entrar', LW(() => without(names.get('A01').draw().body, 'Arte de boas-vindas'), 704), ''), land('A06', 'Entrar com senha', LW(() => `${top('Entrar')}${fr('Campo em foco', 'w="fill" flex="col" px={8}', field('Senha', '•••••••••••', { state: 'Foco', icon: 'eye' }))}`), `${sp(56)}${btn('Entrar')}`, { kbd: true })],
+    [land('C11', 'Post com tempo vinculado', dr('C11').body, `${vspacer}${btn('Revisar post')}${small('Rascunho salvo neste dispositivo')}`), land('C02', 'Mencionar alguém', LW(() => `${top('Novo post', { left: 'close' })}${fr('Legenda em foco', 'w="fill" flex="col" px={8}', tx('Treinando o Sune que a @mi|', { size: 17, fill: true, lh: '145%' }))}${fr('Sugestões', 'w="fill" px={8} flex="col"', person('mio', null))}`), `${sp(4)}${btn('Revisar post', { h: 44 })}`, { kbd: true })],
+    [land('H15', 'Post com comentários', `${dr('H15', 704).body}`, ''), land('H16', 'Responder a um comentário', LW(() => `${top('Post')}${vspacer}${names.get('H16').draw().tail}`, 704), '', { kbd: true })],
+    [land('I07', 'Conversa', LW(() => { const d = names.get('I07').draw(); return `${d.body}${d.tail}`; }, 704), ''), land('I08', 'Escrevendo', LW(() => { const d = names.get('I08').draw(); return `${fr('Conversa rolada', 'w="fill" grow={1} flex="col" justify="end" overflow="hidden"', d.body.replace('grow={1} flex="col" px={20}', 'flex="col" px={20}'))}${d.tail}`; }, 704), '', { kbd: true })],
+    [land('E02', 'Buscar', dr('E02', 704).body, '', { kbd: true }), land('S30', 'Timer e modalidades', dr('S30', 704).body, '')],
+  ];
+  const L5 = lands();
   return [
-    { key: 'V-320a', title: 'Largura de 320 px', sub: 'Sem rolagem lateral e sem texto cortado', cells: take(['A01', 'O02', 'S20', 'H01', 'C11'], { w: 320, raw: false, h: 640 }, '320 px', '320 px') },
-    { key: 'V-320b', title: 'Largura de 320 px', sub: 'Sem rolagem lateral e sem texto cortado', cells: take(['P03', 'T01', 'T16', 'L08', 'W11'], { w: 320, raw: false, h: 700 }, '320 px', '320 px') },
+    { key: 'V-NAVa', title: 'Rótulos da navegação · 11 e 12 px', sub: 'Claro. Escolhido: 12 px', cells: navs() },
+    { key: 'V-NAVb', title: 'Rótulos da navegação · 11 e 12 px', sub: 'Escuro. Escolhido: 12 px', cells: navs(), dark: true },
+    { key: 'V-TQa', title: 'Áreas de toque', sub: 'O retângulo rosa é a área real, medida no arquivo', cells: take(['H05', 'H15', 'C11', 'S47', 'I21'], {}, 'Área de toque', 'Mínimo de 44 × 44 px'), touch: ['Ação', 'Responder', 'Quem pode ver'] },
+    { key: 'V-TQb', title: 'Áreas de toque', sub: 'O retângulo rosa é a área real, medida no arquivo', cells: take(['H05', 'H15', 'C11', 'S47', 'I21'], {}, 'Área de toque', 'Mínimo de 44 × 44 px', true), touch: ['Ação', 'Responder', 'Quem pode ver'], dark: true },
+    { key: 'V-CPa', title: 'Contraste sobre capas', sub: 'Claro. Fundo próprio em cada texto e controle', cells: covers() },
+    { key: 'V-CPb', title: 'Contraste sobre capas', sub: 'Escuro. Fundo próprio em cada texto e controle', cells: covers(), dark: true },
+    { key: 'V-2Xa', title: 'Texto a 200%', sub: 'Letra com o dobro do tamanho em 390 px. A tela cresce e rola.', cells: take(['A01', 'C11', 'I06'], { scale: 2 }, 'Texto a 200%', '200%') },
+    { key: 'V-2Xb', title: 'Texto a 200%', sub: 'Letra com o dobro do tamanho em 390 px. A tela cresce e rola.', cells: take(['H15', 'E03', 'S30'], { scale: 2 }, 'Texto a 200%', '200%') },
+    { key: 'V-KBa', title: 'Teclado aberto e foco', sub: 'Campo e botão principal ficam acima do teclado', cells: [...kbd(false), focusCell()] },
+    { key: 'V-KBb', title: 'Teclado aberto e foco', sub: 'Campo e botão principal ficam acima do teclado', cells: [...kbd(true), focusCell()], dark: true },
+    ...L5.map((x, i) => ({ key: `V-LS${'abcde'[i]}`, title: 'Orientação horizontal', sub: 'Margens laterais de 50 px e base de 24 px', cells: x })),
+    { key: 'V-320a', title: 'Largura de 320 px', sub: 'Sem rolagem lateral e sem texto cortado', cells: take(['A01', 'O02', 'S20', 'H01', 'C11', 'S18', 'F12'], { w: 320, raw: false, h: 640 }, '320 px', '320 px') },
+    { key: 'V-320b', title: 'Largura de 320 px', sub: 'Sem rolagem lateral e sem texto cortado', cells: take(['P03', 'T01', 'T16', 'L08', 'W11', 'K16', 'C28', 'I06'], { w: 320, raw: false, h: 700 }, '320 px', '320 px') },
     { key: 'V-TXa', title: 'Texto ampliado', sub: 'Letra 35% maior em 390 px', cells: take(['A01', 'S30', 'S18', 'H15'], { scale: 1.35 }, 'Texto ampliado', '135%') },
     { key: 'V-TXb', title: 'Texto ampliado', sub: 'Letra 35% maior em 390 px', cells: take(['C11', 'T01', 'T16', 'L07'], { scale: 1.35 }, 'Texto ampliado', '135%') },
-    { key: 'V-ENa', title: 'Interface em inglês', sub: 'Confere se os textos cabem', cells: take(['A01', 'O04', 'S01', 'S30', 'H01'], { lang: 'en' }, 'English', 'English') },
+    { key: 'V-ENa', title: 'Interface em inglês', sub: 'Confere se os textos cabem', cells: take(['A01', 'O01', 'O04', 'S01', 'S30', 'H01'], { lang: 'en' }, 'English', 'English') },
     { key: 'V-ENb', title: 'Interface em inglês', sub: 'Confere se os textos cabem', cells: take(['C11', 'T01', 'T16', 'L07', 'S52'], { lang: 'en' }, 'English', 'English', true) },
+    { key: 'V-ENc', title: 'Interface em inglês', sub: 'Telas novas da revisão', cells: take(['F01', 'S18', 'S14', 'K08', 'C28', 'I06'], { lang: 'en' }, 'English', 'English') },
     { key: 'V-MR', title: 'Movimento reduzido', sub: 'Segue a preferência do aparelho. O cubo fica parado e nada gira.', cells: take(['N01', 'H04', 'T17', 'L26'], { raw: false }, 'Movimento reduzido', 'Cubo parado') },
     { key: 'V-SA', title: 'Áreas seguras', sub: 'Celular com recorte no topo e barra do sistema', cells: safe(['A01', 'H01', 'T10', 'C11', 'H14']) },
     { key: 'V-DKa', title: 'Desktop · Acesso e feed', sub: 'Navegação lateral a partir de 1024 px', cells: [login, desk('H01', '', 'Início', mid('H01'), sug())] },
@@ -35,4 +71,4 @@ export function boards(names) {
     { key: 'V-DKe', title: 'Desktop · Configurações e folhas', sub: 'Folhas viram diálogos no centro', cells: [desk('S30', '', 'Perfil', mid('S30', 600), setNav('Timer e modalidades')), desk('H24', '', 'Início', mid('H01'), sug(), { over: fr('Diálogo sobre a tela', `position="absolute" x={0} y={0} w={1280} h={800} flex="row" justify="center" items="center" bg=${c('scrim')}`, fr('Diálogo', `w={440} flex="col" rounded={24} px={24} pb={24} bg=${c('sheet')}`, withG({ w: 440 }, () => dlg))) })] },
   ];
 }
-void spacer; void notice; void p; void avatar; void line; void div; void row;
+void spacer; void notice; void p; void avatar; void line; void div; void row; void h2; void iconBtn; void homeTop;

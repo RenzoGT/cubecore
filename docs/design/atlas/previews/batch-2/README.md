@@ -46,7 +46,7 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## H-6 · Início e posts
 
-[H26](../../inventory.md#h26) Post indisponível · [H27](../../inventory.md#h27) Detalhes da resolução · [H28](../../inventory.md#h28) Quem reagiu
+[H26](../../inventory.md#h26) Post indisponível · [H27](../../inventory.md#h27) Detalhes da resolução · [H28](../../inventory.md#h28) Quem reagiu · [H29](../../inventory.md#h29) Comentários limitados · [H30](../../inventory.md#h30) Vídeo vertical com legendas
 
 ![H-6 light](light/H-6.webp)
 
@@ -94,11 +94,19 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## C-6 · Criar e publicar
 
-[C26](../../inventory.md#c26) Compartilhar uma sessão
+[C26](../../inventory.md#c26) Compartilhar uma sessão · [C27](../../inventory.md#c27) Vídeo no limite exato · [C28](../../inventory.md#c28) Vídeo grande demais · [C29](../../inventory.md#c29) Vídeo longo demais · [C30](../../inventory.md#c30) Vídeo grande e longo demais
 
 ![C-6 light](light/C-6.webp)
 
 ![C-6 dark](dark/C-6.webp)
+
+## C-7 · Criar e publicar
+
+[C31](../../inventory.md#c31) Envio pausado sem rede · [C32](../../inventory.md#c32) Trocar o vídeo · [C33](../../inventory.md#c33) Cancelar o envio · [C34](../../inventory.md#c34) Vídeo pronto · [C35](../../inventory.md#c35) Vídeo não pôde ser processado
+
+![C-7 light](light/C-7.webp)
+
+![C-7 dark](dark/C-7.webp)
 
 ## P-1 · Perfil e seguidores
 
@@ -126,11 +134,19 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## P-4 · Perfil e seguidores
 
-[P16](../../inventory.md#p16) Treino escondido · [P17](../../inventory.md#p17) Opções do perfil · [P18](../../inventory.md#p18) Pessoa que eu bloqueei · [P19](../../inventory.md#p19) Meu perfil sem posts
+[P16](../../inventory.md#p16) Treino escondido · [P17](../../inventory.md#p17) Opções do perfil · [P18](../../inventory.md#p18) Pessoa que eu bloqueei · [P19](../../inventory.md#p19) Meu perfil sem posts · [P21](../../inventory.md#p21) Meu perfil, visto por desconhecido
 
 ![P-4 light](light/P-4.webp)
 
 ![P-4 dark](dark/P-4.webp)
+
+## P-5 · Perfil e seguidores
+
+[P22](../../inventory.md#p22) Meu perfil, visto por quem pediu · [P23](../../inventory.md#p23) Meu perfil, visto por seguidor · [P24](../../inventory.md#p24) Perfil sem novas solicitações · [P25](../../inventory.md#p25) Perfil público, visto por outro membro
+
+![P-5 light](light/P-5.webp)
+
+![P-5 dark](dark/P-5.webp)
 
 ## E-1 · Explorar e buscar
 
@@ -158,15 +174,47 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## K-2 · Comunidades
 
-[K06](../../inventory.md#k06) Sair da comunidade · [K07](../../inventory.md#k07) Pedido para entrar · [K08](../../inventory.md#k08) Criar comunidade · [K09](../../inventory.md#k09) Oficial e não oficial · [K10](../../inventory.md#k10) Sem comunidades
+[K06](../../inventory.md#k06) Sair da comunidade · [K07](../../inventory.md#k07) Pedido para entrar · [K08](../../inventory.md#k08) Criar comunidade · [K09](../../inventory.md#k09) Quem cuida de cada comunidade · [K10](../../inventory.md#k10) Sem comunidades
 
 ![K-2 light](light/K-2.webp)
 
 ![K-2 dark](dark/K-2.webp)
 
+## K-3 · Comunidades
+
+[K12](../../inventory.md#k12) Entrada, visibilidade e regras · [K14](../../inventory.md#k14) Comunidade criada · [K15](../../inventory.md#k15) Nome indisponível · [K16](../../inventory.md#k16) Gerenciar comunidade · [K17](../../inventory.md#k17) Editar comunidade
+
+![K-3 light](light/K-3.webp)
+
+![K-3 dark](dark/K-3.webp)
+
+## K-4 · Comunidades
+
+[K18](../../inventory.md#k18) Pedidos para entrar · [K19](../../inventory.md#k19) Moderação da comunidade · [K20](../../inventory.md#k20) Nomear moderador · [K21](../../inventory.md#k21) Transferir a administração · [K22](../../inventory.md#k22) Convite para administrar
+
+![K-4 light](light/K-4.webp)
+
+![K-4 dark](dark/K-4.webp)
+
+## K-5 · Comunidades
+
+[K23](../../inventory.md#k23) Sair sendo a única pessoa que administra · [K24](../../inventory.md#k24) Remover conteúdo da comunidade · [K25](../../inventory.md#k25) Tirar alguém da comunidade · [K26](../../inventory.md#k26) Denúncias da comunidade · [K27](../../inventory.md#k27) Passar para a equipe CubeCore
+
+![K-5 light](light/K-5.webp)
+
+![K-5 dark](dark/K-5.webp)
+
+## K-6 · Comunidades
+
+[K28](../../inventory.md#k28) Encerrar comunidade · [K29](../../inventory.md#k29) Criação indisponível · [K30](../../inventory.md#k30) Comunidade encerrada · [K31](../../inventory.md#k31) Comunidade com contato protegido
+
+![K-6 light](light/K-6.webp)
+
+![K-6 dark](dark/K-6.webp)
+
 ## I-1 · Atividade e mensagens
 
-[I01](../../inventory.md#i01) Atividade · [I02](../../inventory.md#i02) Atividade · só Pessoas · [I03](../../inventory.md#i03) Sem atividade · [I04](../../inventory.md#i04) Mensagens · [I05](../../inventory.md#i05) Pedidos de mensagem
+[I01](../../inventory.md#i01) Atividade · [I02](../../inventory.md#i02) Atividade · só Pessoas · [I03](../../inventory.md#i03) Sem atividade · [I04](../../inventory.md#i04) Mensagens · [I05](../../inventory.md#i05) Solicitações
 
 ![I-1 light](light/I-1.webp)
 
@@ -174,7 +222,7 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## I-2 · Atividade e mensagens
 
-[I06](../../inventory.md#i06) Ver um pedido · [I07](../../inventory.md#i07) Conversa · [I08](../../inventory.md#i08) Escrevendo · [I09](../../inventory.md#i09) Mensagem não enviada · [I10](../../inventory.md#i10) Conversa sem conexão
+[I06](../../inventory.md#i06) Ver uma solicitação · [I07](../../inventory.md#i07) Conversa · [I08](../../inventory.md#i08) Escrevendo · [I09](../../inventory.md#i09) Mensagem não enviada · [I10](../../inventory.md#i10) Conversa sem conexão
 
 ![I-2 light](light/I-2.webp)
 
@@ -182,7 +230,7 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## I-3 · Atividade e mensagens
 
-[I11](../../inventory.md#i11) Nova mensagem · [I12](../../inventory.md#i12) Não dá para enviar · [I13](../../inventory.md#i13) Opções da conversa · [I14](../../inventory.md#i14) Conversa encerrada · [I15](../../inventory.md#i15) Sem conversas
+[I11](../../inventory.md#i11) Nova mensagem · [I12](../../inventory.md#i12) Contato indisponível · [I13](../../inventory.md#i13) Opções da conversa · [I14](../../inventory.md#i14) Conversa encerrada · [I15](../../inventory.md#i15) Sem conversas
 
 ![I-3 light](light/I-3.webp)
 
@@ -190,11 +238,19 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## I-4 · Atividade e mensagens
 
-[I16](../../inventory.md#i16) Muitos pedidos enviados · [I17](../../inventory.md#i17) Contato protegido
+[I16](../../inventory.md#i16) Muitas solicitações enviadas · [I17](../../inventory.md#i17) Contato com conta protegida · [I18](../../inventory.md#i18) Primeira mensagem para alguém · [I19](../../inventory.md#i19) Solicitação enviada · [I20](../../inventory.md#i20) Solicitação aceita
 
 ![I-4 light](light/I-4.webp)
 
 ![I-4 dark](dark/I-4.webp)
+
+## I-5 · Atividade e mensagens
+
+[I21](../../inventory.md#i21) Solicitação recusada · [I22](../../inventory.md#i22) Nenhuma solicitação · [I23](../../inventory.md#i23) Solicitação não enviada
+
+![I-5 light](light/I-5.webp)
+
+![I-5 dark](dark/I-5.webp)
 
 ## R-1 · Denunciar e bloquear
 
@@ -214,8 +270,16 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## M-2 · Moderação
 
-[M06](../../inventory.md#m06) Decisão sobre meu conteúdo · [M07](../../inventory.md#m07) Minhas denúncias · [M08](../../inventory.md#m08) Pedir revisão
+[M06](../../inventory.md#m06) Decisão sobre meu conteúdo · [M07](../../inventory.md#m07) Minhas denúncias · [M08](../../inventory.md#m08) Contestar decisão · [M09](../../inventory.md#m09) Contestação em análise · [M10](../../inventory.md#m10) Decisão mantida
 
 ![M-2 light](light/M-2.webp)
 
 ![M-2 dark](dark/M-2.webp)
+
+## M-3 · Moderação
+
+[M11](../../inventory.md#m11) Decisão revertida · [M12](../../inventory.md#m12) Prazo para contestar encerrado · [M13](../../inventory.md#m13) Revisar uma contestação · [M14](../../inventory.md#m14) Caso com risco grave
+
+![M-3 light](light/M-3.webp)
+
+![M-3 dark](dark/M-3.webp)

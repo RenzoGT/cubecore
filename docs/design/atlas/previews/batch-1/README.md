@@ -62,7 +62,7 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## O-1 · Primeiro acesso
 
-[O01](../../inventory.md#o01) Idade e termos · [O02](../../inventory.md#o02) Nome e usuário · [O03](../../inventory.md#o03) Seus interesses · [O04](../../inventory.md#o04) Quem vê seu perfil · [O05](../../inventory.md#o05) Tudo pronto
+[O01](../../inventory.md#o01) Data de nascimento · [O02](../../inventory.md#o02) Nome e usuário · [O03](../../inventory.md#o03) Seus interesses · [O04](../../inventory.md#o04) Quem vê seu perfil · [O05](../../inventory.md#o05) Tudo pronto
 
 ![O-1 light](light/O-1.webp)
 
@@ -70,11 +70,51 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## O-2 · Primeiro acesso
 
-[O06](../../inventory.md#o06) Idade mínima não atendida · [O07](../../inventory.md#o07) Usuário indisponível · [O08](../../inventory.md#o08) Falha ao criar o perfil
+[O06](../../inventory.md#o06) Conta indisponível nesta idade · [O07](../../inventory.md#o07) Usuário indisponível · [O08](../../inventory.md#o08) Falha ao criar o perfil · [O09](../../inventory.md#o09) Termos e privacidade · [O10](../../inventory.md#o10) Confirmar a idade
 
 ![O-2 light](light/O-2.webp)
 
 ![O-2 dark](dark/O-2.webp)
+
+## O-3 · Primeiro acesso
+
+[O11](../../inventory.md#o11) O que muda entre privado e público · [O12](../../inventory.md#o12) Perfil público escolhido · [O13](../../inventory.md#o13) Corrigir a data de nascimento · [O14](../../inventory.md#o14) Correção em análise · [O15](../../inventory.md#o15) Perfil protegido no cadastro
+
+![O-3 light](light/O-3.webp)
+
+![O-3 dark](dark/O-3.webp)
+
+## F-1 · Responsável e proteção
+
+[F01](../../inventory.md#f01) Convidar um responsável · [F02](../../inventory.md#f02) Esperando o responsável · [F03](../../inventory.md#f03) Convite reenviado · [F04](../../inventory.md#f04) Convite expirou · [F05](../../inventory.md#f05) Responsável recusou
+
+![F-1 light](light/F-1.webp)
+
+![F-1 dark](dark/F-1.webp)
+
+## F-2 · Responsável e proteção
+
+[F06](../../inventory.md#f06) Vínculo aceito · [F07](../../inventory.md#f07) Convite, visto pelo responsável · [F08](../../inventory.md#f08) Confirmar o responsável · [F09](../../inventory.md#f09) Aceitar e escolher proteções · [F10](../../inventory.md#f10) Recusar o convite
+
+![F-2 light](light/F-2.webp)
+
+![F-2 dark](dark/F-2.webp)
+
+## F-3 · Responsável e proteção
+
+[F11](../../inventory.md#f11) Convite inválido · [F12](../../inventory.md#f12) Painel do responsável · [F13](../../inventory.md#f13) Aprovar uma conexão · [F14](../../inventory.md#f14) O que o responsável vê · [F15](../../inventory.md#f15) Encerrar o vínculo
+
+![F-3 light](light/F-3.webp)
+
+![F-3 dark](dark/F-3.webp)
+
+## F-4 · Responsável e proteção
+
+[F16](../../inventory.md#f16) Conta pausada sem responsável
+
+![F-4 light](light/F-4.webp)
+
+![F-4 dark](dark/F-4.webp)
 
 ## S-1 · Configurações
 
@@ -102,7 +142,7 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## S-4 · Configurações
 
-[S16](../../inventory.md#s16) Conta suspensa · [S17](../../inventory.md#s17) Privacidade e proteção · [S18](../../inventory.md#s18) Perfil e posts · [S19](../../inventory.md#s19) Tornar o perfil privado · [S20](../../inventory.md#s20) Treinos e estatísticas
+[S16](../../inventory.md#s16) Conta suspensa · [S17](../../inventory.md#s17) Privacidade e proteção · [S18](../../inventory.md#s18) Visibilidade do perfil · [S19](../../inventory.md#s19) Tornar o perfil privado · [S20](../../inventory.md#s20) Treinos e estatísticas
 
 ![S-4 light](light/S-4.webp)
 
@@ -110,7 +150,7 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## S-5 · Configurações
 
-[S21](../../inventory.md#s21) Escolher quem vê · [S22](../../inventory.md#s22) Quem pode mandar mensagem · [S25](../../inventory.md#s25) Pessoas bloqueadas · [S23](../../inventory.md#s23) Desbloquear alguém · [S24](../../inventory.md#s24) Ninguém bloqueado
+[S21](../../inventory.md#s21) Escolher quem vê · [S22](../../inventory.md#s22) Quem pode mandar solicitação · [S25](../../inventory.md#s25) Pessoas bloqueadas · [S23](../../inventory.md#s23) Desbloquear alguém · [S24](../../inventory.md#s24) Ninguém bloqueado
 
 ![S-5 light](light/S-5.webp)
 
@@ -150,8 +190,24 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## S-10 · Configurações
 
-[S51](../../inventory.md#s51) Sair da conta · [S52](../../inventory.md#s52) Sair com treinos pendentes
+[S51](../../inventory.md#s51) Sair da conta · [S52](../../inventory.md#s52) Sair com treinos pendentes · [S53](../../inventory.md#s53) Tornar o perfil público · [S54](../../inventory.md#s54) Revisar seguidores · [S55](../../inventory.md#s55) Proteções da conta
 
 ![S-10 light](light/S-10.webp)
 
 ![S-10 dark](dark/S-10.webp)
+
+## S-11 · Configurações
+
+[S56](../../inventory.md#s56) Quem pode pedir para seguir · [S57](../../inventory.md#s57) Público padrão dos posts · [S58](../../inventory.md#s58) Menções · [S59](../../inventory.md#s59) Falha ao excluir · [S60](../../inventory.md#s60) Entrar durante o prazo
+
+![S-11 light](light/S-11.webp)
+
+![S-11 dark](dark/S-11.webp)
+
+## S-12 · Configurações
+
+[S61](../../inventory.md#s61) Conta reativada · [S62](../../inventory.md#s62) Prazo encerrado · [S63](../../inventory.md#s63) Falha ao reativar · [S64](../../inventory.md#s64) Quem pode comentar
+
+![S-12 light](light/S-12.webp)
+
+![S-12 dark](dark/S-12.webp)

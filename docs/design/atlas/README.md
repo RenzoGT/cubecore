@@ -12,6 +12,11 @@ Every screen, state and setting of the MVP in one editable OpenPencil file. Inte
 | [Navigation](navigation.md) | How the screens connect |
 | [Coverage](coverage.md) | What is covered, what is missing and what needs a decision |
 | [Batch 1 gallery](previews/batch-1/README.md) | Navigation, sign-in, onboarding and settings |
+| [Batch 2 gallery](previews/batch-2/README.md) | Feed, posts, composer, profile, search, communities, messages and moderation |
+| [Batch 3 gallery](previews/batch-3/README.md) | Timer, sessions, statistics, import, export and sync |
+| [Batch 4 gallery](previews/batch-4/README.md) | Learn, WCA, goals, achievements, support and privacy |
+| [Checks gallery](previews/checks/README.md) | 320 px, large text, English, reduced motion, safe areas and desktop |
+| [Area map](previews/map.png) | How the 22 areas connect |
 
 ## IDs
 

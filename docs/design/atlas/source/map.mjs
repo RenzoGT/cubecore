@@ -8,7 +8,7 @@ export function cards(mods) {
     out.push({ g, x: cx * 560, y: cy * 460 + 220, jsx: fr(`Área ${g} · ${title}`, `w={330} flex="col" gap={12} p={20} rounded={22} bg=${c('surface')} stroke=${c('divider')} strokeWidth={1}`, `${row(`${icTile(icon, { size: 44 })}${col(`${tx(title, { size: 18, w: 700, fill: true })}${tx(`${ss.length} telas e estados`, { size: 13, color: 'secondary' })}`, { w: 'grow', gap: 2 })}`, { gap: 12 })}${col(l.map((s) => row(`${tx(s.id, { size: 13, w: 700, color: 'link', extra: 'w={48}' })}${tx(s.title, { size: 14, fill: true })}`, { gap: 6 })).join(''), { gap: 6, name: 'Telas principais' })}`) }); }
   return out;
 }
-export function edges(mods, min = 2) {
+export function edges(mods, min = 3) {
   const n = new Map(); const ids = new Set(mods.flatMap((m) => m.screens.map((s) => s.id))); const seen = new Set();
   for (const m of mods) for (const s of m.screens) { for (const k of s.to || []) seen.add(`${s.id}>${k}`); for (const k of s.from || []) seen.add(`${k}>${s.id}`); }
   for (const e of seen) { const [a, b] = e.split('>'); if (!ids.has(a) || !ids.has(b) || area(a) === area(b)) continue; const k = `${area(a)}>${area(b)}`; n.set(k, (n.get(k) || 0) + 1); }

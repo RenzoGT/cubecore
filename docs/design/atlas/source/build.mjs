@@ -9,7 +9,7 @@ import { G, PRE, REG, libraryJsx, tx, fr, c, cmp, ic, TOK, row, col, logo } from
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2); const opt = (k, d) => args.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const target = path.resolve(args.find((a) => !a.startsWith('--')) || '');
-const batches = opt('batches', '1').split(',').map(Number); const only = opt('only', '')?.split(',').filter(Boolean);
+const batches = opt('batches', '1').split(',').filter(Boolean).map(Number); const only = opt('only', '')?.split(',').filter(Boolean);
 const previews = opt('previews', ''); const checks = args.includes('--checks');
 const reuse = opt('reuse', '');
 if (!reuse && (!target.endsWith('.fig') || fs.existsSync(target))) throw new Error(`Give a new .fig path (exists: ${fs.existsSync(target)})`);
@@ -68,6 +68,9 @@ for (const n of nodes) if (n.name.startsWith('IMG:')) await call('set_image_fill
 log('components', Object.keys(REG).length, 'icons', icons.length, 'images', nodes.length);
 }
 
+// A draft over an open document only needs the icons it lacks: ATLAS_ICONS=Draft3 node build.mjs --reuse=tab-7 --batches=3
+if (reuse && process.env.ATLAS_ICONS) { const pg = await page(`Ícones ${process.env.ATLAS_ICONS}`); await render(pg, fr('Ícones em uso', `w={1600} flex="row" wrap gap={16} rowGap={16} p={32} bg=${c('board')}`, [...G.swaps.entries()].map(([k, [n, col_, size]]) => `<Component name="${k}" flex="row">${ic(n, size, col_)}</Component>`).join('')), 0, 0, 'icons'); log('draft icons', G.swaps.size); }
+
 // 3. Boards of up to five screens.
 const unresolved = new Set(); const index = []; const boardsOut = [];
 const caption = (s) => { const [l, fg, bg] = ST[s.st]; return col(`${row(`${tx(s.id, { size: 20, w: 700 })}${fr('Situação', `px={9} py={4} rounded={8} bg=${c(bg)} flex="row"`, tx(l, { size: 12, w: 650, color: fg }))}${tx(KIND[s.kind], { size: 13, color: 'secondary' })}`, { gap: 10 })}${tx(s.title, { size: 17, w: 600, fill: true })}`, { gap: 4, name: 'Legenda', w: 390 }); };
@@ -102,7 +105,7 @@ if (checkBoards.length) { const pg = await page('Verificações'); await putBoar
 
 if (args.includes('--map')) {
   const M = await import('./map.mjs'); const pg = await page('Mapa de navegação'); const at = {}; const cs = M.cards(mods);
-  await render(pg, col(`${tx('Mapa de navegação', { size: 40, w: 700 })}${tx('Cada seta junta dois ou mais caminhos entre áreas. Os caminhos tela a tela estão em navigation.md.', { size: 18, color: 'secondary' })}`, { w: 'hug', gap: 8 }), 0, 0, 'map title');
+  await render(pg, col(`${tx('Mapa de navegação', { size: 40, w: 700 })}${tx('Cada seta junta três ou mais caminhos entre áreas. Os caminhos tela a tela estão em navigation.md.', { size: 18, color: 'secondary' })}`, { w: 'hug', gap: 8 }), 0, 0, 'map title');
   for (const k of cs) at[k.g] = { id: await render(pg, k.jsx, k.x, k.y, `area ${k.g}`), x: k.x };
   const es = M.edges(mods); for (const [a, b] of es) await call('create_connector', { document_id: D, page_id: pg, start: { id: at[a].id, magnet: at[b].x >= at[a].x ? 'RIGHT' : 'LEFT' }, end: { id: at[b].id, magnet: at[b].x > at[a].x ? 'LEFT' : 'RIGHT' }, line_type: 'ELBOWED' });
   log('map', cs.length, 'areas', es.length, 'connectors');

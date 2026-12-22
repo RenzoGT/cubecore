@@ -1,5 +1,4 @@
 {
- "document": "tab-7",
  "pages": {
   "lib": "34512191:19331",
   "1Claro": "34512191:20520",
@@ -385,6 +384,1343 @@
    "file": "batch-1/dark/S-10.png",
    "id": "34512191:33438",
    "page": "34512191:27062"
+  },
+  {
+   "key": "H-1",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Início e posts",
+   "name": "Painel H-1 · Início e posts · Claro",
+   "file": "batch-2/light/H-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "H-2",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Início e posts",
+   "name": "Painel H-2 · Início e posts · Claro",
+   "file": "batch-2/light/H-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "H-3",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Início e posts",
+   "name": "Painel H-3 · Início e posts · Claro",
+   "file": "batch-2/light/H-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "H-4",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Início e posts",
+   "name": "Painel H-4 · Início e posts · Claro",
+   "file": "batch-2/light/H-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "H-5",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Início e posts",
+   "name": "Painel H-5 · Início e posts · Claro",
+   "file": "batch-2/light/H-5.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "H-6",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Início e posts",
+   "name": "Painel H-6 · Início e posts · Claro",
+   "file": "batch-2/light/H-6.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "C-1",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Criar e publicar",
+   "name": "Painel C-1 · Criar e publicar · Claro",
+   "file": "batch-2/light/C-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "C-2",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Criar e publicar",
+   "name": "Painel C-2 · Criar e publicar · Claro",
+   "file": "batch-2/light/C-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "C-3",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Criar e publicar",
+   "name": "Painel C-3 · Criar e publicar · Claro",
+   "file": "batch-2/light/C-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "C-4",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Criar e publicar",
+   "name": "Painel C-4 · Criar e publicar · Claro",
+   "file": "batch-2/light/C-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "C-5",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Criar e publicar",
+   "name": "Painel C-5 · Criar e publicar · Claro",
+   "file": "batch-2/light/C-5.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "C-6",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Criar e publicar",
+   "name": "Painel C-6 · Criar e publicar · Claro",
+   "file": "batch-2/light/C-6.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "P-1",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Perfil e seguidores",
+   "name": "Painel P-1 · Perfil e seguidores · Claro",
+   "file": "batch-2/light/P-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "P-2",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Perfil e seguidores",
+   "name": "Painel P-2 · Perfil e seguidores · Claro",
+   "file": "batch-2/light/P-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "P-3",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Perfil e seguidores",
+   "name": "Painel P-3 · Perfil e seguidores · Claro",
+   "file": "batch-2/light/P-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "P-4",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Perfil e seguidores",
+   "name": "Painel P-4 · Perfil e seguidores · Claro",
+   "file": "batch-2/light/P-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "E-1",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Explorar e buscar",
+   "name": "Painel E-1 · Explorar e buscar · Claro",
+   "file": "batch-2/light/E-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "E-2",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Explorar e buscar",
+   "name": "Painel E-2 · Explorar e buscar · Claro",
+   "file": "batch-2/light/E-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "K-1",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Comunidades",
+   "name": "Painel K-1 · Comunidades · Claro",
+   "file": "batch-2/light/K-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "K-2",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Comunidades",
+   "name": "Painel K-2 · Comunidades · Claro",
+   "file": "batch-2/light/K-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "I-1",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Atividade e mensagens",
+   "name": "Painel I-1 · Atividade e mensagens · Claro",
+   "file": "batch-2/light/I-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "I-2",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Atividade e mensagens",
+   "name": "Painel I-2 · Atividade e mensagens · Claro",
+   "file": "batch-2/light/I-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "I-3",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Atividade e mensagens",
+   "name": "Painel I-3 · Atividade e mensagens · Claro",
+   "file": "batch-2/light/I-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "I-4",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Atividade e mensagens",
+   "name": "Painel I-4 · Atividade e mensagens · Claro",
+   "file": "batch-2/light/I-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "R-1",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Denunciar e bloquear",
+   "name": "Painel R-1 · Denunciar e bloquear · Claro",
+   "file": "batch-2/light/R-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "M-1",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Moderação",
+   "name": "Painel M-1 · Moderação · Claro",
+   "file": "batch-2/light/M-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "M-2",
+   "batch": 2,
+   "theme": "Claro",
+   "title": "Moderação",
+   "name": "Painel M-2 · Moderação · Claro",
+   "file": "batch-2/light/M-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-1",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Timer",
+   "name": "Painel T-1 · Timer · Claro",
+   "file": "batch-3/light/T-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-2",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Timer",
+   "name": "Painel T-2 · Timer · Claro",
+   "file": "batch-3/light/T-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-3",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Timer",
+   "name": "Painel T-3 · Timer · Claro",
+   "file": "batch-3/light/T-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-4",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Timer",
+   "name": "Painel T-4 · Timer · Claro",
+   "file": "batch-3/light/T-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-5",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Timer",
+   "name": "Painel T-5 · Timer · Claro",
+   "file": "batch-3/light/T-5.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-6",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Timer",
+   "name": "Painel T-6 · Timer · Claro",
+   "file": "batch-3/light/T-6.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-7",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Timer",
+   "name": "Painel T-7 · Timer · Claro",
+   "file": "batch-3/light/T-7.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-8",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Timer",
+   "name": "Painel T-8 · Timer · Claro",
+   "file": "batch-3/light/T-8.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "Q-1",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Sessões",
+   "name": "Painel Q-1 · Sessões · Claro",
+   "file": "batch-3/light/Q-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "G-1",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Estatísticas de treino",
+   "name": "Painel G-1 · Estatísticas de treino · Claro",
+   "file": "batch-3/light/G-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "G-2",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Estatísticas de treino",
+   "name": "Painel G-2 · Estatísticas de treino · Claro",
+   "file": "batch-3/light/G-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "D-1",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Importar, exportar e armazenamento",
+   "name": "Painel D-1 · Importar, exportar e armazenamento · Claro",
+   "file": "batch-3/light/D-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "D-2",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Importar, exportar e armazenamento",
+   "name": "Painel D-2 · Importar, exportar e armazenamento · Claro",
+   "file": "batch-3/light/D-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "D-3",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Importar, exportar e armazenamento",
+   "name": "Painel D-3 · Importar, exportar e armazenamento · Claro",
+   "file": "batch-3/light/D-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "D-4",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Importar, exportar e armazenamento",
+   "name": "Painel D-4 · Importar, exportar e armazenamento · Claro",
+   "file": "batch-3/light/D-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "Y-1",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Sincronização",
+   "name": "Painel Y-1 · Sincronização · Claro",
+   "file": "batch-3/light/Y-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "Y-2",
+   "batch": 3,
+   "theme": "Claro",
+   "title": "Sincronização",
+   "name": "Painel Y-2 · Sincronização · Claro",
+   "file": "batch-3/light/Y-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "L-1",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "Aprender",
+   "name": "Painel L-1 · Aprender · Claro",
+   "file": "batch-4/light/L-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "L-2",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "Aprender",
+   "name": "Painel L-2 · Aprender · Claro",
+   "file": "batch-4/light/L-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "L-3",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "Aprender",
+   "name": "Painel L-3 · Aprender · Claro",
+   "file": "batch-4/light/L-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "L-4",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "Aprender",
+   "name": "Painel L-4 · Aprender · Claro",
+   "file": "batch-4/light/L-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "L-5",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "Aprender",
+   "name": "Painel L-5 · Aprender · Claro",
+   "file": "batch-4/light/L-5.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "L-6",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "Aprender",
+   "name": "Painel L-6 · Aprender · Claro",
+   "file": "batch-4/light/L-6.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "W-1",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "WCA, rankings e competições",
+   "name": "Painel W-1 · WCA, rankings e competições · Claro",
+   "file": "batch-4/light/W-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "W-2",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "WCA, rankings e competições",
+   "name": "Painel W-2 · WCA, rankings e competições · Claro",
+   "file": "batch-4/light/W-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "W-3",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "WCA, rankings e competições",
+   "name": "Painel W-3 · WCA, rankings e competições · Claro",
+   "file": "batch-4/light/W-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "W-4",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "WCA, rankings e competições",
+   "name": "Painel W-4 · WCA, rankings e competições · Claro",
+   "file": "batch-4/light/W-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "W-5",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "WCA, rankings e competições",
+   "name": "Painel W-5 · WCA, rankings e competições · Claro",
+   "file": "batch-4/light/W-5.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "GOL-1",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "Metas",
+   "name": "Painel GOL-1 · Metas · Claro",
+   "file": "batch-4/light/GOL-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "GOL-2",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "Metas",
+   "name": "Painel GOL-2 · Metas · Claro",
+   "file": "batch-4/light/GOL-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "BAD-1",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "Conquistas",
+   "name": "Painel BAD-1 · Conquistas · Claro",
+   "file": "batch-4/light/BAD-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "U-1",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "Ajuda, termos e dados",
+   "name": "Painel U-1 · Ajuda, termos e dados · Claro",
+   "file": "batch-4/light/U-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "U-2",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "Ajuda, termos e dados",
+   "name": "Painel U-2 · Ajuda, termos e dados · Claro",
+   "file": "batch-4/light/U-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "U-3",
+   "batch": 4,
+   "theme": "Claro",
+   "title": "Ajuda, termos e dados",
+   "name": "Painel U-3 · Ajuda, termos e dados · Claro",
+   "file": "batch-4/light/U-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "H-1",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Início e posts",
+   "name": "Painel H-1 · Início e posts · Escuro",
+   "file": "batch-2/dark/H-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "H-2",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Início e posts",
+   "name": "Painel H-2 · Início e posts · Escuro",
+   "file": "batch-2/dark/H-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "H-3",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Início e posts",
+   "name": "Painel H-3 · Início e posts · Escuro",
+   "file": "batch-2/dark/H-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "H-4",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Início e posts",
+   "name": "Painel H-4 · Início e posts · Escuro",
+   "file": "batch-2/dark/H-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "H-5",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Início e posts",
+   "name": "Painel H-5 · Início e posts · Escuro",
+   "file": "batch-2/dark/H-5.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "H-6",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Início e posts",
+   "name": "Painel H-6 · Início e posts · Escuro",
+   "file": "batch-2/dark/H-6.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "C-1",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Criar e publicar",
+   "name": "Painel C-1 · Criar e publicar · Escuro",
+   "file": "batch-2/dark/C-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "C-2",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Criar e publicar",
+   "name": "Painel C-2 · Criar e publicar · Escuro",
+   "file": "batch-2/dark/C-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "C-3",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Criar e publicar",
+   "name": "Painel C-3 · Criar e publicar · Escuro",
+   "file": "batch-2/dark/C-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "C-4",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Criar e publicar",
+   "name": "Painel C-4 · Criar e publicar · Escuro",
+   "file": "batch-2/dark/C-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "C-5",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Criar e publicar",
+   "name": "Painel C-5 · Criar e publicar · Escuro",
+   "file": "batch-2/dark/C-5.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "C-6",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Criar e publicar",
+   "name": "Painel C-6 · Criar e publicar · Escuro",
+   "file": "batch-2/dark/C-6.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "P-1",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Perfil e seguidores",
+   "name": "Painel P-1 · Perfil e seguidores · Escuro",
+   "file": "batch-2/dark/P-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "P-2",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Perfil e seguidores",
+   "name": "Painel P-2 · Perfil e seguidores · Escuro",
+   "file": "batch-2/dark/P-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "P-3",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Perfil e seguidores",
+   "name": "Painel P-3 · Perfil e seguidores · Escuro",
+   "file": "batch-2/dark/P-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "P-4",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Perfil e seguidores",
+   "name": "Painel P-4 · Perfil e seguidores · Escuro",
+   "file": "batch-2/dark/P-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "E-1",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Explorar e buscar",
+   "name": "Painel E-1 · Explorar e buscar · Escuro",
+   "file": "batch-2/dark/E-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "E-2",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Explorar e buscar",
+   "name": "Painel E-2 · Explorar e buscar · Escuro",
+   "file": "batch-2/dark/E-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "K-1",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Comunidades",
+   "name": "Painel K-1 · Comunidades · Escuro",
+   "file": "batch-2/dark/K-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "K-2",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Comunidades",
+   "name": "Painel K-2 · Comunidades · Escuro",
+   "file": "batch-2/dark/K-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "I-1",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Atividade e mensagens",
+   "name": "Painel I-1 · Atividade e mensagens · Escuro",
+   "file": "batch-2/dark/I-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "I-2",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Atividade e mensagens",
+   "name": "Painel I-2 · Atividade e mensagens · Escuro",
+   "file": "batch-2/dark/I-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "I-3",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Atividade e mensagens",
+   "name": "Painel I-3 · Atividade e mensagens · Escuro",
+   "file": "batch-2/dark/I-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "I-4",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Atividade e mensagens",
+   "name": "Painel I-4 · Atividade e mensagens · Escuro",
+   "file": "batch-2/dark/I-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "R-1",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Denunciar e bloquear",
+   "name": "Painel R-1 · Denunciar e bloquear · Escuro",
+   "file": "batch-2/dark/R-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "M-1",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Moderação",
+   "name": "Painel M-1 · Moderação · Escuro",
+   "file": "batch-2/dark/M-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "M-2",
+   "batch": 2,
+   "theme": "Escuro",
+   "title": "Moderação",
+   "name": "Painel M-2 · Moderação · Escuro",
+   "file": "batch-2/dark/M-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-1",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Timer",
+   "name": "Painel T-1 · Timer · Escuro",
+   "file": "batch-3/dark/T-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-2",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Timer",
+   "name": "Painel T-2 · Timer · Escuro",
+   "file": "batch-3/dark/T-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-3",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Timer",
+   "name": "Painel T-3 · Timer · Escuro",
+   "file": "batch-3/dark/T-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-4",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Timer",
+   "name": "Painel T-4 · Timer · Escuro",
+   "file": "batch-3/dark/T-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-5",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Timer",
+   "name": "Painel T-5 · Timer · Escuro",
+   "file": "batch-3/dark/T-5.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-6",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Timer",
+   "name": "Painel T-6 · Timer · Escuro",
+   "file": "batch-3/dark/T-6.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-7",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Timer",
+   "name": "Painel T-7 · Timer · Escuro",
+   "file": "batch-3/dark/T-7.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "T-8",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Timer",
+   "name": "Painel T-8 · Timer · Escuro",
+   "file": "batch-3/dark/T-8.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "Q-1",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Sessões",
+   "name": "Painel Q-1 · Sessões · Escuro",
+   "file": "batch-3/dark/Q-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "G-1",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Estatísticas de treino",
+   "name": "Painel G-1 · Estatísticas de treino · Escuro",
+   "file": "batch-3/dark/G-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "G-2",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Estatísticas de treino",
+   "name": "Painel G-2 · Estatísticas de treino · Escuro",
+   "file": "batch-3/dark/G-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "D-1",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Importar, exportar e armazenamento",
+   "name": "Painel D-1 · Importar, exportar e armazenamento · Escuro",
+   "file": "batch-3/dark/D-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "D-2",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Importar, exportar e armazenamento",
+   "name": "Painel D-2 · Importar, exportar e armazenamento · Escuro",
+   "file": "batch-3/dark/D-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "D-3",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Importar, exportar e armazenamento",
+   "name": "Painel D-3 · Importar, exportar e armazenamento · Escuro",
+   "file": "batch-3/dark/D-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "D-4",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Importar, exportar e armazenamento",
+   "name": "Painel D-4 · Importar, exportar e armazenamento · Escuro",
+   "file": "batch-3/dark/D-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "Y-1",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Sincronização",
+   "name": "Painel Y-1 · Sincronização · Escuro",
+   "file": "batch-3/dark/Y-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "Y-2",
+   "batch": 3,
+   "theme": "Escuro",
+   "title": "Sincronização",
+   "name": "Painel Y-2 · Sincronização · Escuro",
+   "file": "batch-3/dark/Y-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "L-1",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "Aprender",
+   "name": "Painel L-1 · Aprender · Escuro",
+   "file": "batch-4/dark/L-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "L-2",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "Aprender",
+   "name": "Painel L-2 · Aprender · Escuro",
+   "file": "batch-4/dark/L-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "L-3",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "Aprender",
+   "name": "Painel L-3 · Aprender · Escuro",
+   "file": "batch-4/dark/L-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "L-4",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "Aprender",
+   "name": "Painel L-4 · Aprender · Escuro",
+   "file": "batch-4/dark/L-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "L-5",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "Aprender",
+   "name": "Painel L-5 · Aprender · Escuro",
+   "file": "batch-4/dark/L-5.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "L-6",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "Aprender",
+   "name": "Painel L-6 · Aprender · Escuro",
+   "file": "batch-4/dark/L-6.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "W-1",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "WCA, rankings e competições",
+   "name": "Painel W-1 · WCA, rankings e competições · Escuro",
+   "file": "batch-4/dark/W-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "W-2",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "WCA, rankings e competições",
+   "name": "Painel W-2 · WCA, rankings e competições · Escuro",
+   "file": "batch-4/dark/W-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "W-3",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "WCA, rankings e competições",
+   "name": "Painel W-3 · WCA, rankings e competições · Escuro",
+   "file": "batch-4/dark/W-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "W-4",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "WCA, rankings e competições",
+   "name": "Painel W-4 · WCA, rankings e competições · Escuro",
+   "file": "batch-4/dark/W-4.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "W-5",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "WCA, rankings e competições",
+   "name": "Painel W-5 · WCA, rankings e competições · Escuro",
+   "file": "batch-4/dark/W-5.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "GOL-1",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "Metas",
+   "name": "Painel GOL-1 · Metas · Escuro",
+   "file": "batch-4/dark/GOL-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "GOL-2",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "Metas",
+   "name": "Painel GOL-2 · Metas · Escuro",
+   "file": "batch-4/dark/GOL-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "BAD-1",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "Conquistas",
+   "name": "Painel BAD-1 · Conquistas · Escuro",
+   "file": "batch-4/dark/BAD-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "U-1",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "Ajuda, termos e dados",
+   "name": "Painel U-1 · Ajuda, termos e dados · Escuro",
+   "file": "batch-4/dark/U-1.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "U-2",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "Ajuda, termos e dados",
+   "name": "Painel U-2 · Ajuda, termos e dados · Escuro",
+   "file": "batch-4/dark/U-2.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "U-3",
+   "batch": 4,
+   "theme": "Escuro",
+   "title": "Ajuda, termos e dados",
+   "name": "Painel U-3 · Ajuda, termos e dados · Escuro",
+   "file": "batch-4/dark/U-3.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "V-320a",
+   "title": "Largura de 320 px",
+   "sub": "Sem rolagem lateral e sem texto cortado",
+   "name": "Painel V-320a · Largura de 320 px",
+   "file": "checks/V-320a.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "V-320b",
+   "title": "Largura de 320 px",
+   "sub": "Sem rolagem lateral e sem texto cortado",
+   "name": "Painel V-320b · Largura de 320 px",
+   "file": "checks/V-320b.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "V-TXa",
+   "title": "Texto ampliado",
+   "sub": "Letra 35% maior em 390 px",
+   "name": "Painel V-TXa · Texto ampliado",
+   "file": "checks/V-TXa.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "V-TXb",
+   "title": "Texto ampliado",
+   "sub": "Letra 35% maior em 390 px",
+   "name": "Painel V-TXb · Texto ampliado",
+   "file": "checks/V-TXb.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "V-ENa",
+   "title": "Interface em inglês",
+   "sub": "Confere se os textos cabem",
+   "name": "Painel V-ENa · Interface em inglês",
+   "file": "checks/V-ENa.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "V-ENb",
+   "title": "Interface em inglês",
+   "sub": "Confere se os textos cabem",
+   "name": "Painel V-ENb · Interface em inglês",
+   "file": "checks/V-ENb.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "V-MR",
+   "title": "Movimento reduzido",
+   "sub": "Segue a preferência do aparelho. O cubo fica parado e nada gira.",
+   "name": "Painel V-MR · Movimento reduzido",
+   "file": "checks/V-MR.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "V-SA",
+   "title": "Áreas seguras",
+   "sub": "Celular com recorte no topo e barra do sistema",
+   "name": "Painel V-SA · Áreas seguras",
+   "file": "checks/V-SA.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "V-DKa",
+   "title": "Desktop · Acesso e feed",
+   "sub": "Navegação lateral a partir de 1024 px",
+   "name": "Painel V-DKa · Desktop · Acesso e feed",
+   "file": "checks/V-DKa.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "V-DKb",
+   "title": "Desktop · Timer e estatísticas",
+   "sub": "O modo foco esconde a navegação lateral",
+   "name": "Painel V-DKb · Desktop · Timer e estatísticas",
+   "file": "checks/V-DKb.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "V-DKc",
+   "title": "Desktop · Perfil e mensagens",
+   "sub": "Conversas em duas colunas",
+   "name": "Painel V-DKc · Desktop · Perfil e mensagens",
+   "file": "checks/V-DKc.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "V-DKd",
+   "title": "Desktop · Aprender e WCA",
+   "sub": "Texto em coluna de leitura",
+   "name": "Painel V-DKd · Desktop · Aprender e WCA",
+   "file": "checks/V-DKd.png",
+   "id": null,
+   "page": null
+  },
+  {
+   "key": "V-DKe",
+   "title": "Desktop · Configurações e folhas",
+   "sub": "Folhas viram diálogos no centro",
+   "name": "Painel V-DKe · Desktop · Configurações e folhas",
+   "file": "checks/V-DKe.png",
+   "id": null,
+   "page": null
   }
  ],
  "frames": [
@@ -2107,6 +3443,5836 @@
    "board": "S-10",
    "page": "34512191:27062",
    "preview": "batch-1/dark/S-10.png"
+  },
+  {
+   "id": "H01",
+   "frame": "H01 · Início · Seguindo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-1",
+   "page": null,
+   "preview": "batch-2/light/H-1.png"
+  },
+  {
+   "id": "H02",
+   "frame": "H02 · Início · Para você · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-1",
+   "page": null,
+   "preview": "batch-2/light/H-1.png"
+  },
+  {
+   "id": "H03",
+   "frame": "H03 · Puxar para atualizar · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-1",
+   "page": null,
+   "preview": "batch-2/light/H-1.png"
+  },
+  {
+   "id": "H04",
+   "frame": "H04 · Atualizando o feed · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-1",
+   "page": null,
+   "preview": "batch-2/light/H-1.png"
+  },
+  {
+   "id": "H05",
+   "frame": "H05 · Falha ao atualizar · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-1",
+   "page": null,
+   "preview": "batch-2/light/H-1.png"
+  },
+  {
+   "id": "H06",
+   "frame": "H06 · Carregando mais posts · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-2",
+   "page": null,
+   "preview": "batch-2/light/H-2.png"
+  },
+  {
+   "id": "H07",
+   "frame": "H07 · Fim da lista · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-2",
+   "page": null,
+   "preview": "batch-2/light/H-2.png"
+  },
+  {
+   "id": "H08",
+   "frame": "H08 · Seguindo vazio · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-2",
+   "page": null,
+   "preview": "batch-2/light/H-2.png"
+  },
+  {
+   "id": "H09",
+   "frame": "H09 · Feed não carregou · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-2",
+   "page": null,
+   "preview": "batch-2/light/H-2.png"
+  },
+  {
+   "id": "H10",
+   "frame": "H10 · Tipos de post · Claro",
+   "node": null,
+   "w": 390,
+   "h": 1277,
+   "board": "H-2",
+   "page": null,
+   "preview": "batch-2/light/H-2.png"
+  },
+  {
+   "id": "H11",
+   "frame": "H11 · Vídeo tocando no feed · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-3",
+   "page": null,
+   "preview": "batch-2/light/H-3.png"
+  },
+  {
+   "id": "H12",
+   "frame": "H12 · Vídeo em tela cheia · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-3",
+   "page": null,
+   "preview": "batch-2/light/H-3.png"
+  },
+  {
+   "id": "H13",
+   "frame": "H13 · Vídeo indisponível · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-3",
+   "page": null,
+   "preview": "batch-2/light/H-3.png"
+  },
+  {
+   "id": "H14",
+   "frame": "H14 · Escolher uma reação · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-3",
+   "page": null,
+   "preview": "batch-2/light/H-3.png"
+  },
+  {
+   "id": "H15",
+   "frame": "H15 · Post com comentários · Claro",
+   "node": null,
+   "w": 390,
+   "h": 1079,
+   "board": "H-3",
+   "page": null,
+   "preview": "batch-2/light/H-3.png"
+  },
+  {
+   "id": "H16",
+   "frame": "H16 · Responder a um comentário · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-4",
+   "page": null,
+   "preview": "batch-2/light/H-4.png"
+  },
+  {
+   "id": "H17",
+   "frame": "H17 · Opções do comentário · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-4",
+   "page": null,
+   "preview": "batch-2/light/H-4.png"
+  },
+  {
+   "id": "H18",
+   "frame": "H18 · Comentário não enviado · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-4",
+   "page": null,
+   "preview": "batch-2/light/H-4.png"
+  },
+  {
+   "id": "H19",
+   "frame": "H19 · Post sem comentários · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-4",
+   "page": null,
+   "preview": "batch-2/light/H-4.png"
+  },
+  {
+   "id": "H20",
+   "frame": "H20 · Opções do post de outra pessoa · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-4",
+   "page": null,
+   "preview": "batch-2/light/H-4.png"
+  },
+  {
+   "id": "H21",
+   "frame": "H21 · Opções do meu post · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-5",
+   "page": null,
+   "preview": "batch-2/light/H-5.png"
+  },
+  {
+   "id": "H22",
+   "frame": "H22 · Editar post · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-5",
+   "page": null,
+   "preview": "batch-2/light/H-5.png"
+  },
+  {
+   "id": "H23",
+   "frame": "H23 · Apagar post · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-5",
+   "page": null,
+   "preview": "batch-2/light/H-5.png"
+  },
+  {
+   "id": "H24",
+   "frame": "H24 · Compartilhar post · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-5",
+   "page": null,
+   "preview": "batch-2/light/H-5.png"
+  },
+  {
+   "id": "H25",
+   "frame": "H25 · Salvos · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-5",
+   "page": null,
+   "preview": "batch-2/light/H-5.png"
+  },
+  {
+   "id": "H26",
+   "frame": "H26 · Post indisponível · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-6",
+   "page": null,
+   "preview": "batch-2/light/H-6.png"
+  },
+  {
+   "id": "H27",
+   "frame": "H27 · Detalhes da resolução · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-6",
+   "page": null,
+   "preview": "batch-2/light/H-6.png"
+  },
+  {
+   "id": "H28",
+   "frame": "H28 · Quem reagiu · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-6",
+   "page": null,
+   "preview": "batch-2/light/H-6.png"
+  },
+  {
+   "id": "C01",
+   "frame": "C01 · Novo post · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-1",
+   "page": null,
+   "preview": "batch-2/light/C-1.png"
+  },
+  {
+   "id": "C02",
+   "frame": "C02 · Mencionar alguém · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-1",
+   "page": null,
+   "preview": "batch-2/light/C-1.png"
+  },
+  {
+   "id": "C03",
+   "frame": "C03 · Hashtags e limite · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-1",
+   "page": null,
+   "preview": "batch-2/light/C-1.png"
+  },
+  {
+   "id": "C04",
+   "frame": "C04 · Adicionar foto · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-1",
+   "page": null,
+   "preview": "batch-2/light/C-1.png"
+  },
+  {
+   "id": "C05",
+   "frame": "C05 · Adicionar vídeo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-1",
+   "page": null,
+   "preview": "batch-2/light/C-1.png"
+  },
+  {
+   "id": "C06",
+   "frame": "C06 · Vídeo enviando · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-2",
+   "page": null,
+   "preview": "batch-2/light/C-2.png"
+  },
+  {
+   "id": "C07",
+   "frame": "C07 · Vídeo processando · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-2",
+   "page": null,
+   "preview": "batch-2/light/C-2.png"
+  },
+  {
+   "id": "C08",
+   "frame": "C08 · Falha no vídeo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-2",
+   "page": null,
+   "preview": "batch-2/light/C-2.png"
+  },
+  {
+   "id": "C09",
+   "frame": "C09 · Escolher o vídeo de novo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-2",
+   "page": null,
+   "preview": "batch-2/light/C-2.png"
+  },
+  {
+   "id": "C10",
+   "frame": "C10 · Vincular um tempo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-2",
+   "page": null,
+   "preview": "batch-2/light/C-2.png"
+  },
+  {
+   "id": "C11",
+   "frame": "C11 · Post com tempo vinculado · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-3",
+   "page": null,
+   "preview": "batch-2/light/C-3.png"
+  },
+  {
+   "id": "C12",
+   "frame": "C12 · Quem pode ver o post · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-3",
+   "page": null,
+   "preview": "batch-2/light/C-3.png"
+  },
+  {
+   "id": "C13",
+   "frame": "C13 · Prévia · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-3",
+   "page": null,
+   "preview": "batch-2/light/C-3.png"
+  },
+  {
+   "id": "C14",
+   "frame": "C14 · Publicando · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-3",
+   "page": null,
+   "preview": "batch-2/light/C-3.png"
+  },
+  {
+   "id": "C15",
+   "frame": "C15 · Publicação sem confirmação · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-3",
+   "page": null,
+   "preview": "batch-2/light/C-3.png"
+  },
+  {
+   "id": "C16",
+   "frame": "C16 · A prévia mudou · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-4",
+   "page": null,
+   "preview": "batch-2/light/C-4.png"
+  },
+  {
+   "id": "C17",
+   "frame": "C17 · O que compartilhar · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-4",
+   "page": null,
+   "preview": "batch-2/light/C-4.png"
+  },
+  {
+   "id": "C18",
+   "frame": "C18 · Sincronizar antes de publicar · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-4",
+   "page": null,
+   "preview": "batch-2/light/C-4.png"
+  },
+  {
+   "id": "C19",
+   "frame": "C19 · Rascunhos · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-4",
+   "page": null,
+   "preview": "batch-2/light/C-4.png"
+  },
+  {
+   "id": "C20",
+   "frame": "C20 · Fechar com alterações · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-4",
+   "page": null,
+   "preview": "batch-2/light/C-4.png"
+  },
+  {
+   "id": "C21",
+   "frame": "C21 · Sem rascunhos · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-5",
+   "page": null,
+   "preview": "batch-2/light/C-5.png"
+  },
+  {
+   "id": "C22",
+   "frame": "C22 · Publicar sem conexão · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-5",
+   "page": null,
+   "preview": "batch-2/light/C-5.png"
+  },
+  {
+   "id": "C23",
+   "frame": "C23 · Prévia sem vídeo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-5",
+   "page": null,
+   "preview": "batch-2/light/C-5.png"
+  },
+  {
+   "id": "C24",
+   "frame": "C24 · Post publicado · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-5",
+   "page": null,
+   "preview": "batch-2/light/C-5.png"
+  },
+  {
+   "id": "C25",
+   "frame": "C25 · Rascunho aberto em outra aba · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-5",
+   "page": null,
+   "preview": "batch-2/light/C-5.png"
+  },
+  {
+   "id": "C26",
+   "frame": "C26 · Compartilhar uma sessão · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-6",
+   "page": null,
+   "preview": "batch-2/light/C-6.png"
+  },
+  {
+   "id": "P01",
+   "frame": "P01 · Meu perfil · Posts · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-1",
+   "page": null,
+   "preview": "batch-2/light/P-1.png"
+  },
+  {
+   "id": "P02",
+   "frame": "P02 · Meu perfil · Solves · Claro",
+   "node": null,
+   "w": 390,
+   "h": 861,
+   "board": "P-1",
+   "page": null,
+   "preview": "batch-2/light/P-1.png"
+  },
+  {
+   "id": "P03",
+   "frame": "P03 · Meu perfil · Treino · Claro",
+   "node": null,
+   "w": 390,
+   "h": 967,
+   "board": "P-1",
+   "page": null,
+   "preview": "batch-2/light/P-1.png"
+  },
+  {
+   "id": "P04",
+   "frame": "P04 · Meu perfil · WCA · Claro",
+   "node": null,
+   "w": 390,
+   "h": 921,
+   "board": "P-1",
+   "page": null,
+   "preview": "batch-2/light/P-1.png"
+  },
+  {
+   "id": "P05",
+   "frame": "P05 · Meu perfil · Conquistas · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-1",
+   "page": null,
+   "preview": "batch-2/light/P-1.png"
+  },
+  {
+   "id": "P06",
+   "frame": "P06 · Perfil de outra pessoa · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-2",
+   "page": null,
+   "preview": "batch-2/light/P-2.png"
+  },
+  {
+   "id": "P07",
+   "frame": "P07 · Perfil privado · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-2",
+   "page": null,
+   "preview": "batch-2/light/P-2.png"
+  },
+  {
+   "id": "P08",
+   "frame": "P08 · Solicitação enviada · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-2",
+   "page": null,
+   "preview": "batch-2/light/P-2.png"
+  },
+  {
+   "id": "P09",
+   "frame": "P09 · Solicitações para seguir · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-2",
+   "page": null,
+   "preview": "batch-2/light/P-2.png"
+  },
+  {
+   "id": "P10",
+   "frame": "P10 · Meus seguidores · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-2",
+   "page": null,
+   "preview": "batch-2/light/P-2.png"
+  },
+  {
+   "id": "P11",
+   "frame": "P11 · Quem eu sigo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-3",
+   "page": null,
+   "preview": "batch-2/light/P-3.png"
+  },
+  {
+   "id": "P12",
+   "frame": "P12 · Remover seguidor · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-3",
+   "page": null,
+   "preview": "batch-2/light/P-3.png"
+  },
+  {
+   "id": "P13",
+   "frame": "P13 · Deixar de seguir · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-3",
+   "page": null,
+   "preview": "batch-2/light/P-3.png"
+  },
+  {
+   "id": "P14",
+   "frame": "P14 · Editar perfil · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-3",
+   "page": null,
+   "preview": "batch-2/light/P-3.png"
+  },
+  {
+   "id": "P15",
+   "frame": "P15 · Trocar foto · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-3",
+   "page": null,
+   "preview": "batch-2/light/P-3.png"
+  },
+  {
+   "id": "P16",
+   "frame": "P16 · Treino escondido · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-4",
+   "page": null,
+   "preview": "batch-2/light/P-4.png"
+  },
+  {
+   "id": "P17",
+   "frame": "P17 · Opções do perfil · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-4",
+   "page": null,
+   "preview": "batch-2/light/P-4.png"
+  },
+  {
+   "id": "P18",
+   "frame": "P18 · Pessoa que eu bloqueei · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-4",
+   "page": null,
+   "preview": "batch-2/light/P-4.png"
+  },
+  {
+   "id": "P19",
+   "frame": "P19 · Meu perfil sem posts · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-4",
+   "page": null,
+   "preview": "batch-2/light/P-4.png"
+  },
+  {
+   "id": "E01",
+   "frame": "E01 · Explorar · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-1",
+   "page": null,
+   "preview": "batch-2/light/E-1.png"
+  },
+  {
+   "id": "E02",
+   "frame": "E02 · Buscar · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-1",
+   "page": null,
+   "preview": "batch-2/light/E-1.png"
+  },
+  {
+   "id": "E03",
+   "frame": "E03 · Resultados · Pessoas · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-1",
+   "page": null,
+   "preview": "batch-2/light/E-1.png"
+  },
+  {
+   "id": "E04",
+   "frame": "E04 · Resultados · Hashtags · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-1",
+   "page": null,
+   "preview": "batch-2/light/E-1.png"
+  },
+  {
+   "id": "E05",
+   "frame": "E05 · Resultados · Comunidades · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-1",
+   "page": null,
+   "preview": "batch-2/light/E-1.png"
+  },
+  {
+   "id": "E06",
+   "frame": "E06 · Nada encontrado · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-2",
+   "page": null,
+   "preview": "batch-2/light/E-2.png"
+  },
+  {
+   "id": "E07",
+   "frame": "E07 · Filtros da busca · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-2",
+   "page": null,
+   "preview": "batch-2/light/E-2.png"
+  },
+  {
+   "id": "E08",
+   "frame": "E08 · Página da hashtag · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-2",
+   "page": null,
+   "preview": "batch-2/light/E-2.png"
+  },
+  {
+   "id": "E09",
+   "frame": "E09 · Busca sem conexão · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-2",
+   "page": null,
+   "preview": "batch-2/light/E-2.png"
+  },
+  {
+   "id": "K01",
+   "frame": "K01 · Comunidades · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-1",
+   "page": null,
+   "preview": "batch-2/light/K-1.png"
+  },
+  {
+   "id": "K02",
+   "frame": "K02 · Comunidade, antes de entrar · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-1",
+   "page": null,
+   "preview": "batch-2/light/K-1.png"
+  },
+  {
+   "id": "K03",
+   "frame": "K03 · Comunidade, como membro · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-1",
+   "page": null,
+   "preview": "batch-2/light/K-1.png"
+  },
+  {
+   "id": "K04",
+   "frame": "K04 · Sobre a comunidade · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-1",
+   "page": null,
+   "preview": "batch-2/light/K-1.png"
+  },
+  {
+   "id": "K05",
+   "frame": "K05 · Membros da comunidade · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-1",
+   "page": null,
+   "preview": "batch-2/light/K-1.png"
+  },
+  {
+   "id": "K06",
+   "frame": "K06 · Sair da comunidade · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-2",
+   "page": null,
+   "preview": "batch-2/light/K-2.png"
+  },
+  {
+   "id": "K07",
+   "frame": "K07 · Pedido para entrar · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-2",
+   "page": null,
+   "preview": "batch-2/light/K-2.png"
+  },
+  {
+   "id": "K08",
+   "frame": "K08 · Criar comunidade · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-2",
+   "page": null,
+   "preview": "batch-2/light/K-2.png"
+  },
+  {
+   "id": "K09",
+   "frame": "K09 · Oficial e não oficial · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-2",
+   "page": null,
+   "preview": "batch-2/light/K-2.png"
+  },
+  {
+   "id": "K10",
+   "frame": "K10 · Sem comunidades · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-2",
+   "page": null,
+   "preview": "batch-2/light/K-2.png"
+  },
+  {
+   "id": "I01",
+   "frame": "I01 · Atividade · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-1",
+   "page": null,
+   "preview": "batch-2/light/I-1.png"
+  },
+  {
+   "id": "I02",
+   "frame": "I02 · Atividade · só Pessoas · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-1",
+   "page": null,
+   "preview": "batch-2/light/I-1.png"
+  },
+  {
+   "id": "I03",
+   "frame": "I03 · Sem atividade · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-1",
+   "page": null,
+   "preview": "batch-2/light/I-1.png"
+  },
+  {
+   "id": "I04",
+   "frame": "I04 · Mensagens · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-1",
+   "page": null,
+   "preview": "batch-2/light/I-1.png"
+  },
+  {
+   "id": "I05",
+   "frame": "I05 · Pedidos de mensagem · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-1",
+   "page": null,
+   "preview": "batch-2/light/I-1.png"
+  },
+  {
+   "id": "I06",
+   "frame": "I06 · Ver um pedido · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-2",
+   "page": null,
+   "preview": "batch-2/light/I-2.png"
+  },
+  {
+   "id": "I07",
+   "frame": "I07 · Conversa · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-2",
+   "page": null,
+   "preview": "batch-2/light/I-2.png"
+  },
+  {
+   "id": "I08",
+   "frame": "I08 · Escrevendo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-2",
+   "page": null,
+   "preview": "batch-2/light/I-2.png"
+  },
+  {
+   "id": "I09",
+   "frame": "I09 · Mensagem não enviada · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-2",
+   "page": null,
+   "preview": "batch-2/light/I-2.png"
+  },
+  {
+   "id": "I10",
+   "frame": "I10 · Conversa sem conexão · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-2",
+   "page": null,
+   "preview": "batch-2/light/I-2.png"
+  },
+  {
+   "id": "I11",
+   "frame": "I11 · Nova mensagem · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-3",
+   "page": null,
+   "preview": "batch-2/light/I-3.png"
+  },
+  {
+   "id": "I12",
+   "frame": "I12 · Não dá para enviar · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-3",
+   "page": null,
+   "preview": "batch-2/light/I-3.png"
+  },
+  {
+   "id": "I13",
+   "frame": "I13 · Opções da conversa · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-3",
+   "page": null,
+   "preview": "batch-2/light/I-3.png"
+  },
+  {
+   "id": "I14",
+   "frame": "I14 · Conversa encerrada · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-3",
+   "page": null,
+   "preview": "batch-2/light/I-3.png"
+  },
+  {
+   "id": "I15",
+   "frame": "I15 · Sem conversas · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-3",
+   "page": null,
+   "preview": "batch-2/light/I-3.png"
+  },
+  {
+   "id": "I16",
+   "frame": "I16 · Muitos pedidos enviados · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-4",
+   "page": null,
+   "preview": "batch-2/light/I-4.png"
+  },
+  {
+   "id": "I17",
+   "frame": "I17 · Contato protegido · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-4",
+   "page": null,
+   "preview": "batch-2/light/I-4.png"
+  },
+  {
+   "id": "R01",
+   "frame": "R01 · Motivo da denúncia · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "R-1",
+   "page": null,
+   "preview": "batch-2/light/R-1.png"
+  },
+  {
+   "id": "R02",
+   "frame": "R02 · Detalhes da denúncia · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "R-1",
+   "page": null,
+   "preview": "batch-2/light/R-1.png"
+  },
+  {
+   "id": "R03",
+   "frame": "R03 · Denúncia enviada · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "R-1",
+   "page": null,
+   "preview": "batch-2/light/R-1.png"
+  },
+  {
+   "id": "R04",
+   "frame": "R04 · Bloquear alguém · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "R-1",
+   "page": null,
+   "preview": "batch-2/light/R-1.png"
+  },
+  {
+   "id": "M01",
+   "frame": "M01 · Fila de moderação · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-1",
+   "page": null,
+   "preview": "batch-2/light/M-1.png"
+  },
+  {
+   "id": "M02",
+   "frame": "M02 · Analisar um caso · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-1",
+   "page": null,
+   "preview": "batch-2/light/M-1.png"
+  },
+  {
+   "id": "M03",
+   "frame": "M03 · Decidir o caso · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-1",
+   "page": null,
+   "preview": "batch-2/light/M-1.png"
+  },
+  {
+   "id": "M04",
+   "frame": "M04 · Caso fechado · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-1",
+   "page": null,
+   "preview": "batch-2/light/M-1.png"
+  },
+  {
+   "id": "M05",
+   "frame": "M05 · Fila vazia · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-1",
+   "page": null,
+   "preview": "batch-2/light/M-1.png"
+  },
+  {
+   "id": "M06",
+   "frame": "M06 · Decisão sobre meu conteúdo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-2",
+   "page": null,
+   "preview": "batch-2/light/M-2.png"
+  },
+  {
+   "id": "M07",
+   "frame": "M07 · Minhas denúncias · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-2",
+   "page": null,
+   "preview": "batch-2/light/M-2.png"
+  },
+  {
+   "id": "M08",
+   "frame": "M08 · Pedir revisão · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-2",
+   "page": null,
+   "preview": "batch-2/light/M-2.png"
+  },
+  {
+   "id": "T01",
+   "frame": "T01 · Timer pronto · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-1",
+   "page": null,
+   "preview": "batch-3/light/T-1.png"
+  },
+  {
+   "id": "T02",
+   "frame": "T02 · Escolher modalidade · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-1",
+   "page": null,
+   "preview": "batch-3/light/T-1.png"
+  },
+  {
+   "id": "T03",
+   "frame": "T03 · Escolher sessão · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-1",
+   "page": null,
+   "preview": "batch-3/light/T-1.png"
+  },
+  {
+   "id": "T04",
+   "frame": "T04 · Nova sessão · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-1",
+   "page": null,
+   "preview": "batch-3/light/T-1.png"
+  },
+  {
+   "id": "T05",
+   "frame": "T05 · Embaralhamento ampliado · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-1",
+   "page": null,
+   "preview": "batch-3/light/T-1.png"
+  },
+  {
+   "id": "T06",
+   "frame": "T06 · Gerando embaralhamento · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-2",
+   "page": null,
+   "preview": "batch-3/light/T-2.png"
+  },
+  {
+   "id": "T07",
+   "frame": "T07 · Embaralhamento falhou · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-2",
+   "page": null,
+   "preview": "batch-3/light/T-2.png"
+  },
+  {
+   "id": "T08",
+   "frame": "T08 · Segurando · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-2",
+   "page": null,
+   "preview": "batch-3/light/T-2.png"
+  },
+  {
+   "id": "T09",
+   "frame": "T09 · Pode soltar · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-2",
+   "page": null,
+   "preview": "batch-3/light/T-2.png"
+  },
+  {
+   "id": "T10",
+   "frame": "T10 · Inspeção · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-2",
+   "page": null,
+   "preview": "batch-3/light/T-2.png"
+  },
+  {
+   "id": "T11",
+   "frame": "T11 · Inspeção · 8 segundos · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-3",
+   "page": null,
+   "preview": "batch-3/light/T-3.png"
+  },
+  {
+   "id": "T12",
+   "frame": "T12 · Inspeção · 12 segundos · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-3",
+   "page": null,
+   "preview": "batch-3/light/T-3.png"
+  },
+  {
+   "id": "T13",
+   "frame": "T13 · Inspeção passou de 15 segundos · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-3",
+   "page": null,
+   "preview": "batch-3/light/T-3.png"
+  },
+  {
+   "id": "T14",
+   "frame": "T14 · Resolvendo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-3",
+   "page": null,
+   "preview": "batch-3/light/T-3.png"
+  },
+  {
+   "id": "T15",
+   "frame": "T15 · Resolvendo com tempo oculto · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-3",
+   "page": null,
+   "preview": "batch-3/light/T-3.png"
+  },
+  {
+   "id": "T16",
+   "frame": "T16 · Resultado · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-4",
+   "page": null,
+   "preview": "batch-3/light/T-4.png"
+  },
+  {
+   "id": "T17",
+   "frame": "T17 · Novo recorde de treino · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-4",
+   "page": null,
+   "preview": "batch-3/light/T-4.png"
+  },
+  {
+   "id": "T18",
+   "frame": "T18 · Penalidade aplicada · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-4",
+   "page": null,
+   "preview": "batch-3/light/T-4.png"
+  },
+  {
+   "id": "T19",
+   "frame": "T19 · Não foi possível salvar · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-4",
+   "page": null,
+   "preview": "batch-3/light/T-4.png"
+  },
+  {
+   "id": "T20",
+   "frame": "T20 · Tentativa interrompida · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-4",
+   "page": null,
+   "preview": "batch-3/light/T-4.png"
+  },
+  {
+   "id": "T21",
+   "frame": "T21 · Digitar tempo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-5",
+   "page": null,
+   "preview": "batch-3/light/T-5.png"
+  },
+  {
+   "id": "T22",
+   "frame": "T22 · Tempo inválido · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-5",
+   "page": null,
+   "preview": "batch-3/light/T-5.png"
+  },
+  {
+   "id": "T23",
+   "frame": "T23 · Repetir um embaralhamento · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-5",
+   "page": null,
+   "preview": "batch-3/light/T-5.png"
+  },
+  {
+   "id": "T24",
+   "frame": "T24 · Nota da tentativa · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-5",
+   "page": null,
+   "preview": "batch-3/light/T-5.png"
+  },
+  {
+   "id": "T25",
+   "frame": "T25 · Histórico da sessão · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-5",
+   "page": null,
+   "preview": "batch-3/light/T-5.png"
+  },
+  {
+   "id": "T26",
+   "frame": "T26 · Sessão sem tempos · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-6",
+   "page": null,
+   "preview": "batch-3/light/T-6.png"
+  },
+  {
+   "id": "T27",
+   "frame": "T27 · Detalhes da tentativa · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-6",
+   "page": null,
+   "preview": "batch-3/light/T-6.png"
+  },
+  {
+   "id": "T28",
+   "frame": "T28 · Apagar tentativa · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-6",
+   "page": null,
+   "preview": "batch-3/light/T-6.png"
+  },
+  {
+   "id": "T29",
+   "frame": "T29 · Multi-blind · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-6",
+   "page": null,
+   "preview": "batch-3/light/T-6.png"
+  },
+  {
+   "id": "T30",
+   "frame": "T30 · FMC · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-6",
+   "page": null,
+   "preview": "batch-3/light/T-6.png"
+  },
+  {
+   "id": "T31",
+   "frame": "T31 · Modalidade vendada · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-7",
+   "page": null,
+   "preview": "batch-3/light/T-7.png"
+  },
+  {
+   "id": "T32",
+   "frame": "T32 · Treino bloqueado neste dispositivo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-7",
+   "page": null,
+   "preview": "batch-3/light/T-7.png"
+  },
+  {
+   "id": "T33",
+   "frame": "T33 · Treinando sem conexão · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-7",
+   "page": null,
+   "preview": "batch-3/light/T-7.png"
+  },
+  {
+   "id": "T34",
+   "frame": "T34 · Ferramentas do Timer · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-7",
+   "page": null,
+   "preview": "batch-3/light/T-7.png"
+  },
+  {
+   "id": "T35",
+   "frame": "T35 · Timer sem inspeção · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-7",
+   "page": null,
+   "preview": "batch-3/light/T-7.png"
+  },
+  {
+   "id": "T36",
+   "frame": "T36 · Atalhos do teclado · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-8",
+   "page": null,
+   "preview": "batch-3/light/T-8.png"
+  },
+  {
+   "id": "T37",
+   "frame": "T37 · DNF por inspeção · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-8",
+   "page": null,
+   "preview": "batch-3/light/T-8.png"
+  },
+  {
+   "id": "Q01",
+   "frame": "Q01 · Sessões · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Q-1",
+   "page": null,
+   "preview": "batch-3/light/Q-1.png"
+  },
+  {
+   "id": "Q02",
+   "frame": "Q02 · Detalhes da sessão · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Q-1",
+   "page": null,
+   "preview": "batch-3/light/Q-1.png"
+  },
+  {
+   "id": "Q03",
+   "frame": "Q03 · Opções da sessão · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Q-1",
+   "page": null,
+   "preview": "batch-3/light/Q-1.png"
+  },
+  {
+   "id": "Q04",
+   "frame": "Q04 · Renomear sessão · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Q-1",
+   "page": null,
+   "preview": "batch-3/light/Q-1.png"
+  },
+  {
+   "id": "Q05",
+   "frame": "Q05 · Apagar sessão · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Q-1",
+   "page": null,
+   "preview": "batch-3/light/Q-1.png"
+  },
+  {
+   "id": "G01",
+   "frame": "G01 · Estatísticas · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-1",
+   "page": null,
+   "preview": "batch-3/light/G-1.png"
+  },
+  {
+   "id": "G02",
+   "frame": "G02 · Poucos dados · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-1",
+   "page": null,
+   "preview": "batch-3/light/G-1.png"
+  },
+  {
+   "id": "G03",
+   "frame": "G03 · Como o Ao5 é calculado · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-1",
+   "page": null,
+   "preview": "batch-3/light/G-1.png"
+  },
+  {
+   "id": "G04",
+   "frame": "G04 · Recordes de treino · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-1",
+   "page": null,
+   "preview": "batch-3/light/G-1.png"
+  },
+  {
+   "id": "G05",
+   "frame": "G05 · Filtrar estatísticas · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-1",
+   "page": null,
+   "preview": "batch-3/light/G-1.png"
+  },
+  {
+   "id": "G06",
+   "frame": "G06 · Distribuição dos tempos · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-2",
+   "page": null,
+   "preview": "batch-3/light/G-2.png"
+  },
+  {
+   "id": "G07",
+   "frame": "G07 · FMC e Multi-blind · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-2",
+   "page": null,
+   "preview": "batch-3/light/G-2.png"
+  },
+  {
+   "id": "G08",
+   "frame": "G08 · Estatísticas não carregaram · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-2",
+   "page": null,
+   "preview": "batch-3/light/G-2.png"
+  },
+  {
+   "id": "G09",
+   "frame": "G09 · Compartilhar resumo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-2",
+   "page": null,
+   "preview": "batch-3/light/G-2.png"
+  },
+  {
+   "id": "D01",
+   "frame": "D01 · De onde vêm os tempos? · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-1",
+   "page": null,
+   "preview": "batch-3/light/D-1.png"
+  },
+  {
+   "id": "D02",
+   "frame": "D02 · Arquivo escolhido · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-1",
+   "page": null,
+   "preview": "batch-3/light/D-1.png"
+  },
+  {
+   "id": "D03",
+   "frame": "D03 · Analisando · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-1",
+   "page": null,
+   "preview": "batch-3/light/D-1.png"
+  },
+  {
+   "id": "D04",
+   "frame": "D04 · Prévia da importação · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-1",
+   "page": null,
+   "preview": "batch-3/light/D-1.png"
+  },
+  {
+   "id": "D05",
+   "frame": "D05 · Escolher a modalidade · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-1",
+   "page": null,
+   "preview": "batch-3/light/D-1.png"
+  },
+  {
+   "id": "D06",
+   "frame": "D06 · Colunas do CSV · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-2",
+   "page": null,
+   "preview": "batch-3/light/D-2.png"
+  },
+  {
+   "id": "D07",
+   "frame": "D07 · Repetidos e erros · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-2",
+   "page": null,
+   "preview": "batch-3/light/D-2.png"
+  },
+  {
+   "id": "D08",
+   "frame": "D08 · Importando · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-2",
+   "page": null,
+   "preview": "batch-3/light/D-2.png"
+  },
+  {
+   "id": "D09",
+   "frame": "D09 · Importação concluída · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-2",
+   "page": null,
+   "preview": "batch-3/light/D-2.png"
+  },
+  {
+   "id": "D10",
+   "frame": "D10 · Desfazer importação · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-2",
+   "page": null,
+   "preview": "batch-3/light/D-2.png"
+  },
+  {
+   "id": "D11",
+   "frame": "D11 · Importação cancelada · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-3",
+   "page": null,
+   "preview": "batch-3/light/D-3.png"
+  },
+  {
+   "id": "D12",
+   "frame": "D12 · Arquivo não reconhecido · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-3",
+   "page": null,
+   "preview": "batch-3/light/D-3.png"
+  },
+  {
+   "id": "D13",
+   "frame": "D13 · Exportar · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-3",
+   "page": null,
+   "preview": "batch-3/light/D-3.png"
+  },
+  {
+   "id": "D14",
+   "frame": "D14 · Backup pronto · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-3",
+   "page": null,
+   "preview": "batch-3/light/D-3.png"
+  },
+  {
+   "id": "D15",
+   "frame": "D15 · Restaurar backup · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-3",
+   "page": null,
+   "preview": "batch-3/light/D-3.png"
+  },
+  {
+   "id": "D16",
+   "frame": "D16 · Armazenamento · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-4",
+   "page": null,
+   "preview": "batch-3/light/D-4.png"
+  },
+  {
+   "id": "Y01",
+   "frame": "Y01 · Tudo sincronizado · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-1",
+   "page": null,
+   "preview": "batch-3/light/Y-1.png"
+  },
+  {
+   "id": "Y02",
+   "frame": "Y02 · Treinos esperando envio · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-1",
+   "page": null,
+   "preview": "batch-3/light/Y-1.png"
+  },
+  {
+   "id": "Y03",
+   "frame": "Y03 · Sincronizando · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-1",
+   "page": null,
+   "preview": "batch-3/light/Y-1.png"
+  },
+  {
+   "id": "Y04",
+   "frame": "Y04 · Envio pausado · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-1",
+   "page": null,
+   "preview": "batch-3/light/Y-1.png"
+  },
+  {
+   "id": "Y05",
+   "frame": "Y05 · Precisam da sua decisão · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-1",
+   "page": null,
+   "preview": "batch-3/light/Y-1.png"
+  },
+  {
+   "id": "Y06",
+   "frame": "Y06 · Duas versões do mesmo tempo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-2",
+   "page": null,
+   "preview": "batch-3/light/Y-2.png"
+  },
+  {
+   "id": "Y07",
+   "frame": "Y07 · Apagado em outro dispositivo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-2",
+   "page": null,
+   "preview": "batch-3/light/Y-2.png"
+  },
+  {
+   "id": "Y08",
+   "frame": "Y08 · Identificação repetida · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-2",
+   "page": null,
+   "preview": "batch-3/light/Y-2.png"
+  },
+  {
+   "id": "Y09",
+   "frame": "Y09 · Treinos de outra conta · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-2",
+   "page": null,
+   "preview": "batch-3/light/Y-2.png"
+  },
+  {
+   "id": "L01",
+   "frame": "L01 · Aprender · Claro",
+   "node": null,
+   "w": 390,
+   "h": 880,
+   "board": "L-1",
+   "page": null,
+   "preview": "batch-4/light/L-1.png"
+  },
+  {
+   "id": "L02",
+   "frame": "L02 · Primeira montagem · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-1",
+   "page": null,
+   "preview": "batch-4/light/L-1.png"
+  },
+  {
+   "id": "L03",
+   "frame": "L03 · Lição da trilha · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-1",
+   "page": null,
+   "preview": "batch-4/light/L-1.png"
+  },
+  {
+   "id": "L04",
+   "frame": "L04 · CFOP · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-1",
+   "page": null,
+   "preview": "batch-4/light/L-1.png"
+  },
+  {
+   "id": "L05",
+   "frame": "L05 · Biblioteca de lições · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-1",
+   "page": null,
+   "preview": "batch-4/light/L-1.png"
+  },
+  {
+   "id": "L06",
+   "frame": "L06 · Casos de OLL · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-2",
+   "page": null,
+   "preview": "batch-4/light/L-2.png"
+  },
+  {
+   "id": "L07",
+   "frame": "L07 · Sune · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-2",
+   "page": null,
+   "preview": "batch-4/light/L-2.png"
+  },
+  {
+   "id": "L08",
+   "frame": "L08 · Passo a passo em 3D · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-2",
+   "page": null,
+   "preview": "batch-4/light/L-2.png"
+  },
+  {
+   "id": "L09",
+   "frame": "L09 · Passo a passo em tela cheia · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-2",
+   "page": null,
+   "preview": "batch-4/light/L-2.png"
+  },
+  {
+   "id": "L10",
+   "frame": "L10 · Passo a passo em 2D · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-2",
+   "page": null,
+   "preview": "batch-4/light/L-2.png"
+  },
+  {
+   "id": "L11",
+   "frame": "L11 · Outros algoritmos · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-3",
+   "page": null,
+   "preview": "batch-4/light/L-3.png"
+  },
+  {
+   "id": "L12",
+   "frame": "L12 · Notação · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-3",
+   "page": null,
+   "preview": "batch-4/light/L-3.png"
+  },
+  {
+   "id": "L13",
+   "frame": "L13 · Reconhecer e usar os dedos · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-3",
+   "page": null,
+   "preview": "batch-4/light/L-3.png"
+  },
+  {
+   "id": "L14",
+   "frame": "L14 · Praticar o caso · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-3",
+   "page": null,
+   "preview": "batch-4/light/L-3.png"
+  },
+  {
+   "id": "L15",
+   "frame": "L15 · Praticando · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-3",
+   "page": null,
+   "preview": "batch-4/light/L-3.png"
+  },
+  {
+   "id": "L16",
+   "frame": "L16 · Resultado da prática · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-4",
+   "page": null,
+   "preview": "batch-4/light/L-4.png"
+  },
+  {
+   "id": "L17",
+   "frame": "L17 · Revisão do dia · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-4",
+   "page": null,
+   "preview": "batch-4/light/L-4.png"
+  },
+  {
+   "id": "L18",
+   "frame": "L18 · Treinar reconhecimento · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-4",
+   "page": null,
+   "preview": "batch-4/light/L-4.png"
+  },
+  {
+   "id": "L19",
+   "frame": "L19 · Lições favoritas · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-4",
+   "page": null,
+   "preview": "batch-4/light/L-4.png"
+  },
+  {
+   "id": "L20",
+   "frame": "L20 · Meu progresso · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-4",
+   "page": null,
+   "preview": "batch-4/light/L-4.png"
+  },
+  {
+   "id": "L21",
+   "frame": "L21 · Lição retirada · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-5",
+   "page": null,
+   "preview": "batch-4/light/L-5.png"
+  },
+  {
+   "id": "L22",
+   "frame": "L22 · Carregando lição · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-5",
+   "page": null,
+   "preview": "batch-4/light/L-5.png"
+  },
+  {
+   "id": "L23",
+   "frame": "L23 · Lição sem conexão · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-5",
+   "page": null,
+   "preview": "batch-4/light/L-5.png"
+  },
+  {
+   "id": "L24",
+   "frame": "L24 · Caso aprendido · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-5",
+   "page": null,
+   "preview": "batch-4/light/L-5.png"
+  },
+  {
+   "id": "L25",
+   "frame": "L25 · Outros métodos · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-5",
+   "page": null,
+   "preview": "batch-4/light/L-5.png"
+  },
+  {
+   "id": "L26",
+   "frame": "L26 · Passo a passo com movimento reduzido · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-6",
+   "page": null,
+   "preview": "batch-4/light/L-6.png"
+  },
+  {
+   "id": "L27",
+   "frame": "L27 · Vídeos recomendados · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-6",
+   "page": null,
+   "preview": "batch-4/light/L-6.png"
+  },
+  {
+   "id": "W01",
+   "frame": "W01 · Conectar à WCA · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-1",
+   "page": null,
+   "preview": "batch-4/light/W-1.png"
+  },
+  {
+   "id": "W02",
+   "frame": "W02 · Antes de conectar · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-1",
+   "page": null,
+   "preview": "batch-4/light/W-1.png"
+  },
+  {
+   "id": "W03",
+   "frame": "W03 · Voltando da WCA · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-1",
+   "page": null,
+   "preview": "batch-4/light/W-1.png"
+  },
+  {
+   "id": "W04",
+   "frame": "W04 · Conta sem WCA ID · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-1",
+   "page": null,
+   "preview": "batch-4/light/W-1.png"
+  },
+  {
+   "id": "W05",
+   "frame": "W05 · Esperando os resultados · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-1",
+   "page": null,
+   "preview": "batch-4/light/W-1.png"
+  },
+  {
+   "id": "W06",
+   "frame": "W06 · Conta WCA conectada · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-2",
+   "page": null,
+   "preview": "batch-4/light/W-2.png"
+  },
+  {
+   "id": "W07",
+   "frame": "W07 · Conta já conectada a outro perfil · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-2",
+   "page": null,
+   "preview": "batch-4/light/W-2.png"
+  },
+  {
+   "id": "W08",
+   "frame": "W08 · Conectar de novo · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-2",
+   "page": null,
+   "preview": "batch-4/light/W-2.png"
+  },
+  {
+   "id": "W09",
+   "frame": "W09 · Atualização atrasada · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-2",
+   "page": null,
+   "preview": "batch-4/light/W-2.png"
+  },
+  {
+   "id": "W10",
+   "frame": "W10 · Desconectar a WCA · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-2",
+   "page": null,
+   "preview": "batch-4/light/W-2.png"
+  },
+  {
+   "id": "W11",
+   "frame": "W11 · Histórico oficial · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-3",
+   "page": null,
+   "preview": "batch-4/light/W-3.png"
+  },
+  {
+   "id": "W12",
+   "frame": "W12 · Rankings · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-3",
+   "page": null,
+   "preview": "batch-4/light/W-3.png"
+  },
+  {
+   "id": "W13",
+   "frame": "W13 · Filtrar rankings · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-3",
+   "page": null,
+   "preview": "batch-4/light/W-3.png"
+  },
+  {
+   "id": "W14",
+   "frame": "W14 · Competições · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-3",
+   "page": null,
+   "preview": "batch-4/light/W-3.png"
+  },
+  {
+   "id": "W15",
+   "frame": "W15 · Detalhes da competição · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-3",
+   "page": null,
+   "preview": "batch-4/light/W-3.png"
+  },
+  {
+   "id": "W16",
+   "frame": "W16 · Competição cancelada · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-4",
+   "page": null,
+   "preview": "batch-4/light/W-4.png"
+  },
+  {
+   "id": "W17",
+   "frame": "W17 · Notícias da WCA · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-4",
+   "page": null,
+   "preview": "batch-4/light/W-4.png"
+  },
+  {
+   "id": "W18",
+   "frame": "W18 · Ler notícia · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-4",
+   "page": null,
+   "preview": "batch-4/light/W-4.png"
+  },
+  {
+   "id": "W19",
+   "frame": "W19 · De onde vêm os dados · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-4",
+   "page": null,
+   "preview": "batch-4/light/W-4.png"
+  },
+  {
+   "id": "W20",
+   "frame": "W20 · Perfil de competidor · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-4",
+   "page": null,
+   "preview": "batch-4/light/W-4.png"
+  },
+  {
+   "id": "W21",
+   "frame": "W21 · Nenhuma competição encontrada · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-5",
+   "page": null,
+   "preview": "batch-4/light/W-5.png"
+  },
+  {
+   "id": "W22",
+   "frame": "W22 · Falha com a WCA · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-5",
+   "page": null,
+   "preview": "batch-4/light/W-5.png"
+  },
+  {
+   "id": "GOL1",
+   "frame": "GOL1 · Metas · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "GOL-1",
+   "page": null,
+   "preview": "batch-4/light/GOL-1.png"
+  },
+  {
+   "id": "GOL2",
+   "frame": "GOL2 · Nova meta · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "GOL-1",
+   "page": null,
+   "preview": "batch-4/light/GOL-1.png"
+  },
+  {
+   "id": "GOL3",
+   "frame": "GOL3 · Detalhes da meta · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "GOL-1",
+   "page": null,
+   "preview": "batch-4/light/GOL-1.png"
+  },
+  {
+   "id": "GOL4",
+   "frame": "GOL4 · Meta concluída · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "GOL-1",
+   "page": null,
+   "preview": "batch-4/light/GOL-1.png"
+  },
+  {
+   "id": "GOL5",
+   "frame": "GOL5 · Opções da meta · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "GOL-1",
+   "page": null,
+   "preview": "batch-4/light/GOL-1.png"
+  },
+  {
+   "id": "GOL6",
+   "frame": "GOL6 · Apagar meta · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "GOL-2",
+   "page": null,
+   "preview": "batch-4/light/GOL-2.png"
+  },
+  {
+   "id": "GOL7",
+   "frame": "GOL7 · Sem metas · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "GOL-2",
+   "page": null,
+   "preview": "batch-4/light/GOL-2.png"
+  },
+  {
+   "id": "BAD1",
+   "frame": "BAD1 · Todas as conquistas · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "BAD-1",
+   "page": null,
+   "preview": "batch-4/light/BAD-1.png"
+  },
+  {
+   "id": "BAD2",
+   "frame": "BAD2 · Detalhes da conquista · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "BAD-1",
+   "page": null,
+   "preview": "batch-4/light/BAD-1.png"
+  },
+  {
+   "id": "BAD3",
+   "frame": "BAD3 · Nova conquista · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "BAD-1",
+   "page": null,
+   "preview": "batch-4/light/BAD-1.png"
+  },
+  {
+   "id": "BAD4",
+   "frame": "BAD4 · Conquista em andamento · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "BAD-1",
+   "page": null,
+   "preview": "batch-4/light/BAD-1.png"
+  },
+  {
+   "id": "U01",
+   "frame": "U01 · Ajuda · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-1",
+   "page": null,
+   "preview": "batch-4/light/U-1.png"
+  },
+  {
+   "id": "U02",
+   "frame": "U02 · Falar com o suporte · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-1",
+   "page": null,
+   "preview": "batch-4/light/U-1.png"
+  },
+  {
+   "id": "U03",
+   "frame": "U03 · Relatar um problema · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-1",
+   "page": null,
+   "preview": "batch-4/light/U-1.png"
+  },
+  {
+   "id": "U04",
+   "frame": "U04 · Mensagem enviada · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-1",
+   "page": null,
+   "preview": "batch-4/light/U-1.png"
+  },
+  {
+   "id": "U05",
+   "frame": "U05 · Artigo de ajuda · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-1",
+   "page": null,
+   "preview": "batch-4/light/U-1.png"
+  },
+  {
+   "id": "U06",
+   "frame": "U06 · Enviar uma ideia · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-2",
+   "page": null,
+   "preview": "batch-4/light/U-2.png"
+  },
+  {
+   "id": "U07",
+   "frame": "U07 · Termos de Uso · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-2",
+   "page": null,
+   "preview": "batch-4/light/U-2.png"
+  },
+  {
+   "id": "U08",
+   "frame": "U08 · Política de Privacidade · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-2",
+   "page": null,
+   "preview": "batch-4/light/U-2.png"
+  },
+  {
+   "id": "U09",
+   "frame": "U09 · Pedir meus dados · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-2",
+   "page": null,
+   "preview": "batch-4/light/U-2.png"
+  },
+  {
+   "id": "U10",
+   "frame": "U10 · Segurança · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-2",
+   "page": null,
+   "preview": "batch-4/light/U-2.png"
+  },
+  {
+   "id": "U11",
+   "frame": "U11 · Relato não enviado · Claro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-3",
+   "page": null,
+   "preview": "batch-4/light/U-3.png"
+  },
+  {
+   "id": "H01",
+   "frame": "H01 · Início · Seguindo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-1",
+   "page": null,
+   "preview": "batch-2/dark/H-1.png"
+  },
+  {
+   "id": "H02",
+   "frame": "H02 · Início · Para você · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-1",
+   "page": null,
+   "preview": "batch-2/dark/H-1.png"
+  },
+  {
+   "id": "H03",
+   "frame": "H03 · Puxar para atualizar · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-1",
+   "page": null,
+   "preview": "batch-2/dark/H-1.png"
+  },
+  {
+   "id": "H04",
+   "frame": "H04 · Atualizando o feed · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-1",
+   "page": null,
+   "preview": "batch-2/dark/H-1.png"
+  },
+  {
+   "id": "H05",
+   "frame": "H05 · Falha ao atualizar · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-1",
+   "page": null,
+   "preview": "batch-2/dark/H-1.png"
+  },
+  {
+   "id": "H06",
+   "frame": "H06 · Carregando mais posts · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-2",
+   "page": null,
+   "preview": "batch-2/dark/H-2.png"
+  },
+  {
+   "id": "H07",
+   "frame": "H07 · Fim da lista · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-2",
+   "page": null,
+   "preview": "batch-2/dark/H-2.png"
+  },
+  {
+   "id": "H08",
+   "frame": "H08 · Seguindo vazio · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-2",
+   "page": null,
+   "preview": "batch-2/dark/H-2.png"
+  },
+  {
+   "id": "H09",
+   "frame": "H09 · Feed não carregou · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-2",
+   "page": null,
+   "preview": "batch-2/dark/H-2.png"
+  },
+  {
+   "id": "H10",
+   "frame": "H10 · Tipos de post · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 1277,
+   "board": "H-2",
+   "page": null,
+   "preview": "batch-2/dark/H-2.png"
+  },
+  {
+   "id": "H11",
+   "frame": "H11 · Vídeo tocando no feed · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-3",
+   "page": null,
+   "preview": "batch-2/dark/H-3.png"
+  },
+  {
+   "id": "H12",
+   "frame": "H12 · Vídeo em tela cheia · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-3",
+   "page": null,
+   "preview": "batch-2/dark/H-3.png"
+  },
+  {
+   "id": "H13",
+   "frame": "H13 · Vídeo indisponível · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-3",
+   "page": null,
+   "preview": "batch-2/dark/H-3.png"
+  },
+  {
+   "id": "H14",
+   "frame": "H14 · Escolher uma reação · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-3",
+   "page": null,
+   "preview": "batch-2/dark/H-3.png"
+  },
+  {
+   "id": "H15",
+   "frame": "H15 · Post com comentários · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 1079,
+   "board": "H-3",
+   "page": null,
+   "preview": "batch-2/dark/H-3.png"
+  },
+  {
+   "id": "H16",
+   "frame": "H16 · Responder a um comentário · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-4",
+   "page": null,
+   "preview": "batch-2/dark/H-4.png"
+  },
+  {
+   "id": "H17",
+   "frame": "H17 · Opções do comentário · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-4",
+   "page": null,
+   "preview": "batch-2/dark/H-4.png"
+  },
+  {
+   "id": "H18",
+   "frame": "H18 · Comentário não enviado · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-4",
+   "page": null,
+   "preview": "batch-2/dark/H-4.png"
+  },
+  {
+   "id": "H19",
+   "frame": "H19 · Post sem comentários · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-4",
+   "page": null,
+   "preview": "batch-2/dark/H-4.png"
+  },
+  {
+   "id": "H20",
+   "frame": "H20 · Opções do post de outra pessoa · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-4",
+   "page": null,
+   "preview": "batch-2/dark/H-4.png"
+  },
+  {
+   "id": "H21",
+   "frame": "H21 · Opções do meu post · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-5",
+   "page": null,
+   "preview": "batch-2/dark/H-5.png"
+  },
+  {
+   "id": "H22",
+   "frame": "H22 · Editar post · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-5",
+   "page": null,
+   "preview": "batch-2/dark/H-5.png"
+  },
+  {
+   "id": "H23",
+   "frame": "H23 · Apagar post · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-5",
+   "page": null,
+   "preview": "batch-2/dark/H-5.png"
+  },
+  {
+   "id": "H24",
+   "frame": "H24 · Compartilhar post · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-5",
+   "page": null,
+   "preview": "batch-2/dark/H-5.png"
+  },
+  {
+   "id": "H25",
+   "frame": "H25 · Salvos · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-5",
+   "page": null,
+   "preview": "batch-2/dark/H-5.png"
+  },
+  {
+   "id": "H26",
+   "frame": "H26 · Post indisponível · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-6",
+   "page": null,
+   "preview": "batch-2/dark/H-6.png"
+  },
+  {
+   "id": "H27",
+   "frame": "H27 · Detalhes da resolução · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-6",
+   "page": null,
+   "preview": "batch-2/dark/H-6.png"
+  },
+  {
+   "id": "H28",
+   "frame": "H28 · Quem reagiu · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "H-6",
+   "page": null,
+   "preview": "batch-2/dark/H-6.png"
+  },
+  {
+   "id": "C01",
+   "frame": "C01 · Novo post · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-1",
+   "page": null,
+   "preview": "batch-2/dark/C-1.png"
+  },
+  {
+   "id": "C02",
+   "frame": "C02 · Mencionar alguém · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-1",
+   "page": null,
+   "preview": "batch-2/dark/C-1.png"
+  },
+  {
+   "id": "C03",
+   "frame": "C03 · Hashtags e limite · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-1",
+   "page": null,
+   "preview": "batch-2/dark/C-1.png"
+  },
+  {
+   "id": "C04",
+   "frame": "C04 · Adicionar foto · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-1",
+   "page": null,
+   "preview": "batch-2/dark/C-1.png"
+  },
+  {
+   "id": "C05",
+   "frame": "C05 · Adicionar vídeo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-1",
+   "page": null,
+   "preview": "batch-2/dark/C-1.png"
+  },
+  {
+   "id": "C06",
+   "frame": "C06 · Vídeo enviando · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-2",
+   "page": null,
+   "preview": "batch-2/dark/C-2.png"
+  },
+  {
+   "id": "C07",
+   "frame": "C07 · Vídeo processando · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-2",
+   "page": null,
+   "preview": "batch-2/dark/C-2.png"
+  },
+  {
+   "id": "C08",
+   "frame": "C08 · Falha no vídeo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-2",
+   "page": null,
+   "preview": "batch-2/dark/C-2.png"
+  },
+  {
+   "id": "C09",
+   "frame": "C09 · Escolher o vídeo de novo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-2",
+   "page": null,
+   "preview": "batch-2/dark/C-2.png"
+  },
+  {
+   "id": "C10",
+   "frame": "C10 · Vincular um tempo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-2",
+   "page": null,
+   "preview": "batch-2/dark/C-2.png"
+  },
+  {
+   "id": "C11",
+   "frame": "C11 · Post com tempo vinculado · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-3",
+   "page": null,
+   "preview": "batch-2/dark/C-3.png"
+  },
+  {
+   "id": "C12",
+   "frame": "C12 · Quem pode ver o post · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-3",
+   "page": null,
+   "preview": "batch-2/dark/C-3.png"
+  },
+  {
+   "id": "C13",
+   "frame": "C13 · Prévia · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-3",
+   "page": null,
+   "preview": "batch-2/dark/C-3.png"
+  },
+  {
+   "id": "C14",
+   "frame": "C14 · Publicando · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-3",
+   "page": null,
+   "preview": "batch-2/dark/C-3.png"
+  },
+  {
+   "id": "C15",
+   "frame": "C15 · Publicação sem confirmação · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-3",
+   "page": null,
+   "preview": "batch-2/dark/C-3.png"
+  },
+  {
+   "id": "C16",
+   "frame": "C16 · A prévia mudou · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-4",
+   "page": null,
+   "preview": "batch-2/dark/C-4.png"
+  },
+  {
+   "id": "C17",
+   "frame": "C17 · O que compartilhar · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-4",
+   "page": null,
+   "preview": "batch-2/dark/C-4.png"
+  },
+  {
+   "id": "C18",
+   "frame": "C18 · Sincronizar antes de publicar · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-4",
+   "page": null,
+   "preview": "batch-2/dark/C-4.png"
+  },
+  {
+   "id": "C19",
+   "frame": "C19 · Rascunhos · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-4",
+   "page": null,
+   "preview": "batch-2/dark/C-4.png"
+  },
+  {
+   "id": "C20",
+   "frame": "C20 · Fechar com alterações · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-4",
+   "page": null,
+   "preview": "batch-2/dark/C-4.png"
+  },
+  {
+   "id": "C21",
+   "frame": "C21 · Sem rascunhos · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-5",
+   "page": null,
+   "preview": "batch-2/dark/C-5.png"
+  },
+  {
+   "id": "C22",
+   "frame": "C22 · Publicar sem conexão · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-5",
+   "page": null,
+   "preview": "batch-2/dark/C-5.png"
+  },
+  {
+   "id": "C23",
+   "frame": "C23 · Prévia sem vídeo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-5",
+   "page": null,
+   "preview": "batch-2/dark/C-5.png"
+  },
+  {
+   "id": "C24",
+   "frame": "C24 · Post publicado · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-5",
+   "page": null,
+   "preview": "batch-2/dark/C-5.png"
+  },
+  {
+   "id": "C25",
+   "frame": "C25 · Rascunho aberto em outra aba · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-5",
+   "page": null,
+   "preview": "batch-2/dark/C-5.png"
+  },
+  {
+   "id": "C26",
+   "frame": "C26 · Compartilhar uma sessão · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "C-6",
+   "page": null,
+   "preview": "batch-2/dark/C-6.png"
+  },
+  {
+   "id": "P01",
+   "frame": "P01 · Meu perfil · Posts · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-1",
+   "page": null,
+   "preview": "batch-2/dark/P-1.png"
+  },
+  {
+   "id": "P02",
+   "frame": "P02 · Meu perfil · Solves · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 861,
+   "board": "P-1",
+   "page": null,
+   "preview": "batch-2/dark/P-1.png"
+  },
+  {
+   "id": "P03",
+   "frame": "P03 · Meu perfil · Treino · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 967,
+   "board": "P-1",
+   "page": null,
+   "preview": "batch-2/dark/P-1.png"
+  },
+  {
+   "id": "P04",
+   "frame": "P04 · Meu perfil · WCA · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 921,
+   "board": "P-1",
+   "page": null,
+   "preview": "batch-2/dark/P-1.png"
+  },
+  {
+   "id": "P05",
+   "frame": "P05 · Meu perfil · Conquistas · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-1",
+   "page": null,
+   "preview": "batch-2/dark/P-1.png"
+  },
+  {
+   "id": "P06",
+   "frame": "P06 · Perfil de outra pessoa · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-2",
+   "page": null,
+   "preview": "batch-2/dark/P-2.png"
+  },
+  {
+   "id": "P07",
+   "frame": "P07 · Perfil privado · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-2",
+   "page": null,
+   "preview": "batch-2/dark/P-2.png"
+  },
+  {
+   "id": "P08",
+   "frame": "P08 · Solicitação enviada · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-2",
+   "page": null,
+   "preview": "batch-2/dark/P-2.png"
+  },
+  {
+   "id": "P09",
+   "frame": "P09 · Solicitações para seguir · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-2",
+   "page": null,
+   "preview": "batch-2/dark/P-2.png"
+  },
+  {
+   "id": "P10",
+   "frame": "P10 · Meus seguidores · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-2",
+   "page": null,
+   "preview": "batch-2/dark/P-2.png"
+  },
+  {
+   "id": "P11",
+   "frame": "P11 · Quem eu sigo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-3",
+   "page": null,
+   "preview": "batch-2/dark/P-3.png"
+  },
+  {
+   "id": "P12",
+   "frame": "P12 · Remover seguidor · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-3",
+   "page": null,
+   "preview": "batch-2/dark/P-3.png"
+  },
+  {
+   "id": "P13",
+   "frame": "P13 · Deixar de seguir · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-3",
+   "page": null,
+   "preview": "batch-2/dark/P-3.png"
+  },
+  {
+   "id": "P14",
+   "frame": "P14 · Editar perfil · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-3",
+   "page": null,
+   "preview": "batch-2/dark/P-3.png"
+  },
+  {
+   "id": "P15",
+   "frame": "P15 · Trocar foto · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-3",
+   "page": null,
+   "preview": "batch-2/dark/P-3.png"
+  },
+  {
+   "id": "P16",
+   "frame": "P16 · Treino escondido · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-4",
+   "page": null,
+   "preview": "batch-2/dark/P-4.png"
+  },
+  {
+   "id": "P17",
+   "frame": "P17 · Opções do perfil · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-4",
+   "page": null,
+   "preview": "batch-2/dark/P-4.png"
+  },
+  {
+   "id": "P18",
+   "frame": "P18 · Pessoa que eu bloqueei · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-4",
+   "page": null,
+   "preview": "batch-2/dark/P-4.png"
+  },
+  {
+   "id": "P19",
+   "frame": "P19 · Meu perfil sem posts · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "P-4",
+   "page": null,
+   "preview": "batch-2/dark/P-4.png"
+  },
+  {
+   "id": "E01",
+   "frame": "E01 · Explorar · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-1",
+   "page": null,
+   "preview": "batch-2/dark/E-1.png"
+  },
+  {
+   "id": "E02",
+   "frame": "E02 · Buscar · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-1",
+   "page": null,
+   "preview": "batch-2/dark/E-1.png"
+  },
+  {
+   "id": "E03",
+   "frame": "E03 · Resultados · Pessoas · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-1",
+   "page": null,
+   "preview": "batch-2/dark/E-1.png"
+  },
+  {
+   "id": "E04",
+   "frame": "E04 · Resultados · Hashtags · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-1",
+   "page": null,
+   "preview": "batch-2/dark/E-1.png"
+  },
+  {
+   "id": "E05",
+   "frame": "E05 · Resultados · Comunidades · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-1",
+   "page": null,
+   "preview": "batch-2/dark/E-1.png"
+  },
+  {
+   "id": "E06",
+   "frame": "E06 · Nada encontrado · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-2",
+   "page": null,
+   "preview": "batch-2/dark/E-2.png"
+  },
+  {
+   "id": "E07",
+   "frame": "E07 · Filtros da busca · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-2",
+   "page": null,
+   "preview": "batch-2/dark/E-2.png"
+  },
+  {
+   "id": "E08",
+   "frame": "E08 · Página da hashtag · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-2",
+   "page": null,
+   "preview": "batch-2/dark/E-2.png"
+  },
+  {
+   "id": "E09",
+   "frame": "E09 · Busca sem conexão · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "E-2",
+   "page": null,
+   "preview": "batch-2/dark/E-2.png"
+  },
+  {
+   "id": "K01",
+   "frame": "K01 · Comunidades · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-1",
+   "page": null,
+   "preview": "batch-2/dark/K-1.png"
+  },
+  {
+   "id": "K02",
+   "frame": "K02 · Comunidade, antes de entrar · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-1",
+   "page": null,
+   "preview": "batch-2/dark/K-1.png"
+  },
+  {
+   "id": "K03",
+   "frame": "K03 · Comunidade, como membro · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-1",
+   "page": null,
+   "preview": "batch-2/dark/K-1.png"
+  },
+  {
+   "id": "K04",
+   "frame": "K04 · Sobre a comunidade · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-1",
+   "page": null,
+   "preview": "batch-2/dark/K-1.png"
+  },
+  {
+   "id": "K05",
+   "frame": "K05 · Membros da comunidade · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-1",
+   "page": null,
+   "preview": "batch-2/dark/K-1.png"
+  },
+  {
+   "id": "K06",
+   "frame": "K06 · Sair da comunidade · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-2",
+   "page": null,
+   "preview": "batch-2/dark/K-2.png"
+  },
+  {
+   "id": "K07",
+   "frame": "K07 · Pedido para entrar · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-2",
+   "page": null,
+   "preview": "batch-2/dark/K-2.png"
+  },
+  {
+   "id": "K08",
+   "frame": "K08 · Criar comunidade · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-2",
+   "page": null,
+   "preview": "batch-2/dark/K-2.png"
+  },
+  {
+   "id": "K09",
+   "frame": "K09 · Oficial e não oficial · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-2",
+   "page": null,
+   "preview": "batch-2/dark/K-2.png"
+  },
+  {
+   "id": "K10",
+   "frame": "K10 · Sem comunidades · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "K-2",
+   "page": null,
+   "preview": "batch-2/dark/K-2.png"
+  },
+  {
+   "id": "I01",
+   "frame": "I01 · Atividade · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-1",
+   "page": null,
+   "preview": "batch-2/dark/I-1.png"
+  },
+  {
+   "id": "I02",
+   "frame": "I02 · Atividade · só Pessoas · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-1",
+   "page": null,
+   "preview": "batch-2/dark/I-1.png"
+  },
+  {
+   "id": "I03",
+   "frame": "I03 · Sem atividade · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-1",
+   "page": null,
+   "preview": "batch-2/dark/I-1.png"
+  },
+  {
+   "id": "I04",
+   "frame": "I04 · Mensagens · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-1",
+   "page": null,
+   "preview": "batch-2/dark/I-1.png"
+  },
+  {
+   "id": "I05",
+   "frame": "I05 · Pedidos de mensagem · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-1",
+   "page": null,
+   "preview": "batch-2/dark/I-1.png"
+  },
+  {
+   "id": "I06",
+   "frame": "I06 · Ver um pedido · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-2",
+   "page": null,
+   "preview": "batch-2/dark/I-2.png"
+  },
+  {
+   "id": "I07",
+   "frame": "I07 · Conversa · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-2",
+   "page": null,
+   "preview": "batch-2/dark/I-2.png"
+  },
+  {
+   "id": "I08",
+   "frame": "I08 · Escrevendo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-2",
+   "page": null,
+   "preview": "batch-2/dark/I-2.png"
+  },
+  {
+   "id": "I09",
+   "frame": "I09 · Mensagem não enviada · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-2",
+   "page": null,
+   "preview": "batch-2/dark/I-2.png"
+  },
+  {
+   "id": "I10",
+   "frame": "I10 · Conversa sem conexão · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-2",
+   "page": null,
+   "preview": "batch-2/dark/I-2.png"
+  },
+  {
+   "id": "I11",
+   "frame": "I11 · Nova mensagem · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-3",
+   "page": null,
+   "preview": "batch-2/dark/I-3.png"
+  },
+  {
+   "id": "I12",
+   "frame": "I12 · Não dá para enviar · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-3",
+   "page": null,
+   "preview": "batch-2/dark/I-3.png"
+  },
+  {
+   "id": "I13",
+   "frame": "I13 · Opções da conversa · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-3",
+   "page": null,
+   "preview": "batch-2/dark/I-3.png"
+  },
+  {
+   "id": "I14",
+   "frame": "I14 · Conversa encerrada · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-3",
+   "page": null,
+   "preview": "batch-2/dark/I-3.png"
+  },
+  {
+   "id": "I15",
+   "frame": "I15 · Sem conversas · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-3",
+   "page": null,
+   "preview": "batch-2/dark/I-3.png"
+  },
+  {
+   "id": "I16",
+   "frame": "I16 · Muitos pedidos enviados · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-4",
+   "page": null,
+   "preview": "batch-2/dark/I-4.png"
+  },
+  {
+   "id": "I17",
+   "frame": "I17 · Contato protegido · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "I-4",
+   "page": null,
+   "preview": "batch-2/dark/I-4.png"
+  },
+  {
+   "id": "R01",
+   "frame": "R01 · Motivo da denúncia · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "R-1",
+   "page": null,
+   "preview": "batch-2/dark/R-1.png"
+  },
+  {
+   "id": "R02",
+   "frame": "R02 · Detalhes da denúncia · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "R-1",
+   "page": null,
+   "preview": "batch-2/dark/R-1.png"
+  },
+  {
+   "id": "R03",
+   "frame": "R03 · Denúncia enviada · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "R-1",
+   "page": null,
+   "preview": "batch-2/dark/R-1.png"
+  },
+  {
+   "id": "R04",
+   "frame": "R04 · Bloquear alguém · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "R-1",
+   "page": null,
+   "preview": "batch-2/dark/R-1.png"
+  },
+  {
+   "id": "M01",
+   "frame": "M01 · Fila de moderação · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-1",
+   "page": null,
+   "preview": "batch-2/dark/M-1.png"
+  },
+  {
+   "id": "M02",
+   "frame": "M02 · Analisar um caso · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-1",
+   "page": null,
+   "preview": "batch-2/dark/M-1.png"
+  },
+  {
+   "id": "M03",
+   "frame": "M03 · Decidir o caso · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-1",
+   "page": null,
+   "preview": "batch-2/dark/M-1.png"
+  },
+  {
+   "id": "M04",
+   "frame": "M04 · Caso fechado · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-1",
+   "page": null,
+   "preview": "batch-2/dark/M-1.png"
+  },
+  {
+   "id": "M05",
+   "frame": "M05 · Fila vazia · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-1",
+   "page": null,
+   "preview": "batch-2/dark/M-1.png"
+  },
+  {
+   "id": "M06",
+   "frame": "M06 · Decisão sobre meu conteúdo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-2",
+   "page": null,
+   "preview": "batch-2/dark/M-2.png"
+  },
+  {
+   "id": "M07",
+   "frame": "M07 · Minhas denúncias · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-2",
+   "page": null,
+   "preview": "batch-2/dark/M-2.png"
+  },
+  {
+   "id": "M08",
+   "frame": "M08 · Pedir revisão · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "M-2",
+   "page": null,
+   "preview": "batch-2/dark/M-2.png"
+  },
+  {
+   "id": "T01",
+   "frame": "T01 · Timer pronto · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-1",
+   "page": null,
+   "preview": "batch-3/dark/T-1.png"
+  },
+  {
+   "id": "T02",
+   "frame": "T02 · Escolher modalidade · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-1",
+   "page": null,
+   "preview": "batch-3/dark/T-1.png"
+  },
+  {
+   "id": "T03",
+   "frame": "T03 · Escolher sessão · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-1",
+   "page": null,
+   "preview": "batch-3/dark/T-1.png"
+  },
+  {
+   "id": "T04",
+   "frame": "T04 · Nova sessão · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-1",
+   "page": null,
+   "preview": "batch-3/dark/T-1.png"
+  },
+  {
+   "id": "T05",
+   "frame": "T05 · Embaralhamento ampliado · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-1",
+   "page": null,
+   "preview": "batch-3/dark/T-1.png"
+  },
+  {
+   "id": "T06",
+   "frame": "T06 · Gerando embaralhamento · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-2",
+   "page": null,
+   "preview": "batch-3/dark/T-2.png"
+  },
+  {
+   "id": "T07",
+   "frame": "T07 · Embaralhamento falhou · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-2",
+   "page": null,
+   "preview": "batch-3/dark/T-2.png"
+  },
+  {
+   "id": "T08",
+   "frame": "T08 · Segurando · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-2",
+   "page": null,
+   "preview": "batch-3/dark/T-2.png"
+  },
+  {
+   "id": "T09",
+   "frame": "T09 · Pode soltar · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-2",
+   "page": null,
+   "preview": "batch-3/dark/T-2.png"
+  },
+  {
+   "id": "T10",
+   "frame": "T10 · Inspeção · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-2",
+   "page": null,
+   "preview": "batch-3/dark/T-2.png"
+  },
+  {
+   "id": "T11",
+   "frame": "T11 · Inspeção · 8 segundos · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-3",
+   "page": null,
+   "preview": "batch-3/dark/T-3.png"
+  },
+  {
+   "id": "T12",
+   "frame": "T12 · Inspeção · 12 segundos · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-3",
+   "page": null,
+   "preview": "batch-3/dark/T-3.png"
+  },
+  {
+   "id": "T13",
+   "frame": "T13 · Inspeção passou de 15 segundos · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-3",
+   "page": null,
+   "preview": "batch-3/dark/T-3.png"
+  },
+  {
+   "id": "T14",
+   "frame": "T14 · Resolvendo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-3",
+   "page": null,
+   "preview": "batch-3/dark/T-3.png"
+  },
+  {
+   "id": "T15",
+   "frame": "T15 · Resolvendo com tempo oculto · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-3",
+   "page": null,
+   "preview": "batch-3/dark/T-3.png"
+  },
+  {
+   "id": "T16",
+   "frame": "T16 · Resultado · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-4",
+   "page": null,
+   "preview": "batch-3/dark/T-4.png"
+  },
+  {
+   "id": "T17",
+   "frame": "T17 · Novo recorde de treino · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-4",
+   "page": null,
+   "preview": "batch-3/dark/T-4.png"
+  },
+  {
+   "id": "T18",
+   "frame": "T18 · Penalidade aplicada · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-4",
+   "page": null,
+   "preview": "batch-3/dark/T-4.png"
+  },
+  {
+   "id": "T19",
+   "frame": "T19 · Não foi possível salvar · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-4",
+   "page": null,
+   "preview": "batch-3/dark/T-4.png"
+  },
+  {
+   "id": "T20",
+   "frame": "T20 · Tentativa interrompida · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-4",
+   "page": null,
+   "preview": "batch-3/dark/T-4.png"
+  },
+  {
+   "id": "T21",
+   "frame": "T21 · Digitar tempo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-5",
+   "page": null,
+   "preview": "batch-3/dark/T-5.png"
+  },
+  {
+   "id": "T22",
+   "frame": "T22 · Tempo inválido · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-5",
+   "page": null,
+   "preview": "batch-3/dark/T-5.png"
+  },
+  {
+   "id": "T23",
+   "frame": "T23 · Repetir um embaralhamento · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-5",
+   "page": null,
+   "preview": "batch-3/dark/T-5.png"
+  },
+  {
+   "id": "T24",
+   "frame": "T24 · Nota da tentativa · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-5",
+   "page": null,
+   "preview": "batch-3/dark/T-5.png"
+  },
+  {
+   "id": "T25",
+   "frame": "T25 · Histórico da sessão · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-5",
+   "page": null,
+   "preview": "batch-3/dark/T-5.png"
+  },
+  {
+   "id": "T26",
+   "frame": "T26 · Sessão sem tempos · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-6",
+   "page": null,
+   "preview": "batch-3/dark/T-6.png"
+  },
+  {
+   "id": "T27",
+   "frame": "T27 · Detalhes da tentativa · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-6",
+   "page": null,
+   "preview": "batch-3/dark/T-6.png"
+  },
+  {
+   "id": "T28",
+   "frame": "T28 · Apagar tentativa · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-6",
+   "page": null,
+   "preview": "batch-3/dark/T-6.png"
+  },
+  {
+   "id": "T29",
+   "frame": "T29 · Multi-blind · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-6",
+   "page": null,
+   "preview": "batch-3/dark/T-6.png"
+  },
+  {
+   "id": "T30",
+   "frame": "T30 · FMC · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-6",
+   "page": null,
+   "preview": "batch-3/dark/T-6.png"
+  },
+  {
+   "id": "T31",
+   "frame": "T31 · Modalidade vendada · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-7",
+   "page": null,
+   "preview": "batch-3/dark/T-7.png"
+  },
+  {
+   "id": "T32",
+   "frame": "T32 · Treino bloqueado neste dispositivo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-7",
+   "page": null,
+   "preview": "batch-3/dark/T-7.png"
+  },
+  {
+   "id": "T33",
+   "frame": "T33 · Treinando sem conexão · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-7",
+   "page": null,
+   "preview": "batch-3/dark/T-7.png"
+  },
+  {
+   "id": "T34",
+   "frame": "T34 · Ferramentas do Timer · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-7",
+   "page": null,
+   "preview": "batch-3/dark/T-7.png"
+  },
+  {
+   "id": "T35",
+   "frame": "T35 · Timer sem inspeção · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-7",
+   "page": null,
+   "preview": "batch-3/dark/T-7.png"
+  },
+  {
+   "id": "T36",
+   "frame": "T36 · Atalhos do teclado · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-8",
+   "page": null,
+   "preview": "batch-3/dark/T-8.png"
+  },
+  {
+   "id": "T37",
+   "frame": "T37 · DNF por inspeção · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "T-8",
+   "page": null,
+   "preview": "batch-3/dark/T-8.png"
+  },
+  {
+   "id": "Q01",
+   "frame": "Q01 · Sessões · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Q-1",
+   "page": null,
+   "preview": "batch-3/dark/Q-1.png"
+  },
+  {
+   "id": "Q02",
+   "frame": "Q02 · Detalhes da sessão · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Q-1",
+   "page": null,
+   "preview": "batch-3/dark/Q-1.png"
+  },
+  {
+   "id": "Q03",
+   "frame": "Q03 · Opções da sessão · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Q-1",
+   "page": null,
+   "preview": "batch-3/dark/Q-1.png"
+  },
+  {
+   "id": "Q04",
+   "frame": "Q04 · Renomear sessão · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Q-1",
+   "page": null,
+   "preview": "batch-3/dark/Q-1.png"
+  },
+  {
+   "id": "Q05",
+   "frame": "Q05 · Apagar sessão · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Q-1",
+   "page": null,
+   "preview": "batch-3/dark/Q-1.png"
+  },
+  {
+   "id": "G01",
+   "frame": "G01 · Estatísticas · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-1",
+   "page": null,
+   "preview": "batch-3/dark/G-1.png"
+  },
+  {
+   "id": "G02",
+   "frame": "G02 · Poucos dados · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-1",
+   "page": null,
+   "preview": "batch-3/dark/G-1.png"
+  },
+  {
+   "id": "G03",
+   "frame": "G03 · Como o Ao5 é calculado · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-1",
+   "page": null,
+   "preview": "batch-3/dark/G-1.png"
+  },
+  {
+   "id": "G04",
+   "frame": "G04 · Recordes de treino · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-1",
+   "page": null,
+   "preview": "batch-3/dark/G-1.png"
+  },
+  {
+   "id": "G05",
+   "frame": "G05 · Filtrar estatísticas · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-1",
+   "page": null,
+   "preview": "batch-3/dark/G-1.png"
+  },
+  {
+   "id": "G06",
+   "frame": "G06 · Distribuição dos tempos · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-2",
+   "page": null,
+   "preview": "batch-3/dark/G-2.png"
+  },
+  {
+   "id": "G07",
+   "frame": "G07 · FMC e Multi-blind · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-2",
+   "page": null,
+   "preview": "batch-3/dark/G-2.png"
+  },
+  {
+   "id": "G08",
+   "frame": "G08 · Estatísticas não carregaram · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-2",
+   "page": null,
+   "preview": "batch-3/dark/G-2.png"
+  },
+  {
+   "id": "G09",
+   "frame": "G09 · Compartilhar resumo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "G-2",
+   "page": null,
+   "preview": "batch-3/dark/G-2.png"
+  },
+  {
+   "id": "D01",
+   "frame": "D01 · De onde vêm os tempos? · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-1",
+   "page": null,
+   "preview": "batch-3/dark/D-1.png"
+  },
+  {
+   "id": "D02",
+   "frame": "D02 · Arquivo escolhido · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-1",
+   "page": null,
+   "preview": "batch-3/dark/D-1.png"
+  },
+  {
+   "id": "D03",
+   "frame": "D03 · Analisando · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-1",
+   "page": null,
+   "preview": "batch-3/dark/D-1.png"
+  },
+  {
+   "id": "D04",
+   "frame": "D04 · Prévia da importação · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-1",
+   "page": null,
+   "preview": "batch-3/dark/D-1.png"
+  },
+  {
+   "id": "D05",
+   "frame": "D05 · Escolher a modalidade · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-1",
+   "page": null,
+   "preview": "batch-3/dark/D-1.png"
+  },
+  {
+   "id": "D06",
+   "frame": "D06 · Colunas do CSV · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-2",
+   "page": null,
+   "preview": "batch-3/dark/D-2.png"
+  },
+  {
+   "id": "D07",
+   "frame": "D07 · Repetidos e erros · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-2",
+   "page": null,
+   "preview": "batch-3/dark/D-2.png"
+  },
+  {
+   "id": "D08",
+   "frame": "D08 · Importando · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-2",
+   "page": null,
+   "preview": "batch-3/dark/D-2.png"
+  },
+  {
+   "id": "D09",
+   "frame": "D09 · Importação concluída · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-2",
+   "page": null,
+   "preview": "batch-3/dark/D-2.png"
+  },
+  {
+   "id": "D10",
+   "frame": "D10 · Desfazer importação · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-2",
+   "page": null,
+   "preview": "batch-3/dark/D-2.png"
+  },
+  {
+   "id": "D11",
+   "frame": "D11 · Importação cancelada · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-3",
+   "page": null,
+   "preview": "batch-3/dark/D-3.png"
+  },
+  {
+   "id": "D12",
+   "frame": "D12 · Arquivo não reconhecido · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-3",
+   "page": null,
+   "preview": "batch-3/dark/D-3.png"
+  },
+  {
+   "id": "D13",
+   "frame": "D13 · Exportar · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-3",
+   "page": null,
+   "preview": "batch-3/dark/D-3.png"
+  },
+  {
+   "id": "D14",
+   "frame": "D14 · Backup pronto · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-3",
+   "page": null,
+   "preview": "batch-3/dark/D-3.png"
+  },
+  {
+   "id": "D15",
+   "frame": "D15 · Restaurar backup · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-3",
+   "page": null,
+   "preview": "batch-3/dark/D-3.png"
+  },
+  {
+   "id": "D16",
+   "frame": "D16 · Armazenamento · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "D-4",
+   "page": null,
+   "preview": "batch-3/dark/D-4.png"
+  },
+  {
+   "id": "Y01",
+   "frame": "Y01 · Tudo sincronizado · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-1",
+   "page": null,
+   "preview": "batch-3/dark/Y-1.png"
+  },
+  {
+   "id": "Y02",
+   "frame": "Y02 · Treinos esperando envio · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-1",
+   "page": null,
+   "preview": "batch-3/dark/Y-1.png"
+  },
+  {
+   "id": "Y03",
+   "frame": "Y03 · Sincronizando · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-1",
+   "page": null,
+   "preview": "batch-3/dark/Y-1.png"
+  },
+  {
+   "id": "Y04",
+   "frame": "Y04 · Envio pausado · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-1",
+   "page": null,
+   "preview": "batch-3/dark/Y-1.png"
+  },
+  {
+   "id": "Y05",
+   "frame": "Y05 · Precisam da sua decisão · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-1",
+   "page": null,
+   "preview": "batch-3/dark/Y-1.png"
+  },
+  {
+   "id": "Y06",
+   "frame": "Y06 · Duas versões do mesmo tempo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-2",
+   "page": null,
+   "preview": "batch-3/dark/Y-2.png"
+  },
+  {
+   "id": "Y07",
+   "frame": "Y07 · Apagado em outro dispositivo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-2",
+   "page": null,
+   "preview": "batch-3/dark/Y-2.png"
+  },
+  {
+   "id": "Y08",
+   "frame": "Y08 · Identificação repetida · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-2",
+   "page": null,
+   "preview": "batch-3/dark/Y-2.png"
+  },
+  {
+   "id": "Y09",
+   "frame": "Y09 · Treinos de outra conta · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "Y-2",
+   "page": null,
+   "preview": "batch-3/dark/Y-2.png"
+  },
+  {
+   "id": "L01",
+   "frame": "L01 · Aprender · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 880,
+   "board": "L-1",
+   "page": null,
+   "preview": "batch-4/dark/L-1.png"
+  },
+  {
+   "id": "L02",
+   "frame": "L02 · Primeira montagem · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-1",
+   "page": null,
+   "preview": "batch-4/dark/L-1.png"
+  },
+  {
+   "id": "L03",
+   "frame": "L03 · Lição da trilha · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-1",
+   "page": null,
+   "preview": "batch-4/dark/L-1.png"
+  },
+  {
+   "id": "L04",
+   "frame": "L04 · CFOP · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-1",
+   "page": null,
+   "preview": "batch-4/dark/L-1.png"
+  },
+  {
+   "id": "L05",
+   "frame": "L05 · Biblioteca de lições · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-1",
+   "page": null,
+   "preview": "batch-4/dark/L-1.png"
+  },
+  {
+   "id": "L06",
+   "frame": "L06 · Casos de OLL · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-2",
+   "page": null,
+   "preview": "batch-4/dark/L-2.png"
+  },
+  {
+   "id": "L07",
+   "frame": "L07 · Sune · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-2",
+   "page": null,
+   "preview": "batch-4/dark/L-2.png"
+  },
+  {
+   "id": "L08",
+   "frame": "L08 · Passo a passo em 3D · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-2",
+   "page": null,
+   "preview": "batch-4/dark/L-2.png"
+  },
+  {
+   "id": "L09",
+   "frame": "L09 · Passo a passo em tela cheia · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-2",
+   "page": null,
+   "preview": "batch-4/dark/L-2.png"
+  },
+  {
+   "id": "L10",
+   "frame": "L10 · Passo a passo em 2D · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-2",
+   "page": null,
+   "preview": "batch-4/dark/L-2.png"
+  },
+  {
+   "id": "L11",
+   "frame": "L11 · Outros algoritmos · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-3",
+   "page": null,
+   "preview": "batch-4/dark/L-3.png"
+  },
+  {
+   "id": "L12",
+   "frame": "L12 · Notação · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-3",
+   "page": null,
+   "preview": "batch-4/dark/L-3.png"
+  },
+  {
+   "id": "L13",
+   "frame": "L13 · Reconhecer e usar os dedos · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-3",
+   "page": null,
+   "preview": "batch-4/dark/L-3.png"
+  },
+  {
+   "id": "L14",
+   "frame": "L14 · Praticar o caso · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-3",
+   "page": null,
+   "preview": "batch-4/dark/L-3.png"
+  },
+  {
+   "id": "L15",
+   "frame": "L15 · Praticando · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-3",
+   "page": null,
+   "preview": "batch-4/dark/L-3.png"
+  },
+  {
+   "id": "L16",
+   "frame": "L16 · Resultado da prática · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-4",
+   "page": null,
+   "preview": "batch-4/dark/L-4.png"
+  },
+  {
+   "id": "L17",
+   "frame": "L17 · Revisão do dia · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-4",
+   "page": null,
+   "preview": "batch-4/dark/L-4.png"
+  },
+  {
+   "id": "L18",
+   "frame": "L18 · Treinar reconhecimento · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-4",
+   "page": null,
+   "preview": "batch-4/dark/L-4.png"
+  },
+  {
+   "id": "L19",
+   "frame": "L19 · Lições favoritas · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-4",
+   "page": null,
+   "preview": "batch-4/dark/L-4.png"
+  },
+  {
+   "id": "L20",
+   "frame": "L20 · Meu progresso · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-4",
+   "page": null,
+   "preview": "batch-4/dark/L-4.png"
+  },
+  {
+   "id": "L21",
+   "frame": "L21 · Lição retirada · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-5",
+   "page": null,
+   "preview": "batch-4/dark/L-5.png"
+  },
+  {
+   "id": "L22",
+   "frame": "L22 · Carregando lição · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-5",
+   "page": null,
+   "preview": "batch-4/dark/L-5.png"
+  },
+  {
+   "id": "L23",
+   "frame": "L23 · Lição sem conexão · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-5",
+   "page": null,
+   "preview": "batch-4/dark/L-5.png"
+  },
+  {
+   "id": "L24",
+   "frame": "L24 · Caso aprendido · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-5",
+   "page": null,
+   "preview": "batch-4/dark/L-5.png"
+  },
+  {
+   "id": "L25",
+   "frame": "L25 · Outros métodos · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-5",
+   "page": null,
+   "preview": "batch-4/dark/L-5.png"
+  },
+  {
+   "id": "L26",
+   "frame": "L26 · Passo a passo com movimento reduzido · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-6",
+   "page": null,
+   "preview": "batch-4/dark/L-6.png"
+  },
+  {
+   "id": "L27",
+   "frame": "L27 · Vídeos recomendados · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "L-6",
+   "page": null,
+   "preview": "batch-4/dark/L-6.png"
+  },
+  {
+   "id": "W01",
+   "frame": "W01 · Conectar à WCA · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-1",
+   "page": null,
+   "preview": "batch-4/dark/W-1.png"
+  },
+  {
+   "id": "W02",
+   "frame": "W02 · Antes de conectar · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-1",
+   "page": null,
+   "preview": "batch-4/dark/W-1.png"
+  },
+  {
+   "id": "W03",
+   "frame": "W03 · Voltando da WCA · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-1",
+   "page": null,
+   "preview": "batch-4/dark/W-1.png"
+  },
+  {
+   "id": "W04",
+   "frame": "W04 · Conta sem WCA ID · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-1",
+   "page": null,
+   "preview": "batch-4/dark/W-1.png"
+  },
+  {
+   "id": "W05",
+   "frame": "W05 · Esperando os resultados · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-1",
+   "page": null,
+   "preview": "batch-4/dark/W-1.png"
+  },
+  {
+   "id": "W06",
+   "frame": "W06 · Conta WCA conectada · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-2",
+   "page": null,
+   "preview": "batch-4/dark/W-2.png"
+  },
+  {
+   "id": "W07",
+   "frame": "W07 · Conta já conectada a outro perfil · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-2",
+   "page": null,
+   "preview": "batch-4/dark/W-2.png"
+  },
+  {
+   "id": "W08",
+   "frame": "W08 · Conectar de novo · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-2",
+   "page": null,
+   "preview": "batch-4/dark/W-2.png"
+  },
+  {
+   "id": "W09",
+   "frame": "W09 · Atualização atrasada · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-2",
+   "page": null,
+   "preview": "batch-4/dark/W-2.png"
+  },
+  {
+   "id": "W10",
+   "frame": "W10 · Desconectar a WCA · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-2",
+   "page": null,
+   "preview": "batch-4/dark/W-2.png"
+  },
+  {
+   "id": "W11",
+   "frame": "W11 · Histórico oficial · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-3",
+   "page": null,
+   "preview": "batch-4/dark/W-3.png"
+  },
+  {
+   "id": "W12",
+   "frame": "W12 · Rankings · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-3",
+   "page": null,
+   "preview": "batch-4/dark/W-3.png"
+  },
+  {
+   "id": "W13",
+   "frame": "W13 · Filtrar rankings · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-3",
+   "page": null,
+   "preview": "batch-4/dark/W-3.png"
+  },
+  {
+   "id": "W14",
+   "frame": "W14 · Competições · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-3",
+   "page": null,
+   "preview": "batch-4/dark/W-3.png"
+  },
+  {
+   "id": "W15",
+   "frame": "W15 · Detalhes da competição · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-3",
+   "page": null,
+   "preview": "batch-4/dark/W-3.png"
+  },
+  {
+   "id": "W16",
+   "frame": "W16 · Competição cancelada · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-4",
+   "page": null,
+   "preview": "batch-4/dark/W-4.png"
+  },
+  {
+   "id": "W17",
+   "frame": "W17 · Notícias da WCA · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-4",
+   "page": null,
+   "preview": "batch-4/dark/W-4.png"
+  },
+  {
+   "id": "W18",
+   "frame": "W18 · Ler notícia · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-4",
+   "page": null,
+   "preview": "batch-4/dark/W-4.png"
+  },
+  {
+   "id": "W19",
+   "frame": "W19 · De onde vêm os dados · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-4",
+   "page": null,
+   "preview": "batch-4/dark/W-4.png"
+  },
+  {
+   "id": "W20",
+   "frame": "W20 · Perfil de competidor · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-4",
+   "page": null,
+   "preview": "batch-4/dark/W-4.png"
+  },
+  {
+   "id": "W21",
+   "frame": "W21 · Nenhuma competição encontrada · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-5",
+   "page": null,
+   "preview": "batch-4/dark/W-5.png"
+  },
+  {
+   "id": "W22",
+   "frame": "W22 · Falha com a WCA · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "W-5",
+   "page": null,
+   "preview": "batch-4/dark/W-5.png"
+  },
+  {
+   "id": "GOL1",
+   "frame": "GOL1 · Metas · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "GOL-1",
+   "page": null,
+   "preview": "batch-4/dark/GOL-1.png"
+  },
+  {
+   "id": "GOL2",
+   "frame": "GOL2 · Nova meta · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "GOL-1",
+   "page": null,
+   "preview": "batch-4/dark/GOL-1.png"
+  },
+  {
+   "id": "GOL3",
+   "frame": "GOL3 · Detalhes da meta · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "GOL-1",
+   "page": null,
+   "preview": "batch-4/dark/GOL-1.png"
+  },
+  {
+   "id": "GOL4",
+   "frame": "GOL4 · Meta concluída · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "GOL-1",
+   "page": null,
+   "preview": "batch-4/dark/GOL-1.png"
+  },
+  {
+   "id": "GOL5",
+   "frame": "GOL5 · Opções da meta · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "GOL-1",
+   "page": null,
+   "preview": "batch-4/dark/GOL-1.png"
+  },
+  {
+   "id": "GOL6",
+   "frame": "GOL6 · Apagar meta · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "GOL-2",
+   "page": null,
+   "preview": "batch-4/dark/GOL-2.png"
+  },
+  {
+   "id": "GOL7",
+   "frame": "GOL7 · Sem metas · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "GOL-2",
+   "page": null,
+   "preview": "batch-4/dark/GOL-2.png"
+  },
+  {
+   "id": "BAD1",
+   "frame": "BAD1 · Todas as conquistas · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "BAD-1",
+   "page": null,
+   "preview": "batch-4/dark/BAD-1.png"
+  },
+  {
+   "id": "BAD2",
+   "frame": "BAD2 · Detalhes da conquista · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "BAD-1",
+   "page": null,
+   "preview": "batch-4/dark/BAD-1.png"
+  },
+  {
+   "id": "BAD3",
+   "frame": "BAD3 · Nova conquista · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "BAD-1",
+   "page": null,
+   "preview": "batch-4/dark/BAD-1.png"
+  },
+  {
+   "id": "BAD4",
+   "frame": "BAD4 · Conquista em andamento · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "BAD-1",
+   "page": null,
+   "preview": "batch-4/dark/BAD-1.png"
+  },
+  {
+   "id": "U01",
+   "frame": "U01 · Ajuda · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-1",
+   "page": null,
+   "preview": "batch-4/dark/U-1.png"
+  },
+  {
+   "id": "U02",
+   "frame": "U02 · Falar com o suporte · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-1",
+   "page": null,
+   "preview": "batch-4/dark/U-1.png"
+  },
+  {
+   "id": "U03",
+   "frame": "U03 · Relatar um problema · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-1",
+   "page": null,
+   "preview": "batch-4/dark/U-1.png"
+  },
+  {
+   "id": "U04",
+   "frame": "U04 · Mensagem enviada · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-1",
+   "page": null,
+   "preview": "batch-4/dark/U-1.png"
+  },
+  {
+   "id": "U05",
+   "frame": "U05 · Artigo de ajuda · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-1",
+   "page": null,
+   "preview": "batch-4/dark/U-1.png"
+  },
+  {
+   "id": "U06",
+   "frame": "U06 · Enviar uma ideia · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-2",
+   "page": null,
+   "preview": "batch-4/dark/U-2.png"
+  },
+  {
+   "id": "U07",
+   "frame": "U07 · Termos de Uso · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-2",
+   "page": null,
+   "preview": "batch-4/dark/U-2.png"
+  },
+  {
+   "id": "U08",
+   "frame": "U08 · Política de Privacidade · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-2",
+   "page": null,
+   "preview": "batch-4/dark/U-2.png"
+  },
+  {
+   "id": "U09",
+   "frame": "U09 · Pedir meus dados · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-2",
+   "page": null,
+   "preview": "batch-4/dark/U-2.png"
+  },
+  {
+   "id": "U10",
+   "frame": "U10 · Segurança · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-2",
+   "page": null,
+   "preview": "batch-4/dark/U-2.png"
+  },
+  {
+   "id": "U11",
+   "frame": "U11 · Relato não enviado · Escuro",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "U-3",
+   "page": null,
+   "preview": "batch-4/dark/U-3.png"
+  },
+  {
+   "id": "A01",
+   "frame": "A01 · Entrar · 320 px",
+   "node": null,
+   "w": 320,
+   "h": 707,
+   "board": "V-320a",
+   "page": null,
+   "preview": "checks/V-320a.png"
+  },
+  {
+   "id": "O02",
+   "frame": "O02 · Nome e usuário · 320 px",
+   "node": null,
+   "w": 320,
+   "h": 642,
+   "board": "V-320a",
+   "page": null,
+   "preview": "checks/V-320a.png"
+  },
+  {
+   "id": "S20",
+   "frame": "S20 · Treinos e estatísticas · 320 px",
+   "node": null,
+   "w": 320,
+   "h": 640,
+   "board": "V-320a",
+   "page": null,
+   "preview": "checks/V-320a.png"
+  },
+  {
+   "id": "H01",
+   "frame": "H01 · Início · Seguindo · 320 px",
+   "node": null,
+   "w": 320,
+   "h": 640,
+   "board": "V-320a",
+   "page": null,
+   "preview": "checks/V-320a.png"
+  },
+  {
+   "id": "C11",
+   "frame": "C11 · Post com tempo vinculado · 320 px",
+   "node": null,
+   "w": 320,
+   "h": 837,
+   "board": "V-320a",
+   "page": null,
+   "preview": "checks/V-320a.png"
+  },
+  {
+   "id": "P03",
+   "frame": "P03 · Meu perfil · Treino · 320 px",
+   "node": null,
+   "w": 320,
+   "h": 978,
+   "board": "V-320b",
+   "page": null,
+   "preview": "checks/V-320b.png"
+  },
+  {
+   "id": "T01",
+   "frame": "T01 · Timer pronto · 320 px",
+   "node": null,
+   "w": 320,
+   "h": 700,
+   "board": "V-320b",
+   "page": null,
+   "preview": "checks/V-320b.png"
+  },
+  {
+   "id": "T16",
+   "frame": "T16 · Resultado · 320 px",
+   "node": null,
+   "w": 320,
+   "h": 700,
+   "board": "V-320b",
+   "page": null,
+   "preview": "checks/V-320b.png"
+  },
+  {
+   "id": "L08",
+   "frame": "L08 · Passo a passo em 3D · 320 px",
+   "node": null,
+   "w": 320,
+   "h": 700,
+   "board": "V-320b",
+   "page": null,
+   "preview": "checks/V-320b.png"
+  },
+  {
+   "id": "W11",
+   "frame": "W11 · Histórico oficial · 320 px",
+   "node": null,
+   "w": 320,
+   "h": 700,
+   "board": "V-320b",
+   "page": null,
+   "preview": "checks/V-320b.png"
+  },
+  {
+   "id": "A01",
+   "frame": "A01 · Entrar · Texto ampliado",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-TXa",
+   "page": null,
+   "preview": "checks/V-TXa.png"
+  },
+  {
+   "id": "S30",
+   "frame": "S30 · Timer e modalidades · Texto ampliado",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-TXa",
+   "page": null,
+   "preview": "checks/V-TXa.png"
+  },
+  {
+   "id": "S18",
+   "frame": "S18 · Perfil e posts · Texto ampliado",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-TXa",
+   "page": null,
+   "preview": "checks/V-TXa.png"
+  },
+  {
+   "id": "H15",
+   "frame": "H15 · Post com comentários · Texto ampliado",
+   "node": null,
+   "w": 390,
+   "h": 1281,
+   "board": "V-TXa",
+   "page": null,
+   "preview": "checks/V-TXa.png"
+  },
+  {
+   "id": "C11",
+   "frame": "C11 · Post com tempo vinculado · Texto ampliado",
+   "node": null,
+   "w": 390,
+   "h": 921,
+   "board": "V-TXb",
+   "page": null,
+   "preview": "checks/V-TXb.png"
+  },
+  {
+   "id": "T01",
+   "frame": "T01 · Timer pronto · Texto ampliado",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-TXb",
+   "page": null,
+   "preview": "checks/V-TXb.png"
+  },
+  {
+   "id": "T16",
+   "frame": "T16 · Resultado · Texto ampliado",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-TXb",
+   "page": null,
+   "preview": "checks/V-TXb.png"
+  },
+  {
+   "id": "L07",
+   "frame": "L07 · Sune · Texto ampliado",
+   "node": null,
+   "w": 390,
+   "h": 867,
+   "board": "V-TXb",
+   "page": null,
+   "preview": "checks/V-TXb.png"
+  },
+  {
+   "id": "A01",
+   "frame": "A01 · Entrar · English",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-ENa",
+   "page": null,
+   "preview": "checks/V-ENa.png"
+  },
+  {
+   "id": "O04",
+   "frame": "O04 · Quem vê seu perfil · English",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-ENa",
+   "page": null,
+   "preview": "checks/V-ENa.png"
+  },
+  {
+   "id": "S01",
+   "frame": "S01 · Configurações · English",
+   "node": null,
+   "w": 390,
+   "h": 984,
+   "board": "V-ENa",
+   "page": null,
+   "preview": "checks/V-ENa.png"
+  },
+  {
+   "id": "S30",
+   "frame": "S30 · Timer e modalidades · English",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-ENa",
+   "page": null,
+   "preview": "checks/V-ENa.png"
+  },
+  {
+   "id": "H01",
+   "frame": "H01 · Início · Seguindo · English",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-ENa",
+   "page": null,
+   "preview": "checks/V-ENa.png"
+  },
+  {
+   "id": "C11",
+   "frame": "C11 · Post com tempo vinculado · English",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-ENb",
+   "page": null,
+   "preview": "checks/V-ENb.png"
+  },
+  {
+   "id": "T01",
+   "frame": "T01 · Timer pronto · English",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-ENb",
+   "page": null,
+   "preview": "checks/V-ENb.png"
+  },
+  {
+   "id": "T16",
+   "frame": "T16 · Resultado · English",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-ENb",
+   "page": null,
+   "preview": "checks/V-ENb.png"
+  },
+  {
+   "id": "L07",
+   "frame": "L07 · Sune · English",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-ENb",
+   "page": null,
+   "preview": "checks/V-ENb.png"
+  },
+  {
+   "id": "S52",
+   "frame": "S52 · Sair com treinos pendentes · English",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-ENb",
+   "page": null,
+   "preview": "checks/V-ENb.png"
+  },
+  {
+   "id": "N01",
+   "frame": "N01 · Abertura do app · Movimento reduzido",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-MR",
+   "page": null,
+   "preview": "checks/V-MR.png"
+  },
+  {
+   "id": "H04",
+   "frame": "H04 · Atualizando o feed · Movimento reduzido",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-MR",
+   "page": null,
+   "preview": "checks/V-MR.png"
+  },
+  {
+   "id": "T17",
+   "frame": "T17 · Novo recorde de treino · Movimento reduzido",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-MR",
+   "page": null,
+   "preview": "checks/V-MR.png"
+  },
+  {
+   "id": "L26",
+   "frame": "L26 · Passo a passo com movimento reduzido · Movimento reduzido",
+   "node": null,
+   "w": 390,
+   "h": 844,
+   "board": "V-MR",
+   "page": null,
+   "preview": "checks/V-MR.png"
+  },
+  {
+   "id": "A01",
+   "frame": "A01 · Entrar · Área segura",
+   "node": null,
+   "w": 390,
+   "h": 891,
+   "board": "V-SA",
+   "page": null,
+   "preview": "checks/V-SA.png"
+  },
+  {
+   "id": "H01",
+   "frame": "H01 · Início · Seguindo · Área segura",
+   "node": null,
+   "w": 390,
+   "h": 891,
+   "board": "V-SA",
+   "page": null,
+   "preview": "checks/V-SA.png"
+  },
+  {
+   "id": "T10",
+   "frame": "T10 · Inspeção · Área segura",
+   "node": null,
+   "w": 390,
+   "h": 891,
+   "board": "V-SA",
+   "page": null,
+   "preview": "checks/V-SA.png"
+  },
+  {
+   "id": "C11",
+   "frame": "C11 · Post com tempo vinculado · Área segura",
+   "node": null,
+   "w": 390,
+   "h": 891,
+   "board": "V-SA",
+   "page": null,
+   "preview": "checks/V-SA.png"
+  },
+  {
+   "id": "H14",
+   "frame": "H14 · Escolher uma reação · Área segura",
+   "node": null,
+   "w": 390,
+   "h": 891,
+   "board": "V-SA",
+   "page": null,
+   "preview": "checks/V-SA.png"
+  },
+  {
+   "id": "A01",
+   "frame": "A01 · Entrar · Desktop",
+   "node": null,
+   "w": 1280,
+   "h": 800,
+   "board": "V-DKa",
+   "page": null,
+   "preview": "checks/V-DKa.png"
+  },
+  {
+   "id": "H01",
+   "frame": "H01 · Início · Seguindo · Desktop",
+   "node": null,
+   "w": 1280,
+   "h": 800,
+   "board": "V-DKa",
+   "page": null,
+   "preview": "checks/V-DKa.png"
+  },
+  {
+   "id": "T01",
+   "frame": "T01 · Timer pronto · Desktop",
+   "node": null,
+   "w": 1280,
+   "h": 800,
+   "board": "V-DKb",
+   "page": null,
+   "preview": "checks/V-DKb.png"
+  },
+  {
+   "id": "G01",
+   "frame": "G01 · Estatísticas · Desktop",
+   "node": null,
+   "w": 1280,
+   "h": 800,
+   "board": "V-DKb",
+   "page": null,
+   "preview": "checks/V-DKb.png"
+  },
+  {
+   "id": "P02",
+   "frame": "P02 · Meu perfil · Solves · Desktop",
+   "node": null,
+   "w": 1280,
+   "h": 800,
+   "board": "V-DKc",
+   "page": null,
+   "preview": "checks/V-DKc.png"
+  },
+  {
+   "id": "I07",
+   "frame": "I07 · Conversa · Desktop",
+   "node": null,
+   "w": 1280,
+   "h": 800,
+   "board": "V-DKc",
+   "page": null,
+   "preview": "checks/V-DKc.png"
+  },
+  {
+   "id": "L08",
+   "frame": "L08 · Passo a passo em 3D · Desktop",
+   "node": null,
+   "w": 1280,
+   "h": 800,
+   "board": "V-DKd",
+   "page": null,
+   "preview": "checks/V-DKd.png"
+  },
+  {
+   "id": "W12",
+   "frame": "W12 · Rankings · Desktop",
+   "node": null,
+   "w": 1280,
+   "h": 800,
+   "board": "V-DKd",
+   "page": null,
+   "preview": "checks/V-DKd.png"
+  },
+  {
+   "id": "S30",
+   "frame": "S30 · Timer e modalidades · Desktop",
+   "node": null,
+   "w": 1280,
+   "h": 800,
+   "board": "V-DKe",
+   "page": null,
+   "preview": "checks/V-DKe.png"
+  },
+  {
+   "id": "H24",
+   "frame": "H24 · Compartilhar post · Desktop",
+   "node": null,
+   "w": 1280,
+   "h": 800,
+   "board": "V-DKe",
+   "page": null,
+   "preview": "checks/V-DKe.png"
   }
  ]
 }

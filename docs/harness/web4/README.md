@@ -11,9 +11,9 @@ Four independent starts. Use the exact code base [488cbe3](https://github.com/Re
 | Task | Branch | Feature folder | Work | State |
 | --- | --- | --- | --- | --- |
 | [WEB4-DATA](../prompts/web4-data.md) | `feat/social-client` | `data/` | GraphQL client, session and media transport | [Accepted · b65fa17](https://github.com/RenzoGT/cubecore/pull/36) |
-| [WEB4-A](../prompts/web4-a.md) | `feat/social-feed` | `feed/` | Feed, post detail and playback | [Blocked · fixture isolation](../prompts/web4-a-r4.md) |
-| [WEB4-B](../prompts/web4-b.md) | `feat/social-composer` | `composer/` | Private drafts, video upload and publication | [Blocked · draft recovery](../prompts/web4-b-fix.md) |
-| [WEB4-C](../prompts/web4-c.md) | `feat/social-community` | `community/` | Profiles, follows and interactions | [Review pending](../prompts/web4-c-review.md) |
+| [WEB4-A](../prompts/web4-a.md) | `feat/social-feed` | `feed/` | Feed, post detail and playback | [Retest pending](../prompts/web4-a-retest-r4.md) |
+| [WEB4-B](../prompts/web4-b.md) | `feat/social-composer` | `composer/` | Private drafts, video upload and publication | [Retest pending](../prompts/web4-b-retest.md) |
+| [WEB4-C](../prompts/web4-c.md) | `feat/social-community` | `community/` | Profiles, follows and interactions | [Blocked · access and unblock](../prompts/web4-c-fix.md) |
 | [WEB4-INT](../prompts/web4-int.md) | `feat/social-integration` | `integration/` | Authenticated app integration and end-to-end proof | Waiting |
 
 - With four slots start DATA, A, B and C immediately. With two, start DATA and B first to exercise the highest-risk path, then A and C. With one, follow DATA → B → A → C. No role waits for a sibling to start.

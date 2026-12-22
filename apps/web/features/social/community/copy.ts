@@ -126,6 +126,10 @@ const pt = {
     "Vocês deixam de ver os posts um do outro e os follows entre vocês são desfeitos. A pessoa não é avisada.",
   blocked: (handle: string) => `Você bloqueou @${handle}.`,
   unblock: "Desbloquear",
+  unblocking: "Desbloqueando…",
+  unblockUncertain:
+    "Não confirmamos o desbloqueio. Tentar de novo repete o mesmo pedido.",
+  checkingAccess: "Verificando seu acesso…",
   removeFollower: "Remover dos seguidores",
   requestsRow: "Solicitações para seguir",
   savedRow: "Salvos",
@@ -289,6 +293,10 @@ const en: CommunityCopy = {
     "You stop seeing each other's posts and any follows between you end. They aren't notified.",
   blocked: (handle) => `You blocked @${handle}.`,
   unblock: "Unblock",
+  unblocking: "Unblocking…",
+  unblockUncertain:
+    "We couldn't confirm the unblock. Trying again repeats the same request.",
+  checkingAccess: "Checking your access…",
   removeFollower: "Remove from followers",
   requestsRow: "Follow requests",
   savedRow: "Saved",

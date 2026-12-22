@@ -12,7 +12,6 @@ import type {
   PostComment,
   PostReactionKind,
   Profile,
-  ProfileFollowers,
   StatisticsVisibility,
   ProfileVisibility,
 } from "../../../features/social/community/index.ts";
@@ -55,10 +54,14 @@ export class FixtureError extends Error {
   }
 }
 
-export type Method = keyof CommunityClient | "profileFollowers";
+export type Method = keyof CommunityClient;
 
 export type Behavior =
-  | { kind: "hold" }
+  /**
+   * Wait for release. With `snapshot`, the answer is computed at call time,
+   * so a release after a revocation delivers the stale projection.
+   */
+  | { kind: "hold"; snapshot?: boolean }
   | {
       kind: "fail";
       code: string;
@@ -207,7 +210,12 @@ export function createServer() {
     return page(viewer, "followers:" + owner.id, list, first, after);
   }
 
-  function profileView(viewer: string, owner: FixtureMember): Profile {
+  function profileView(
+    viewer: string,
+    owner: FixtureMember,
+    first?: number | null,
+    after?: string | null,
+  ): Profile {
     const content = canViewContent(viewer, owner);
     const isViewer = viewer === owner.id;
     const state = followOf(viewer, owner.id)?.state ?? "NONE";
@@ -224,7 +232,7 @@ export function createServer() {
         content && (isViewer || owner.statisticsVisibility === "AUDIENCE"),
       followerCount: content ? count((f) => f.targetId === owner.id) : null,
       followingCount: content ? count((f) => f.followerId === owner.id) : null,
-      followers: followersOf(viewer, owner),
+      followers: followersOf(viewer, owner, first, after),
       settings: isViewer
         ? { statisticsVisibility: owner.statisticsVisibility }
         : null,
@@ -304,13 +312,24 @@ export function createServer() {
 
   // Operations, as the authenticated viewer.
   const api = {
-    profile(viewer: string, { handle }: { handle: string }) {
+    profile(
+      viewer: string,
+      {
+        handle,
+        followersFirst,
+        followersAfter,
+      }: {
+        handle: string;
+        followersFirst?: number | null;
+        followersAfter?: string | null;
+      },
+    ) {
       const owner = [...members.values()].find(
         (m) => m.handle.toLowerCase() === handle.toLowerCase(),
       );
       if (!owner || owner.suspended || blocked(viewer, owner.id))
         throw new FixtureError("NOT_FOUND");
-      return profileView(viewer, owner);
+      return profileView(viewer, owner, followersFirst, followersAfter);
     },
     profileFollowers(
       viewer: string,
@@ -630,9 +649,7 @@ export function createFixture() {
   const holds = new Map<number, Hold>();
   let holdSerial = 0;
 
-  function clientFor(
-    viewer: string,
-  ): CommunityClient & { profileFollowers: ProfileFollowers } {
+  function clientFor(viewer: string): CommunityClient {
     const run =
       <A extends Record<string, unknown>, R>(
         method: Method,
@@ -691,13 +708,30 @@ export function createFixture() {
             }, behavior.ms);
             return;
           }
+          let snapshot: { result: R } | { error: unknown } | null = null;
+          if (behavior.snapshot) {
+            try {
+              snapshot = { result: apply(args) };
+            } catch (error) {
+              snapshot = { error };
+            }
+          }
           const id = ++holdSerial;
           holds.set(id, {
             id,
             method,
             release: (ok) => {
               holds.delete(id);
-              if (ok) settle();
+              if (ok && snapshot) {
+                if (signal?.aborted) return;
+                if ("error" in snapshot) {
+                  call.outcome = "error";
+                  reject(snapshot.error);
+                } else {
+                  call.outcome = "ok";
+                  resolve(structuredClone(snapshot.result));
+                }
+              } else if (ok) settle();
               else {
                 call.outcome = "lost";
                 reject(new FixtureError("TRANSPORT", { outcome: "unknown" }));
@@ -708,13 +742,13 @@ export function createFixture() {
       };
     const api = server.api;
     return {
-      profile: run("profile", (a: { handle: string }) =>
-        api.profile(viewer, a),
-      ),
-      profileFollowers: run(
-        "profileFollowers",
-        (a: { handle: string; first?: number | null; after?: string | null }) =>
-          api.profileFollowers(viewer, a),
+      profile: run(
+        "profile",
+        (a: {
+          handle: string;
+          followersFirst?: number | null;
+          followersAfter?: string | null;
+        }) => api.profile(viewer, a),
       ),
       followRequests: run(
         "followRequests",

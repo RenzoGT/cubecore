@@ -22,6 +22,7 @@ export type {
 } from "./interactions.ts";
 export { communityCopy } from "./copy.ts";
 export type { CommunityCopy } from "./copy.ts";
+export { profileFollowersFrom } from "./followers.ts";
 export { readFailure } from "./errors.ts";
 export type { Failure } from "./errors.ts";
 export type * from "./types.ts";

@@ -44,22 +44,35 @@ export type ProfileScreenProps = {
   >;
   interactions: Interactions;
   /**
-   * Follower pages after the first. Absent until DATA binds a cursor query
-   * for Profile.followers(first, after): the screen then labels the first
-   * page as partial and offers no dead "load more" control.
+   * Follower pages after the first, for example
+   * `profileFollowersFrom(client)` over DATA's `profile` with
+   * `followersFirst`/`followersAfter`. When absent the screen labels the
+   * first page as partial and offers no dead "load more" control.
    */
   profileFollowers?: ProfileFollowers;
   onNavigate: (destination: Destination) => void;
   onInvalidate?: (change: Change) => void;
   onBack?: () => void;
   changes?: ChangeSource;
+  /**
+   * The session generation. A change, including a same-member rotation,
+   * drops everything on screen and every pending intent before reloading.
+   */
+  session?: string | number;
   createId?: () => string;
   pageSize?: number;
 };
 
 type View =
   | { kind: "loading" }
-  | { kind: "ready"; profile: Profile }
+  /** `run` is the read generation that produced the projection. */
+  | { kind: "ready"; profile: Profile; run: number }
+  /**
+   * Access is being rechecked. Only the neutral discovery fields of the last
+   * authorized projection stay; counts, follow state, privacy, statistics
+   * and followers are withdrawn until the new projection arrives.
+   */
+  | { kind: "checking"; summary: MemberSummary }
   | { kind: "unavailable" }
   | { kind: "error"; message: string }
   | { kind: "blocked"; member: MemberSummary };
@@ -68,6 +81,12 @@ type Followers = {
   list: PagedList<MemberSummary>;
   status: "ready" | "loading" | "error";
   message?: string;
+};
+
+type Unblock = {
+  memberId: string;
+  operationId: string;
+  status: "sending" | "uncertain";
 };
 
 type Pending =
@@ -108,6 +127,7 @@ export function ProfileScreen({
   onInvalidate,
   onBack,
   changes,
+  session,
   createId = uuid,
   pageSize = 20,
 }: ProfileScreenProps) {
@@ -128,28 +148,57 @@ export function ProfileScreen({
   const blockIntent = useRef<{ memberId: string; operationId: string } | null>(
     null,
   );
+  // One unblock intent per viewer, session and member. It keeps its
+  // operation ID until the server answers definitively.
+  const unblockIntent = useRef<Unblock | null>(null);
+  const [unblockState, setUnblockState] = useState<{
+    status: Unblock["status"] | "failed";
+    message?: string;
+  } | null>(null);
   const generation = useRef(0);
+  const loading = useRef(false);
 
   const adopt = useCallback((profile: Profile) => {
-    setView({ kind: "ready", profile });
+    setView({ kind: "ready", profile, run: generation.current });
     setFollowers(seedFollowers(profile));
   }, []);
 
+  /**
+   * Fetch the profile again. "reset" shows a spinner, "withdraw" keeps only
+   * the neutral discovery fields of the given summary, and "refresh" keeps
+   * the owner's own projection (nothing on it can be revoked from them).
+   * Every call aborts and fences all earlier reads.
+   */
   const load = useCallback(
-    async (keep = false) => {
+    async (
+      mode:
+        | { kind: "reset" }
+        | { kind: "withdraw"; summary: MemberSummary }
+        | { kind: "refresh" } = { kind: "reset" },
+    ) => {
       generation.current += 1;
       const run = generation.current;
       request.current?.abort();
       followerRequest.current?.abort();
+      followerRequest.current = null;
       const controller = new AbortController();
       request.current = controller;
-      if (!keep) {
+      loading.current = true;
+      if (mode.kind === "reset") {
         setView({ kind: "loading" });
+        setFollowers(null);
+      } else if (mode.kind === "withdraw") {
+        const { id, handle: summaryHandle, displayName } = mode.summary;
+        setView({
+          kind: "checking",
+          summary: { id, handle: summaryHandle, displayName },
+        });
         setFollowers(null);
       }
       try {
         const profile = await client.profile({ handle }, controller.signal);
-        if (run !== generation.current) return;
+        if (run !== generation.current || controller.signal.aborted) return;
+        loading.current = false;
         if (!profile) {
           setView({ kind: "unavailable" });
           setFollowers(null);
@@ -158,11 +207,20 @@ export function ProfileScreen({
         adopt(profile);
       } catch (error) {
         if (run !== generation.current || isAbort(error)) return;
+        loading.current = false;
         const failure = readFailure(error);
         setFollowers(null);
         if (failure.kind === "unavailable" || failure.kind === "session")
           setView({ kind: "unavailable" });
-        else setView({ kind: "error", message: failureMessage(copy, failure) });
+        // A read has no intent to confirm: say it failed, never "unconfirmed".
+        else
+          setView({
+            kind: "error",
+            message:
+              failure.kind === "rateLimited"
+                ? copy.rateLimited(failure.retryAfterSeconds)
+                : copy.failed,
+          });
       }
     },
     [client, handle, copy, adopt],
@@ -172,33 +230,66 @@ export function ProfileScreen({
     setPending(null);
     setEditing(false);
     setMenuOpen(false);
+    setAnnouncement("");
     blockIntent.current = null;
+    unblockIntent.current = null;
+    setUnblockState(null);
     void load();
     return () => {
       generation.current += 1;
       request.current?.abort();
       followerRequest.current?.abort();
     };
-  }, [load, viewerId]);
+  }, [load, viewerId, session]);
 
   const profile = view.kind === "ready" ? view.profile : null;
+  const readyRun = view.kind === "ready" ? view.run : -1;
+  const shown =
+    view.kind === "ready"
+      ? view.profile
+      : view.kind === "checking"
+        ? view.summary
+        : null;
+
+  /** Recheck access. Anything restricted leaves the screen first. */
+  const revalidate = useCallback(() => {
+    if (profile?.isViewer) return void load({ kind: "refresh" });
+    if (shown) return void load({ kind: "withdraw", summary: shown });
+    return void load();
+  }, [load, profile, shown]);
 
   useChanges(changes, (change) => {
     if (change.kind === "session") {
       generation.current += 1;
       request.current?.abort();
       followerRequest.current?.abort();
+      loading.current = false;
+      blockIntent.current = null;
+      unblockIntent.current = null;
+      setUnblockState(null);
+      setPending(null);
+      setEditing(false);
+      setMenuOpen(false);
       setFollowers(null);
       setView({ kind: "unavailable" });
       return;
     }
     if (
       change.kind === "access" &&
-      (change.memberId === viewerId ||
-        (profile && change.memberId === profile.id))
+      view.kind !== "blocked" &&
+      (change.memberId === viewerId || (shown && change.memberId === shown.id))
     )
-      void load(true);
+      revalidate();
   });
+
+  /**
+   * A follow action returned a projection. Adopt it only for the read it
+   * started from; a newer read, a withdrawal or a rotation wins.
+   */
+  function adoptFromAction(next: Profile, run: number) {
+    if (run !== generation.current || loading.current) return;
+    adopt(next);
+  }
 
   async function loadFollowers(restart = false) {
     if (!profile || !followers || !profileFollowers) return;
@@ -216,8 +307,8 @@ export function ProfileScreen({
       );
       if (run !== generation.current || controller.signal.aborted) return;
       if (!page) {
-        // Access to the content ended: recheck the whole profile.
-        void load(true);
+        // Access to the content ended: withdraw it, then recheck.
+        revalidate();
         return;
       }
       setFollowers({ list: mergePage(list, page, key), status: "ready" });
@@ -226,7 +317,7 @@ export function ProfileScreen({
       const failure = readFailure(error, after !== null);
       if (failure.kind === "staleCursor") return void loadFollowers(true);
       if (failure.kind === "unavailable" || failure.kind === "session")
-        return void load(true);
+        return revalidate();
       setFollowers({
         list: followers.list,
         status: "error",
@@ -249,7 +340,7 @@ export function ProfileScreen({
             list: removeItem(followers.list, member.id, key),
           });
         onInvalidate?.({ kind: "access", memberId: member.id });
-        void load(true);
+        revalidate();
         return true;
       }
       await client.setMemberBlocked({
@@ -275,7 +366,7 @@ export function ProfileScreen({
         blockIntent.current = null;
       if (failure.kind === "unavailable") {
         onInvalidate?.({ kind: "access", memberId: member.id });
-        void load(true);
+        revalidate();
         return true;
       }
       setDialogError(failureMessage(copy, failure));
@@ -303,22 +394,56 @@ export function ProfileScreen({
   }
 
   async function unblock(member: MemberSummary) {
+    const current = unblockIntent.current;
+    // One submission at a time for this intent.
+    if (current?.status === "sending") return;
+    // Retry an unconfirmed unblock with its original operation ID.
+    const intent: Unblock =
+      current?.memberId === member.id
+        ? { ...current, status: "sending" }
+        : { memberId: member.id, operationId: createId(), status: "sending" };
+    unblockIntent.current = intent;
+    setUnblockState({ status: "sending" });
+    const run = generation.current;
     try {
       await client.setMemberBlocked({
-        memberId: member.id,
+        memberId: intent.memberId,
         blocked: false,
-        operationId: createId(),
+        operationId: intent.operationId,
       });
+      if (unblockIntent.current !== intent) return;
+      unblockIntent.current = null;
+      setUnblockState(null);
       onInvalidate?.({ kind: "access", memberId: member.id });
-      void load();
+      if (run === generation.current) void load();
     } catch (error) {
-      if (isAbort(error)) return;
-      setAnnouncement(failureMessage(copy, readFailure(error)));
+      if (unblockIntent.current !== intent) return;
+      const failure = isAbort(error)
+        ? ({ kind: "uncertain" } as const)
+        : readFailure(error);
+      if (failure.kind === "session") {
+        unblockIntent.current = null;
+        setUnblockState(null);
+        setView({ kind: "unavailable" });
+        return;
+      }
+      if (failure.kind === "uncertain") {
+        unblockIntent.current = { ...intent, status: "uncertain" };
+        setUnblockState({
+          status: "uncertain",
+          message: copy.unblockUncertain,
+        });
+        return;
+      }
+      unblockIntent.current = null;
+      setUnblockState({
+        status: "failed",
+        message: failureMessage(copy, failure),
+      });
     }
   }
 
-  const title =
-    view.kind === "ready" ? "@" + view.profile.handle : "@" + handle;
+  const title = shown ? "@" + shown.handle : "@" + handle;
   const other = profile && !profile.isViewer ? profile : null;
 
   return (
@@ -412,12 +537,44 @@ export function ProfileScreen({
           </Button>
         </div>
       )}
+      {view.kind === "checking" && (
+        <>
+          <div className="cm-profile-head">
+            <Avatar
+              initials={initials(view.summary.displayName)}
+              className="cc-avatar cm-avatar-large"
+            />
+          </div>
+          <div className="cm-profile-identity">
+            <p className="cm-profile-name">{view.summary.displayName}</p>
+            <p className="cm-profile-meta">
+              <span className="cm-handle">@{view.summary.handle}</span>
+            </p>
+          </div>
+          <div className="cm-state" role="status" data-checking>
+            <span className="cc-spinner" aria-hidden="true" />
+            <span>{copy.checkingAccess}</span>
+          </div>
+        </>
+      )}
       {view.kind === "blocked" && (
         <div className="cm-state">
           <h2>{copy.blocked(view.member.handle)}</h2>
-          <Button variant="secondary" onClick={() => void unblock(view.member)}>
-            {copy.unblock}
+          <Button
+            variant="secondary"
+            aria-disabled={unblockState?.status === "sending" || undefined}
+            data-pending={unblockState?.status === "sending" || undefined}
+            onClick={() => void unblock(view.member)}
+          >
+            {unblockState?.status === "uncertain"
+              ? copy.retry
+              : unblockState?.status === "sending"
+                ? copy.unblocking
+                : copy.unblock}
           </Button>
+          <p className="cm-muted" role="status">
+            {unblockState?.message ?? ""}
+          </p>
         </div>
       )}
 
@@ -444,7 +601,7 @@ export function ProfileScreen({
                   interactions={interactions}
                   locale={locale}
                   size="large"
-                  onProfile={adopt}
+                  onProfile={(next) => adoptFromAction(next, readyRun)}
                 />
               )}
             </div>

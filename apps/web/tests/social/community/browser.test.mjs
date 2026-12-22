@@ -1240,7 +1240,7 @@ test("followers: first page vs complete list, injected cursor capability, stale 
   // With the capability: pages until complete, restart after a stale cursor.
   await render(page, { followersCapability: true, generation: 2 });
   await page.getByRole("button", { name: "Carregar mais" }).waitFor();
-  await queue(page, "profileFollowers", {
+  await queue(page, "profile", {
     kind: "fail",
     code: "BAD_USER_INPUT",
   });
@@ -1248,9 +1248,14 @@ test("followers: first page vs complete list, injected cursor capability, stale 
   await settle(page);
   await page.getByRole("button", { name: "Carregar mais" }).click();
   await page.getByText("Fim da lista.").waitFor();
-  const pages = (await calls(page, "profileFollowers")).map(
-    (c) => c.args.after ?? null,
-  );
+  // Follower pages go through DATA's profile(handle, followersFirst,
+  // followersAfter), never with an operation ID.
+  const pages = (await calls(page, "profile"))
+    .filter((c) => c.args.followersFirst != null)
+    .map((c) => {
+      assert.equal(c.args.operationId, undefined);
+      return c.args.followersAfter ?? null;
+    });
   assert.equal(pages.length, 3);
   assert.notEqual(pages[0], null);
   assert.equal(pages[1], null, "restarts with a null cursor");
@@ -1269,6 +1274,318 @@ test("followers: first page vs complete list, injected cursor capability, stale 
       after: first.pageInfo.endCursor,
     }),
     /BAD_USER_INPUT|INVALID_INPUT/u,
+  );
+});
+
+// C1 · Restricted projections leave the screen on the access change itself,
+// before any revalidation answers, and late answers never restore them.
+async function surface(page) {
+  return page.evaluate(() => {
+    const root = document.querySelector(".cm-profile");
+    return {
+      rows: root.querySelectorAll(".cm-member").length,
+      counts: root.querySelectorAll(".cm-counts").length,
+      sections: root.querySelectorAll(".cm-section").length,
+      follow: root.querySelectorAll(".cm-follow-button").length,
+      privacy: root.querySelectorAll(".cm-private, .cm-chip").length,
+      menu: root.querySelectorAll('[aria-label="Mais opções"]').length,
+      checking: !!root.querySelector("[data-checking]"),
+      title: root.querySelector("h1").textContent,
+    };
+  });
+}
+const nothingRestricted = {
+  rows: 0,
+  counts: 0,
+  sections: 0,
+  follow: 0,
+  privacy: 0,
+  menu: 0,
+};
+const holdsOf = (page) => fx(page, () => window.communityFixture.holds());
+const releaseHold = (page, id, ok = true) =>
+  fx(page, ([i, o]) => window.communityFixture.release(i, o), [id, ok]);
+const frames = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
+async function nextHold(page, before) {
+  await until(
+    page,
+    (n) => window.communityFixture.holds().length > n,
+    before.length,
+  );
+  const all = await holdsOf(page);
+  return all.find((h) => !before.some((b) => b.id === h.id));
+}
+/** The accessibility tree of the profile, without follower names or counts. */
+async function assertTreeWithdrawn(page) {
+  const tree = await page.locator(".cm-profile").ariaSnapshot();
+  for (const name of ["Otto Maia", "Zoe Pires", "seguidores", "Seguidores"])
+    assert.ok(!tree.includes(name), `${name} left in the accessibility tree`);
+  return tree;
+}
+
+/** Bia, an approved follower, on Ada's private profile with 20 rows. */
+async function biaOnAda(t, view = {}) {
+  const opened = await open(t, {});
+  await approveBia(opened.page);
+  await render(opened.page, {
+    screen: "profile",
+    viewer: "b",
+    handle: "ada",
+    generation: 1,
+    ...view,
+  });
+  await until(
+    opened.page,
+    () => document.querySelectorAll(".cm-profile .cm-member").length === 20,
+  );
+  return opened;
+}
+
+test("C1: access loss withdraws rows at once; held and late reads never restore them (delayed and denied)", async (t) => {
+  const { page } = await biaOnAda(t);
+  // A follower page is in flight with a projection taken while authorized.
+  await queue(page, "profile", { kind: "hold", snapshot: true });
+  await page.getByRole("button", { name: "Carregar mais" }).click();
+  const oldPage = await nextHold(page, []);
+  // Ada removes Bia, and the revalidation read is held.
+  await as(page, "a", "removeFollower", { memberId: bia.id });
+  await queue(page, "profile", { kind: "hold" });
+  await emit(page, { kind: "access", memberId: ada.id });
+  await frames(page);
+  const during = await surface(page);
+  assert.deepEqual(
+    { ...during, checking: undefined, title: undefined },
+    { ...nothingRestricted, checking: undefined, title: undefined },
+    "withdrawn before revalidation answers",
+  );
+  assert.equal(during.checking, true);
+  assert.equal(during.title, "@ada");
+  const tree = await assertTreeWithdrawn(page);
+  assert.match(tree, /Ada Cuber/u, "neutral discovery fields stay");
+  assert.match(tree, /Verificando seu acesso/u);
+  // The obsolete follower page was aborted; releasing it changes nothing.
+  const followerCall = (await calls(page, "profile")).find(
+    (c) => c.args.followersFirst != null,
+  );
+  assert.equal(followerCall.outcome, "aborted");
+  await releaseHold(page, oldPage.id);
+  await frames(page);
+  assert.equal((await surface(page)).rows, 0, "late page cannot restore rows");
+  // The revalidation answers: denied.
+  const [revalidation] = await holdsOf(page);
+  await releaseHold(page, revalidation.id);
+  await page.getByRole("heading", { name: "Este perfil é privado" }).waitFor();
+  const after = await surface(page);
+  assert.equal(after.rows, 0);
+  assert.equal(after.counts, 0);
+  assert.equal(after.checking, false);
+  await assertTreeWithdrawn(page);
+});
+
+test("C1: failed revalidation shows no stale content; retry recovers an authorized projection", async (t) => {
+  const { page } = await biaOnAda(t);
+  await queue(page, "profile", { kind: "hold" });
+  await emit(page, { kind: "access", memberId: bia.id });
+  const held = await nextHold(page, []);
+  await frames(page);
+  assert.equal((await surface(page)).rows, 0);
+  await assertTreeWithdrawn(page);
+  await releaseHold(page, held.id, false);
+  await page.getByText("Não foi possível concluir. Tente de novo.").waitFor();
+  assert.deepEqual(
+    { ...(await surface(page)), checking: undefined, title: undefined },
+    { ...nothingRestricted, checking: undefined, title: undefined },
+  );
+  // Bia is still approved, so the retry restores exactly the first page.
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+  await until(
+    page,
+    () => document.querySelectorAll(".cm-profile .cm-member").length === 20,
+  );
+  const ids = await page
+    .locator(".cm-profile .cm-member")
+    .evaluateAll((n) => n.map((e) => e.dataset.member));
+  assert.equal(new Set(ids).size, 20);
+  assert.equal((await surface(page)).counts, 1);
+});
+
+test("C1: an unavailable or empty continuation withdraws before rechecking", async (t) => {
+  for (const continuation of [
+    { kind: "delay", ms: 1 },
+    { kind: "fail", code: "NOT_FOUND" },
+  ]) {
+    const { page } = await biaOnAda(t);
+    // Revoked on the server, with no invalidation delivered yet.
+    await as(page, "a", "removeFollower", { memberId: bia.id });
+    await queue(page, "profile", continuation, { kind: "hold" });
+    await page.getByRole("button", { name: "Carregar mais" }).click();
+    const held = await nextHold(page, []);
+    await frames(page);
+    const during = await surface(page);
+    assert.equal(during.rows, 0, `${continuation.kind}: rows withdrawn`);
+    assert.equal(during.counts, 0);
+    assert.equal(during.checking, true);
+    await assertTreeWithdrawn(page);
+    await releaseHold(page, held.id);
+    await page
+      .getByRole("heading", { name: "Este perfil é privado" })
+      .waitFor();
+    assert.equal((await surface(page)).rows, 0);
+  }
+});
+
+test("C1: same-member session rotation and navigation fence late initial and page responses", async (t) => {
+  const { page } = await biaOnAda(t);
+  // Rotation while a follower page is held with an authorized snapshot.
+  await queue(page, "profile", { kind: "hold", snapshot: true });
+  await page.getByRole("button", { name: "Carregar mais" }).click();
+  const oldPage = await nextHold(page, []);
+  await queue(page, "profile", { kind: "hold" });
+  await render(page, { session: 1 });
+  const fresh = await nextHold(page, [oldPage]);
+  await frames(page);
+  assert.equal((await surface(page)).rows, 0, "rotation drops the rows");
+  await page.getByText("Carregando", { exact: true }).waitFor();
+  await assertTreeWithdrawn(page);
+  await releaseHold(page, oldPage.id);
+  await frames(page);
+  assert.equal((await surface(page)).rows, 0);
+  await releaseHold(page, fresh.id);
+  await until(
+    page,
+    () => document.querySelectorAll(".cm-profile .cm-member").length === 20,
+  );
+  // Navigation: a held initial read of another profile cannot land after a
+  // newer navigation, and the old profile's rows leave at once.
+  await queue(page, "profile", { kind: "hold", snapshot: true });
+  await render(page, { handle: "biacosta" });
+  const stale = await nextHold(page, []);
+  await frames(page);
+  const moving = await surface(page);
+  assert.equal(moving.rows, 0);
+  assert.equal(moving.title, "@biacosta");
+  await render(page, { handle: "caio" });
+  await page.locator(".cm-profile-name", { hasText: "Caio Prado" }).waitFor();
+  await releaseHold(page, stale.id);
+  await frames(page);
+  assert.equal(
+    await page.locator(".cm-profile-name").textContent(),
+    "Caio Prado",
+    "the late read of @biacosta is fenced",
+  );
+  assert.equal(await page.locator("h1").textContent(), "@caio");
+});
+
+// C2 · One unblock intent per viewer, session and member.
+test("C2: unblock is serialized and replays its operation ID after a lost acknowledgement", async (t) => {
+  const { page } = await open(t, {
+    screen: "profile",
+    viewer: "c",
+    handle: "biacosta",
+  });
+  await page.getByRole("button", { name: "Mais opções" }).click();
+  await page.getByRole("button", { name: "Bloquear" }).click();
+  const dialog = page.getByRole("dialog", { name: "Bloquear @biacosta?" });
+  await dialog.getByRole("button", { name: "Bloquear" }).click();
+  await page
+    .getByRole("heading", { name: "Você bloqueou @biacosta." })
+    .waitFor();
+  const unblockButton = page.locator(".cm-state .cc-button");
+  // Delayed acknowledgement: rapid activation sends one request.
+  await queue(page, "setMemberBlocked", { kind: "hold" });
+  await unblockButton.click();
+  const held = await nextHold(page, []);
+  const unblockCalls = async () =>
+    (await calls(page, "setMemberBlocked")).filter(
+      (c) => c.args.blocked === false,
+    );
+  await unblockButton.click({ force: true });
+  await frames(page);
+  assert.equal((await unblockCalls()).length, 1, "one submission in flight");
+  await unblockButton.press("Enter");
+  assert.equal(await unblockButton.getAttribute("aria-disabled"), "true");
+  assert.equal(await unblockButton.textContent(), "Desbloqueando…");
+  let unblocks = await unblockCalls();
+  assert.equal(unblocks.length, 1, "one submission while in flight");
+  // Lost before the server applied it: unconfirmed, focus stays.
+  await releaseHold(page, held.id, false);
+  await page
+    .getByText(
+      "Não confirmamos o desbloqueio. Tentar de novo repete o mesmo pedido.",
+    )
+    .waitFor();
+  assert.equal(await unblockButton.textContent(), "Tentar de novo");
+  assert.equal(
+    await page.evaluate(() => document.activeElement.className),
+    "cc-button",
+  );
+  // Lost after the server applied it.
+  await queue(page, "setMemberBlocked", { kind: "lose" });
+  await unblockButton.click();
+  await until(
+    page,
+    () =>
+      window.communityFixture
+        .calls("setMemberBlocked")
+        .filter((c) => c.args.blocked === false && c.outcome).length === 2,
+  );
+  assert.deepEqual((await inspect(page)).blocks, [], "applied on the server");
+  assert.equal(await unblockButton.textContent(), "Tentar de novo");
+  // The retry replays the same intent and the server answers idempotently.
+  await unblockButton.click();
+  await page.locator(".cm-counts").waitFor();
+  unblocks = await unblockCalls();
+  assert.equal(unblocks.length, 3);
+  for (const call of unblocks.slice(1))
+    assert.deepEqual(call.args, unblocks[0].args, "same member, state and ID");
+  assert.deepEqual((await log(page)).invalidations.at(-1), {
+    kind: "access",
+    memberId: bia.id,
+  });
+});
+
+test("C2: a session rotation drops an unconfirmed unblock without sending it again", async (t) => {
+  const { page } = await open(t, {
+    screen: "profile",
+    viewer: "c",
+    handle: "biacosta",
+  });
+  await page.getByRole("button", { name: "Mais opções" }).click();
+  await page.getByRole("button", { name: "Bloquear" }).click();
+  await page
+    .getByRole("dialog", { name: "Bloquear @biacosta?" })
+    .getByRole("button", { name: "Bloquear" })
+    .click();
+  await page
+    .getByRole("heading", { name: "Você bloqueou @biacosta." })
+    .waitFor();
+  await queue(page, "setMemberBlocked", { kind: "hold" });
+  await page.locator(".cm-state .cc-button").click();
+  const held = await nextHold(page, []);
+  await releaseHold(page, held.id, false);
+  await page.getByRole("button", { name: "Tentar de novo" }).waitFor();
+  await render(page, { session: 1 });
+  await page.getByRole("heading", { name: "Perfil indisponível" }).waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "Tentar de novo" }).count(),
+    0,
+  );
+  await frames(page);
+  assert.equal(
+    (await calls(page, "setMemberBlocked")).filter(
+      (c) => c.args.blocked === false,
+    ).length,
+    1,
+    "nothing replayed for the new session",
+  );
+  assert.deepEqual(
+    (await inspect(page)).blocks,
+    [`${caio.id}>${bia.id}`],
+    "the unapplied unblock stays unapplied",
   );
 });
 

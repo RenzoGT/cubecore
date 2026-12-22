@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate } from "node:timers";
 import { readFailure } from "../../../features/social/community/errors.ts";
+import { profileFollowersFrom } from "../../../features/social/community/followers.ts";
 import { createInteractions } from "../../../features/social/community/interactions.ts";
 import {
   appendOnce,
@@ -400,4 +401,34 @@ test("follows: one request per member, authoritative state, access invalidation"
   await lost;
   assert.equal(store.followView(bia.id).uncertain, "unfollow");
   assert.equal(store.followView(bia.id).state, "ACCEPTED");
+});
+
+test("follower pages use DATA's profile(handle, followersFirst, followersAfter) and fail closed", async () => {
+  const sent = [];
+  const page = {
+    nodes: [{ id: "m1", handle: "m1", displayName: "M1" }],
+    pageInfo: { endCursor: "c2", hasNextPage: true },
+  };
+  const answers = [{ followers: page }, { followers: null }, null];
+  const followers = profileFollowersFrom({
+    profile: async (args, signal) => {
+      sent.push({ args, signal });
+      return answers.shift();
+    },
+  });
+  const signal = new AbortController().signal;
+  assert.deepEqual(
+    await followers({ handle: "ada", first: 10, after: "c1" }, signal),
+    page,
+  );
+  assert.deepEqual(sent[0].args, {
+    handle: "ada",
+    followersFirst: 10,
+    followersAfter: "c1",
+  });
+  assert.equal(sent[0].signal, signal);
+  assert.equal(Object.hasOwn(sent[0].args, "operationId"), false);
+  // Restricted followers and a missing profile both end the list.
+  assert.equal(await followers({ handle: "ada", first: 10 }), null);
+  assert.equal(await followers({ handle: "ada", first: 10 }), null);
 });

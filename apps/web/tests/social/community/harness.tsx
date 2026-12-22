@@ -11,6 +11,7 @@ import {
   FollowRequests,
   PostActions,
   ProfileScreen,
+  profileFollowersFrom,
   ReactionList,
 } from "../../../features/social/community/index.ts";
 import type {
@@ -46,6 +47,8 @@ type View = {
   postId: string;
   postIds: string[];
   generation: number;
+  /** Session generation passed to ProfileScreen without a remount. */
+  session: number;
   followersCapability: boolean;
   pageSize: number;
   theme: "light" | "dark";
@@ -60,6 +63,7 @@ const initial: View = {
   postId: adaPostId,
   postIds: [biaPostId, luPostId, adaPostId],
   generation: 0,
+  session: 0,
   followersCapability: true,
   pageSize: 20,
   theme: "light",
@@ -264,14 +268,17 @@ function App() {
     }
     case "profile":
       content = (
+        // Not keyed by handle: navigation and session rotation reuse the
+        // mounted screen, the harder case for fencing late responses.
         <ProfileScreen
-          key={key + view.handle}
+          key={key}
           {...shared}
           handle={view.handle}
+          session={view.session}
           client={client}
           interactions={interactions}
           profileFollowers={
-            view.followersCapability ? client.profileFollowers : undefined
+            view.followersCapability ? profileFollowersFrom(client) : undefined
           }
           onBack={
             view.back

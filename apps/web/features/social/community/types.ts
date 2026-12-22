@@ -115,8 +115,16 @@ type Page = { first?: number | null; after?: string | null };
  * operationId arguments are sent.
  */
 export type CommunityClient = {
+  /**
+   * Accepted DATA `Profile($handle, $followersFirst, $followersAfter)`.
+   * Without the follower arguments the server returns its default page.
+   */
   profile(
-    args: { handle: string },
+    args: {
+      handle: string;
+      followersFirst?: number | null;
+      followersAfter?: string | null;
+    },
     signal?: AbortSignal,
   ): Promise<Profile | null>;
   followRequests(
@@ -176,10 +184,8 @@ export type CommunityClient = {
 };
 
 /**
- * Follower pages beyond the first. NOT in DATA at 393905b: its Profile
- * query selects `followers` with default arguments only. INT injects this
- * once DATA binds a cursor query (see the review README). Resolves null
- * when the viewer can no longer see the profile content.
+ * Follower pages beyond the first, normally `profileFollowersFrom(client)`.
+ * Resolves null when the viewer can no longer see the profile content.
  */
 export type ProfileFollowers = (
   args: { handle: string } & Page,

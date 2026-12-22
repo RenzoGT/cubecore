@@ -4,7 +4,27 @@ Task: WEB4-C from `docs/harness/prompts/web4-c.md` (planning revision f4cc54a, r
 Branch `feat/social-community`, base `488cbe3bce7ba502245e564cc97547424740cbe2` (accepted BE4 baseline, before motion integration).
 Head: the commit that adds this file. Run `git log -1 origin/feat/social-community` and compare it with the head reported in the handoff.
 
-Status: correction WEB4-C-FIX delivered for independent review on draft PR #46. Nothing is merged, deployed or bound to a real transport. No planning, sibling, motion or main branch was merged into this branch. The pending revisions b3323ae (A) and 393905b (DATA) were read with `git show` only, and the accepted DATA binding was exercised only in a disposable merge with main (below). Nothing was imported or copied from them.
+Status: correction round 2 (WEB4-C-FIX-R2) delivered for independent retest on draft PR #46. Nothing is merged, deployed or bound to a real transport. No planning, sibling, motion or main branch was merged into this branch. The pending revisions b3323ae (A) and 393905b (DATA) were read with `git show` only, and the accepted DATA binding was exercised only in a disposable merge with main (below). Nothing was imported or copied from them.
+
+## WEB4-C-FIX-R2 · Reads before the target is known, screen-bound mutations
+
+Packet `docs/harness/prompts/web4-c-fix-r2.md` (planning revision 8852823), retest `docs/harness/reviews/web4-c-retest.md` (6fd0225), both read with `git show`. The branch resumed at `c642d110c87cf08f1a7eeab776d224ae43007b70`, which had no newer commits, and gained normal commits only.
+
+- **C1 (P1), reads before the target ID is known.** The access listener used to match only the viewer or the profile already on screen, so a change naming A while A's first read was still loading was ignored and the stale authorized answer rendered. Now the screen remembers the profile ID behind the current handle once a read reports it. Until then, an access change that arrives while a read is in flight is treated as relevant: synchronously it bumps the read generation, aborts the profile and follower reads, keeps the loading state (or withdraws a known projection to its neutral fields) and queues one recheck in a microtask. Decisions read refs, not render state, so changes that arrive before React renders still see the latest view. A burst of changes produces one read, and once the target is known, changes for unrelated members read nothing. A stale answer, even from a transport that ignores cancellation, fails the generation check and never reaches the DOM or the accessibility tree. Access messages still carry only `{ kind, memberId }`.
+- **C2 (P2), mutations bound to their screen.** Each lifetime of the screen (one viewer, session and handle) owns an `AbortController`. `setMemberBlocked` (block and unblock), `removeFollower` and `updateProfile` receive its signal. Cleanup on unmount, viewer change, session rotation or navigation aborts it, bumps the lifetime and retires the block and unblock intents and any queued recheck. Completion and error paths check the lifetime, the signal and, for unblock, the current intent before any observable effect, so a late success or failure from the outgoing screen emits no invalidation, triggers no read, moves no focus and sets no state, even when the client ignores the abort. Within an active lifetime nothing changed: one unblock in flight, the same ID and arguments on an explicit retry after an unknown outcome, and fresh IDs for new intents.
+
+Before and after, the six round 2 browser regressions ran against `c642d11` (with this round's test folder copied in) and against this correction:
+
+| Regression (`node --test-name-pattern '^R2' …browser.test.mjs <tools>`)           | `c642d11`                                                                    | This correction |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------- |
+| R2 C1 access change during the initial read, stale success released, fresh denial | Fail: no fresh read started, and the stale projection rendered when released | Pass            |
+| R2 C1 rapid invalidations, failed fresh read, retry recovers                      | Fail: five events sent five reads                                            | Pass            |
+| R2 C1 same-member session rotation during the initial read                        | Pass (kept as a regression)                                                  | Pass            |
+| R2 C2 committed unblock answered after an account-switch remount                  | Fail: one extra access invalidation from the outgoing screen                 | Pass            |
+| R2 C2 late success or failure after unmount, navigation or rotation               | Fail: unmount then late success emitted an invalidation                      | Pass            |
+| R2 C2 distinct unblock intents get fresh IDs                                      | Pass (kept as a regression)                                                  | Pass            |
+
+Transport evidence: in the merge with main, `data-binding.test.mjs` also runs the real DATA client against a held `SetMemberBlocked` acknowledgement whose fetch ignores the signal. With C's scoped signal aborted, the call rejects with `AbortError` and the result is never delivered. After a session rotation it rejects with `SESSION_CHANGED`. Each case wrote once. The browser suite uses the fixture client, which records whether a signal was passed and fired.
 
 ## WEB4-C-FIX · Access withdrawal and unblock replay
 
@@ -39,7 +59,7 @@ Only the exclusive paths. No root, lockfile, dependency, route, global style, au
   - `post-actions.tsx`, `reaction-list.tsx`, `follow-button.tsx`, `comment-thread.tsx`, `profile-screen.tsx`, `follow-requests.tsx`, `member-row.tsx` and `dialog.tsx` are the components.
   - `copy.ts`, `format.ts` and `hooks.ts` hold PT-BR/EN copy, relative times and the store hooks.
   - `community.css` holds the scoped `cm-` styles. The components import it the way `training-app.tsx` imports its CSS.
-- `apps/web/tests/social/community/` holds the unit suite, the browser suite, the DATA fetch-boundary suite `data-binding.test.mjs` (it skips when `features/social/data` is absent, as on this branch), the typed fixture server and client, the loopback harness (`server.mjs`, `harness.tsx`, `harness.css`) and the evidence `capture.mjs`. Nothing here is reachable from an app route.
+- `apps/web/tests/social/community/` holds the unit suite, the browser suite, the DATA fetch-boundary suite `data-binding.test.mjs` (six cases; it skips when `features/social/data` is absent, as on this branch), the typed fixture server and client, the loopback harness (`server.mjs`, `harness.tsx`, `harness.css`) and the evidence `capture.mjs`. Nothing here is reachable from an app route.
 - `apps/web/review/WEB4-C/` holds this README and `captures/`.
 
 ## Integration map (for INT)
@@ -95,7 +115,7 @@ The accepted DATA binding (`5c5af14`, merged in PR #36) pages `Profile.followers
 
 - A `null` profile or `null` followers ends the list: C withdraws the rows and rechecks the profile.
 - Without the capability, C shows the server's first page and says it is only the first page ("Mostrando os primeiros N. A lista completa ainda não está disponível aqui."). It never says "end of list" unless `hasNextPage` is false. There is no dead "load more" control.
-- `data-binding.test.mjs` runs the real DATA client and wire encoding at the fetch boundary against a synthetic peer: default page 20 then 3, explicit pages 10/10/3 with the same 23 members, restricted followers between pages, and `INVALID_INPUT`/`INVALID_CURSOR` for a stale cursor.
+- `data-binding.test.mjs` runs the real DATA client and wire encoding at the fetch boundary against a synthetic peer: default page 20 then 3, explicit pages 10/10/3 with the same 23 members, restricted followers between pages, and `INVALID_INPUT`/`INVALID_CURSOR` for a stale cursor. Two more cases cover caller abort and session rotation of a held `setMemberBlocked` acknowledgement.
 
 ### Motion
 
@@ -127,28 +147,31 @@ npm install --prefix /tmp/community-tools --no-package-lock --no-audit --no-fund
   esbuild@0.25.12 playwright@1.58.2 axe-core@4.11.1
 ```
 
-Two trees, both from fetched origin: the exact pushed head of `feat/social-community` in a clean detached checkout, and a disposable `git merge --no-commit --no-ff <head>` staged on `origin/main` `b65fa177ed63e0c37ea1cfa5695f28746bdb1e44` (accepted DATA, WEB-MOTION and training changes). Nothing from the merge was committed or pushed. Both Next production builds (inside `pnpm verify`) finished before the browser suites. `<tools>` is `/tmp/community-tools`.
+Two trees, both from fetched origin: the exact head of `feat/social-community` in a clean detached checkout, and a disposable `git merge --no-commit --no-ff <head>` staged on `origin/main` `13ae4f7dbd5b3f1107df2aeb222c8816a28593da` (accepted DATA, Feed, composer, WEB-MOTION and training changes). Nothing from the merge was committed or pushed. Both Next production builds (inside `pnpm verify`) finished before the browser suites. `<tools>` is `/tmp/community-tools`. In the merge, a skip of `data-binding.test.mjs` would not count as a pass: all six cases must run.
 
-| Command                                                                                                | Exact head             | Merge with main        |
-| ------------------------------------------------------------------------------------------------------ | ---------------------- | ---------------------- |
-| `pnpm install --frozen-lockfile`                                                                       | 0                      | 0                      |
-| `pnpm verify`                                                                                          | 0                      | 0                      |
-| `git diff --cached --check`                                                                            | 0                      | 0                      |
-| `pnpm --filter web test:training`                                                                      | 0, 54 passed           | 0, 59 passed           |
-| `node --test apps/web/tests/social/community/unit.test.mjs`                                            | 0, 14 passed           | 0, 14 passed           |
-| `node --test apps/web/tests/social/community/data-binding.test.mjs`                                    | 0, 4 skipped (no DATA) | 0, 4 passed            |
-| `node apps/web/tests/social/community/browser.test.mjs <tools>`                                        | 0, 31 passed           | 0, 31 passed           |
-| `node apps/web/tests/web2.test.mjs <tools>`                                                            | 0, 11 passed           | 0, 11 passed           |
-| `node apps/web/tests/web2-ui.test.mjs <tools>`                                                         | 0, 8 passed, 1 skipped | 0, 8 passed, 1 skipped |
-| `node apps/web/tests/post-drafts/browser.test.mjs <tools>`                                             | 0, 5 passed            | 0, 5 passed            |
-| `node apps/web/tests/training/browser.test.mjs <tools>`                                                | 0, 7 passed            | 0, 7 passed            |
-| `node apps/web/tests/training/be2-browser.test.mjs <tools>`                                            | 0, 2 passed            | 0, 2 passed            |
-| `node apps/web/scripts/generate-social.mjs --check`                                                    | not in tree            | 0                      |
-| `node --test apps/web/tests/social/data/unit.test.mjs`                                                 | not in tree            | 0, 14 passed           |
-| Scratch strict `tsc --noEmit` assigning `SocialClient` to `CommunityClient` and `profileFollowersFrom` | not in tree            | 0 (file not kept)      |
-| `node apps/web/tests/social/community/capture.mjs <tools> <out>`                                       | 0                      |                        |
+| Command                                                                                                | Exact head                                              | Merge with main        |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- | ---------------------- |
+| `pnpm install --frozen-lockfile`                                                                       | 0                                                       | 0                      |
+| `pnpm verify`                                                                                          | 0                                                       | 0                      |
+| `git diff --check 488cbe3 HEAD` / `git diff --cached --check`                                          | 0                                                       | 0                      |
+| `pnpm --filter web test:training`                                                                      | 0, 54 passed                                            | 0, 59 passed           |
+| `node --test apps/web/tests/social/community/unit.test.mjs`                                            | 0, 14 passed                                            | 0, 14 passed           |
+| `node --test apps/web/tests/social/community/data-binding.test.mjs`                                    | 0, 6 skipped (no DATA, not a pass)                      | 0, 6 passed            |
+| `node apps/web/tests/social/community/browser.test.mjs <tools>`                                        | 0, 37 passed                                            | 0, 37 passed           |
+| `node apps/web/tests/web2.test.mjs <tools>`                                                            | 0, 11 passed                                            | 0, 11 passed           |
+| `node apps/web/tests/web2-ui.test.mjs <tools>`                                                         | 0, 8 passed, 1 skipped (capture needs an output folder) | 0, 8 passed, 1 skipped |
+| `node apps/web/tests/post-drafts/browser.test.mjs <tools>`                                             | 0, 5 passed                                             | 0, 5 passed            |
+| `node apps/web/tests/training/browser.test.mjs <tools>`                                                | 0, 7 passed                                             | 0, 7 passed            |
+| `node apps/web/tests/training/be2-browser.test.mjs <tools>`                                            | 0, 2 passed                                             | 0, 2 passed            |
+| `node apps/web/scripts/generate-social.mjs --check`                                                    | not in tree                                             | 0                      |
+| `node --test apps/web/tests/social/data/unit.test.mjs`                                                 | not in tree                                             | 0, 14 passed           |
+| `node --test apps/web/tests/social/feed/unit.test.mjs`                                                 | not in tree                                             | 0, 16 passed           |
+| `node --test apps/web/tests/social/feed/media-scope.test.mjs`                                          | not in tree                                             | 0, 5 passed            |
+| `node apps/web/tests/social/feed/browser.test.mjs <tools>`                                             | not in tree                                             | 0, 37 passed           |
+| `node apps/web/tests/social/composer/browser.test.mjs <tools>`                                         | not in tree                                             | 0, 18 passed           |
+| Scratch strict `tsc --noEmit` assigning `SocialClient` to `CommunityClient` and `profileFollowersFrom` | not in tree                                             | 0 (file not kept)      |
 
-Before and after: `node --test-name-pattern 'C1|C2' apps/web/tests/social/community/browser.test.mjs <tools>` ran in a detached checkout of `263c302` with this correction's test folder copied in and the harness's `profileFollowersFrom` import replaced by the same three-line adapter inline. It exited 1 with the six failures listed above. On the corrected head the same command exits 0.
+Before and after: the round 2 command above ran in a detached checkout of `c642d11` after `pnpm install --frozen-lockfile`, with this round's test folder copied in. It exited 1 with the four failures listed in the round 2 table. The round 1 before/after (six failures on `263c302`) is in the WEB4-C-FIX section above.
 
 The harness bundles the production components with esbuild (production React) and serves them on `127.0.0.1` at a dynamic port. It accepts only GET and HEAD, checks the Host header and sends a strict CSP with `no-store`. `pnpm verify` runs the Next production build before the browser suites.
 
@@ -166,7 +189,7 @@ All accounts and content are synthetic: Ada (A, private owner), Bia (B, public m
 - **Fixtures:** the typed fixture server enforces follow state, privacy, blocks, author-only reactions, one reply level, idempotent operation IDs and viewer-bound cursors. It is not the Go service.
 - **Real local services:** none. No run against the Go API or PostgreSQL for C. INT should repeat the flows against BE4 once DATA's transport is bound.
 - **Missing devices:** no physical phone, no iOS Safari and no screen reader run. Long press on iOS (`-webkit-touch-callout`, text selection) and VoiceOver announcements of the live status are untested.
-- **Skipped:** on this branch `data-binding.test.mjs` skips its four cases because DATA is not in C's base. They run in the merge with main. The WEB2-UI capture case skips without an output folder. Nothing else is skipped. Axe runs with `region` and `page-has-heading-one` disabled for the slot harness only. The profile and requests screens assert exactly one `h1` themselves.
+- **Skipped:** on this branch `data-binding.test.mjs` skips its six cases because DATA is not in C's base. That skip is not evidence: all six run and pass in the merge with main. The WEB2-UI capture case skips without an output folder. Nothing else is skipped. Axe runs with `region` and `page-has-heading-one` disabled for the slot harness only. The profile and requests screens assert exactly one `h1` themselves.
 
 ### Layout, safe areas and focus
 
@@ -185,4 +208,4 @@ All accounts and content are synthetic: Ada (A, private owner), Bia (B, public m
 
 ## Rollback
 
-Delete the three exclusive directories, or revert the WEB4-C commits on `feat/social-community`. To drop only the correction, revert the WEB4-C-FIX commits, which brings back the reviewed C1 and C2 defects. Nothing else references these paths until INT binds them, and there is no migration.
+Delete the three exclusive directories, or revert the WEB4-C commits on `feat/social-community`. To drop only a correction, revert its commits: WEB4-C-FIX-R2 brings back the retest's C1 and C2 cases, WEB4-C-FIX also the original review's. Nothing else references these paths until INT binds them, and there is no migration.

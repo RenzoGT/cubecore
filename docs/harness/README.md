@@ -1,6 +1,6 @@
 # CubeCore delivery harness
 
-**Next · [WEB4 parallel delivery](web4/README.md).** [DATA merged](https://github.com/RenzoGT/cubecore/pull/36). [B merged](https://github.com/RenzoGT/cubecore/pull/43). [A merged](https://github.com/RenzoGT/cubecore/pull/39). [C is blocked on session invalidation](prompts/web4-c-fix-r3.md). [WEB-MOTION passed R2](reviews/web-motion-retest-2.md). WEB4-INT waits for C acceptance and a new pinned main. Mobile experiments remain on hold.
+**Next · [WEB4 parallel delivery](web4/README.md).** [DATA merged](https://github.com/RenzoGT/cubecore/pull/36). [B merged](https://github.com/RenzoGT/cubecore/pull/43). [A merged](https://github.com/RenzoGT/cubecore/pull/39). [C R3 submitted for independent retest](prompts/web4-c-fix-r3.md). [Parallel assignments and phone testing](parallel.md). [WEB-MOTION passed R2](reviews/web-motion-retest-2.md). WEB4-INT waits for C acceptance and a new pinned main. Mobile experiments remain on hold.
 
 ## Start here
 

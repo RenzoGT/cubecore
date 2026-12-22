@@ -6,6 +6,10 @@ CubeCore is a social hub for cubers. A member can discover a solution in the fee
 
 This document supersedes conflicting scope and stack choices in the December 17 handoff. It describes intended behavior. The [delivery plan](../engineering/beta.md) distinguishes the proposed first build from the full MVP and records what exists in the repository.
 
+## Founder update · Login and mobile acceptance
+
+Follow the [login and phone decisions](../harness/parallel.md#product-decisions) for the light default, settings-only theme, compact flag switch, decorative motion and first-class Google and Apple sign-in. Evaluate the installable PWA on phones before full MVP acceptance. These decisions supersede earlier conflicting preferences.
+
 ## Audience and priorities · Q1–6
 
 Launch internationally in English and Brazilian Portuguese, starting with a Brazilian beta. Welcome beginners, competitors, collectors and creators. Anyone with a CubeCore account can take part. WCA membership is optional. Start with the official WCA events as the structured event catalog. Teach 3×3 first.

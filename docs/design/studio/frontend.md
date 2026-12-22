@@ -22,15 +22,15 @@ Show the scramble in Ready. During inspection, keep the scramble bound to the at
 
 Animate the login artwork as a three-dimensional cube. The suggested starting treatment combines slow rotation about the vertical Y axis with recognizable, valid move sequences at about three face turns per second. Count turns separately from the whole-cube rotation. The motion style and speed are tuning targets. Keep the navigation mark static and keep this decoration independent of training and lesson state.
 
-Render a stable poster immediately, reserve its layout space, and load animation without blocking form input. Keep it decorative for assistive technology. Provide pause and resume for looping motion, pause offscreen or in a hidden tab, and use the static poster for reduced motion, unsupported rendering or failure. Verify the form remains usable with the renderer disabled.
+Render a stable poster immediately, reserve its layout space, and load animation without blocking form input. Keep it decorative for assistive technology. Use a single animation ending within five seconds without a visible pause button. Suspend it offscreen or in a hidden tab, and use the static poster for reduced motion, unsupported rendering or failure. Verify the form remains usable with the renderer disabled.
 
 ### UI-04 · Controls matched to the choice
 
 Replace the default-looking dropdowns across product screens and previews. Choose controls by meaning and number of options. A switch is for a true binary setting. Keep semantic native inputs where appropriate, with intentional styling and accessible labels.
 
-- Theme retains System, Light and Dark. Prefer a labeled three-way segmented choice with a visible selected state. Language can use a compact Português / English choice or a labeled menu.
+- Theme retains System, Light and Dark only in Settings, with Light as the initial default. Align one flag button to the far right of the login mark row. Follow the [founder decisions](../../harness/parallel.md#product-decisions).
 - Short mutually exclusive options such as penalties or playback speed suit a radio group or segmented choice. Session lists and longer collections suit an accessible picker or sheet that shows the current value. Avoid forcing a binary control onto a multi-value preference.
-- Audit the current preference component, training session and incident controls, training harness, WEB2 preferences and scenario controls, and Sune speed. Check all new screens too. Preserve preference persistence, device-default behavior, keyboard operation, Escape and focus return for popovers, visible focus, touch targets and non-color selection cues.
+- Audit the current preference component, training session and incident controls, training harness, WEB2 preferences and scenario controls, and Sune speed. Check all new screens too. Preserve preference persistence, explicit System behavior, keyboard operation, Escape and focus return for popovers, visible focus, touch targets and non-color selection cues.
 
 For all four rules, require evidence in PT-BR and English, light and dark, at 320, 390 and 430 px and desktop. Verify 200% text, touch, keyboard and reduced motion. Include a short recording for timing transitions and login motion, plus static fallback captures. Report emulated and physical devices separately.
 
@@ -39,7 +39,7 @@ For all four rules, require evidence in PT-BR and English, light and dark, at 32
 1. [Feature specifications](../../../specs/README.md) govern behavior, authorization, evidence labels and data. Keep the [WEB2 review fixes](../../harness/reviews/web2.md) and [viewer contract](../../harness/contracts.md#web2-viewer-fixtures).
 2. Use the 16 screens in [CubeCore-Mobile.fig](CubeCore-Mobile.fig) and both themes of the gallery for hierarchy, density, illustration, alignment and interaction. Inspect individual phones at 390 × 844. The outer gallery controls, frames, numbers and phone shadows belong to the review tool. Earlier mobile boards and WEB1/WEB2 captures are historical references.
 3. Use [Three faces](../identity.md) for the mark. Keep [component semantics](../system/README.md) and [shared tokens](../system/tokens.json). Reconcile the differences below once in the UI package. The [screen stylesheet](screen.css) provides measurements. Keep preview-only logic, rasterized controls and synthetic data out of production.
-4. The founder approved the visual direction in light and dark. Keep system appearance as the initial preference. Desktop uses the same hierarchy and components. Its exact arrangement is an implementation proposal to verify in review.
+4. The founder approved the visual direction in light and dark. Use Light by default and preserve explicit preferences. Desktop uses the same hierarchy and components. Its exact arrangement is an implementation proposal to verify in review.
 
 ## Screen inventory
 

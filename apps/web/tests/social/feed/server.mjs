@@ -60,46 +60,65 @@ export async function startFeedHarness(port = 0) {
     faultyTokens: new Set(),
     servedTokens: new Set(),
     /**
-     * Test-owned expiry gates. The first request for a post and purpose
-     * parks its grant (by serial); every request of that serial then waits
-     * until the test releases it with the server time at which the expiry
-     * predicate runs, relative to the grant's own deadline.
+     * Test-owned expiry gates (see holdMedia). A gate pins one grant by post,
+     * purpose, client scope and serial, never by serial alone.
      */
     mediaHolds: [],
   };
 
+  // A held grant is one client's grant for one post and purpose. Every
+  // lookup requires the post and purpose; once the first request arrives the
+  // gate is also pinned to that request's client scope and serial.
+  const holdFor = (record) =>
+    state.mediaHolds.find(
+      (hold) =>
+        hold.postId === record.postId &&
+        hold.purpose === record.purpose &&
+        (hold.serial === null
+          ? hold.scope === null || hold.scope === record.scope
+          : hold.serial === record.serial && hold.scope === record.scope),
+    );
+
   function serveMedia(request, response, token) {
-    const [postId, purpose, expires, serial] = token.split(".");
+    const [postId, purpose, expires, serial, scope] = token.split(".");
     const range = request.headers.range ?? null;
     const arrivedAt = Date.now();
     const record = {
       postId,
       purpose,
       serial: Number(serial),
+      scope: scope ?? null,
       range,
       status: 0,
+      held: false,
       // Sanitized timing relative to the grant's server deadline (ms).
       arrival: arrivedAt - Number(expires),
       check: null,
+      sent: null,
+      bytes: 0,
     };
     state.media.push(record);
-    const hold = state.mediaHolds.find(
-      (item) =>
-        item.serial === record.serial ||
-        (item.serial === null &&
-          item.postId === postId &&
-          item.purpose === purpose),
-    );
+    const hold = holdFor(record);
     if (hold) {
+      record.held = true;
       if (hold.serial === null) {
         hold.serial = record.serial;
-        hold.arrived({ serial: record.serial, deadline: Number(expires) });
+        hold.scope = record.scope;
+        hold.resolveArrival({
+          serial: record.serial,
+          scope: record.scope,
+          deadline: Number(expires),
+        });
       }
-      record.held = true;
-      hold.parked.push((offsetMs) =>
-        respond(request, response, token, record, Number(expires) + offsetMs),
-      );
-      if (hold.offsetMs !== null) hold.parked.shift()(hold.offsetMs);
+      const run = (checkedAt) =>
+        respond(request, response, token, record, checkedAt);
+      if (hold.offsetMs !== null) run(Number(expires) + hold.offsetMs);
+      else
+        hold.parked.push({
+          release: (offsetMs) => run(Number(expires) + offsetMs),
+          // Cleanup answers on the normal clock, as if never held.
+          dispose: () => run(Date.now()),
+        });
       return;
     }
     respond(request, response, token, record, arrivedAt);
@@ -111,6 +130,8 @@ export async function startFeedHarness(port = 0) {
     record.check = checkedAt - Number(expires);
     const send = (status, headers = {}, body) => {
       record.status = status;
+      record.sent = Date.now() - Number(expires);
+      record.bytes = body?.length ?? 0;
       response.writeHead(status, {
         "Cache-Control": "no-store",
         "Accept-Ranges": purpose === "PLAYBACK" ? "bytes" : "none",
@@ -206,32 +227,64 @@ export async function startFeedHarness(port = 0) {
     url: "http://" + host + ":" + server.address().port,
     state,
     /**
-     * Park the first grant that arrives for this post and purpose. Resolves
-     * `arrival` with its serial and server deadline; `release(offsetMs)` runs
-     * the expiry predicate for each of its requests at deadline + offsetMs.
+     * Gate one grant's expiry check. Lifecycle: armed for a post and purpose
+     * (optionally one client scope), pinned by the first matching request to
+     * that request's scope and serial, `release(offsetMs)` runs the expiry
+     * predicate at deadline + offsetMs for every request of that grant until
+     * `dispose()`, after which the grant is back on the normal clock.
+     * `arrived(ms)` rejects with an explicit error if no request came in time.
+     * Unrelated requests never wait: they are matched only by post, purpose,
+     * scope and serial together.
      */
-    holdMedia({ postId, purpose }) {
+    holdMedia({ postId, purpose, scope = null }) {
+      if (!postId || !purpose)
+        throw new Error("holdMedia needs a post and a purpose");
       let arrived;
+      const arrival = new Promise((done) => {
+        arrived = done;
+      });
       const hold = {
         postId,
         purpose,
+        scope,
         serial: null,
         offsetMs: null,
         parked: [],
-        arrival: new Promise((done) => {
-          arrived = done;
-        }),
-        arrived: (value) => arrived(value),
+        arrived(timeoutMs) {
+          let timer;
+          return Promise.race([
+            arrival,
+            new Promise((_, reject) => {
+              timer = setTimeout(
+                () =>
+                  reject(
+                    new Error(
+                      `the held ${purpose} grant never arrived within ${timeoutMs} ms`,
+                    ),
+                  ),
+                timeoutMs,
+              );
+            }),
+          ]).finally(() => clearTimeout(timer));
+        },
         release(offsetMs) {
           hold.offsetMs = offsetMs;
-          for (const run of hold.parked.splice(0)) run(offsetMs);
+          for (const item of hold.parked.splice(0)) item.release(offsetMs);
+        },
+        dispose() {
+          const index = state.mediaHolds.indexOf(hold);
+          if (index >= 0) state.mediaHolds.splice(index, 1);
+          for (const item of hold.parked.splice(0)) item.dispose();
         },
       };
+      hold.resolveArrival = (value) => arrived(value);
       state.mediaHolds.push(hold);
       return hold;
     },
     reset() {
-      for (const hold of state.mediaHolds.splice(0)) hold.release(-1);
+      // Deterministic cleanup: parked requests are answered on the normal
+      // clock and no gate survives into the next scenario.
+      for (const hold of [...state.mediaHolds]) hold.dispose();
       state.media.length = 0;
       state.revoked.clear();
       state.chunk = 0;

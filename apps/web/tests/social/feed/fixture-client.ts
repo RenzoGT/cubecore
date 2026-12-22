@@ -49,7 +49,11 @@ function abortError() {
   return new DOMException("aborted", "AbortError");
 }
 
-export function createFixture(options: { origin: string; now?: () => number }) {
+export function createFixture(options: {
+  origin: string;
+  now?: () => number;
+  scope?: string;
+}) {
   const now = options.now ?? Date.now;
   const feeds: Record<FeedKind, FeedPost[]> = {
     FOLLOWING: followingPosts(),
@@ -64,6 +68,11 @@ export function createFixture(options: { origin: string; now?: () => number }) {
   let epoch = 0;
   let overlap = 0;
   let tokens = 0;
+  // Serials restart for every fixture client, so each client also gets an
+  // opaque scope that travels in its grants. The loopback server's expiry
+  // gate pins a held grant by post, purpose, scope and serial together.
+  const scope =
+    options.scope ?? Math.random().toString(36).slice(2, 10).padEnd(8, "0");
   const settings = {
     grantTtlMs: 60_000,
     /** One-shot TTLs used before grantTtlMs, e.g. an already expired grant. */
@@ -195,7 +204,7 @@ export function createFixture(options: { origin: string; now?: () => number }) {
       });
       // The loopback media server checks expiry on the real clock.
       const realExpiry = Date.now() + ttl;
-      const token = [postId, purpose, realExpiry, tokens].join(".");
+      const token = [postId, purpose, realExpiry, tokens, scope].join(".");
       return {
         url: options.origin + "/media/" + encodeURIComponent(token),
         expiresAt: new Date(expiresAt).toISOString(),
@@ -229,6 +238,7 @@ export function createFixture(options: { origin: string; now?: () => number }) {
     /** Sanitized call log: methods and opaque IDs only. */
     calls,
     grants,
+    scope,
     hold(
       pattern: Partial<Call>,
       ignoreAbort = false,

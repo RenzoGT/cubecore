@@ -4,7 +4,7 @@ Task: WEB4-A from `docs/harness/prompts/web4-a.md` (plan at 2417d49).
 Branch `feat/social-feed`, base `488cbe3bce7ba502245e564cc97547424740cbe2`.
 Head: the commit that adds this file. Run `git log -1 feat/social-feed` and compare it with the head reported in the handoff.
 
-Status: delivered for independent review, now with WEB4-A-R1, R2 and R3 (below). Nothing is merged to main, deployed or bound to a real transport.
+Status: delivered for independent review, now with WEB4-A-R1, R2, R3 and R4 (below). Nothing is merged to main, deployed or bound to a real transport.
 
 ## WEB4-A-R1 · Pull to refresh
 
@@ -33,6 +33,58 @@ Before and after come from `review-probe.mjs`, which measures without asserting,
 
 Unchanged: resistance 0.5, the 72 px threshold, the real promise, the single gesture owner, the focus-visible action, centered tabs, reduced motion (the cube does not turn, distance still tracks) and the public `PullToRefresh` props. `SlidingPages`, `ExpandableVideo` and the other gestures are untouched.
 
+## WEB4-A-R4 · Isolate the media expiry fixture
+
+Packet `docs/harness/prompts/web4-a-r4.md` at 5f73616. Independent retest `docs/harness/reviews/web4-a-retest-r3.md` at 74eba02. Resumed at e3a4087 after `git fetch origin` confirmed it as the remote tip. There was no merge, rebase or force push. Only the feed test fixture, its tests and this runbook change: no product code, `packages/ui`, DATA, B or API edit. One commit.
+
+| Finding                                                                  | Before (e3a4087)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | After (this head)                                                                                                                                                                                                                                                                                    | Correction and regression                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **WEB4-A-R3-F1** a parked serial changed another fixture client's result | Two real fixture clients on one loopback server, each with its first grant at serial 1. A's POSTER for card 1 was held; B's PLAYBACK range for card 4 was then also held (`held: true`, status 0) instead of answering, and after A's release at deadline +1 ms it got 404 too. With the same post, purpose and serial in both clients, B's POSTER was held and refused the same way. `media-scope.test.mjs` on this fixture: exit 1, both cases failed with "B's … waited for A's held grant". | A's original: held, checked at +1 ms, 404. B's range: not held, checked on arrival (about −60 s), 206 with its 4,096 bytes, answered while A was still parked. Same post, purpose and serial: B 200, A 404, A's renewal (serial 2) 200. Both cases pass, with the three further fixture cases below. | Each fixture client has an opaque scope that travels in its grant token (`fixture-client.ts`). `holdMedia({ postId, purpose, scope? })` requires the post and purpose in every lookup; the first matching request pins the gate to that request's scope and serial, and later lookups still require post, purpose, scope and serial together. Lifecycle: arm, pin on arrival, `release(offsetMs)` (every request of that grant is checked at deadline + offset), `dispose()` (back on the normal clock, parked requests answered). `arrived(ms)` rejects with "the held … grant never arrived within … ms". `reset()` disposes every gate. Browser deadline scenarios now name the page's client scope before it loads, arm the gate for that scope, and close the context and dispose the gate before the next scenario (asserting no gate survives). |
+
+New fixture regressions in `media-scope.test.mjs`, which drives real fixture clients over HTTP against the real loopback server, with no browser:
+
+- Two clients and two cards with the same serial: the reviewer's reproduction, shown in the table above.
+- Two clients with the same post, purpose and serial: only the issuing client's request is held, and its distinct replacement succeeds.
+- A pinned gate still requires its post and purpose. The same client's PLAYBACK for the held card, and a forged token with the pinned scope and serial but another post, are both answered without waiting.
+- A grant that never arrives rejects explicitly after a 150 ms bound. `dispose()` and `reset()` leave no gate, and a parked request is answered on the normal clock.
+- Rejection, renewal and in-flight bytes. A range admitted at deadline −1 ms sends its 4,096 bytes after the deadline. The next range of that grant, on the normal clock, gets 404. A renewed serial serves 206.
+
+None of these cases depends on sleeps, fixed 1 ms races or retries. The only waits are the explicit bound for a missing arrival and the 2 s bound that turns "this unrelated request waited" into an assertion.
+
+**Found while revalidating: a flaky R3 tab test (test input only).** In the first full R4 run, one of eight isolated runs of the tab cases failed (`tab-isolated-7`), and so did the full feed run. The failing step was the reduced-motion 72 px mouse control in "pull: a tab change before release is abandoned for touch…", which R4 had not changed: the pull never refreshed. Ten more isolated runs failed 3 times. Instrumented pointer logs showed the cause. The previous pull's retracting spring still left about 0.1 px of translate on the scroller, so the measured start was fractional (clientY 133.19). Chrome then delivered the 144 px drag as 143.99998 px, which is 71.99999 px effective, just under the 72 px threshold. Passing runs started on 133.2 and reached 72.00001. The product threshold is correct; the test was placing its input on a sub-pixel boundary. `pullStart` now starts every pull on whole CSS pixels, so 142/144/180 px drags are exactly 71/72/90 px effective. After the fix, the tab cases passed in 20 isolated runs (see below).
+
+**Negative controls (temporary copies, restored byte for byte).** With deadline equality treated as expired, the browser `media deadline` cases exited 1: the at-deadline case failed. With expiry rejection removed, the browser cases exited 1 (the after-deadline case) and `media-scope.test.mjs` exited 1 (four cases). So the gate only sets the clock input; it cannot manufacture a pass. The 800 ms buffered and paused deadlines, the never-arrived source, denied renewal and manual retry, both purposes and distinct replacement serials are kept as they were in R3. Tab ownership is unchanged and still covered.
+
+**Evidence and the simulated combination with current main.** Head runs on Linux with Node 24.22.3, pnpm 9.11.0 and Chrome for Testing 158.0.8127.88. Both runs started with a frozen install and a build, and neither had retries or skips.
+
+- First run: every exit 0 except `tab-isolated-7` and the full feed, which hit the tab flake described above.
+- Second run, after the fix:
+  - 12 isolated media processes, exit 0 each, 7 cases per process.
+  - 8 isolated contrast processes, exit 0 each.
+  - 20 isolated tab processes, exit 0 each.
+  - `media-scope.test.mjs` 5/5, feed unit 16/16, feed browser 37/37.
+  - Motion unit 10/10 and browser 23/23, 804 sequences.
+  - Training 59/59, contract 4/4, training browser 7/7, BE2 2/2, post-drafts 5/5.
+  - `pnpm verify` exit 0.
+
+Current main `b65fa17`, with accepted DATA `5c5af14`, was combined locally. `git merge-tree --write-tree origin/main <head>` gave a clean tree, committed only as a detached local test commit and never pushed. It differs from this head only in the 13 DATA files. The feed, its tests and `packages/ui` are identical. On it:
+
+- Frozen install and `pnpm verify`, exit 0.
+- 12 media and 8 contrast isolated processes, exit 0 each.
+- `media-scope` 5/5, feed unit 16/16, feed browser 37/37.
+- DATA unit 14/14 and `generate-social.mjs --check`, exit 0.
+- Motion unit 10/10 and browser 23/23.
+- Training 59/59, contract 4/4, training browser 7/7, BE2 2/2, post-drafts 5/5.
+
+The project files bundle `web4-a/r4/` holds:
+
+- `before/`: the two-client reproduction on e3a4087.
+- `controls/`: the equality and expiry negative controls.
+- `head-run1/`, `head-run2/` and `combined/`: every log and an `exits.txt` for each.
+- `media-timing.json`: post labels, purposes, serials, held flags, check and send offsets relative to each deadline, statuses and byte counts. It contains no URLs, tokens or client scopes.
+
+Not exercised: physical devices, Safari, Firefox and real social transport.
+
 ## WEB4-A-R3 · Deterministic media expiry and tab ownership
 
 Packet `docs/harness/prompts/web4-a-r3.md` at 1fd0168. Independent retest `docs/harness/reviews/web4-a-retest.md` at d10e4b0. Resumed at 798f3e1 after `git fetch origin` confirmed it as the remote tip. There was no merge, rebase or force push. This round changes only the feed paths: no shared `packages/ui` or Motion edit was needed. One commit.
@@ -50,7 +102,7 @@ The five earlier fixes (F1, F2, R1-F1, R1-F2, R1-F3) keep their tests unchanged,
 
 ## Changed paths
 
-Only the exclusive paths (`apps/web/features/social/feed/`, `apps/web/tests/social/feed/`, `apps/web/review/WEB4-A/`), plus the R2 coordinator scope exception for the shared PullToRefresh correction: `packages/ui/src/motion-gestures.tsx` and `packages/ui/src/motion-social.css` (PullToRefresh and its scoped styles only, public interface unchanged), and `apps/web/tests/motion/browser.test.mjs` and `apps/web/tests/motion/fixture.tsx` (regression coverage for that component only). R2 adds `apps/web/tests/social/feed/review-probe.mjs`. R3 touches only the feed paths (`feed-screen.tsx` and the feed tests, fixture, harness and capture). No root, lockfile, dependency, route, global style, auth, training, service worker, Timer, DATA, B, C, other `packages/ui`, Go or harness board edits.
+Only the exclusive paths (`apps/web/features/social/feed/`, `apps/web/tests/social/feed/`, `apps/web/review/WEB4-A/`), plus the R2 coordinator scope exception for the shared PullToRefresh correction: `packages/ui/src/motion-gestures.tsx` and `packages/ui/src/motion-social.css` (PullToRefresh and its scoped styles only, public interface unchanged), and `apps/web/tests/motion/browser.test.mjs` and `apps/web/tests/motion/fixture.tsx` (regression coverage for that component only). R2 adds `apps/web/tests/social/feed/review-probe.mjs`. R3 touches only the feed paths (`feed-screen.tsx` and the feed tests, fixture, harness and capture). R4 touches only the feed tests and fixture (adds `media-scope.test.mjs`) and this runbook. No root, lockfile, dependency, route, global style, auth, training, service worker, Timer, DATA, B, C, other `packages/ui`, Go or harness board edits.
 
 - `apps/web/features/social/feed/` holds production modules, imported only through `index.ts`:
   - `types.ts` holds the narrow be4-posts-1 shapes A reads, plus `FeedClient`, `Destination`, `Change`, `ChangeSource` and `Connectivity`.
@@ -142,9 +194,10 @@ for i in $(seq 1 12); do                                        # R2-F1: twelve 
   node --test-name-pattern="media deadline|expiry:" \
     apps/web/tests/social/feed/browser.test.mjs /tmp/feed-tools  # exit 0 x12 (7 tests each)
 done
-for i in 1 2 3 4 5 6 7 8; do                                     # R2-F2: eight fresh processes
+node --test apps/web/tests/social/feed/media-scope.test.mjs   # R3-F1: exit 0, 5 pass
+for i in $(seq 1 20); do                                        # R2-F2: twenty fresh processes (R4)
   node --test-name-pattern="before release|tab changes during a pull" \
-    apps/web/tests/social/feed/browser.test.mjs /tmp/feed-tools  # exit 0 x8 (3 tests each)
+    apps/web/tests/social/feed/browser.test.mjs /tmp/feed-tools  # exit 0 x20 (3 tests each)
 done
 node --test apps/web/tests/motion/unit.test.mjs                 # exit 0, 10 pass
 node apps/web/tests/motion/browser.test.mjs /tmp/feed-tools <evidence>/motion   # exit 0, 23 pass
@@ -214,6 +267,8 @@ The harness binds `127.0.0.1` on port 0, so it always takes a dynamic port. It r
 ## Rollback
 
 Everything is additive and unreferenced by existing routes. Revert the WEB4-A commits on `feat/social-feed`, or delete the three exclusive directories. No data, schema or configuration needs undoing.
+
+R4: revert the single R4 commit to return to e3a4087. It touches only the feed test fixture, its tests and this runbook, so no product or shared code is affected.
 
 R3: revert the single R3 commit to return to 798f3e1. It touches only the feed screen and the feed tests, so nothing shared needs undoing.
 

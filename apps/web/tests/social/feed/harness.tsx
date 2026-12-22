@@ -337,8 +337,9 @@ const api = {
   remount() {
     setViewExternal({ generation: currentView.generation + 1 });
   },
-  reset() {
-    fixture = createFixture({ origin: location.origin, now: clock });
+  /** A fresh fixture client; `scope` names its grants for the media gate. */
+  reset(scope?: string) {
+    fixture = createFixture({ origin: location.origin, now: clock, scope });
     log.navigations.length = 0;
     log.invalidations.length = 0;
     log.doubleTaps.length = 0;
@@ -383,6 +384,7 @@ const api = {
     fixture.settings.nextGrants.push({ postId, purpose, ttlMs });
   },
   grants: () => fixture.grants.map((grant) => ({ ...grant })),
+  scope: () => fixture.scope,
   /** The feed's injected clock (ms). */
   now: () => clock(),
   isDeleted: (id: string) => fixture.isDeleted(id),

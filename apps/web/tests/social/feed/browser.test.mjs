@@ -46,9 +46,13 @@ after(async () => {
   await server?.close();
 });
 
+// Every page gets its own fixture client scope, known before it loads, so a
+// media gate armed in `prepare(scope)` can only match this page's grants.
+let opened = 0;
 async function open(t, view = {}, context = {}, prepare) {
   server.reset();
-  prepare?.();
+  const scope = "t" + process.pid.toString(36) + "x" + (++opened).toString(36);
+  prepare?.(scope);
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 1,
@@ -63,11 +67,14 @@ async function open(t, view = {}, context = {}, prepare) {
   );
   await page.goto(server.url);
   await page.waitForFunction(() => !!window.feedFixture);
-  await page.evaluate(async (patch) => {
-    window.feedFixture.reset();
-    await window.feedFixture.render(patch);
-  }, view);
-  return { page, context: ctx, consoleText };
+  await page.evaluate(
+    async ([patch, name]) => {
+      window.feedFixture.reset(name);
+      await window.feedFixture.render(patch);
+    },
+    [view, scope],
+  );
+  return { page, context: ctx, consoleText, scope };
 }
 
 const fx = (page, fn, arg) => page.evaluate(fn, arg);
@@ -1281,9 +1288,12 @@ const retracted = (page) =>
 const announced = (page) =>
   panel(page).locator(".sf-list > [role=status]").innerText();
 
+// Whole CSS pixels: a retracting spring can leave a sub-pixel translate on
+// the scroller, and a fractional start made a 144 px drag arrive as
+// 143.99998 px (71.99999 effective), just under the 72 px threshold.
 async function pullStart(page) {
   const box = await panel(page).locator(".cc-ptr-scroller").boundingBox();
-  return { x: box.x + box.width * 0.62, y: box.y + 24 };
+  return { x: Math.round(box.x + box.width * 0.62), y: Math.round(box.y + 24) };
 }
 async function mousePull(page, { dy, dx = 0, from } = {}) {
   const start = from ?? (await pullStart(page));
@@ -1959,90 +1969,124 @@ const grantLog = (page, id, purpose) =>
         .filter((g) => g.postId === postId && g.purpose === kind),
     [id, purpose],
   );
-const mediaOf = (id, purpose) =>
-  server.state.media.filter((m) => m.postId === id && m.purpose === purpose);
+const mediaOf = (id, purpose, scope) =>
+  server.state.media.filter(
+    (m) =>
+      m.postId === id && m.purpose === purpose && (!scope || m.scope === scope),
+  );
+// One scenario at a time: the gate is armed for this page's client scope,
+// must see its grant within a bound, and is disposed with the context before
+// the next scenario arms another.
+async function gatedScenario(t, purpose, run) {
+  let hold;
+  const session = await open(t, {}, {}, (scope) => {
+    hold = server.holdMedia({ postId: p(1), purpose, scope });
+  });
+  const { page, context, scope } = session;
+  try {
+    await waitForArticles(page, 1);
+    if (purpose === "PLAYBACK")
+      await card(page, 1).locator(".sf-video-play").click();
+    const original = await hold.arrived(10_000);
+    assert.equal(original.scope, scope, "pinned to this page's client");
+    await run({ page, hold, original, scope });
+  } finally {
+    hold.dispose();
+    await context.close();
+    assert.equal(
+      server.state.mediaHolds.length,
+      0,
+      "no gate outlives its scenario",
+    );
+  }
+}
 
 test("media deadline: the original POSTER and PLAYBACK grant is served when checked at or before its server deadline", async (t) => {
   for (const purpose of ["POSTER", "PLAYBACK"])
-    for (const offset of [-1, 0]) {
-      let hold;
-      const { page } = await open(t, {}, {}, () => {
-        hold = server.holdMedia({ postId: p(1), purpose });
-      });
-      await waitForArticles(page, 1);
-      if (purpose === "PLAYBACK")
-        await card(page, 1).locator(".sf-video-play").click();
-      const original = await hold.arrival;
-      hold.release(offset);
+    for (const offset of [-1, 0])
+      await gatedScenario(
+        t,
+        purpose,
+        async ({ page, hold, original, scope }) => {
+          hold.release(offset);
+          if (purpose === "POSTER") await posterLoaded(page, p(1));
+          else await playing(page, 1);
+          const media = mediaOf(p(1), purpose, scope);
+          const issued = await grantLog(page, p(1), purpose);
+          t.diagnostic(
+            JSON.stringify({
+              purpose,
+              offset,
+              requests: media.map((m) => [m.serial, m.held, m.check, m.status]),
+              others: server.state.media.filter(
+                (m) => m.scope !== scope && m.held,
+              ).length,
+            }),
+          );
+          assert.deepEqual(
+            issued.map((g) => g.serial),
+            [original.serial],
+            `${purpose} ${offset}: one grant, no renewal`,
+          );
+          assert.ok(media.length >= 1);
+          for (const m of media) {
+            assert.equal(m.serial, original.serial);
+            assert.equal(m.held, true);
+            assert.equal(m.check, offset, "checked at deadline " + offset);
+            assert.equal(m.status, purpose === "POSTER" ? 200 : 206);
+          }
+          // Nothing outside this client's grant was gated.
+          assert.ok(
+            server.state.media.every((m) => !m.held || m.scope === scope),
+          );
+        },
+      );
+});
+
+test("media deadline: an original POSTER and PLAYBACK request checked after its server deadline gets 404 and a distinct authorized replacement succeeds", async (t) => {
+  for (const purpose of ["POSTER", "PLAYBACK"])
+    await gatedScenario(t, purpose, async ({ page, hold, original, scope }) => {
+      hold.release(1);
       if (purpose === "POSTER") await posterLoaded(page, p(1));
       else await playing(page, 1);
-      const media = mediaOf(p(1), purpose);
+      const media = mediaOf(p(1), purpose, scope);
       const issued = await grantLog(page, p(1), purpose);
       t.diagnostic(
         JSON.stringify({
           purpose,
-          offset,
-          requests: media.map((m) => [m.serial, m.check, m.status]),
+          offset: 1,
+          requests: media.map((m) => [m.serial, m.held, m.check, m.status]),
         }),
       );
-      assert.deepEqual(
-        issued.map((g) => g.serial),
-        [original.serial],
-        `${purpose} ${offset}: one grant, no renewal`,
-      );
-      assert.ok(media.length >= 1 && media[0].held);
-      for (const m of media) {
-        assert.equal(m.serial, original.serial);
-        assert.equal(m.check, offset, "checked at deadline " + offset);
+      const first = media.filter((m) => m.serial === original.serial);
+      const replacement = media.filter((m) => m.serial !== original.serial);
+      assert.ok(first.length >= 1);
+      for (const m of first) {
+        assert.equal(m.held, true);
+        assert.equal(m.check, 1, "checked 1 ms after the deadline");
+        assert.ok(
+          m.status === 404 || m.status === -1,
+          "the original is refused",
+        );
+      }
+      assert.equal(first[0].status, 404);
+      // Exactly one renewal through the authorized grant path, by serial.
+      assert.equal(issued.length, 2);
+      assert.equal(issued[0].serial, original.serial);
+      assert.notEqual(issued[1].serial, original.serial);
+      assert.ok(replacement.length >= 1);
+      for (const m of replacement) {
+        assert.equal(m.serial, issued[1].serial);
+        assert.equal(m.held, false, "the replacement is on the normal clock");
         assert.equal(m.status, purpose === "POSTER" ? 200 : 206);
       }
-    }
-});
-
-test("media deadline: an original POSTER and PLAYBACK request checked after its server deadline gets 404 and a distinct authorized replacement succeeds", async (t) => {
-  for (const purpose of ["POSTER", "PLAYBACK"]) {
-    let hold;
-    const { page } = await open(t, {}, {}, () => {
-      hold = server.holdMedia({ postId: p(1), purpose });
+      assert.equal(
+        await card(page, 1)
+          .getByText("Não foi possível reproduzir o vídeo.")
+          .count(),
+        0,
+      );
     });
-    await waitForArticles(page, 1);
-    if (purpose === "PLAYBACK")
-      await card(page, 1).locator(".sf-video-play").click();
-    const original = await hold.arrival;
-    hold.release(1);
-    if (purpose === "POSTER") await posterLoaded(page, p(1));
-    else await playing(page, 1);
-    const media = mediaOf(p(1), purpose);
-    const issued = await grantLog(page, p(1), purpose);
-    t.diagnostic(
-      JSON.stringify({
-        purpose,
-        offset: 1,
-        requests: media.map((m) => [m.serial, m.check, m.status]),
-      }),
-    );
-    const first = media.filter((m) => m.serial === original.serial);
-    const replacement = media.filter((m) => m.serial !== original.serial);
-    assert.equal(first[0].held, true);
-    assert.equal(first[0].check, 1, "checked 1 ms after the deadline");
-    assert.equal(first[0].status, 404, "the original request is refused");
-    assert.ok(first.every((m) => m.status === 404 || m.status === -1));
-    // Exactly one renewal through the authorized grant path, by serial.
-    assert.equal(issued.length, 2);
-    assert.equal(issued[0].serial, original.serial);
-    assert.notEqual(issued[1].serial, original.serial);
-    assert.ok(replacement.length >= 1);
-    for (const m of replacement) {
-      assert.equal(m.serial, issued[1].serial);
-      assert.equal(m.status, purpose === "POSTER" ? 200 : 206);
-    }
-    assert.equal(
-      await card(page, 1)
-        .getByText("Não foi possível reproduzir o vídeo.")
-        .count(),
-      0,
-    );
-  }
 });
 
 // WEB4-A-F2: the client enforces the PLAYBACK grant deadline itself, on the

@@ -2,7 +2,7 @@
 
 [Atlas](README.md) · [Inventory](inventory.md)
 
-Every setting in the MVP, with what it offers, what a new member gets, its effect, where it is kept, who can change it, what happens when saving fails and the screen it returns to. 62 entries. Controls of one community belong to that community and are in its [management frames](inventory.md#k16). Statuses follow the [inventory](inventory.md).
+Every setting in the MVP, with what it offers, what a new member gets, its effect, where it is kept, who can change it, what happens when saving fails and the screen it returns to. 63 entries. A community has no settings in the MVP. Its [management frames](inventory.md#k16) are deferred. Statuses follow the [inventory](inventory.md).
 
 Switches and radio rows without a footer save on tap and confirm with an undo ([S47](inventory.md#s47)). Forms with a footer warn before discarding ([S49](inventory.md#s49)). Account and privacy changes need the network and are never queued ([S50](inventory.md#s50)).
 
@@ -27,7 +27,7 @@ Switches and radio rows without a footer save on tap and confirm with an undo ([
 
 | Setting | Options | Default | Effect | Kept in | Who can change it | When saving fails | Way back | Status | Frames |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Profile visibility | Private (approved followers), public (all signed-in members) | Private. The service still creates public profiles | Changes who sees the profile and posts. Never opens training or notes. Accepted followers stay | account | Signed-in owner | Returns to the server value and says which audience is in effect | [S17](inventory.md#s17) | Founder decision | [O04](inventory.md#o04) [O11](inventory.md#o11) [O12](inventory.md#o12) [S18](inventory.md#s18) [S19](inventory.md#s19) [S53](inventory.md#s53) [S54](inventory.md#s54) [S48](inventory.md#s48) |
+| Profile visibility | Private (approved followers), public (all signed-in members) | Private. The service still creates public profiles | Changes who sees the profile and posts. Never opens training or notes. Accepted followers stay | account | Signed-in owner | Returns to the server value and says which audience is in effect | [S17](inventory.md#s17) | Founder decision | [O02](inventory.md#o02) [O11](inventory.md#o11) [O12](inventory.md#o12) [S18](inventory.md#s18) [S19](inventory.md#s19) [S53](inventory.md#s53) [S54](inventory.md#s54) [S48](inventory.md#s48) |
 | Audience of new posts | Approved followers, all members | Approved followers | Preselects the audience in the composer. Old posts do not change | account | Signed-in owner | Returns to the server value | [S17](inventory.md#s17) | Proposed | [S57](inventory.md#s57) |
 | Training statistics audience | Only me, followers, all members | Only me | Shows or hides the training tab | account | Signed-in owner | Returns to the server value | [S17](inventory.md#s17) | Approved reference | [S20](inventory.md#s20) [S21](inventory.md#s21) |
 | Personal bests audience | Only me, followers, all members | Only me | Shows or hides personal bests | account | Signed-in owner | Returns to the server value | [S17](inventory.md#s17) | Proposed | [S20](inventory.md#s20) [S21](inventory.md#s21) |
@@ -58,7 +58,7 @@ Switches and radio rows without a footer save on tap and confirm with an undo ([
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Language | Português (Brasil), English (United States) | pt-BR, or the saved choice | Changes the interface. Posts keep their language | device, then account after sign-in | Everyone, also on login | Previous language stays | [S01](inventory.md#s01) [A01](inventory.md#a01) | Approved reference | [S26](inventory.md#s26) [A01](inventory.md#a01) |
 | Appearance | System, light, dark | System, light when the device reports no preference | Changes the theme of the app | device | Signed-in owner | Works offline | [S01](inventory.md#s01) | Approved reference | [S27](inventory.md#s27) |
-| Reduced motion | None in the app. Follows the device | Device preference | Stops decorative motion. Lessons go step by step | device system | Everyone | Does not apply | [S01](inventory.md#s01) | Decision pending | [S28](inventory.md#s28) |
+| Reduced motion | Follow the system, always reduce | Follow the system | Stops decorative motion. Lessons go step by step. A device that already asks for less motion always wins | device | Everyone | Works offline | [S01](inventory.md#s01) | Proposed | [S28](inventory.md#s28) |
 | Video autoplay | On, always muted at first. Off | On, off with data saver or reduced motion | Plays the visible video without sound | device | Signed-in owner | Works offline | [S01](inventory.md#s01) | Proposed | [S28](inventory.md#s28) |
 
 ## Training
@@ -82,7 +82,8 @@ Switches and radio rows without a footer save on tap and confirm with an undo ([
 
 | Setting | Options | Default | Effect | Kept in | Who can change it | When saving fails | Way back | Status | Frames |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Main method | Beginner, CFOP, Roux, ZZ | From onboarding, or beginner | Sets the order of lessons and cases | account | Signed-in owner | Previous value stays | [S42](inventory.md#s42) | Proposed | [S42](inventory.md#s42) [S43](inventory.md#s43) |
+| Main method | Beginner, CFOP, Roux, ZZ | Beginner, or the optional interests | Sets the order of lessons and cases | account | Signed-in owner | Previous value stays | [S42](inventory.md#s42) | Proposed | [S42](inventory.md#s42) [S43](inventory.md#s43) |
+| Interests | Events and current level | Empty. Never asked during sign-up | Sets first suggestions, the Timer event and the Learn path | account | Signed-in owner | Text kept, retry | [S42](inventory.md#s42) | Proposed | [O03](inventory.md#o03) [S42](inventory.md#s42) |
 | Cross color | Six colors or neutral | White | Sets the orientation in lessons | account | Signed-in owner | Previous value stays | [S01](inventory.md#s01) | Proposed | [S42](inventory.md#s42) |
 | Finger tricks | Show, hide | Show | Shows or hides hints in the player | account | Signed-in owner | Previous value stays | [S01](inventory.md#s01) | Proposed | [S42](inventory.md#s42) [L13](inventory.md#l13) |
 | Player speed | Remember or start at 1× | Start at 1× | Sets the starting speed of the lesson | session, or account when remembered | Signed-in owner | Starts at 1× | [S01](inventory.md#s01) | Proposed | [S42](inventory.md#s42) [L08](inventory.md#l08) |

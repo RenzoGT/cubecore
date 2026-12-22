@@ -3,7 +3,7 @@
 export const DECISIONS = [
   ["D01", "Minimum age for an individual social account", "founder", "MVP", "From 13, as a design direction. It is not a statement about the legal minimum in Brazil.", "Legal review before launch"],
   ["D02", "Guardian link in Brazil, 13 to 16", "founder", "MVP", "Invite, pending, accept, decline, expiry and resend are drawn. The link is required up to 16, inclusive.", "Legal review of how a guardian is verified. Contract for the link"],
-  ["D03", "How age is confirmed and corrected", "open", "MVP", "A date of birth alone, a checkbox or a Google or Apple sign-in is not proof. The drawings leave the method open.", "Method, provider, cost and what is stored"],
+  ["D03", "How age is confirmed and corrected", "open", "MVP", "A date of birth alone, a checkbox, a verified email or a Google or Apple sign-in is not proof of age or of a guardian. An accepted age signal, when one exists, skips the question. O10 only reserves the place and names no method.", "Technical and legal decision on methods, accepted signals, provider, cost and what is stored"],
   ["D04", "Protections from 13 to 17", "proposal", "MVP", "Private profile, contact, comments and mentions only with approved connections, no suggestions. Unavailable contact never gives a reason.", "Renzo and a safety review"],
   ["D05", "Loosening those protections", "open", "MVP", "No control is offered yet.", "Which ones, from what age and by whom"],
   ["D06", "Guardian-led experience under 13", "proposal", "Future", "A separate concept page with Timer and lessons. No profile, messages, posts or discovery. Not promised in the app.", "Product decision after the MVP and legal review"],
@@ -11,10 +11,10 @@ export const DECISIONS = [
   ["D08", "Accepted followers when a profile closes", "proposal", "MVP", "They stay, and the member may review or remove them.", "Renzo"],
   ["D09", "Statistics audience per item", "proposal", "MVP", "Each item starts as only me and never follows the profile.", "Contract has a single statistics audience"],
   ["D10", "The service creates public profiles", "technical", "MVP", "The backend default is public today. The drawings show the target.", "Change of default in the identity service"],
-  ["D11", "Who can create a community", "founder", "MVP", "Any eligible member, with no approval, invite, reputation or follower minimum.", "The meaning of eligible is open"],
-  ["D12", "Community roles and transfer", "proposal", "MVP", "The creator administers and names local moderators. Ownership moves only when the other person accepts.", "Renzo, then a contract"],
-  ["D13", "CubeCore team, sanctions and audit", "open", "MVP", "The team handles serious abuse and platform sanctions. Queue and case frames are examples.", "Roles, scale of sanctions, times and audit trail"],
-  ["D14", "Internal appeal in 14 days", "proposal", "MVP", "A different reviewer when possible and priority for serious risk. It is a time to ask, not a promised answer time or a legal period.", "Validation of period and capacity"],
+  ["D11", "Who can create a community", "founder", "MVP", "Any eligible member, in one step, with no approval by the team. Creating gives no administrator or moderator role.", "The meaning of eligible is open"],
+  ["D12", "Community management, roles and transfer", "founder", "Future", "Deferred in R2. The R1 drawings stay on the post-MVP pages and nothing in the MVP links to them.", "Product decision after the MVP"],
+  ["D13", "Internal CubeCore operation for reports", "open", "MVP", "Every report goes to the CubeCore team. Members see the progress, the result and how to contest. The work of the team is not drawn as an app screen. The queue drawn in R1 is deferred.", "Who answers, how cases are handled and what is recorded"],
+  ["D14", "Contesting a decision", "proposal", "MVP", "Always available from the decision, with a different reviewer when possible. No deadline or answer time is shown. The 14 days of R1 are deferred.", "Whether a time limit exists and how many times a decision can be contested"],
   ["D15", "Posts inside a community", "technical", "MVP", "posts-v1 has no community audience.", "Contract change"],
   ["D16", "30 days to give up deletion", "founder", "MVP", "The exact date and time appear before and after confirming.", "—"],
   ["D17", "What happens during the 30 days", "proposal", "MVP", "Profile and content hidden at once, sessions ended. Signing in only opens the choice, and returning needs an explicit reactivation.", "Renzo, then a contract"],
@@ -31,7 +31,7 @@ export const DECISIONS = [
   ["D28", "Email change", "technical", "MVP", "The old address stays until the new one is confirmed.", "Contract"],
   ["D29", "List of open sessions", "technical", "MVP", "Drawn as the target.", "Public contract"],
   ["D30", "Suspended account at sign-in", "open", "MVP", "The service gives a generic error today.", "Product and security choice between generic and specific text"],
-  ["D31", "Reduced motion only from the system", "open", "MVP", "The drawing informs and has no switch.", "Renzo, because two approved documents disagree"],
+  ["D31", "Reduced motion", "proposal", "MVP", "Seguir o sistema is the default and Sempre reduzir is optional. A device that asks for less motion always wins.", "Renzo. The approved motion document is system only today"],
   ["D32", "Preferences across devices", "technical", "MVP", "Saved on the device first.", "Contract"],
   ["D33", "Events with dates", "technical", "MVP", "FTO enters on 2 January 2027 and Clock leaves after Worlds 2027.", "Dated catalogue"],
   ["D34", "Daily streak rules", "open", "MVP", "Off and private by default.", "Time zone, pause and recovery"],
@@ -48,7 +48,14 @@ export const DECISIONS = [
   ["D45", "Videos from other creators in Learn", "open", "MVP", "Shown as an external link.", "Rights and selection rules"],
   ["D46", "Support channel", "open", "MVP", "No answer time is promised.", "Channel and capacity"],
   ["D47", "Old app versions", "technical", "MVP", "The frame asks for an update.", "Policy and contract"],
+  ["D49", "Free entry to communities", "proposal", "MVP", "Everyone joins at once, with no request. Each post keeps the audience its author chose, and protected accounts keep limited contact.", "Renzo, then a contract"],
+  ["D50", "Upkeep of a community", "open", "MVP", "Creating, joining, taking part and leaving do not depend on anyone in charge. Nothing is offered to rename or close a community.", "Who corrects a name or closes a community that stopped"],
+  ["D51", "Least friction at sign-in", "founder", "MVP", "Google and Apple first, email as the alternative. A valid session with a finished sign-up goes straight to Início. First access asks only for what is missing and interests wait. The two steps drawn, O01 and O02, are a proposal.", "Contract for which items are still missing. Legal review of whether the notice on A01 and the checkbox on O02 are both needed"],
+  ["D52", "Email code only when a new check is needed", "technical", "MVP", "A password sign-in goes straight to Início unless a new check is needed. Google and Apple never ask for a code.", "The current specification asks for a code at every password sign-in. Security review and a change in the identity service"],
+  ["D53", "Bottom bar with large text", "proposal", "MVP", "At 390 px the five labels stay up to 135%. From the size at which they no longer fit, the bar shows the current area, Timer in the centre and Menu, which opens the five destinations.", "Renzo, then a test on devices"],
   ["D48", "Emergency contacts and safety guidance", "open", "MVP", "The page has no invented phone or service.", "Reviewed content"],
 ];
 // The frames listed as open questions in R0. Each one is classified again in coverage.md.
+// Frames of R0 that no longer exist, with the reason.
+export const GONE = { O04: 'The choice of audience is part of O02' };
 export const R0_ROWS = "N11 O01 O03 O04 O06 S04 S10 S13 S14 S15 S16 S19 S20 S22 S28 S30 S31 S42 S45 H17 C04 C05 P05 P14 P15 K02 K03 K04 K07 K08 I04 I16 I17 R01 M01 M02 M03 M04 M05 M06 M07 M08 T02 T23 T31 Q03 Q04 Q05 D15 L17 L27 BAD1 BAD2 BAD3 BAD4 U02 U07 U08 U09 U10".split(' ');

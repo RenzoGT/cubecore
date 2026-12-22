@@ -36,6 +36,18 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ![Texto a 200%](V-2Xb.webp)
 
+## Barra inferior com texto a 200% · Claro. Área atual, Timer no centro e menu com os cinco destinos
+
+![Barra inferior com texto a 200%](V-2Xc.webp)
+
+## Barra inferior com texto a 200% · Escuro. Área atual, Timer no centro e menu com os cinco destinos
+
+![Barra inferior com texto a 200%](V-2Xd.webp)
+
+## Barra a 200% · Toque e área segura · O retângulo rosa é a área real, medida no arquivo
+
+![Barra a 200% · Toque e área segura](V-2Xe.webp)
+
 ## Teclado aberto e foco · Campo e botão principal ficam acima do teclado
 
 ![Teclado aberto e foco](V-KBa.webp)
@@ -92,7 +104,7 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ![Interface em inglês](V-ENc.webp)
 
-## Movimento reduzido · Segue a preferência do aparelho. O cubo fica parado e nada gira.
+## Movimento reduzido · Pelo aparelho ou por “Sempre reduzir”. O cubo fica parado e nada gira.
 
 ![Movimento reduzido](V-MR.webp)
 

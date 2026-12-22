@@ -14,19 +14,11 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## N-2 · Abertura, navegação e bloqueios
 
-[N06](../../inventory.md#n06) Treino offline bloqueado · [N07](../../inventory.md#n07) Sem permissão · [N08](../../inventory.md#n08) Página indisponível · [N09](../../inventory.md#n09) Serviço fora do ar · [N10](../../inventory.md#n10) Muitas tentativas
+[N06](../../inventory.md#n06) Treino offline bloqueado · [N08](../../inventory.md#n08) Página indisponível · [N09](../../inventory.md#n09) Serviço fora do ar · [N10](../../inventory.md#n10) Muitas tentativas · [N11](../../inventory.md#n11) Nova versão disponível
 
 ![N-2 light](light/N-2.webp)
 
 ![N-2 dark](dark/N-2.webp)
-
-## N-3 · Abertura, navegação e bloqueios
-
-[N11](../../inventory.md#n11) Nova versão disponível
-
-![N-3 light](light/N-3.webp)
-
-![N-3 dark](dark/N-3.webp)
 
 ## A-1 · Entrar e recuperar acesso
 
@@ -62,7 +54,7 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## O-1 · Primeiro acesso
 
-[O01](../../inventory.md#o01) Data de nascimento · [O02](../../inventory.md#o02) Nome e usuário · [O03](../../inventory.md#o03) Seus interesses · [O04](../../inventory.md#o04) Quem vê seu perfil · [O05](../../inventory.md#o05) Tudo pronto
+[O01](../../inventory.md#o01) Data de nascimento · [O02](../../inventory.md#o02) Criar o perfil · [O03](../../inventory.md#o03) Seus interesses · [O07](../../inventory.md#o07) Usuário indisponível · [O08](../../inventory.md#o08) Falha ao criar o perfil
 
 ![O-1 light](light/O-1.webp)
 
@@ -70,51 +62,51 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## O-2 · Primeiro acesso
 
-[O06](../../inventory.md#o06) Conta indisponível nesta idade · [O07](../../inventory.md#o07) Usuário indisponível · [O08](../../inventory.md#o08) Falha ao criar o perfil · [O09](../../inventory.md#o09) Termos e privacidade · [O10](../../inventory.md#o10) Confirmar a idade
+[O09](../../inventory.md#o09) Só o que falta · [O11](../../inventory.md#o11) O que muda entre privado e público · [O12](../../inventory.md#o12) Perfil público escolhido
 
 ![O-2 light](light/O-2.webp)
 
 ![O-2 dark](dark/O-2.webp)
 
-## O-3 · Primeiro acesso
+## F-1 · Caminho protegido · idade e responsável
 
-[O11](../../inventory.md#o11) O que muda entre privado e público · [O12](../../inventory.md#o12) Perfil público escolhido · [O13](../../inventory.md#o13) Corrigir a data de nascimento · [O14](../../inventory.md#o14) Correção em análise · [O15](../../inventory.md#o15) Perfil protegido no cadastro
-
-![O-3 light](light/O-3.webp)
-
-![O-3 dark](dark/O-3.webp)
-
-## F-1 · Responsável e proteção
-
-[F01](../../inventory.md#f01) Convidar um responsável · [F02](../../inventory.md#f02) Esperando o responsável · [F03](../../inventory.md#f03) Convite reenviado · [F04](../../inventory.md#f04) Convite expirou · [F05](../../inventory.md#f05) Responsável recusou
+[O06](../../inventory.md#o06) Conta indisponível nesta idade · [O10](../../inventory.md#o10) Confirmar a idade · [O13](../../inventory.md#o13) Corrigir a data de nascimento · [O14](../../inventory.md#o14) Correção em análise · [O15](../../inventory.md#o15) Criar um perfil protegido
 
 ![F-1 light](light/F-1.webp)
 
 ![F-1 dark](dark/F-1.webp)
 
-## F-2 · Responsável e proteção
+## F-2 · Caminho protegido · idade e responsável
 
-[F06](../../inventory.md#f06) Vínculo aceito · [F07](../../inventory.md#f07) Convite, visto pelo responsável · [F08](../../inventory.md#f08) Confirmar o responsável · [F09](../../inventory.md#f09) Aceitar e escolher proteções · [F10](../../inventory.md#f10) Recusar o convite
+[F01](../../inventory.md#f01) Convidar um responsável · [F02](../../inventory.md#f02) Esperando o responsável · [F03](../../inventory.md#f03) Convite reenviado · [F04](../../inventory.md#f04) Convite expirou · [F05](../../inventory.md#f05) Responsável recusou
 
 ![F-2 light](light/F-2.webp)
 
 ![F-2 dark](dark/F-2.webp)
 
-## F-3 · Responsável e proteção
+## F-3 · Caminho protegido · idade e responsável
 
-[F11](../../inventory.md#f11) Convite inválido · [F12](../../inventory.md#f12) Painel do responsável · [F13](../../inventory.md#f13) Aprovar uma conexão · [F14](../../inventory.md#f14) O que o responsável vê · [F15](../../inventory.md#f15) Encerrar o vínculo
+[F06](../../inventory.md#f06) Vínculo aceito · [F07](../../inventory.md#f07) Convite, visto pelo responsável · [F08](../../inventory.md#f08) Confirmar o responsável · [F09](../../inventory.md#f09) Aceitar e escolher proteções · [F10](../../inventory.md#f10) Recusar o convite
 
 ![F-3 light](light/F-3.webp)
 
 ![F-3 dark](dark/F-3.webp)
 
-## F-4 · Responsável e proteção
+## F-4 · Caminho protegido · idade e responsável
 
-[F16](../../inventory.md#f16) Conta pausada sem responsável
+[F11](../../inventory.md#f11) Convite inválido · [F12](../../inventory.md#f12) Painel do responsável · [F13](../../inventory.md#f13) Aprovar uma conexão · [F14](../../inventory.md#f14) O que o responsável vê · [F15](../../inventory.md#f15) Encerrar o vínculo
 
 ![F-4 light](light/F-4.webp)
 
 ![F-4 dark](dark/F-4.webp)
+
+## F-5 · Caminho protegido · idade e responsável
+
+[F16](../../inventory.md#f16) Conta pausada sem responsável
+
+![F-5 light](light/F-5.webp)
+
+![F-5 dark](dark/F-5.webp)
 
 ## S-1 · Configurações
 

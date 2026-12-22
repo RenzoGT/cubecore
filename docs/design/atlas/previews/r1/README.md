@@ -2,7 +2,7 @@
 
 [Atlas](../../README.md) · [Coverage](../../coverage.md)
 
-Ten comparisons to review the second version without opening every frame. The left column is the file kept in [versions](../../versions/CubeCore-Atlas-R0.fig). Nothing here is approved yet.
+Ten comparisons to review the second version without opening every frame. The left column is the file kept in [versions](../../versions/CubeCore-Atlas-R0.fig). The other columns are the [R1 file](../../versions/CubeCore-Atlas-R1.fig), and links open the current frames. [R2](../r2/README.md) replaces the community and sign-up rows. Nothing here is approved yet.
 
 ## Age and guardian
 
@@ -16,7 +16,7 @@ One checkbox became a date of birth with no age shown on screen. From 13 to 16 i
 
 The choice says what others see. Practice stays private in both cases.
 
-| R0 · O04 | R1 · [O04](../../inventory.md#o04) | New · [O11](../../inventory.md#o11) |
+| R0 · O04 | R1 · O04, now in [O02](../../inventory.md#o02) | New · [O11](../../inventory.md#o11) |
 | --- | --- | --- |
 | <img src="r0-O04.webp" width="260" alt="O04 in R0"> | <img src="r1-O04.webp" width="260" alt="O04 in R1"> | <img src="new-O11.webp" width="260" alt="O11"> |
 

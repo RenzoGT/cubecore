@@ -2,17 +2,17 @@
 
 [Atlas](README.md) · [Inventory](inventory.md) · [Settings](settings.md)
 
-444 destinations and states, each in light and dark, including 8 concept screens outside the MVP, plus 97 check frames. Acceptance IDs with a drawn surface: 43 of 43. A drawn surface shows the intended behavior. It does not prove that the acceptance case passes in the app.
+442 destinations and states, each in light and dark, of which 409 belong to the MVP, 25 are deferred and 8 are a concept, plus 107 check frames. Acceptance IDs with a drawn surface: 43 of 43. A drawn surface shows the intended behavior. It does not prove that the acceptance case passes in the app.
 
 ## Decisions and open questions
 
-Every question has one ID, and each frame points to it. **Founder decision** means Renzo set the rule in R1. **Proposal** is the option drawn, not an approval. **Technical dependency** needs a contract or a service change. **Open** has no answer yet. A question that is not marked as a founder decision is not approved, even when nobody objected to it.
+Every question has one ID, and each frame points to it. **Founder decision** means Renzo set the rule in R1 or R2. **Proposal** is the option drawn, not an approval. **Technical dependency** needs a contract or a service change. **Open** has no answer yet. A question that is not marked as a founder decision is not approved, even when nobody objected to it.
 
 | Class | MVP | Future | Legal text |
 | --- | --- | --- | --- |
-| Founder decision | 7 | 0 | 0 |
-| Proposal | 10 | 1 | 0 |
-| Technical dependency | 13 | 0 | 0 |
+| Founder decision | 8 | 1 | 0 |
+| Proposal | 12 | 1 | 0 |
+| Technical dependency | 14 | 0 | 0 |
 | Open | 14 | 1 | 2 |
 
 ### MVP
@@ -21,17 +21,16 @@ Every question has one ID, and each frame points to it. **Founder decision** mea
 | --- | --- | --- | --- | --- | --- |
 | <a id="d01"></a>D01 | Minimum age for an individual social account | Founder decision | From 13, as a design direction. It is not a statement about the legal minimum in Brazil. | Legal review before launch | [O01](inventory.md#o01) [O06](inventory.md#o06) |
 | <a id="d02"></a>D02 | Guardian link in Brazil, 13 to 16 | Founder decision | Invite, pending, accept, decline, expiry and resend are drawn. The link is required up to 16, inclusive. | Legal review of how a guardian is verified. Contract for the link | [F01](inventory.md#f01) [F02](inventory.md#f02) [F03](inventory.md#f03) [F04](inventory.md#f04) [F05](inventory.md#f05) [F06](inventory.md#f06) [F07](inventory.md#f07) [F08](inventory.md#f08) [F09](inventory.md#f09) [F10](inventory.md#f10) [F11](inventory.md#f11) [F12](inventory.md#f12) [F14](inventory.md#f14) [F15](inventory.md#f15) [F16](inventory.md#f16) |
-| <a id="d03"></a>D03 | How age is confirmed and corrected | Open | A date of birth alone, a checkbox or a Google or Apple sign-in is not proof. The drawings leave the method open. | Method, provider, cost and what is stored | [O01](inventory.md#o01) [O10](inventory.md#o10) [O13](inventory.md#o13) [O14](inventory.md#o14) [F08](inventory.md#f08) |
+| <a id="d03"></a>D03 | How age is confirmed and corrected | Open | A date of birth alone, a checkbox, a verified email or a Google or Apple sign-in is not proof of age or of a guardian. An accepted age signal, when one exists, skips the question. O10 only reserves the place and names no method. | Technical and legal decision on methods, accepted signals, provider, cost and what is stored | [A02](inventory.md#a02) [O01](inventory.md#o01) [O10](inventory.md#o10) [O13](inventory.md#o13) [O14](inventory.md#o14) [F08](inventory.md#f08) |
 | <a id="d04"></a>D04 | Protections from 13 to 17 | Proposal | Private profile, contact, comments and mentions only with approved connections, no suggestions. Unavailable contact never gives a reason. | Renzo and a safety review | [O15](inventory.md#o15) [F09](inventory.md#f09) [F13](inventory.md#f13) [S55](inventory.md#s55) [S56](inventory.md#s56) [S58](inventory.md#s58) [S64](inventory.md#s64) [I12](inventory.md#i12) [I17](inventory.md#i17) [K29](inventory.md#k29) [K31](inventory.md#k31) [P24](inventory.md#p24) [H29](inventory.md#h29) |
 | <a id="d05"></a>D05 | Loosening those protections | Open | No control is offered yet. | Which ones, from what age and by whom | [O15](inventory.md#o15) [F09](inventory.md#f09) [F12](inventory.md#f12) [F13](inventory.md#f13) [S55](inventory.md#s55) [I17](inventory.md#i17) [K31](inventory.md#k31) |
-| <a id="d07"></a>D07 | Profile private by default | Founder decision | Clear choice at onboarding. Public means visible to signed-in members. | — | [O04](inventory.md#o04) [S17](inventory.md#s17) [S18](inventory.md#s18) [O11](inventory.md#o11) [O12](inventory.md#o12) [S53](inventory.md#s53) [S57](inventory.md#s57) [C12](inventory.md#c12) [P21](inventory.md#p21) [P22](inventory.md#p22) [P23](inventory.md#p23) [P25](inventory.md#p25) |
+| <a id="d07"></a>D07 | Profile private by default | Founder decision | Clear choice at onboarding. Public means visible to signed-in members. | — | [O02](inventory.md#o02) [S17](inventory.md#s17) [S18](inventory.md#s18) [O11](inventory.md#o11) [O12](inventory.md#o12) [S53](inventory.md#s53) [S57](inventory.md#s57) [C12](inventory.md#c12) [P21](inventory.md#p21) [P22](inventory.md#p22) [P23](inventory.md#p23) [P25](inventory.md#p25) |
 | <a id="d08"></a>D08 | Accepted followers when a profile closes | Proposal | They stay, and the member may review or remove them. | Renzo | [S19](inventory.md#s19) [S53](inventory.md#s53) [S54](inventory.md#s54) |
 | <a id="d09"></a>D09 | Statistics audience per item | Proposal | Each item starts as only me and never follows the profile. | Contract has a single statistics audience | [S17](inventory.md#s17) [S20](inventory.md#s20) [P23](inventory.md#p23) |
-| <a id="d10"></a>D10 | The service creates public profiles | Technical dependency | The backend default is public today. The drawings show the target. | Change of default in the identity service | [O04](inventory.md#o04) [S18](inventory.md#s18) |
-| <a id="d11"></a>D11 | Who can create a community | Founder decision | Any eligible member, with no approval, invite, reputation or follower minimum. | The meaning of eligible is open | [E05](inventory.md#e05) [K01](inventory.md#k01) [K02](inventory.md#k02) [K04](inventory.md#k04) [K07](inventory.md#k07) [K08](inventory.md#k08) [K09](inventory.md#k09) [K12](inventory.md#k12) [K14](inventory.md#k14) [K15](inventory.md#k15) [K29](inventory.md#k29) |
-| <a id="d12"></a>D12 | Community roles and transfer | Proposal | The creator administers and names local moderators. Ownership moves only when the other person accepts. | Renzo, then a contract | [K04](inventory.md#k04) [K12](inventory.md#k12) [K16](inventory.md#k16) [K17](inventory.md#k17) [K18](inventory.md#k18) [K19](inventory.md#k19) [K20](inventory.md#k20) [K21](inventory.md#k21) [K22](inventory.md#k22) [K23](inventory.md#k23) [K24](inventory.md#k24) [K25](inventory.md#k25) [K26](inventory.md#k26) [K28](inventory.md#k28) [K30](inventory.md#k30) |
-| <a id="d13"></a>D13 | CubeCore team, sanctions and audit | Open | The team handles serious abuse and platform sanctions. Queue and case frames are examples. | Roles, scale of sanctions, times and audit trail | [M01](inventory.md#m01) [M02](inventory.md#m02) [M03](inventory.md#m03) [M04](inventory.md#m04) [M05](inventory.md#m05) [M06](inventory.md#m06) [M07](inventory.md#m07) [K26](inventory.md#k26) [K27](inventory.md#k27) [M13](inventory.md#m13) [M14](inventory.md#m14) |
-| <a id="d14"></a>D14 | Internal appeal in 14 days | Proposal | A different reviewer when possible and priority for serious risk. It is a time to ask, not a promised answer time or a legal period. | Validation of period and capacity | [M06](inventory.md#m06) [M08](inventory.md#m08) [K24](inventory.md#k24) [K25](inventory.md#k25) [M09](inventory.md#m09) [M10](inventory.md#m10) [M11](inventory.md#m11) [M12](inventory.md#m12) [M13](inventory.md#m13) |
+| <a id="d10"></a>D10 | The service creates public profiles | Technical dependency | The backend default is public today. The drawings show the target. | Change of default in the identity service | [O02](inventory.md#o02) [S18](inventory.md#s18) |
+| <a id="d11"></a>D11 | Who can create a community | Founder decision | Any eligible member, in one step, with no approval by the team. Creating gives no administrator or moderator role. | The meaning of eligible is open | [E05](inventory.md#e05) [K01](inventory.md#k01) [K04](inventory.md#k04) [K08](inventory.md#k08) [K09](inventory.md#k09) [K14](inventory.md#k14) [K15](inventory.md#k15) [K29](inventory.md#k29) [K07](inventory.md#k07) [K12](inventory.md#k12) |
+| <a id="d13"></a>D13 | Internal CubeCore operation for reports | Open | Every report goes to the CubeCore team. Members see the progress, the result and how to contest. The work of the team is not drawn as an app screen. The queue drawn in R1 is deferred. | Who answers, how cases are handled and what is recorded | [R01](inventory.md#r01) [M06](inventory.md#m06) [M07](inventory.md#m07) [M01](inventory.md#m01) [M02](inventory.md#m02) [M03](inventory.md#m03) [M04](inventory.md#m04) [M05](inventory.md#m05) [K26](inventory.md#k26) [K27](inventory.md#k27) [M13](inventory.md#m13) [M14](inventory.md#m14) |
+| <a id="d14"></a>D14 | Contesting a decision | Proposal | Always available from the decision, with a different reviewer when possible. No deadline or answer time is shown. The 14 days of R1 are deferred. | Whether a time limit exists and how many times a decision can be contested | [M06](inventory.md#m06) [M08](inventory.md#m08) [M09](inventory.md#m09) [M10](inventory.md#m10) [M11](inventory.md#m11) [K24](inventory.md#k24) [K25](inventory.md#k25) [M12](inventory.md#m12) [M13](inventory.md#m13) |
 | <a id="d15"></a>D15 | Posts inside a community | Technical dependency | posts-v1 has no community audience. | Contract change | [K02](inventory.md#k02) [K03](inventory.md#k03) |
 | <a id="d16"></a>D16 | 30 days to give up deletion | Founder decision | The exact date and time appear before and after confirming. | — | [S13](inventory.md#s13) [S14](inventory.md#s14) [S15](inventory.md#s15) [S60](inventory.md#s60) [S61](inventory.md#s61) [S62](inventory.md#s62) |
 | <a id="d17"></a>D17 | What happens during the 30 days | Proposal | Profile and content hidden at once, sessions ended. Signing in only opens the choice, and returning needs an explicit reactivation. | Renzo, then a contract | [S13](inventory.md#s13) [S14](inventory.md#s14) [S15](inventory.md#s15) [S59](inventory.md#s59) [S60](inventory.md#s60) [S61](inventory.md#s61) [S63](inventory.md#s63) |
@@ -46,7 +45,7 @@ Every question has one ID, and each frame points to it. **Founder decision** mea
 | <a id="d28"></a>D28 | Email change | Technical dependency | The old address stays until the new one is confirmed. | Contract | [S04](inventory.md#s04) |
 | <a id="d29"></a>D29 | List of open sessions | Technical dependency | Drawn as the target. | Public contract | [S10](inventory.md#s10) |
 | <a id="d30"></a>D30 | Suspended account at sign-in | Open | The service gives a generic error today. | Product and security choice between generic and specific text | [S16](inventory.md#s16) |
-| <a id="d31"></a>D31 | Reduced motion only from the system | Open | The drawing informs and has no switch. | Renzo, because two approved documents disagree | [S28](inventory.md#s28) |
+| <a id="d31"></a>D31 | Reduced motion | Proposal | Seguir o sistema is the default and Sempre reduzir is optional. A device that asks for less motion always wins. | Renzo. The approved motion document is system only today | [S28](inventory.md#s28) |
 | <a id="d32"></a>D32 | Preferences across devices | Technical dependency | Saved on the device first. | Contract | [S30](inventory.md#s30) |
 | <a id="d33"></a>D33 | Events with dates | Technical dependency | FTO enters on 2 January 2027 and Clock leaves after Worlds 2027. | Dated catalogue | [S31](inventory.md#s31) [T02](inventory.md#t02) |
 | <a id="d34"></a>D34 | Daily streak rules | Open | Off and private by default. | Time zone, pause and recovery | [S42](inventory.md#s42) [BAD4](inventory.md#bad4) |
@@ -62,7 +61,12 @@ Every question has one ID, and each frame points to it. **Founder decision** mea
 | <a id="d45"></a>D45 | Videos from other creators in Learn | Open | Shown as an external link. | Rights and selection rules | [L27](inventory.md#l27) |
 | <a id="d46"></a>D46 | Support channel | Open | No answer time is promised. | Channel and capacity | [U02](inventory.md#u02) |
 | <a id="d47"></a>D47 | Old app versions | Technical dependency | The frame asks for an update. | Policy and contract | [N11](inventory.md#n11) |
-| <a id="d48"></a>D48 | Emergency contacts and safety guidance | Open | The page has no invented phone or service. | Reviewed content | [M14](inventory.md#m14) [U10](inventory.md#u10) |
+| <a id="d49"></a>D49 | Free entry to communities | Proposal | Everyone joins at once, with no request. Each post keeps the audience its author chose, and protected accounts keep limited contact. | Renzo, then a contract | [K01](inventory.md#k01) [K02](inventory.md#k02) [K03](inventory.md#k03) [K04](inventory.md#k04) [K05](inventory.md#k05) [K08](inventory.md#k08) |
+| <a id="d50"></a>D50 | Upkeep of a community | Open | Creating, joining, taking part and leaving do not depend on anyone in charge. Nothing is offered to rename or close a community. | Who corrects a name or closes a community that stopped | [K04](inventory.md#k04) [K06](inventory.md#k06) [K08](inventory.md#k08) |
+| <a id="d51"></a>D51 | Least friction at sign-in | Founder decision | Google and Apple first, email as the alternative. A valid session with a finished sign-up goes straight to Início. First access asks only for what is missing and interests wait. The two steps drawn, O01 and O02, are a proposal. | Contract for which items are still missing. Legal review of whether the notice on A01 and the checkbox on O02 are both needed | [N01](inventory.md#n01) [A01](inventory.md#a01) [A02](inventory.md#a02) [O01](inventory.md#o01) [O02](inventory.md#o02) [O03](inventory.md#o03) [O09](inventory.md#o09) [H08](inventory.md#h08) |
+| <a id="d52"></a>D52 | Email code only when a new check is needed | Technical dependency | A password sign-in goes straight to Início unless a new check is needed. Google and Apple never ask for a code. | The current specification asks for a code at every password sign-in. Security review and a change in the identity service | [A06](inventory.md#a06) [A08](inventory.md#a08) |
+| <a id="d53"></a>D53 | Bottom bar with large text | Proposal | At 390 px the five labels stay up to 135%. From the size at which they no longer fit, the bar shows the current area, Timer in the centre and Menu, which opens the five destinations. | Renzo, then a test on devices | [H01](inventory.md#h01) |
+| <a id="d48"></a>D48 | Emergency contacts and safety guidance | Open | The page has no invented phone or service. | Reviewed content | [U10](inventory.md#u10) [M14](inventory.md#m14) |
 
 ### Proposals for later
 
@@ -71,6 +75,7 @@ Nothing in this table is part of the MVP or has a date.
 | ID | Decision | Class | What the drawing does | What is missing | Frames |
 | --- | --- | --- | --- | --- | --- |
 | <a id="d06"></a>D06 | Guardian-led experience under 13 | Proposal | A separate concept page with Timer and lessons. No profile, messages, posts or discovery. Not promised in the app. | Product decision after the MVP and legal review | [O06](inventory.md#o06) [J01](inventory.md#j01) [J02](inventory.md#j02) [J03](inventory.md#j03) [J04](inventory.md#j04) [J05](inventory.md#j05) [J06](inventory.md#j06) [J07](inventory.md#j07) [J08](inventory.md#j08) |
+| <a id="d12"></a>D12 | Community management, roles and transfer | Founder decision | Deferred in R2. The R1 drawings stay on the post-MVP pages and nothing in the MVP links to them. | Product decision after the MVP | [K12](inventory.md#k12) [K16](inventory.md#k16) [K17](inventory.md#k17) [K18](inventory.md#k18) [K19](inventory.md#k19) [K20](inventory.md#k20) [K21](inventory.md#k21) [K22](inventory.md#k22) [K23](inventory.md#k23) [K24](inventory.md#k24) [K25](inventory.md#k25) [K26](inventory.md#k26) [K28](inventory.md#k28) [K30](inventory.md#k30) |
 | <a id="d35"></a>D35 | Push and email digests | Open | Not offered. | After the MVP | [S45](inventory.md#s45) |
 
 ### Provisional legal content
@@ -80,7 +85,7 @@ These texts show where the information goes. They are not a policy and need a le
 | ID | Decision | Class | What the drawing does | What is missing | Frames |
 | --- | --- | --- | --- | --- | --- |
 | <a id="d18"></a>D18 | What remains after deletion | Open | Retention, comments on other posts, WCA link and backups. The text does not promise that every copy disappears on day 30. | Legal and technical review | [S13](inventory.md#s13) [S62](inventory.md#s62) |
-| <a id="d25"></a>D25 | Terms, privacy and data texts | Open | All legal texts are placeholders. | Legal review | [O01](inventory.md#o01) [O06](inventory.md#o06) [O09](inventory.md#o09) [U07](inventory.md#u07) [U08](inventory.md#u08) [U09](inventory.md#u09) |
+| <a id="d25"></a>D25 | Terms, privacy and data texts | Open | All legal texts are placeholders. | Legal review | [O01](inventory.md#o01) [O02](inventory.md#o02) [O06](inventory.md#o06) [O09](inventory.md#o09) [U07](inventory.md#u07) [U08](inventory.md#u08) [U09](inventory.md#u09) |
 
 ### Where the drawing and the current service differ
 
@@ -89,19 +94,21 @@ These texts show where the information goes. They are not a policy and need a le
 | Video size | Up to 500 MB, a product target | 32 MiB |
 | Video length | Up to 10 minutes | 10 minutes |
 | New profile | Private | Public |
-| Age | Date of birth, then a confirmation method | One confirmation, `ageConfirmed` |
+| Age | Accepted signal or date of birth, then a check only when needed | One confirmation, `ageConfirmed` |
+| Password sign-in | Email code only when a new check is needed | Code at every password sign-in |
+| Reduced motion | System, or always reduced | System only |
 | Messages, communities, guardian link | Full flow | No contract |
 
 ### The 60 questions of R0
 
-The first version listed 60 frames in one table. Each one now points to its decision.
+The first version listed 60 frames in one table. Each one now points to its decision. Deferred frames point to the decision that moved them out of the MVP.
 
 | Frame | Decision and class |
 | --- | --- |
 | [N11](inventory.md#n11) Nova versão disponível | [D47](#d47) technical dependency |
-| [O01](inventory.md#o01) Data de nascimento | [D01](#d01) founder decision, [D03](#d03) open, [D25](#d25) open |
-| [O03](inventory.md#o03) Seus interesses | [D27](#d27) technical dependency |
-| [O04](inventory.md#o04) Quem vê seu perfil | [D07](#d07) founder decision, [D10](#d10) technical dependency |
+| [O01](inventory.md#o01) Data de nascimento | [D01](#d01) founder decision, [D03](#d03) open, [D25](#d25) open, [D51](#d51) founder decision |
+| [O03](inventory.md#o03) Seus interesses | [D27](#d27) technical dependency, [D51](#d51) founder decision |
+| O04 | Removed in R2. The choice of audience is part of O02 |
 | [O06](inventory.md#o06) Conta indisponível nesta idade | [D01](#d01) founder decision, [D06](#d06) proposal, [D25](#d25) open |
 | [S04](inventory.md#s04) Trocar e-mail | [D28](#d28) technical dependency |
 | [S10](inventory.md#s10) Sessões abertas | [D29](#d29) technical dependency |
@@ -112,7 +119,7 @@ The first version listed 60 frames in one table. Each one now points to its deci
 | [S19](inventory.md#s19) Tornar o perfil privado | [D08](#d08) proposal |
 | [S20](inventory.md#s20) Treinos e estatísticas | [D09](#d09) proposal |
 | [S22](inventory.md#s22) Quem pode mandar solicitação | [D21](#d21) founder decision, [D22](#d22) proposal |
-| [S28](inventory.md#s28) Movimento e acessibilidade | [D31](#d31) open |
+| [S28](inventory.md#s28) Movimento e acessibilidade | [D31](#d31) proposal |
 | [S30](inventory.md#s30) Timer e modalidades | [D32](#d32) technical dependency |
 | [S31](inventory.md#s31) Modalidade preferida | [D33](#d33) technical dependency |
 | [S42](inventory.md#s42) Aprendizado e progresso | [D34](#d34) open |
@@ -123,15 +130,15 @@ The first version listed 60 frames in one table. Each one now points to its deci
 | [P05](inventory.md#p05) Meu perfil · Conquistas | [D38](#d38) open |
 | [P14](inventory.md#p14) Editar perfil | [D26](#d26) technical dependency |
 | [P15](inventory.md#p15) Trocar foto | [D26](#d26) technical dependency |
-| [K02](inventory.md#k02) Comunidade, antes de entrar | [D11](#d11) founder decision, [D15](#d15) technical dependency |
-| [K03](inventory.md#k03) Comunidade, como membro | [D15](#d15) technical dependency |
-| [K04](inventory.md#k04) Sobre a comunidade | [D11](#d11) founder decision, [D12](#d12) proposal |
+| [K02](inventory.md#k02) Comunidade, antes de entrar | [D49](#d49) proposal, [D15](#d15) technical dependency |
+| [K03](inventory.md#k03) Comunidade, como membro | [D49](#d49) proposal, [D15](#d15) technical dependency |
+| [K04](inventory.md#k04) Sobre a comunidade | [D11](#d11) founder decision, [D49](#d49) proposal, [D50](#d50) open |
 | [K07](inventory.md#k07) Pedido para entrar | [D11](#d11) founder decision |
-| [K08](inventory.md#k08) Criar comunidade | [D11](#d11) founder decision |
+| [K08](inventory.md#k08) Criar comunidade | [D11](#d11) founder decision, [D49](#d49) proposal, [D50](#d50) open |
 | [I04](inventory.md#i04) Mensagens | [D21](#d21) founder decision, [D24](#d24) technical dependency |
 | [I16](inventory.md#i16) Muitas solicitações enviadas | [D23](#d23) open |
 | [I17](inventory.md#i17) Contato com conta protegida | [D04](#d04) proposal, [D05](#d05) open |
-| [R01](inventory.md#r01) Motivo da denúncia | [D39](#d39) open |
+| [R01](inventory.md#r01) Motivo da denúncia | [D39](#d39) open, [D13](#d13) open |
 | [M01](inventory.md#m01) Fila de moderação | [D13](#d13) open |
 | [M02](inventory.md#m02) Analisar um caso | [D13](#d13) open |
 | [M03](inventory.md#m03) Decidir o caso | [D13](#d13) open |
@@ -170,12 +177,12 @@ These values come from node sizes in the file or from exported pixels.
 
 | Check | Result |
 | --- | --- |
-| Touch areas | The four areas from R0 now reach the minimum of 44 × 44 px: notice action 44 × 44, toast action 61 × 44, “Responder” 68 × 44, audience selector 186 × 44. The V-TQ panels draw the real rectangle over each one. Icons kept their size |
-| Contrast over covers | Lowest text value 8.1:1 (video time in full screen, busy cover), target 4.5:1. Lowest control value 6.6:1 (feed progress bar, busy cover), target 3:1. Badges, thumbnail times and feed durations: 8.7:1. Captions: 13.9:1. Full screen icons: 11.8:1. Measured pixel by pixel on the bright, dark and busy covers, in light and dark, over 150 texts and controls (panels V-CPa and V-CPb) |
+| Touch areas | The four areas from R0 now reach the minimum of 44 × 44 px: notice action 44 × 44, toast action 61 × 44, “Responder” 68 × 44, audience selector 186 × 44. The V-TQ panels draw the real rectangle over each one. Icons kept their size. With text at 200%, the three targets of the bottom bar are 141 × 81, 92 × 81 and 141 × 81 px, all above the 34 px of the system |
+| Contrast over covers | Lowest text value 8.1:1 (video time in full screen, busy cover), target 4.5:1. Lowest control value 6.6:1 (feed progress bar, busy cover), target 3:1. Badges, thumbnail times and feed durations: 8.7:1. Captions: 13.9:1. Full screen icons: 11.8:1. Measured pixel by pixel on the bright, dark and busy covers, in light and dark, over 150 texts and controls (panels V-CPa and V-CPb). Measured in R1 and not repeated in R2: the exported panels are byte-identical |
 | Active tab line | `#A86B00` on white has 4.4:1, against 1.7:1 in R0. In dark, `#FFBE17` has 11.3:1. The active tab also changes weight and color, and the active item of the bottom navigation changes icon color and weight |
-| Text and background pairs | The OpenPencil contrast rule found no failure on the 13 drawn pages |
-| Navigation labels | 12 px fits at 320 and 390 px in Portuguese and English, light and dark. V-NAV shows both sizes side by side |
-| Saved file | Closed, reopened from disk and compared: all 985 frames of the index are there, with 33 variables, two themes and no empty frames. The overlap analysis has no critical finding. The rest are icon strokes on the edge of their box, and avatars and bubbles that overlap or scroll on purpose |
+| Text and background pairs | The OpenPencil contrast rule found no failure on any page |
+| Navigation labels | 12 px fits at 320 and 390 px in Portuguese and English, light and dark. V-NAV shows both sizes side by side. At 200% each label is drawn at 24 px without a cut, at both widths. At 135% the five labels fit at 390 px, and at 320 px the compact bar takes over (V-2Xc and V-2Xd) |
+| Saved file | Closed, reopened from disk and compared: all 991 frames and 230 panels of the index are there, with no empty frames. The overlap analysis flags only items that cross their box on purpose: the avatar over the cover, the last point of a chart, map connectors, icon strokes, a touch area inside its card, and lines that wrap or scroll |
 
 ## What was only checked by eye
 
@@ -184,7 +191,7 @@ These values come from node sizes in the file or from exported pixels.
 | Keyboard open | 6, light and dark | Sign-in, composer, messages, comments, search and settings keep the field and its main action above the keyboard |
 | Visible focus | 5 controls | 2 px outline with a 2 px gap |
 | Landscape | 10 | 844 × 390 with 50 px on each side and 24 px at the bottom. The main action moves to a side column |
-| Text at 200% | 6 | Buttons, titles and chips break into lines and screens scroll. Labels of the bottom navigation stop at 15.6 px, because five full-size labels do not fit. The app needs an enlarged label on long press |
+| Text at 200% | 16 | Buttons, titles and chips break into lines and screens scroll. The bottom bar no longer limits its labels |
 | Text 35% larger | 8 | No cut text |
 | 320 px | 15 | No text runs off the screen |
 | English | 17 | Every label fits. Posts written by members stay in their own language |
@@ -220,9 +227,9 @@ These values come from node sizes in the file or from exported pixels.
 | PROFILE-02 | [S56](inventory.md#s56) [P06](inventory.md#p06) [P07](inventory.md#p07) [P08](inventory.md#p08) [P11](inventory.md#p11) [P22](inventory.md#p22) [P25](inventory.md#p25) |
 | PROFILE-03 | [P08](inventory.md#p08) [P09](inventory.md#p09) |
 | PROFILE-04 | [S54](inventory.md#s54) [H13](inventory.md#h13) [H26](inventory.md#h26) [P09](inventory.md#p09) [P10](inventory.md#p10) [P12](inventory.md#p12) |
-| PROFILE-05 | [N08](inventory.md#n08) [O04](inventory.md#o04) [S17](inventory.md#s17) [S18](inventory.md#s18) [S19](inventory.md#s19) [S20](inventory.md#s20) [S21](inventory.md#s21) [O11](inventory.md#o11) [O12](inventory.md#o12) [O15](inventory.md#o15) [S53](inventory.md#s53) [S55](inventory.md#s55) [P03](inventory.md#p03) [P07](inventory.md#p07) [P16](inventory.md#p16) [E03](inventory.md#e03) [P21](inventory.md#p21) [P22](inventory.md#p22) [P23](inventory.md#p23) [P24](inventory.md#p24) [P25](inventory.md#p25) |
+| PROFILE-05 | [N08](inventory.md#n08) [O02](inventory.md#o02) [S17](inventory.md#s17) [S18](inventory.md#s18) [S19](inventory.md#s19) [S20](inventory.md#s20) [S21](inventory.md#s21) [O11](inventory.md#o11) [O12](inventory.md#o12) [O15](inventory.md#o15) [S53](inventory.md#s53) [S55](inventory.md#s55) [P03](inventory.md#p03) [P07](inventory.md#p07) [P16](inventory.md#p16) [E03](inventory.md#e03) [P21](inventory.md#p21) [P22](inventory.md#p22) [P23](inventory.md#p23) [P24](inventory.md#p24) [P25](inventory.md#p25) |
 | PROFILE-06 | [N03](inventory.md#n03) [H15](inventory.md#h15) |
-| TIMER-01 | [N05](inventory.md#n05) [N06](inventory.md#n06) [O05](inventory.md#o05) [S39](inventory.md#s39) [S40](inventory.md#s40) [S41](inventory.md#s41) [T01](inventory.md#t01) [T02](inventory.md#t02) [T03](inventory.md#t03) [T04](inventory.md#t04) [T05](inventory.md#t05) [T07](inventory.md#t07) [T23](inventory.md#t23) [Q01](inventory.md#q01) |
+| TIMER-01 | [N05](inventory.md#n05) [N06](inventory.md#n06) [S39](inventory.md#s39) [S40](inventory.md#s40) [S41](inventory.md#s41) [T01](inventory.md#t01) [T02](inventory.md#t02) [T03](inventory.md#t03) [T04](inventory.md#t04) [T05](inventory.md#t05) [T07](inventory.md#t07) [T23](inventory.md#t23) [Q01](inventory.md#q01) |
 | TIMER-02 | [S30](inventory.md#s30) [S34](inventory.md#s34) [T08](inventory.md#t08) [T09](inventory.md#t09) [T10](inventory.md#t10) [T11](inventory.md#t11) [T12](inventory.md#t12) [T13](inventory.md#t13) [T14](inventory.md#t14) [T15](inventory.md#t15) [T16](inventory.md#t16) [T20](inventory.md#t20) [T35](inventory.md#t35) [T37](inventory.md#t37) |
 | TIMER-03 | [S30](inventory.md#s30) [T16](inventory.md#t16) [T17](inventory.md#t17) [T18](inventory.md#t18) [T21](inventory.md#t21) [T22](inventory.md#t22) [T24](inventory.md#t24) [T25](inventory.md#t25) [T27](inventory.md#t27) [T28](inventory.md#t28) [Q02](inventory.md#q02) |
 | TIMER-04 | [G01](inventory.md#g01) [G02](inventory.md#g02) [G03](inventory.md#g03) [G04](inventory.md#g04) [G05](inventory.md#g05) [G06](inventory.md#g06) [G08](inventory.md#g08) |
@@ -235,8 +242,8 @@ These values come from node sizes in the file or from exported pixels.
 | SOCIAL-03 | [S57](inventory.md#s57) [H10](inventory.md#h10) [H27](inventory.md#h27) [C11](inventory.md#c11) [C12](inventory.md#c12) [C13](inventory.md#c13) [C14](inventory.md#c14) [C15](inventory.md#c15) [C16](inventory.md#c16) [C17](inventory.md#c17) [C24](inventory.md#c24) [C34](inventory.md#c34) |
 | SOCIAL-04 | [S64](inventory.md#s64) [H14](inventory.md#h14) [H15](inventory.md#h15) [H16](inventory.md#h16) [H25](inventory.md#h25) [H29](inventory.md#h29) |
 | SOCIAL-05 | [N08](inventory.md#n08) [H01](inventory.md#h01) [H02](inventory.md#h02) [H25](inventory.md#h25) [H26](inventory.md#h26) [P12](inventory.md#p12) [E04](inventory.md#e04) [E08](inventory.md#e08) [I01](inventory.md#i01) |
-| SOCIAL-06 | [S22](inventory.md#s22) [S25](inventory.md#s25) [S55](inventory.md#s55) [P18](inventory.md#p18) [I04](inventory.md#i04) [I05](inventory.md#i05) [I06](inventory.md#i06) [I07](inventory.md#i07) [I11](inventory.md#i11) [I12](inventory.md#i12) [I14](inventory.md#i14) [I17](inventory.md#i17) [R02](inventory.md#r02) [R04](inventory.md#r04) [M02](inventory.md#m02) [K31](inventory.md#k31) [I18](inventory.md#i18) [I19](inventory.md#i19) [I20](inventory.md#i20) [I21](inventory.md#i21) [I23](inventory.md#i23) |
-| SOCIAL-07 | [R01](inventory.md#r01) [R02](inventory.md#r02) [R03](inventory.md#r03) [M01](inventory.md#m01) [M02](inventory.md#m02) [M03](inventory.md#m03) [M04](inventory.md#m04) [M07](inventory.md#m07) [M14](inventory.md#m14) |
+| SOCIAL-06 | [S22](inventory.md#s22) [S25](inventory.md#s25) [S55](inventory.md#s55) [P18](inventory.md#p18) [I04](inventory.md#i04) [I05](inventory.md#i05) [I06](inventory.md#i06) [I07](inventory.md#i07) [I11](inventory.md#i11) [I12](inventory.md#i12) [I14](inventory.md#i14) [I17](inventory.md#i17) [R02](inventory.md#r02) [R04](inventory.md#r04) [K31](inventory.md#k31) [I18](inventory.md#i18) [I19](inventory.md#i19) [I20](inventory.md#i20) [I21](inventory.md#i21) [I23](inventory.md#i23) [M02](inventory.md#m02) |
+| SOCIAL-07 | [R01](inventory.md#r01) [R02](inventory.md#r02) [R03](inventory.md#r03) [M07](inventory.md#m07) [M01](inventory.md#m01) [M02](inventory.md#m02) [M03](inventory.md#m03) [M04](inventory.md#m04) [M14](inventory.md#m14) |
 | LEARN-01 | [H10](inventory.md#h10) [L01](inventory.md#l01) [L02](inventory.md#l02) [L03](inventory.md#l03) [L04](inventory.md#l04) [L05](inventory.md#l05) [L06](inventory.md#l06) [L07](inventory.md#l07) [L11](inventory.md#l11) [L12](inventory.md#l12) [L13](inventory.md#l13) [L25](inventory.md#l25) |
 | LEARN-02 | [L03](inventory.md#l03) [L07](inventory.md#l07) [L08](inventory.md#l08) [L09](inventory.md#l09) [L22](inventory.md#l22) |
 | LEARN-03 | [L08](inventory.md#l08) [L10](inventory.md#l10) [L23](inventory.md#l23) [L26](inventory.md#l26) |

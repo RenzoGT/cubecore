@@ -1,6 +1,6 @@
 // Composite blocks shared by the batches.
 import { who_, shade, G, P, tx, fr, row, col, sp, spacer, c, ic, chip, pbChip, avatar, cube, iconBtn, video, time, small, mini, art, wt, card, btn } from './ui.mjs';
-export const person = (k, meta, right = '', size = 44) => row(`${avatar(k, size)}${col(`${tx(who_(k).name, { size: 15, w: 650 })}${tx(meta ?? `@${who_(k).handle}`, { size: 13, color: 'secondary', fill: true })}`, { w: 'grow', gap: 1 })}${right}`, { gap: 11, extra: 'py={8}', name: `Pessoa · ${who_(k).name}` });
+export const person = (k, meta, right = '', size = 44) => row(`${avatar(k, size)}${col(`${tx(who_(k).name, { size: 15, w: 650, fill: G.scale > 1.5 })}${tx(meta ?? `@${who_(k).handle}`, { size: 13, color: 'secondary', fill: true })}`, { w: 'grow', gap: 1 })}${right}`, { gap: 11, extra: 'py={8}', name: `Pessoa · ${who_(k).name}` });
 const act = (i, n, l, on) => fr(l, 'minW={44} h={44} flex="row" items="center" gap={6}', `${on ? on : ic(i, 24)}${n ? tx(n, { size: 14, w: 600, tnum: true }) : ''}`);
 export const heart = (s = 24) => `<Vector name="Icon/heart cheio" w={${s}} h={${s}} d="M20.8 5.8a5 5 0 0 0-7 0L12 7.6l-1.8-1.8a5 5 0 0 0-7 7L12 21l8.8-8.2a5 5 0 0 0 0-7Z" bg=${c('heart')} stroke=${c('heart')} strokeWidth={1.85} strokeJoin="round" />`;
 export const saveOn = () => `<Vector name="Icon/save cheio" w={24} h={24} d="M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4Z" bg=${c('link')} stroke=${c('link')} strokeWidth={1.85} strokeJoin="round" />`;

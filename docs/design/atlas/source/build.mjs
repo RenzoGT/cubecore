@@ -14,8 +14,8 @@ const previews = opt('previews', ''); const checks = args.includes('--checks');
 const reuse = opt('reuse', '');
 if (!reuse && (!target.endsWith('.fig') || fs.existsSync(target))) throw new Error(`Give a new .fig path (exists: ${fs.existsSync(target)})`);
 export const ST = { fundador: ['Decidido pelo Renzo', 'success', 'successSurface'], aprovado: ['Referência aprovada', 'success', 'successSurface'], proposta: ['Proposta', 'link', 'tint'], pendente: ['Decisão pendente', 'bestInk', 'bestSurface'], 'pós-MVP': ['Depois do MVP', 'secondary', 'raised'], conceito: ['Conceito, fora do MVP', 'secondary', 'raised'] };
-// Batch 5 is a concept. It gets its own pages so nobody reads it as part of the MVP.
-const BATCH = (b) => (b === 5 ? { page: 'Conceito infantil', dir: 'concept', sub: 'Conceito, fora do MVP' } : { page: `Lote ${b}`, dir: `batch-${b}`, sub: `Lote ${b}` });
+// Batches 5 (concept) and 6 (deferred) get their own pages, so nobody reads them as part of the MVP.
+const BATCH = (b) => (b === 6 ? { page: 'Depois do MVP', dir: 'later', sub: 'Depois do MVP, fora da navegação principal' } : b === 5 ? { page: 'Conceito infantil', dir: 'concept', sub: 'Conceito, fora do MVP' } : { page: `Lote ${b}`, dir: `batch-${b}`, sub: `Lote ${b}` });
 const KIND = { screen: 'Tela', state: 'Estado', sheet: 'Folha', dialog: 'Diálogo' };
 const mods = []; for (const b of batches) mods.push(await import(`./batch${b}.mjs`));
 const T0 = Date.now(); const log = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(1), ...a);
@@ -92,7 +92,7 @@ async function inspect(pg, id, wanted) {
     const full = (await call('get_node', { document_id: D, page_id: pg, id: s.id })).json; const hits = [];
     (function walk(n, x, y) { for (const k of n.children || []) { if (k.visible === false) continue; const kx = x + (k.x || 0), ky = y + (k.y || 0); if (k.type !== 'TEXT' && wanted.includes(k.name)) hits.push([k.name, kx, ky, k.width ?? k.w, k.height ?? k.h]); walk(k, kx, ky); } })(full, 0, 0);
     for (const [n, x, y, w, h] of hits) touchSizes.push({ frame: s.name, control: n, x: +x.toFixed(1), y: +y.toFixed(1), w: +w.toFixed(1), h: +h.toFixed(1) });
-    if (hits.length) await call('render', { document_id: D, page_id: pg, parent_id: s.id, x: 0, y: 0, jsx: `${PRE}return <Frame name="Inspeção · área de toque" position="absolute" x={0} y={0} w={${s.width ?? s.w}} h={${s.height ?? s.h}}>${hits.map(([n, x, y, w, h]) => `<Frame name="${n} · ${Math.round(w)} × ${Math.round(h)}" position="absolute" x={${x}} y={${y}} w={${w}} h={${h}} bg="#E0007A2E" stroke="#E0007A" strokeWidth={1.5} flex="row"></Frame><Frame name="Medida" position="absolute" x={${x + w + 70 < (s.width ?? s.w) && n !== 'Responder' ? x + w + 4 : n === 'Responder' ? x + w + 58 : Math.max(2, Math.min(x, (s.width ?? s.w) - 64))}} y={${x + w + 70 < (s.width ?? s.w) ? y + h / 2 - 8.5 : y - 21}} h={17} px={5} rounded={4} bg="#E0007A" flex="row" items="center"><Text font="Inter" size={11} weight={700} color="#FFFFFF">${Math.round(w)} × ${Math.round(h)}</Text></Frame>`).join('')}</Frame>` });
+    if (hits.length) await call('render', { document_id: D, page_id: pg, parent_id: s.id, x: 0, y: 0, jsx: `${PRE}return <Frame name="Inspeção · área de toque" position="absolute" x={0} y={0} w={${s.width ?? s.w}} h={${s.height ?? s.h}}>${hits.map(([n, x, y, w, h]) => `<Frame name="${n} · ${Math.round(w)} × ${Math.round(h)}" position="absolute" x={${x}} y={${y}} w={${w}} h={${h}} bg="#E0007A2E" stroke="#E0007A" strokeWidth={1.5} flex="row"></Frame><Frame name="Medida" position="absolute" x={${h > 70 ? x + w / 2 - 25 : x + w + 70 < (s.width ?? s.w) && n !== 'Responder' ? x + w + 4 : n === 'Responder' ? x + w + 58 : Math.max(2, Math.min(x, (s.width ?? s.w) - 64))}} y={${h <= 70 && x + w + 70 < (s.width ?? s.w) ? y + h / 2 - 8.5 : y - 21}} h={17} px={5} rounded={4} bg="#E0007A" flex="row" items="center"><Text font="Inter" size={11} weight={700} color="#FFFFFF">${Math.round(w)} × ${Math.round(h)}</Text></Frame>`).join('')}</Frame>` });
   }
 }
 async function putBoards(pg, defs) {
@@ -108,8 +108,8 @@ for (const [i, m] of mods.entries()) for (const [th, dark] of themes) {
   if (drawn && drawn !== th) continue;
   const defs = [];
   for (const [g, title] of m.groups) {
-    const ss = list.filter((s) => s.batch === batches[i] && s.id.replace(/\d+$/, '') === g); const n = Math.ceil(ss.length / 5);
-    for (let k = 0; k < n; k++) { const part = ss.slice(k * 5, k * 5 + 5); const nm = `${g}-${k + 1}`;
+    const ss = list.filter((s) => s.batch === batches[i] && (s.grp || s.id.replace(/\d+$/, '')) === g); const n = Math.ceil(ss.length / 5);
+    for (let k = 0; k < n; k++) { const part = ss.slice(k * 5, k * 5 + 5); const nm = `${batches[i] === 6 ? 'PM-' : ''}${g}-${k + 1}`;
       defs.push({ key: nm, batch: batches[i], theme: th, title, screens: part, name: `Painel ${nm} · ${title} · ${th}`, file: `${BATCH(batches[i]).dir}/${dark ? 'dark' : 'light'}/${nm}.webp`,
         jsx: board(`Painel ${nm} · ${title} · ${th}`, title, `${BATCH(batches[i]).sub} · Painel ${nm} · ${th}`, part.map((s) => col(caption(s) + s.jsx[th], { gap: 14, w: 'hug', name: `Coluna ${s.id}` })).join(''), dark) }); }
   }
@@ -119,10 +119,10 @@ for (const [i, m] of mods.entries()) for (const [th, dark] of themes) {
 if (checkBoards.length) { const pg = await page('Verificações'); await putBoards(pg, checkBoards.map((b) => ({ ...b, name: `Painel ${b.key} · ${b.title}`, file: `checks/${b.key}.webp`, jsx: board(`Painel ${b.key} · ${b.title}`, b.title, b.sub, b.cells.join(''), b.dark) }))); log('checks', checkBoards.length); }
 
 if (args.includes('--map')) {
-  const M = await import('./map.mjs'); const pg = await page('Mapa de navegação'); const at = {}; const cs = M.cards(mods);
-  await render(pg, col(`${tx('Mapa de navegação', { size: 40, w: 700 })}${tx('Cada seta junta três ou mais caminhos entre áreas. Os caminhos tela a tela estão em navigation.md.', { size: 18, color: 'secondary' })}`, { w: 'hug', gap: 8 }), 0, 0, 'map title');
+  const M = await import('./map.mjs'); const mvp = mods.filter((_, i) => batches[i] < 5); const pg = await page('Mapa de navegação'); const at = {}; const cs = M.cards(mvp);
+  await render(pg, col(`${tx('Mapa de navegação', { size: 40, w: 700 })}${tx('Cada seta junta três ou mais caminhos entre áreas. Os caminhos tela a tela estão em navigation.md. O que ficou para depois do MVP não aparece aqui.', { size: 18, color: 'secondary' })}`, { w: 'hug', gap: 8 }), 0, 0, 'map title');
   for (const k of cs) at[k.g] = { id: await render(pg, k.jsx, k.x, k.y, `area ${k.g}`), x: k.x };
-  const es = M.edges(mods); for (const [a, b] of es) await call('create_connector', { document_id: D, page_id: pg, start: { id: at[a].id, magnet: at[b].x >= at[a].x ? 'RIGHT' : 'LEFT' }, end: { id: at[b].id, magnet: at[b].x > at[a].x ? 'LEFT' : 'RIGHT' }, line_type: 'ELBOWED' });
+  const es = M.edges(mvp); for (const [a, b] of es) await call('create_connector', { document_id: D, page_id: pg, start: { id: at[a].id, magnet: at[b].x >= at[a].x ? 'RIGHT' : 'LEFT' }, end: { id: at[b].id, magnet: at[b].x > at[a].x ? 'LEFT' : 'RIGHT' }, line_type: 'ELBOWED' });
   log('map', cs.length, 'areas', es.length, 'connectors');
 }
 
@@ -136,6 +136,7 @@ for (const b of boardsOut) {
 log('frames', index.length); void pages; void issues;
 for (const s of names.values()) for (const k of [...(s.from || []), ...(s.to || [])]) if (k !== 'EXT' && !names.has(k)) unresolved.add(`${s.id}>${k}`);
 if (unresolved.size) console.log('unresolved links', [...unresolved].join(' '));
+const outside = [...names.values()].filter((s) => s.batch < 5).flatMap((s) => [...(s.from || []), ...(s.to || [])].filter((k) => names.get(k)?.batch >= 5).map((k) => `${s.id}>${k}`)); console.log('MVP links to deferred or concept frames', outside.join(' ') || 'none');
 if (!reuse) { await call('save_document', { document_id: D }); log('saved', fs.statSync(target).size); }
 if (touchSizes.length) console.log('touch', JSON.stringify(touchSizes));
 fs.writeFileSync(opt('index', path.join(process.env.TEMP, 'atlas-index.json')), JSON.stringify({ document: D, pages: PG, boards: boardsOut.map(({ jsx, screens, cells, ...b }) => b), frames: index, touch: touchSizes }, null, 1));

@@ -39,7 +39,8 @@ const bounds = async (pg, id) => (await call('get_bounds', { document_id: D, pag
 async function png(pg, ids, file, scale = 1) { const e = await call('export_image', { document_id: D, page_id: pg, ids, scale, format: 'PNG' }); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from(e.images[0], 'base64')); }
 
 // 1. Draw every screen once in memory. This also collects the icon components in use.
-const themes = [['Claro', false], ['Escuro', true]]; const list = [];
+const themes = [['Claro', false], ['Escuro', true]]; const drawn = opt('theme', ''); // --theme=Escuro redraws one theme
+ const list = [];
 const names = new Map(); for (const m of mods) for (const s of m.screens) { if (names.has(s.id)) throw new Error(`duplicate ${s.id}`); names.set(s.id, s); if (!only.length || only.includes(s.id)) list.push(s); }
 const { screen } = await import('./ui.mjs');
 export const frameName = (s, th) => `${s.id} · ${s.title} · ${th}`;
@@ -86,6 +87,7 @@ async function putBoards(pg, defs) {
   }
 }
 for (const [i, m] of mods.entries()) for (const [th, dark] of themes) {
+  if (drawn && drawn !== th) continue;
   const defs = [];
   for (const [g, title] of m.groups) {
     const ss = list.filter((s) => s.batch === batches[i] && s.id.replace(/\d+$/, '') === g); const n = Math.ceil(ss.length / 5);
@@ -98,10 +100,18 @@ for (const [i, m] of mods.entries()) for (const [th, dark] of themes) {
 }
 if (checkBoards.length) { const pg = await page('Verificações'); await putBoards(pg, checkBoards.map((b) => ({ ...b, name: `Painel ${b.key} · ${b.title}`, file: `checks/${b.key}.png`, jsx: board(`Painel ${b.key} · ${b.title}`, b.title, b.sub, b.cells.join(''), b.dark) }))); log('checks', checkBoards.length); }
 
+if (args.includes('--map')) {
+  const M = await import('./map.mjs'); const pg = await page('Mapa de navegação'); const at = {}; const cs = M.cards(mods);
+  await render(pg, col(`${tx('Mapa de navegação', { size: 40, w: 700 })}${tx('Cada seta junta dois ou mais caminhos entre áreas. Os caminhos tela a tela estão em navigation.md.', { size: 18, color: 'secondary' })}`, { w: 'hug', gap: 8 }), 0, 0, 'map title');
+  for (const k of cs) at[k.g] = { id: await render(pg, k.jsx, k.x, k.y, `area ${k.g}`), x: k.x };
+  const es = M.edges(mods); for (const [a, b] of es) await call('create_connector', { document_id: D, page_id: pg, start: { id: at[a].id, magnet: at[b].x >= at[a].x ? 'RIGHT' : 'LEFT' }, end: { id: at[b].id, magnet: at[b].x > at[a].x ? 'LEFT' : 'RIGHT' }, line_type: 'ELBOWED' });
+  log('map', cs.length, 'areas', es.length, 'connectors');
+}
+
 // 4. Index: ids and measured geometry straight from the document.
 const pages = [...new Set(boardsOut.map((b) => b.page))]; const issues = [];
 for (const b of boardsOut) {
-  const t = (await call('get_node', { document_id: D, page_id: b.page, id: b.id })).json;
+  const t = (await call('get_node', { document_id: D, page_id: b.page, id: b.id, depth: 4 })).json;
   const walk = (n, f, up = []) => { f(n, up); for (const k of n.children || []) walk(k, f, [n, ...up]); };
   walk(t, (n) => { const m = /^([A-Z]+\d+[a-z]?) · .+ · (Claro|Escuro|.+)$/.exec(n.name || ''); if (n.type === 'FRAME' && m && !/^Painel|^Coluna/.test(n.name)) index.push({ id: m[1], frame: n.name, node: n.id, w: n.width ?? n.w, h: n.height ?? n.h, board: b.key, page: b.page, preview: b.file }); });
 }

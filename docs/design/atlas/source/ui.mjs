@@ -11,7 +11,7 @@ const dk = defineMode(t, 'Dark', {${Object.entries(TOK).map(([k, v]) => `'Color/
 `;
 export const G = { scale: 1, lang: 'pt', w: 390, raw: false, missing: new Set(), swaps: new Map() };
 export const c = S.c;
-const ICONS = { ...S.ICONS,
+const ICONS = { ...S.ICONS, left: 'M15 5l-7 7 7 7',
   eye: 'M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z', globe: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
   phone: 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1ZM11 18.5h2', laptop: 'M5 5h14v10H5ZM2 19h20',
   key: 'M14 9a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12.5 12.5 20 20m-3-3 2-2', logout: 'M10 4H5v16h5M9 12h12m-4-4 4 4-4 4',
@@ -22,9 +22,11 @@ const ICONS = { ...S.ICONS,
   flame: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9Z', hand: 'M8 12V5a1.500 1.500 0 0 1 3 0v6V3.500a1.500 1.500 0 0 1 3 0V11V5a1.500 1.500 0 0 1 3 0v9a7 7 0 0 1-7 7c-3 0-4-1-6-4l-2-4a1.500 1.500 0 0 1 2.500-1.500Z',
   stepBack: 'M18 5 8 12l10 7ZM5 5v14', stepNext: 'M6 5l10 7-10 7ZM19 5v14', swap: 'M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4', reply: 'M9 6 4 11l5 5M4 11h9q7 0 7 8', at: 'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM16 8v5.500a2.500 2.500 0 0 0 5 0V12a9 9 0 1 0-4 7.500', note: 'M5 3h14v12l-6 6H5ZM19 15h-6v6M9 8h6M9 12h3' };
 const FILLED = new Set(['play', 'pause', 'stepNext', 'stepBack']);
+// The app fills nested contours that are closed with Z, so each one is closed by a line back to its start.
+const openPath = (d) => { let at = ''; return d.replace(/M(-?[\d.]+)[ ,]?(-?[\d.]+)|Z/g, (m, x, y) => (m === 'Z' ? `L${at}` : ((at = `${x} ${y}`), m))); };
 export function ic(name, size = 24, color = 'ink', sw, extra = '') {
   if (!ICONS[name]) throw new Error(`icon ${name}`);
-  const d = scalePath(ICONS[name], size / 24); const w = sw ?? (name === 'more' ? 3.5 : 1.85);
+  const d = scalePath(openPath(ICONS[name]), size / 24); const w = Math.min(sw ?? (name === 'more' ? 3.5 : 1.85), size < 20 && name !== 'more' ? 0.7 + size * 0.055 : 9);
   if (FILLED.has(name) && !name.startsWith('step')) return `<Vector name="Icon/${name}" w={${size}} h={${size}} d="${d}" bg=${c(color)} ${extra}/>`;
   return `<Vector name="Icon/${name}" w={${size}} h={${size}} d="${d}" stroke=${c(color)} strokeWidth={${w}} strokeCap="round" strokeJoin="round" ${extra}/>`;
 }
@@ -190,13 +192,13 @@ export const toast = (s, { action, icon = 'check' } = {}) => ({ toast: cmp('C/To
 export const sheet = (title, inner, { gap = 12 } = {}) => ({ sheet: `${fr('Alça', 'w="fill" h={20} flex="row" justify="center" items="center"', `<Rectangle w={36} h={5} rounded={3} bg=${c('stroke')} />`)}${title ? row(`${tx(title, { size: 19, w: 700, fill: true, lh: '125%' })}${iconBtn('close', 'Fechar', { color: 'secondary' })}`, { name: 'Título da folha' }) : ''}${col(inner, { gap, name: 'Conteúdo da folha' })}` });
 export const dialog = (title, body, buttons, { icon, tone = 'link' } = {}) => ({ dialog: `${icon ? (icon.startsWith('<') ? icon : icTile(icon, { size: 56, color: tone, bg: { danger: 'dangerSurface', link: 'tint', bestInk: 'bestSurface', secondary: 'raised' }[tone] })) : ''}${h2(title, { align: 'center' })}${body.startsWith('<') ? body : p(body, { align: 'center' })}${sp(4)}${col(buttons, { gap: 10, name: 'Ações' })}` });
 // body may be a list of blocks. `over` is the result of sheet(), dialog() or toast().
-export function screen(name, { body, nav, foot = '', over, kbd, dark, h = 844, long = true, bg = 'surface', full = '' }) {
+export function screen(name, { body, nav, foot = '', tail = '', over, kbd, dark, h = 844, long = true, bg = 'surface', full = '' }) {
   const fixed = over || kbd || !long; const w = G.w;
   const layers = [];
   if (over?.sheet) layers.push(fr('Folha sobre a tela', `position="absolute" x={0} y={0} w={${w}} h={${h}} flex="col" justify="end" bg=${c('scrim')}`, fr('Folha', `w="fill" flex="col" bg=${c('sheet')} roundedTL={24} roundedTR={24} px={${w < 360 ? 16 : 20}} pb={28}`, over.sheet)));
   if (over?.dialog) layers.push(fr('Diálogo sobre a tela', `position="absolute" x={0} y={0} w={${w}} h={${h}} flex="col" justify="center" px={20} bg=${c('scrim')}`, fr('Diálogo', `w="fill" flex="col" items="center" gap={12} p={24} rounded={24} bg=${c('sheet')}`, over.dialog)));
   if (over?.toast) layers.push(fr('Aviso temporário', `position="absolute" x={16} y={${h - (nav ? 78 : 24) - 68}} w={${w - 32}} flex="col"`, over.toast));
-  return `<Frame name="${name}"${dark ? ' mode={dk}' : ''} w={${w}} ${fixed ? `h={${h}}` : `minH={${h}}`} flex="col" bg=${c(bg)} overflow="hidden">${fr('Conteúdo', `w="fill" ${fixed ? 'grow={1} overflow="hidden"' : 'grow={1}'} flex="col"`, body)}${foot ? footer(foot) : ''}${kbd ? kb(kbd) : ''}${nav ? cmp('C/Barra de navegação', { Ativa: nav }, { w: 'fill' }) : ''}${layers.join('')}${full}</Frame>`;
+  return `<Frame name="${name}"${dark ? ' mode={dk}' : ''} w={${w}} ${fixed ? `h={${h}}` : `minH={${h}}`} flex="col" bg=${c(bg)} overflow="hidden">${fr('Conteúdo', `w="fill" ${fixed ? 'grow={1} overflow="hidden"' : 'grow={1}'} flex="col"`, body)}${foot ? footer(foot) : ''}${tail}${kbd ? kb(kbd) : ''}${nav ? cmp('C/Barra de navegação', { Ativa: nav }, { w: 'fill' }) : ''}${layers.join('')}${full}</Frame>`;
 }
 // ---------- art
 const flatDots = (svg) => { const d = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="1.6"\/>/g)].map((m) => `M${m[1]} ${m[2]}h.01`).join(''); let first = true; return svg.replace(/<circle cx="[\d.]+" cy="[\d.]+" r="1.6"\/>/g, () => { if (first) { first = false; return `<path fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="3.2" stroke-linecap="round" d="${d}"/>`; } return ''; }); };
@@ -215,3 +217,12 @@ export function video({ w = G.w - (G.w < 360 ? 32 : 40), h = 238, variant, solve
   return art(w, h, { variant, pose, inner: i });
 }
 export const icons = ICONS;
+// Vector stand-ins for the system emoji, which the editor would flatten into cropped bitmaps.
+const face = (extra) => `<circle cx="12" cy="13" r="9.5" fill="#FFC83D"/>${extra}`;
+const REACT = {
+  Fogo: '<path fill="#FA5B1C" d="M12 1c1 5 7.500 7 7.500 14a7.500 7.500 0 0 1-15 0c0-3.500 2.500-5 2.500-8.500 2 1 3 2.500 3 4.500 1.500-2.500 2.500-6 2-10Z"/><path fill="#FFC83D" d="M12.500 11c.5 3 3.500 3.500 3.500 7a4 4 0 0 1-8 0c0-2 1.500-2.500 2-4.500 1 .5 1.500 1 1.500 2 .8-1.200 1.200-2.500 1-4.500Z"/>',
+  Aplausos: '<path fill="#F2A71B" d="M10 5.500 16.500 12l2-3.500c2 1 2.500 3 2 5-.5 3-3 7.500-6 8.500-2 .5-4 0-5.500-1.500L4 15.500Z"/><path fill="#FFC83D" d="M4.500 9 6 7.500l5 5L7.500 6 9.500 5l5 7.500.5-3.500c2 .5 3 2 3 4 0 4-3 8-6.500 8.500-2 .3-3.500-.5-5-2L2 14.500 3.500 13Z"/><path fill="none" stroke="#FA5B1C" stroke-width="1.600" stroke-linecap="round" d="M14 2v2.500M18 3l-1.200 2.200M21.500 6 19 7"/>',
+  Uau: face('<path fill="#FA5B1C" d="M5 8c-3 0-3.500-4 0-4 .5-3 5-3.500 6.500-1.500C14 .5 18 1.500 18 4.200c3.500-.2 3.500 3.800.8 3.800Z"/><circle cx="8.500" cy="13" r="1.500" fill="#102433"/><circle cx="15.500" cy="13" r="1.500" fill="#102433"/><ellipse cx="12" cy="18.200" rx="2" ry="2.400" fill="#102433"/>'),
+  Risada: face('<path fill="#102433" d="M6.500 14.500h11c0 3.500-2.500 5.500-5.500 5.500s-5.500-2-5.500-5.500Z"/><path fill="none" stroke="#102433" stroke-width="1.600" stroke-linecap="round" d="M6.500 11.500 8.500 9.500l2 2M13.500 11.500l2-2 2 2"/><path fill="#0A9BD8" d="M3.500 13c1.500 1 1.500 4-.3 4-1.700 0-1.700-2.500.3-4ZM20.500 13c-1.500 1-1.500 4 .3 4 1.700 0 1.700-2.500-.3-4Z"/>'),
+  Curtir: '<path fill="#D9391C" d="M12 21C5 15.500 2 12.500 2 8.500A5.300 5.300 0 0 1 12 6a5.300 5.300 0 0 1 10 2.500c0 4-3 7-10 12.500Z"/>' };
+export const react = (n, size = 24) => `<svg name="Reação · ${n}" w={${size}} h={${size}} viewBox="0 0 24 24">${REACT[n]}</svg>`;

@@ -1,0 +1,439 @@
+/* Learn player and practice brief. Every rule is scoped to .learn-*. */
+.learn-screen {
+  min-block-size: 100svh;
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--type-body);
+}
+.learn-screen :where(h1, h2, p, ol, figure) {
+  margin: 0;
+  padding: 0;
+}
+.learn-screen :where(ol) {
+  list-style: none;
+}
+.learn-screen h1:focus {
+  outline: none;
+}
+.learn-screen :where(h2) {
+  font: 650 1.0625rem / 1.35 var(--font-family);
+  letter-spacing: -0.015em;
+}
+.learn-header {
+  display: grid;
+  grid-template-columns: var(--target-min) 1fr var(--target-min);
+  align-items: center;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: max(var(--space-4), env(safe-area-inset-top))
+    max(var(--space-12), env(safe-area-inset-right)) var(--space-4)
+    max(var(--space-12), env(safe-area-inset-left));
+}
+.learn-header span {
+  font: 650 1.0625rem / 1.35 var(--font-family);
+  text-align: center;
+}
+.learn-main,
+.learn-state {
+  display: grid;
+  gap: var(--space-12);
+  max-inline-size: calc(37.5rem + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: var(--space-4) max(var(--gutter), env(safe-area-inset-right))
+    max(var(--space-32), env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
+}
+.learn-main h1 {
+  font: var(--type-title);
+  letter-spacing: var(--tracking-title);
+}
+.learn-category {
+  color: var(--link);
+  font: var(--type-eyebrow);
+  letter-spacing: 0.04em;
+}
+.learn-intro > p:last-child,
+.learn-practice > p {
+  color: var(--secondary);
+}
+
+/* Stage */
+.learn-player {
+  display: grid;
+  gap: var(--space-12);
+  min-inline-size: 0;
+}
+.learn-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--lesson-stage);
+}
+.learn-stage[data-renderer="ready"]::before {
+  position: absolute;
+  inset-block-end: 4%;
+  inline-size: 62%;
+  block-size: 13%;
+  background: radial-gradient(
+    closest-side,
+    light-dark(rgb(16 36 54 / 0.24), rgb(0 0 0 / 0.5)),
+    transparent
+  );
+  content: "";
+}
+.learn-cube {
+  position: relative;
+  inline-size: min(100%, 17.75rem);
+  aspect-ratio: 1;
+  border-radius: var(--radius-card);
+}
+.learn-cube:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: -4px;
+}
+.learn-canvas {
+  position: absolute;
+  inset: 0;
+}
+.learn-canvas[data-live="false"] {
+  visibility: hidden;
+}
+.learn-canvas canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  cursor: grab;
+  /* The square is for turning the cube. The page scrolls from around it. */
+  touch-action: none;
+}
+.learn-canvas canvas:active {
+  cursor: grabbing;
+}
+.learn-diagram {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.learn-caption {
+  position: absolute;
+  inset-block-start: var(--space-12);
+  inset-inline-start: var(--space-16);
+  color: var(--secondary);
+  font: var(--type-detail);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.learn-view-tools {
+  position: absolute;
+  inset-block-end: var(--space-4);
+  inset-inline: var(--space-16) var(--space-4);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.learn-view-tools span {
+  flex: 1;
+  color: var(--secondary);
+  font: var(--type-detail);
+}
+.learn-view-tools .cc-button {
+  color: var(--secondary);
+  pointer-events: auto;
+}
+.learn-stage-note {
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  padding: 0 var(--space-16) var(--space-8);
+  color: var(--secondary);
+  font: var(--type-detail);
+  text-align: center;
+}
+.learn-stage-note .cc-button {
+  color: var(--link);
+}
+
+/* Controls */
+.learn-controls {
+  display: grid;
+  gap: var(--space-8);
+  min-inline-size: 0;
+}
+.learn-moves {
+  display: flex;
+  gap: 5px;
+  margin: -4px;
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.learn-moves li {
+  flex: 1 0 var(--target-min);
+}
+.learn-moves button {
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--raised);
+  color: var(--ink);
+  font: 600 1.0625rem / 1.2 var(--font-family);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.learn-moves button[data-done] {
+  background: var(--tint);
+  color: var(--link);
+}
+.learn-moves button[aria-current] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.learn-moves button:focus-visible,
+.learn-progress:focus-visible,
+.learn-drawings summary:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.learn-progress {
+  --fill: calc(var(--position) * 100%);
+  appearance: none;
+  inline-size: 100%;
+  block-size: var(--target-min);
+  margin: calc(-1 * var(--space-8)) 0;
+  border-radius: 8px;
+  background: linear-gradient(
+      to right,
+      var(--link) var(--fill),
+      var(--divider) var(--fill)
+    )
+    center / 100% 4px no-repeat;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.learn-progress::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: 16px;
+  block-size: 16px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--link);
+}
+.learn-progress::-moz-range-thumb {
+  box-sizing: border-box;
+  inline-size: 16px;
+  block-size: 16px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--link);
+}
+.learn-transport {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+}
+.learn-transport .cc-button:disabled {
+  background: transparent;
+  color: var(--stroke);
+}
+.learn-play.cc-button {
+  inline-size: 60px;
+  block-size: 60px;
+  padding: 0;
+  border-radius: 50%;
+}
+.learn-transport .cc-choice-options label span {
+  padding-inline: var(--space-4);
+}
+.learn-instruction {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+.learn-instruction > strong {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-inline-size: 48px;
+  min-block-size: 48px;
+  border-radius: var(--radius-control);
+  background: var(--tint);
+  color: var(--link);
+  font: 650 1.25rem / 1 var(--font-family);
+}
+.learn-instruction p,
+.learn-part p {
+  color: var(--secondary);
+}
+.learn-part small {
+  display: block;
+  color: var(--secondary);
+  font: var(--type-detail);
+}
+.learn-cta.cc-button {
+  margin-block: var(--space-4);
+}
+.learn-cta.cc-button,
+.learn-actions .cc-button {
+  inline-size: 100%;
+}
+
+/* Still drawings */
+.learn-drawings {
+  border-block: 1px solid var(--divider);
+}
+.learn-drawings summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-block-size: 48px;
+  font: var(--type-action);
+  cursor: pointer;
+  list-style: none;
+}
+.learn-drawings summary::-webkit-details-marker {
+  display: none;
+}
+.learn-drawings[open] summary .cc-icon {
+  rotate: 180deg;
+}
+.learn-drawings ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-8);
+  padding-block-end: var(--space-16);
+}
+.learn-drawings li {
+  display: grid;
+  grid-template-columns: min(7.5rem, 38%) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-8);
+  border-radius: var(--radius-control);
+  background: var(--lesson-stage);
+}
+.learn-drawings li :is(small, strong, b) {
+  display: block;
+}
+.learn-drawings li :is(small, p) {
+  color: var(--secondary);
+  font: var(--type-detail);
+}
+.learn-drawings li strong {
+  font: 700 1.25rem / 1.3 var(--font-family);
+}
+
+/* Notes, practice and access states */
+.learn-notes {
+  display: grid;
+  gap: var(--space-4);
+}
+.learn-notes h2:not(:first-child) {
+  margin-block-start: var(--space-8);
+}
+.learn-notes p {
+  color: var(--secondary);
+}
+.learn-origin.cc-button {
+  justify-self: start;
+  margin-block-start: var(--space-8);
+  padding-inline-start: 0;
+  color: var(--link);
+}
+.learn-origin-gone {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-block-start: var(--space-16);
+}
+.learn-practice,
+.learn-actions,
+.learn-hint {
+  display: grid;
+  gap: var(--space-12);
+}
+.learn-hint:empty {
+  display: none;
+}
+.learn-pattern {
+  display: grid;
+  justify-items: center;
+  padding: var(--space-12);
+  border-radius: var(--radius-card);
+  background: var(--lesson-stage);
+  color: var(--secondary);
+  font: var(--type-detail);
+}
+.learn-pattern svg {
+  max-inline-size: 13.5rem;
+}
+.learn-practice .learn-notation {
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  color: var(--ink);
+  font: 600 1.1875rem / 1.5 var(--font-family);
+  word-spacing: 0.3em;
+}
+.learn-regular {
+  padding-block-start: var(--space-12);
+  border-block-start: 1px solid var(--divider);
+}
+.learn-regular .cc-button {
+  padding-inline: 0;
+  color: var(--link);
+}
+.learn-regular p {
+  color: var(--secondary);
+}
+.learn-state {
+  justify-items: center;
+  align-content: center;
+  min-block-size: 60svh;
+  text-align: center;
+}
+.learn-state h1 {
+  font: var(--type-subtitle);
+  letter-spacing: var(--tracking-subtitle);
+}
+.learn-state p {
+  max-inline-size: 22rem;
+  color: var(--secondary);
+}
+
+@media (min-width: 55rem) {
+  .learn-lesson {
+    max-inline-size: 72rem;
+  }
+  .learn-lesson .learn-player {
+    grid-template-columns: minmax(0, 1.25fr) minmax(21rem, 1fr);
+    gap: var(--space-24) var(--space-48);
+  }
+  .learn-lesson .learn-stage {
+    min-block-size: 30rem;
+  }
+  .learn-lesson .learn-cube {
+    inline-size: min(100%, 27rem);
+  }
+  .learn-lesson .learn-controls {
+    align-content: center;
+    gap: var(--space-16);
+  }
+  .learn-lesson .learn-drawings {
+    grid-column: 1 / -1;
+  }
+}
+@media (forced-colors: active) {
+  .learn-moves button[aria-current] {
+    border-color: Highlight;
+    text-decoration: underline;
+  }
+}

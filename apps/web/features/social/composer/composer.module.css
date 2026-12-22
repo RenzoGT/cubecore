@@ -13,7 +13,7 @@
   color: var(--ink);
   background: var(--surface);
   font: var(--type-body);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .screen * {
@@ -106,11 +106,34 @@
 
 .timeCard,
 .notice,
+.pending,
 .error,
 .previewCard {
   padding: var(--space-16);
   border-radius: var(--radius-card);
   background: var(--raised);
+}
+
+.timeCard {
+  container-type: inline-size;
+}
+
+.previewCard {
+  padding-inline: clamp(16px, 5vi, var(--space-16));
+}
+
+.previewCard .timeCard {
+  padding: 0;
+}
+
+.pending {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.pending button {
+  inline-size: 100%;
+  padding-inline: clamp(8px, 3vi, 16px);
 }
 
 .resultMeta {
@@ -126,9 +149,10 @@
 }
 .resultValue strong {
   font-size: clamp(2rem, 10vw, 3rem);
-  font-size: clamp(2rem, 10vi, 3rem);
+  font-size: min(clamp(2rem, 10vi, 3rem), 22cqi);
   line-height: 1.12;
   letter-spacing: var(--tracking-title);
+  white-space: nowrap;
 }
 
 .chip,

@@ -504,7 +504,7 @@ test("SOCIAL-03 upload and confirmation do not deliver late results to a differe
       const f = window.composerFixture;
       await f.use(f.drafts.ownerA);
       await f.open({ kind: "composer", draftId: id });
-      f.flags.deleted = true;
+      f.deleteFixturePost();
     },
     draftId,
   );
@@ -516,6 +516,216 @@ test("SOCIAL-03 upload and confirmation do not deliver late results to a differe
     await fixture(page, () => window.composerFixture.requests.navigations),
     0,
   );
+  assert.deepEqual(
+    await fixture(page, () => window.composerFixture.saved()),
+    [],
+  );
+});
+
+test(
+  "WEB4-B-R1 deleted create settles after cold restart and Timer re-entry keeps a newer draft",
+  { timeout: 45_000 },
+  async () => {
+    const profile = await mkdtemp(join(tmpdir(), "cubecore-deleted-create-"));
+    let context;
+    try {
+      context = await chromium.launchPersistentContext(profile, chrome);
+      const first = await load(context);
+      const draftId = await newPost(first, { timer: true });
+      await fill(first);
+      await review(first);
+      await setFlags(first, { lostAck: true });
+      await action(first, "Publish").click();
+      await action(first, "Check publication").waitFor();
+      await idle(first);
+      const original = (await snapshots(first)).draft.pending.args;
+      assert.equal(
+        await fixture(first, () => window.composerFixture.snapshot().confirmed),
+        1,
+      );
+      await fixture(first, () => window.composerFixture.deleteFixturePost());
+      await context.close();
+
+      context = await chromium.launchPersistentContext(profile, chrome);
+      const page = await load(context);
+      const openTimer = async () => {
+        const f = window.composerFixture;
+        await f.use(f.drafts.ownerA, false);
+        return f.open({ kind: "composer", attemptId: f.drafts.attemptId });
+      };
+      assert.equal(await fixture(page, openTimer), draftId);
+      assert.equal(
+        await fixture(
+          page,
+          () => window.composerFixture.requests.creates.length,
+        ),
+        0,
+      );
+      await setFlags(page, { hold: "replay", expiredPreview: true });
+      await action(page, "Check publication").click();
+      await page.waitForFunction(
+        () => window.composerFixture.snapshot().held === "replay",
+      );
+      const other = await load(context);
+      const newer = await fixture(
+        other,
+        async (id) => {
+          const f = window.composerFixture;
+          await f.use(f.drafts.ownerA, false);
+          const [old] = await f.saved();
+          return f.changeElsewhere(id, old.revision);
+        },
+        draftId,
+      );
+      await fixture(page, () => window.composerFixture.release());
+      await idle(page);
+      const after = await snapshots(page);
+      assert.equal(after.draft?.pending === undefined, true, after.issue);
+      await page
+        .getByRole("heading", { name: "The confirmed post was deleted." })
+        .waitFor();
+      const { pending: discardedEntry, ...retained } = newer;
+      assert.ok(discardedEntry);
+      assert.deepEqual(
+        await fixture(page, () => window.composerFixture.saved()),
+        [retained],
+      );
+      assert.equal(await fixture(page, openTimer), draftId);
+      await status(page, "8.00");
+      assert.equal(
+        await page.getByRole("textbox").inputValue(),
+        retained.caption,
+      );
+      assert.equal(await action(page, "Review post").isEnabled(), true);
+      const requests = await fixture(
+        page,
+        () => window.composerFixture.requests,
+      );
+      assert.deepEqual(requests.creates, [original]);
+      assert.equal(requests.previews, 0);
+      assert.equal(requests.navigations, 0);
+      assert.equal((await snapshots(page)).confirmed, 0);
+    } finally {
+      await context?.close();
+      await rm(profile, { recursive: true, force: true });
+    }
+  },
+);
+
+test("WEB4-B-R1 deleted edit replay resolves the journal after reload without navigating", async (t) => {
+  const page = await scenario(t);
+  const reopen = async (enroll) => {
+    const f = window.composerFixture;
+    await f.use(f.drafts.ownerA, enroll);
+    return f.open({ kind: "edit", postId: f.postId });
+  };
+  await fixture(page, reopen, true);
+  await fill(page, "Synthetic edit awaiting its receipt");
+  await review(page);
+  await setFlags(page, { lostAck: true });
+  await action(page, "Save post edit").click();
+  await action(page, "Check publication").waitFor();
+  await idle(page);
+  const original = (await snapshots(page)).draft.pending.args;
+  await fixture(page, () => window.composerFixture.deleteFixturePost());
+  await page.reload();
+  await page.waitForFunction(() => !!window.composerFixture);
+  await fixture(page, reopen, false);
+  await action(page, "Check publication").click();
+  await idle(page);
+  const after = await snapshots(page);
+  assert.equal(after.draft === null, true, String(after.issue));
+  await page
+    .getByRole("heading", { name: "The confirmed post was deleted." })
+    .waitFor();
+  assert.deepEqual(
+    await fixture(page, () => window.composerFixture.saved()),
+    [],
+  );
+  const requests = await fixture(page, () => window.composerFixture.requests);
+  assert.deepEqual(requests.edits, [original]);
+  assert.equal(
+    requests.previews + requests.creates.length + requests.navigations,
+    0,
+  );
+});
+
+test("WEB4-B-R1 ambiguous network, authentication, media and unverified publication replies keep the exact journal", async (t) => {
+  const page = await scenario(t);
+  await newPost(page);
+  await fill(page);
+  await review(page);
+  await setFlags(page, {
+    publicationError: { code: "TRANSPORT", outcome: "unknown" },
+  });
+  await action(page, "Publish").click();
+  await action(page, "Check publication").waitFor();
+  await idle(page);
+  const original = (await snapshots(page)).draft;
+  for (const publicationError of [
+    { code: "UNAVAILABLE", outcome: "unknown" },
+    { code: "UNAUTHENTICATED", outcome: "rejected" },
+    { code: "MEDIA_NOT_READY", outcome: "rejected" },
+    { code: "INVALID_RESPONSE", reason: "UNAVAILABLE", outcome: "rejected" },
+    null,
+  ]) {
+    await setFlags(page, {
+      publicationError,
+      unverifiedReceipt: publicationError === null,
+    });
+    await action(page, "Check publication").click();
+    await idle(page);
+    assert.deepEqual(
+      await fixture(page, () => window.composerFixture.saved()),
+      [original],
+    );
+    assert.equal(
+      await page
+        .getByRole("heading", { name: "The confirmed post was deleted." })
+        .count(),
+      0,
+    );
+    assert.equal(await action(page, "Discard private draft").count(), 0);
+  }
+  const requests = await fixture(page, () => window.composerFixture.requests);
+  assert.deepEqual(requests.creates, Array(6).fill(original.pending.args));
+  assert.equal(requests.navigations, 0);
+  assert.equal((await snapshots(page)).confirmed, 0);
+});
+
+test("WEB4-B-R1 definitive key conflict requires confirmation and cancellation preserves the draft", async (t) => {
+  const page = await scenario(t);
+  await newPost(page, { timer: true });
+  await fill(page);
+  await review(page);
+  await setFlags(page, {
+    publicationError: { code: "IDEMPOTENCY_CONFLICT", outcome: "rejected" },
+  });
+  await action(page, "Publish").click();
+  await idle(page);
+  const draft = (await snapshots(page)).draft;
+  assert.ok(draft.pending);
+  await action(page, "Discard private draft").click();
+  await action(page, "Keep draft").click();
+  assert.deepEqual(await fixture(page, () => window.composerFixture.saved()), [
+    draft,
+  ]);
+  await action(page, "Discard private draft").click();
+  await action(page, "Discard private draft").click();
+  await status(page, "Draft discarded");
+  assert.deepEqual(
+    await fixture(page, () => window.composerFixture.saved()),
+    [],
+  );
+  const requests = await fixture(page, () => window.composerFixture.requests);
+  assert.deepEqual(requests.creates, [draft.pending.args]);
+  assert.equal(requests.navigations, 0);
+  const reopened = await fixture(page, () => {
+    const f = window.composerFixture;
+    return f.open({ kind: "composer", attemptId: f.drafts.attemptId });
+  });
+  assert.notEqual(reopened, draft.draftId);
+  await status(page, "8.00");
 });
 
 test("SOCIAL-03 preview expiry, stale averages and profile audience require fresh confirmation", async (t) => {
@@ -615,6 +825,118 @@ test("SOCIAL-03 an edit receipt is recovered with the original revision and oper
   assert.deepEqual(requests.edits, [original]);
   assert.equal(requests.previews, 0);
   assert.equal(requests.navigations, 1);
+});
+
+test("WEB4-B-R2/R3 320px at 200% keeps time and words intact and announces pending once", async (t) => {
+  const measurements = [];
+  const axe = require.resolve("axe-core/axe.min.js");
+  for (const locale of ["en", "pt-BR"]) {
+    for (const theme of ["light", "dark"]) {
+      const english = locale === "en";
+      const page = await scenario(
+        t,
+        {
+          viewport: { width: 320, height: 700 },
+          bypassCSP: true,
+        },
+        "?lang=" + locale + "&theme=" + theme,
+      );
+      await newPost(page, { timer: true, penalty: "PLUS_TWO" });
+      await fixture(page, () => {
+        document.documentElement.style.fontSize = "200%";
+      });
+      const token = english ? "reasonably" : "razoavelmente";
+      const caption = english
+        ? "Training was reasonably successful."
+        : "O treino foi razoavelmente bom.";
+      await page.getByRole("textbox").fill(caption);
+      await action(page, english ? "Review post" : "Revisar post").click();
+      await page
+        .getByRole("heading", {
+          name: english ? "Preview" : "Prévia",
+          exact: true,
+        })
+        .waitFor();
+      const countLines = (locator, word) =>
+        locator.evaluate((node, word) => {
+          const text = node.firstChild;
+          const start = text.textContent.indexOf(word);
+          const range = document.createRange();
+          range.setStart(text, start);
+          range.setEnd(text, start + word.length);
+          return range.getClientRects().length;
+        }, word);
+      const time = await countLines(
+        page.getByText("10.00", { exact: true }),
+        "10.00",
+      );
+      const prose = await countLines(
+        page.getByText(caption, { exact: true }),
+        token,
+      );
+      const previewWidth = await fixture(
+        page,
+        () => document.documentElement.scrollWidth,
+      );
+      await setFlags(page, { lostAck: true });
+      await action(page, english ? "Publish" : "Publicar").click();
+      const check = action(
+        page,
+        english ? "Check publication" : "Verificar publicação",
+      );
+      await check.waitFor();
+      await idle(page);
+      const button = await countLines(
+        check,
+        english ? "publication" : "publicação",
+      );
+      const pending = english
+        ? /^Publication is unconfirmed\./
+        : /^A publicação ainda não foi confirmada\./;
+      const announcements =
+        (await page.getByRole("alert").filter({ hasText: pending }).count()) +
+        (await page.getByRole("status").filter({ hasText: pending }).count());
+      const pendingWidth = await fixture(
+        page,
+        () => document.documentElement.scrollWidth,
+      );
+      await page.addScriptTag({ path: axe });
+      const violations = await fixture(page, async () =>
+        (
+          await window.axe.run({
+            runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
+          })
+        ).violations.map(({ id }) => id),
+      );
+      measurements.push({
+        locale,
+        theme,
+        time,
+        prose,
+        button,
+        announcements,
+        previewWidth,
+        pendingWidth,
+        violations,
+      });
+    }
+  }
+  for (const measurement of measurements)
+    assert.deepEqual(
+      measurement,
+      {
+        locale: measurement.locale,
+        theme: measurement.theme,
+        time: 1,
+        prose: 1,
+        button: 1,
+        announcements: 1,
+        previewWidth: 320,
+        pendingWidth: 320,
+        violations: [],
+      },
+      JSON.stringify(measurements),
+    );
 });
 
 test(

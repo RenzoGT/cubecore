@@ -313,10 +313,20 @@ export function ComposerScreen({
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
   const radioName = useId();
-  const { draft, form, review, local, upload, busy, issue, receipt } = state;
+  const {
+    draft,
+    form,
+    review,
+    local,
+    upload,
+    busy,
+    issue,
+    completion,
+    conflictedOperation,
+  } = state;
   const editing = draft?.editRevision !== undefined;
-  const mode = receipt
-    ? "receipt"
+  const mode = completion
+    ? "completed"
     : review
       ? "preview"
       : draft?.pending
@@ -340,8 +350,8 @@ export function ComposerScreen({
 
   const result = local?.result;
   const timeCard = result && <TimeCard result={result} labels={labels} />;
-  const title = receipt
-    ? receipt.deleted
+  const title = completion
+    ? completion.kind === "deleted"
       ? t("deleted")
       : t("published")
     : review
@@ -352,6 +362,49 @@ export function ComposerScreen({
   const fields: ShareField[] = ["SCRAMBLE", "AO5", "AO12"];
   if (form?.share.includes("METHOD")) fields.push("METHOD");
   if (form?.share.includes("EQUIPMENT")) fields.push("EQUIPMENT");
+
+  function discardAction(
+    label: "discard" | "discardPrivate",
+    discard: () => Promise<void>,
+  ) {
+    if (!confirmDiscard)
+      return (
+        <button
+          type="button"
+          className={styles.danger}
+          disabled={busy}
+          onClick={() => setConfirmDiscard(true)}
+        >
+          {t(label)}
+        </button>
+      );
+    function dismiss() {
+      setConfirmDiscard(false);
+      heading.current?.focus();
+    }
+    return (
+      <div>
+        <h2 tabIndex={-1} ref={discardHeading}>
+          {t("discardQuestion")}
+        </h2>
+        <p>{t("discardHint")}</p>
+        <button type="button" disabled={busy} onClick={dismiss}>
+          {t("keep")}
+        </button>
+        <button
+          type="button"
+          className={styles.danger}
+          disabled={busy}
+          onClick={async () => {
+            await discard();
+            dismiss();
+          }}
+        >
+          {t(label)}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <section className={styles.screen} aria-labelledby={titleId} lang={locale}>
@@ -373,18 +426,18 @@ export function ComposerScreen({
         <h1 id={titleId} tabIndex={-1} ref={heading}>
           {title}
         </h1>
-        {draft && !receipt && (
+        {draft && !completion && (
           <p className={styles.muted}>
             {t(review ? "previewPrivate" : "draft")}
           </p>
         )}
       </header>
-      {issue && issue !== "RECEIPT_DELETED" && (
+      {issue && !draft?.pending && (
         <p role="alert" className={styles.error}>
           {error(issue)}
         </p>
       )}
-      {!state.online && !receipt && (
+      {!state.online && !completion && (
         <p role="status" className={styles.notice}>
           {t("offline")}
         </p>
@@ -398,11 +451,7 @@ export function ComposerScreen({
           )}
         </p>
       )}
-      {receipt ? (
-        <div className={styles.notice} role="status">
-          {receipt.deleted ? t("deleted") : t("published")}
-        </div>
-      ) : review ? (
+      {completion ? null : review ? (
         <>
           <PreviewCard
             preview={review.card}
@@ -429,16 +478,28 @@ export function ComposerScreen({
           </footer>
         </>
       ) : draft?.pending ? (
-        <div className={styles.notice}>
-          <p role="status">{t("pending")}</p>
-          <button
-            type="button"
-            className={styles.primary}
-            disabled={busy || !state.online}
-            onClick={() => void controller.confirm(true)}
-          >
-            {t("recover")}
-          </button>
+        <div className={styles.pending}>
+          <p role="status">
+            {issue
+              ? error(issue)
+              : conflictedOperation
+                ? error("IDEMPOTENCY_CONFLICT")
+                : t("pending")}
+          </p>
+          {conflictedOperation ? (
+            discardAction("discardPrivate", () =>
+              controller.discardConflictedPublication(conflictedOperation),
+            )
+          ) : (
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={busy || !state.online}
+              onClick={() => void controller.confirm(true)}
+            >
+              {t("recover")}
+            </button>
+          )}
         </div>
       ) : draft && form ? (
         <>
@@ -618,46 +679,7 @@ export function ComposerScreen({
             <p className={styles.muted}>
               {t(state.dirty ? "saving" : "stored")}
             </p>
-            {!confirmDiscard && (
-              <button
-                type="button"
-                className={styles.danger}
-                disabled={busy}
-                onClick={() => setConfirmDiscard(true)}
-              >
-                {t("discard")}
-              </button>
-            )}
-            {confirmDiscard && (
-              <div className={styles.notice}>
-                <h2 tabIndex={-1} ref={discardHeading}>
-                  {t("discardQuestion")}
-                </h2>
-                <p>{t("discardHint")}</p>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setConfirmDiscard(false);
-                    heading.current?.focus();
-                  }}
-                >
-                  {t("keep")}
-                </button>
-                <button
-                  type="button"
-                  className={styles.danger}
-                  disabled={busy}
-                  onClick={async () => {
-                    await controller.discard();
-                    setConfirmDiscard(false);
-                    heading.current?.focus();
-                  }}
-                >
-                  {t("discard")}
-                </button>
-              </div>
-            )}
+            {discardAction("discard", controller.discard)}
           </footer>
         </>
       ) : (

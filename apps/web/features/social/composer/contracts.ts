@@ -129,13 +129,16 @@ export function issueCode(error: unknown) {
   return "RETRY_LATER";
 }
 
-export function definitive(error: unknown) {
-  return (
+export function rejectionCode(error: unknown) {
+  if (
     typeof error === "object" &&
     error !== null &&
     "outcome" in error &&
-    error.outcome === "rejected"
-  );
+    error.outcome === "rejected" &&
+    "code" in error &&
+    typeof error.code === "string"
+  )
+    return error.code;
 }
 
 export class ComposerError extends Error {

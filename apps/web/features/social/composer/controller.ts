@@ -12,7 +12,7 @@ import {
   publicationKey,
 } from "../../post-drafts/publication.ts";
 import type { PendingPublication } from "../../post-drafts/publication.ts";
-import { ComposerError, definitive, issueCode } from "./contracts.ts";
+import { ComposerError, issueCode, rejectionCode } from "./contracts.ts";
 import type {
   ComposerEntry,
   ControllerOptions,
@@ -72,6 +72,8 @@ type Review = {
   local: string | null;
 };
 
+type Completion = { kind: "published"; receipt: Receipt } | { kind: "deleted" };
+
 type State = {
   active: boolean;
   online: boolean;
@@ -83,7 +85,8 @@ type State = {
   busy: boolean;
   dirty: boolean;
   issue: string | null;
-  receipt: Receipt | null;
+  completion: Completion | null;
+  conflictedOperation: string | null;
   removal: "confirmed" | "unconfirmed" | null;
 };
 
@@ -108,7 +111,8 @@ export function createComposerController(options: ControllerOptions) {
     busy: false,
     dirty: false,
     issue: null,
-    receipt: null,
+    completion: null,
+    conflictedOperation: null,
     removal: null,
   };
   let writes = Promise.resolve();
@@ -144,7 +148,8 @@ export function createComposerController(options: ControllerOptions) {
       upload: null,
       review: null,
       issue: null,
-      receipt: null,
+      completion: null,
+      conflictedOperation: null,
       removal: null,
       dirty: false,
       busy: false,
@@ -268,7 +273,7 @@ export function createComposerController(options: ControllerOptions) {
 
   async function open(entry: ComposerEntry) {
     return run(async () => {
-      if (state.draft || state.receipt) return;
+      if (state.draft || state.completion) return;
       let draft: PrivateDraft;
       if (entry.kind === "edit") {
         try {
@@ -742,10 +747,30 @@ export function createComposerController(options: ControllerOptions) {
     });
   }
 
-  // Replay precedes preview checks on BE4. Only a definitive terminal error that
-  // proves no matching receipt can clear a journal entry.
+  function installSettledDraft(
+    draft: PrivateDraft | null,
+    completion: Completion | null,
+  ) {
+    check();
+    stopUpload();
+    releaseAttachment();
+    update({
+      draft,
+      form: draft ? formOf(draft) : null,
+      review: null,
+      upload: draft?.video
+        ? { phase: draft.video.mediaId ? "check" : "needs-file" }
+        : null,
+      local: null,
+      completion,
+      conflictedOperation: null,
+      dirty: false,
+    });
+  }
+
   async function send(draft: PrivateDraft, publication: PendingPublication) {
     const key = publicationKey(publication);
+    update({ conflictedOperation: null });
     let receipt: Receipt;
     try {
       requireOnline();
@@ -756,11 +781,19 @@ export function createComposerController(options: ControllerOptions) {
       check();
     } catch (error) {
       check();
-      const issue = issueCode(error);
-      if (
-        definitive(error) &&
-        (issue === "STALE_PREVIEW" || issue === "STALE_REVISION")
-      ) {
+      const code = rejectionCode(error);
+      // BE4 matches the actor, operation key and exact payload before reading
+      // the committed post. Changes to an uncommitted candidate are stale instead.
+      if (code === "UNAVAILABLE") {
+        const retained = await store.settlePublication(
+          draft.draftId,
+          key,
+          true,
+        );
+        installSettledDraft(retained, { kind: "deleted" });
+        return;
+      }
+      if (code === "STALE_PREVIEW" || code === "STALE_REVISION") {
         const retained = await store.settlePublication(
           draft.draftId,
           key,
@@ -769,43 +802,69 @@ export function createComposerController(options: ControllerOptions) {
         if (retained) install(retained, true);
         throw error;
       }
-      if (
-        definitive(error) &&
-        (issue === "UNAVAILABLE" || issue === "IDEMPOTENCY_CONFLICT")
-      )
-        throw new ComposerError("RECEIPT_UNAVAILABLE");
+      if (code === "IDEMPOTENCY_CONFLICT") {
+        update({ conflictedOperation: key });
+        throw new ComposerError(code);
+      }
       throw new ComposerError("PUBLICATION_PENDING");
     }
 
     if (
       !isPublicationId(receipt?.postId) ||
-      !Number.isSafeInteger(receipt.revision) ||
-      receipt.revision < 1 ||
-      typeof receipt.deleted !== "boolean" ||
-      (publication.kind === "edit" &&
-        receipt.postId !== publication.args.postId)
+      receipt.deleted !== false ||
+      (publication.kind === "edit"
+        ? receipt.postId !== publication.args.postId ||
+          receipt.revision !== publication.args.expectedRevision + 1
+        : receipt.revision !== 1)
     )
       throw new ComposerError("PUBLICATION_PENDING");
 
     const retained = await store.settlePublication(draft.draftId, key, true);
-    check();
-    releaseAttachment();
-    update({
-      draft: retained,
-      form: retained ? formOf(retained) : null,
-      review: null,
-      upload: null,
-      local: null,
-      receipt,
-      dirty: false,
-    });
-    if (receipt.deleted) {
-      update({ issue: "RECEIPT_DELETED" });
-      return;
-    }
+    installSettledDraft(retained, { kind: "published", receipt });
     options.onInvalidate?.({ kind: "post", postId: receipt.postId });
     check();
     options.onNavigate?.({ kind: "post", postId: receipt.postId });
+  }
+
+  function withPublicationLock(
+    draft: PrivateDraft,
+    action: () => Promise<void>,
+  ) {
+    if (!navigator.locks) throw new ComposerError("ACCESS_LOCKED");
+    return navigator.locks.request(
+      "cubecore-composer:" + draft.ownerId + "/" + draft.draftId,
+      { ifAvailable: true, mode: "exclusive" },
+      (lock) => {
+        check();
+        if (!lock) throw new ComposerError("PUBLICATION_BUSY");
+        return action();
+      },
+    );
+  }
+
+  function discardConflictedPublication(operation: string) {
+    return run(async () => {
+      const draft = currentDraft();
+      if (
+        !draft.pending ||
+        publicationKey(draft.pending) !== operation ||
+        state.conflictedOperation !== operation
+      )
+        throw new ComposerError("PUBLICATION_PENDING");
+      await withPublicationLock(draft, async () => {
+        const retained = await store.settlePublication(
+          draft.draftId,
+          operation,
+          true,
+        );
+        installSettledDraft(retained, null);
+        if (retained?.attempt) {
+          const local = await store.preview(retained.draftId);
+          check();
+          update({ local });
+        }
+      });
+    });
   }
 
   function confirm(recovery = false) {
@@ -814,44 +873,40 @@ export function createComposerController(options: ControllerOptions) {
       const draft = currentDraft();
       const review = state.review;
       if (!recovery && !review) return;
-      if (!navigator.locks) throw new ComposerError("ACCESS_LOCKED");
-      await navigator.locks.request(
-        "cubecore-composer:" + draft.ownerId + "/" + draft.draftId,
-        { ifAvailable: true, mode: "exclusive" },
-        async (lock) => {
-          check();
-          if (!lock) throw new ComposerError("PUBLICATION_BUSY");
-          const latest = await authorizedDraft(draft.draftId);
-          if (latest.pending) {
-            update({ review: null });
-            install(latest, true);
-            if (recovery) await send(latest, latest.pending);
-            else throw new ComposerError("PUBLICATION_PENDING");
-            return;
-          }
-          if (recovery || !review)
-            throw new ComposerError("RECEIPT_UNAVAILABLE");
-          if (latest.revision !== review.publication.draftRevision) {
-            update({ review: null });
-            throw new ComposerError("DRAFT_CONFLICT");
-          }
+      await withPublicationLock(draft, async () => {
+        const latest = await authorizedDraft(draft.draftId);
+        if (latest.pending) {
           update({ review: null });
-          if (Date.parse(review.card.expiresAt) <= Date.now())
+          install(latest, true);
+          if (
+            recovery &&
+            state.conflictedOperation !== publicationKey(latest.pending)
+          )
+            await send(latest, latest.pending);
+          else throw new ComposerError("PUBLICATION_PENDING");
+          return;
+        }
+        if (recovery || !review) throw new ComposerError("RECEIPT_UNAVAILABLE");
+        if (latest.revision !== review.publication.draftRevision) {
+          update({ review: null });
+          throw new ComposerError("DRAFT_CONFLICT");
+        }
+        update({ review: null });
+        if (Date.parse(review.card.expiresAt) <= Date.now())
+          throw new ComposerError("STALE_PREVIEW");
+        if (review.publication.kind === "create") {
+          const fresh = await localCandidate(latest);
+          if (review.local !== fresh.local)
             throw new ComposerError("STALE_PREVIEW");
-          if (review.publication.kind === "create") {
-            const fresh = await localCandidate(latest);
-            if (review.local !== fresh.local)
-              throw new ComposerError("STALE_PREVIEW");
-          }
-          requireOnline();
-          const pending = await store.claimPublication(
-            draft.draftId,
-            review.publication,
-          );
-          install({ ...latest, pending });
-          await send(latest, pending);
-        },
-      );
+        }
+        requireOnline();
+        const pending = await store.claimPublication(
+          draft.draftId,
+          review.publication,
+        );
+        install({ ...latest, pending });
+        await send(latest, pending);
+      });
     });
   }
 
@@ -873,6 +928,7 @@ export function createComposerController(options: ControllerOptions) {
     cancelVideo,
     prepareReview,
     confirm,
+    discardConflictedPublication,
     unlinkTime: () =>
       run(async () => {
         await saveForm();

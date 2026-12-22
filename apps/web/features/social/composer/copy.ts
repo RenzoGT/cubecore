@@ -99,6 +99,7 @@ const strings = {
   offline: ["Waiting for connection", "Aguardando conexão"],
   waitingVideo: ["Waiting for video", "Aguardando o vídeo"],
   discard: ["Discard draft", "Descartar rascunho"],
+  discardPrivate: ["Discard private draft", "Descartar rascunho privado"],
   discardQuestion: ["Discard this draft?", "Descartar este rascunho?"],
   discardHint: [
     "This removes the private draft from this device.",
@@ -205,11 +206,14 @@ const issues: Record<string, readonly [string, string]> = {
     "Another tab is checking this publication.",
     "Outra aba está verificando esta publicação.",
   ],
+  IDEMPOTENCY_CONFLICT: [
+    "The original request conflicts with a saved operation. You can discard this private draft.",
+    "O pedido original conflita com uma operação registrada. Você pode descartar este rascunho privado.",
+  ],
   RECEIPT_UNAVAILABLE: [
     "The server could not confirm the original request. The draft is kept for recovery.",
     "O servidor não confirmou o pedido original. O rascunho foi mantido para recuperação.",
   ],
-  RECEIPT_DELETED: strings.deleted,
   OFFLINE: strings.offline,
   UNAVAILABLE: ["This post is unavailable.", "Este post está indisponível."],
   ACCESS_LOCKED: [

@@ -31,7 +31,12 @@ let confirmed = 0;
 const flags = {
   privateProfile: true,
   lostAck: false,
-  deleted: false,
+  publicationError: null as {
+    code: string;
+    outcome: "rejected" | "unknown";
+    reason?: string;
+  } | null,
+  unverifiedReceipt: false,
   expiredPreview: false,
   stale: false,
   failTransfer: false,
@@ -72,6 +77,38 @@ async function gate(label: string) {
     release = resolve;
   });
   held = "";
+}
+
+const deletedPostKey = "fixture-deleted:" + postId;
+
+async function completedPublication(
+  key: string,
+  args: object,
+  next: () => Receipt,
+) {
+  if (flags.publicationError) throw flags.publicationError;
+  if (flags.unverifiedReceipt)
+    return { postId: "", revision: 1, deleted: false };
+  const stored = localStorage.getItem(key);
+  if (stored) {
+    const record = JSON.parse(stored) as { args: object; receipt: Receipt };
+    if (JSON.stringify(record.args) !== JSON.stringify(args))
+      throw reply("IDEMPOTENCY_CONFLICT");
+    await gate("replay");
+    if (localStorage.getItem(deletedPostKey)) throw reply("UNAVAILABLE");
+    return record.receipt;
+  }
+  const receipt = next();
+  localStorage.setItem(key, JSON.stringify({ args, receipt }));
+  await gate(key.startsWith("fixture-edit:") ? "edit" : "create");
+  if (flags.lostAck) throw reply("TRANSPORT", "unknown");
+  return receipt;
+}
+
+// Only the fixture delete operation returns the tombstone.
+function deleteFixturePost(): Receipt {
+  localStorage.setItem(deletedPostKey, "1");
+  return { postId, revision: ++revision, deleted: true };
 }
 
 function status(mediaId: string, actor: string) {
@@ -167,7 +204,7 @@ const client: ComposerClient = {
     return status(mediaId, owner);
   },
   async post({ id }) {
-    if (id !== postId) return null;
+    if (id !== postId || localStorage.getItem(deletedPostKey)) return null;
     return {
       id,
       author: { id: drafts.ownerA },
@@ -203,6 +240,7 @@ const client: ComposerClient = {
     });
   },
   async previewPostEdit({ expectedRevision, candidate }) {
+    if (localStorage.getItem(deletedPostKey)) throw reply("UNAVAILABLE");
     if (expectedRevision !== revision) throw reply("STALE_PREVIEW");
     return preview({
       ...candidate,
@@ -215,33 +253,36 @@ const client: ComposerClient = {
   },
   async createPost(args) {
     requests.creates.push(structuredClone(args));
-    const actor = owner;
-    const key = "fixture-receipt:" + actor + ":" + args.idempotencyKey;
-    const old = localStorage.getItem(key);
-    if (old) {
-      const receipt: Receipt = JSON.parse(old);
-      return flags.deleted ? { ...receipt, deleted: true } : receipt;
-    }
-    if (flags.stale || flags.expiredPreview || !previews.has(args.previewId))
-      throw reply("STALE_PREVIEW");
-    const receipt = { postId, revision: 1, deleted: false };
-    localStorage.setItem(key, JSON.stringify(receipt));
-    confirmed++;
-    await gate("create");
-    if (flags.lostAck) throw reply("TRANSPORT", "unknown");
-    return receipt;
+    return completedPublication(
+      "fixture-receipt:" + owner + ":" + args.idempotencyKey,
+      args,
+      () => {
+        if (
+          flags.stale ||
+          flags.expiredPreview ||
+          !previews.has(args.previewId)
+        )
+          throw reply("STALE_PREVIEW");
+        confirmed++;
+        return { postId, revision: 1, deleted: false };
+      },
+    );
   },
   async editPost(args) {
     requests.edits.push(structuredClone(args));
-    const key = "fixture-edit:" + owner + ":" + args.operationId;
-    const old = localStorage.getItem(key);
-    if (old) return JSON.parse(old) as Receipt;
-    if (args.expectedRevision !== revision || flags.stale)
-      throw reply("STALE_PREVIEW");
-    const receipt = { postId, revision: ++revision, deleted: false };
-    localStorage.setItem(key, JSON.stringify(receipt));
-    if (flags.lostAck) throw reply("TRANSPORT", "unknown");
-    return receipt;
+    return completedPublication(
+      "fixture-edit:" + owner + ":" + args.operationId,
+      args,
+      () => {
+        if (
+          args.expectedRevision !== revision ||
+          flags.stale ||
+          localStorage.getItem(deletedPostKey)
+        )
+          throw reply("STALE_PREVIEW");
+        return { postId, revision: ++revision, deleted: false };
+      },
+    );
   },
 };
 
@@ -332,6 +373,7 @@ window.addEventListener("online", () => controller?.setOnline(true));
 window.addEventListener("offline", () => controller?.setOnline(false));
 
 const fixture = {
+  deleteFixturePost,
   flags,
   requests,
   drafts,

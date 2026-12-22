@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@repo/ui/button";
 import { Splash } from "@repo/ui/cube-loader";
 import { Brand } from "../../components/brand";
-import type { Locale, Theme } from "../../lib/i18n";
+import { SettingsPanel } from "../../components/settings-panel";
+import { rememberPreferences, usePreferences } from "../../lib/device-preferences";
+import type { Preferences } from "../../lib/i18n";
 import type { Access } from "./access.ts";
 import { watchAccess } from "./browser-access.ts";
 import { accountStore, openTrainingDatabase } from "./database.ts";
@@ -27,8 +29,6 @@ import {
 import { TrainingScreen } from "./training-screen.tsx";
 import "./training.css";
 
-export type TrainingPreferences = { locale: Locale; theme: Theme };
-
 type Ready = {
   access: Access;
   store: AccountStore;
@@ -42,12 +42,28 @@ type State =
   | { kind: "loading" | "locked" | "failed" }
   | { kind: "ready"; data: Ready };
 
-export function TrainingApp({ locale, theme }: TrainingPreferences) {
+export function TrainingApp({
+  savePreferences,
+  ...initial
+}: Preferences & {
+  /** Stores a choice in the preference cookies. The offline shell has none. */
+  savePreferences?: (data: FormData) => Promise<void>;
+}) {
+  const [preferences, changePreferences] = usePreferences(
+    initial,
+    savePreferences,
+  );
+  const { locale, theme } = preferences;
   const [state, setState] = useState<State>({ kind: "loading" });
   const [offline, setOffline] = useState<"ready" | "failed">();
   const [working, setWorking] = useState(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
   const db = useRef<IDBDatabase | null>(null);
+  // Only names the first session. Changing language must not reopen the store.
+  const sessionLocale = useRef(locale);
+  useEffect(() => {
+    sessionLocale.current = locale;
+  }, [locale]);
   const refresh = useRef<() => Promise<void>>(async () => {});
   const ready = state.kind === "ready" ? state.data : null;
   const message =
@@ -108,7 +124,7 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
                 createdAt: new Date().toISOString(),
                 event: "333",
                 mode: "REGULAR",
-                name: locale === "pt-BR" ? "Padrão" : "Default",
+                name: sessionLocale.current === "pt-BR" ? "Padrão" : "Default",
               });
             });
           }
@@ -173,18 +189,10 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
         () => {},
       );
     };
-  }, [locale]);
+  }, []);
 
   useEffect(() => {
-    if (!ready) return;
-    try {
-      localStorage.setItem(
-        "cubecore-offline-preferences",
-        JSON.stringify({ locale, theme }),
-      );
-    } catch {
-      // The offline shell can use defaults when preference storage is unavailable.
-    }
+    if (ready) rememberPreferences({ locale, theme });
   }, [locale, theme, ready]);
 
   const grantReady =
@@ -270,6 +278,7 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
             <Button variant="quiet" disabled={working} onClick={logout}>
               {message.logout}
             </Button>
+            <SettingsPanel {...preferences} onChange={changePreferences} />
           </div>
         )}
       </header>

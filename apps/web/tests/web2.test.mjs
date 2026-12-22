@@ -399,7 +399,12 @@ test("AUTH-04 / AUTH-05: Google collision and cancellation, neutral recovery and
     await controls(page);
     await button(page, "Open simulated reset link").click();
     await heading(page, "Choose a new password");
-    await page.locator('input[name="theme"][value="dark"] + span').click();
+    // Signed-out screens have no theme control, so the device supplies dark.
+    assert.equal(await page.locator('[name="theme"]').count(), 0);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = "system";
+    });
     await page.locator(".web2-controls[open] > summary").click();
     await capture(page, "reset-desktop-dark-en");
     await page
@@ -716,6 +721,48 @@ test(
     }
   },
 );
+
+test("the flag keeps a filled sign-in, and appearance is offered only after sign-in", async () => {
+  await withPage(mobile, async (page) => {
+    await open(page, "/", "pt-BR", "light");
+    const email = page.getByLabel("Endereço de e-mail");
+    await email.fill("ada@cubecore.example");
+    await page.getByLabel("Senha", { exact: true }).fill(password);
+    await button(page, "Mudar idioma para inglês").tap();
+    await heading(page, "Sign in to CubeCore");
+    assert.equal(
+      await page.getByLabel("Email address").inputValue(),
+      "ada@cubecore.example",
+    );
+    assert.equal(
+      await page.getByLabel("Password", { exact: true }).inputValue(),
+      password,
+    );
+    assert.equal(await page.locator('[name="theme"], select[name]').count(), 0);
+    await login(page);
+    assert.equal(await button(page, "Switch language to Portuguese").count(), 0);
+    await button(page, "Settings").tap();
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    const appearance = settings.getByRole("group", { name: "Appearance" });
+    assert.deepEqual(await appearance.locator("label").allInnerTexts(), [
+      "System",
+      "Light",
+      "Dark",
+    ]);
+    await appearance.getByText("Dark", { exact: true }).tap();
+    assert.equal(
+      await page.locator("html").getAttribute("data-theme"),
+      "dark",
+    );
+    // The button fades between themes. Contrast applies to the settled colors.
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map(({ finished }) => finished)),
+    );
+    await axe(page);
+    await page.keyboard.press("Escape");
+    assert.equal(await settings.isVisible(), false);
+  });
+});
 
 test("320px, 200% text, keyboard focus and reduced motion in both themes", async () => {
   for (const theme of ["light", "dark"]) {

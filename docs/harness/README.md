@@ -1,6 +1,6 @@
 # CubeCore delivery harness
 
-**Next · [WEB4 parallel delivery](web4/README.md).** [DATA merged](https://github.com/RenzoGT/cubecore/pull/36). [B merged](https://github.com/RenzoGT/cubecore/pull/43). [A merged](https://github.com/RenzoGT/cubecore/pull/39). [C merged](https://github.com/RenzoGT/cubecore/pull/46). [Round handoff](round-handoff.md). [Parallel assignments and phone testing](parallel.md). [WEB-MOTION passed R2](reviews/web-motion-retest-2.md). WEB4-INT is ready on 863b4ee. Mobile experiments remain on hold.
+**Next · [WEB4 parallel delivery](web4/README.md).** [DATA merged](https://github.com/RenzoGT/cubecore/pull/36). [B merged](https://github.com/RenzoGT/cubecore/pull/43). [A merged](https://github.com/RenzoGT/cubecore/pull/39). [C merged](https://github.com/RenzoGT/cubecore/pull/46). [Round handoff](round-handoff.md). [Parallel assignments and phone testing](parallel.md). [WEB-MOTION passed R2](reviews/web-motion-retest-2.md). [WEB4-INT](prompts/web4-int.md) is ready on e7d0f12. Run [independent reviews](round-handoff.md) in parallel. Mobile experiments remain on hold.
 
 [Atlas R2.1 technical review](reviews/atlas-r21.md) passed. Renzo approved the visual direction. [Atlas #53](https://github.com/RenzoGT/cubecore/pull/53) merged at e7d0f12. [WEB5 learning paths, direct algorithm lookup and motion checks](https://github.com/RenzoGT/cubecore/pull/61).
 

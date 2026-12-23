@@ -4,6 +4,10 @@
 
 Community PR #46 merged as 863b4ee24743b43159b566576f37e5b2e66842b7. The coordinator compared the real main tree with the reviewed combination c9497de3b3f80562fd6dbe786552b6965f0e5d2a and repeated the combined community unit and data-binding tests (20 passed) and browser tests (54 passed). Head CI passed. Repeat integrated session invalidation, expired media and PostgreSQL tests before WEB4-INT acceptance. The old feed report concerns #39, already merged.
 
+## Dispatch after Atlas acceptance
+
+Use e7d0f128c81821e735d6e89002507c0cc2cd8503 for WEB4-INT and all disposable review combinations. Atlas #53 merged. The seven submitted revisions below still need independent review. Prioritize the connected publication path, #54 login and #58 preview. Recheck integration with both after acceptance, particularly Timer settings, account isolation and launcher compatibility. Neither is an implementation dependency. Review #55, #56, #57, #59 and #60 in parallel as capacity allows. Keep the author and reviewer separate. Save full device acceptance for the planned PWA milestone.
+
 ## Independent review queue
 
 These drafts are submissions. Author test reports do not establish integration readiness.

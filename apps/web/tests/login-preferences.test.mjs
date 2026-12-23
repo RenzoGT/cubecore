@@ -8,6 +8,7 @@ import { join, resolve } from "node:path";
 import process from "node:process";
 import { after, before, describe, test } from "node:test";
 import { setTimeout } from "node:timers/promises";
+import { preferenceProxy } from "./preference-proxy.mjs";
 import { identityFixture, nextServer, web } from "./training/be2-fixture.mjs";
 
 const [toolsDirectory, captures] = process.argv.slice(2);
@@ -68,6 +69,15 @@ const saved = (context, values) =>
       url: app.url,
     })),
   );
+// Each choice has its own cookie. The newest version is the one in force.
+async function newest(context, prefix) {
+  const versions = Object.entries(await cookies(context))
+    .map(([name, value]) => [name.split("."), value])
+    .filter(([[name]]) => name === prefix)
+    .sort(([[, a = 0]], [[, b = 0]]) => b - a);
+  return versions[0]?.[1];
+}
+const stored = (context, key) => newest(context, "cc-" + key);
 const until = (page, lang) =>
   page.waitForFunction((l) => document.documentElement.lang === l, lang);
 async function eventually(read, expected) {
@@ -123,7 +133,7 @@ describe("signed out", { concurrency: 3 }, () => {
       `follows the reported preference ${label}`,
     );
     assert.equal(await page.locator("html").getAttribute("data-theme"), null);
-    assert.equal((await cookies(context))["cc-theme"], undefined);
+    assert.equal(await stored(context, "theme"), undefined);
     assert.equal(await page.locator("html").getAttribute("lang"), "pt-BR");
   }
 
@@ -239,7 +249,7 @@ describe("signed out", { concurrency: 3 }, () => {
         await button(page, toPortuguese).click();
         await until(page, "pt-BR");
         assert.equal(await background(page), expected);
-        assert.equal((await cookies(context))["cc-theme"], theme);
+        assert.equal(await stored(context, "theme"), theme);
       });
   });
 
@@ -323,7 +333,7 @@ describe("signed out", { concurrency: 3 }, () => {
       await eventually(focused, toEnglish);
       await button(page, toEnglish).tap();
       await until(page, "en");
-      assert.equal((await cookies(context))["cc-locale"], "en");
+      assert.equal(await stored(context, "locale"), "en");
       await page.reload();
       await button(page, toPortuguese).waitFor();
     });
@@ -512,17 +522,56 @@ describe("signed out", { concurrency: 3 }, () => {
   });
 });
 
+async function withTraining(options, run, url = app.url) {
+  await withContext(options, async (context) => {
+    await identityFixture(context, url);
+    await saved(context, { locale: "en" });
+    const page = await context.newPage();
+    await page.goto(url + "/training");
+    await button(page, "Settings").waitFor();
+    await run(page, context);
+  });
+}
+// Records every background the page shows, from before its first frame.
+const samplePaints = (page) =>
+  page.addInitScript(() => {
+    window.paints = [];
+    const sample = () => {
+      if (document.body) {
+        const { backgroundColor: color } = getComputedStyle(document.body);
+        if (window.paints.at(-1)?.color !== color)
+          window.paints.push({ color, at: Math.round(performance.now()) });
+      }
+      window.requestAnimationFrame(sample);
+    };
+    sample();
+  });
+const pending = async (context) => [
+  await newest(context, "cc-pending-theme"),
+  await newest(context, "cc-pending-locale"),
+];
+const none = [undefined, undefined];
+async function openShell(context) {
+  await context.setOffline(true);
+  const page = await context.newPage();
+  const launch = await page.goto(app.url + "/training");
+  assert.equal(launch.fromServiceWorker(), true);
+  await page.locator(".settings-trigger").click();
+  return page;
+}
+const choose = (page, index) =>
+  page
+    .locator(".settings-panel fieldset")
+    .first()
+    .locator("span")
+    .nth(["system", "light", "dark"].indexOf(index))
+    .click();
+async function enroll(page) {
+  await button(page, "Enable offline training").click();
+  await page.getByText("Available offline", { exact: true }).waitFor();
+}
+
 describe("signed in", { concurrency: 3 }, () => {
-  async function withTraining(options, run) {
-    await withContext(options, async (context) => {
-      await identityFixture(context, app.url);
-      await saved(context, { locale: "en" });
-      const page = await context.newPage();
-      await page.goto(app.url + "/training");
-      await button(page, "Settings").waitFor();
-      await run(page, context);
-    });
-  }
   const ready = (page) =>
     page.waitForFunction(() =>
       /^[UDFBRL](?:2|')? /u.test(
@@ -549,7 +598,7 @@ describe("signed in", { concurrency: 3 }, () => {
       await page.keyboard.press("ArrowRight");
       assert.ok(await radio("Light").isChecked());
       assert.equal(await background(page), white);
-      const theme = async () => (await cookies(context))["cc-theme"];
+      const theme = () => stored(context, "theme");
       await eventually(theme, "light");
       await page.keyboard.press("Escape");
       assert.equal(await panel.isVisible(), false);
@@ -572,11 +621,11 @@ describe("signed in", { concurrency: 3 }, () => {
       assert.equal(await background(page), white);
       await panel.getByText("Português").click();
       await page.getByRole("dialog", { name: "Configurações" }).waitFor();
-      await eventually(async () => (await cookies(context))["cc-locale"], "pt-BR");
-      assert.equal(
-        await page.evaluate(() => localStorage.getItem("cubecore-offline-preferences")),
-        '{"locale":"pt-BR","theme":"system"}',
+      await eventually(() => stored(context, "locale"), "pt-BR");
+      const record = await page.evaluate(() =>
+        JSON.parse(localStorage.getItem("cubecore-offline-preferences")),
       );
+      assert.deepEqual([record.locale, record.theme], ["pt-BR", "system"]);
       await button(page, "Fechar").click();
       assert.equal(await page.getByRole("dialog").count(), 0);
     });
@@ -671,45 +720,6 @@ describe("signed in", { concurrency: 3 }, () => {
     });
   });
 
-  // Records every background the page shows, from before its first frame.
-  const samplePaints = (page) =>
-    page.addInitScript(() => {
-      window.paints = [];
-      const sample = () => {
-        if (document.body) {
-          const { backgroundColor: color } = getComputedStyle(document.body);
-          if (window.paints.at(-1)?.color !== color)
-            window.paints.push({ color, at: Math.round(performance.now()) });
-        }
-        window.requestAnimationFrame(sample);
-      };
-      sample();
-    });
-  const pending = async (context) => {
-    const all = await cookies(context);
-    return [all["cc-pending-theme"], all["cc-pending-locale"]];
-  };
-  const none = [undefined, undefined];
-  async function openShell(context) {
-    await context.setOffline(true);
-    const page = await context.newPage();
-    const launch = await page.goto(app.url + "/training");
-    assert.equal(launch.fromServiceWorker(), true);
-    await page.locator(".settings-trigger").click();
-    return page;
-  }
-  const choose = (page, index) =>
-    page
-      .locator(".settings-panel fieldset")
-      .first()
-      .locator("span")
-      .nth(["system", "light", "dark"].indexOf(index))
-      .click();
-  async function enroll(page) {
-    await button(page, "Enable offline training").click();
-    await page.getByText("Available offline", { exact: true }).waitFor();
-  }
-
   for (const delay of [0, 1000])
     test(`first online frame after an offline theme choice, scripts delayed ${delay} ms`, async () => {
       await withTraining({ colorScheme: "light" }, async (first, context) => {
@@ -732,13 +742,15 @@ describe("signed in", { concurrency: 3 }, () => {
           // An online visit leaves the device on the stored preference.
           const online = await context.newPage();
           await online.goto(app.url + "/training");
+          await online.evaluate(() => localStorage.clear());
+          await online.reload();
           await online.locator(".settings-trigger").waitFor();
           await online.close();
           const page = await openShell(context);
           await page.emulateMedia({ colorScheme });
           await choose(page, choice);
           assert.equal(await background(page), expected, label + " offline");
-          assert.equal((await cookies(context))["cc-theme"], before, label);
+          assert.equal(await stored(context, "theme"), before, label);
 
           await samplePaints(page);
           if (delay) await context.route("**/_next/static/**/*.js", slow);
@@ -754,7 +766,7 @@ describe("signed in", { concurrency: 3 }, () => {
           }
           await page.locator(".settings-trigger").waitFor();
           await eventually(
-            async () => (await cookies(context))["cc-theme"],
+            () => stored(context, "theme"),
             choice,
           );
           await setTimeout(150);
@@ -788,7 +800,7 @@ describe("signed in", { concurrency: 3 }, () => {
       assert.equal(await background(page), navy);
       assert.deepEqual(await pending(context), ["dark", undefined]);
       await context.setOffline(false);
-      await eventually(async () => (await cookies(context))["cc-theme"], "dark");
+      await eventually(() => stored(context, "theme"), "dark");
       assert.deepEqual(await pending(context), none);
       await page.close();
 
@@ -813,7 +825,7 @@ describe("signed in", { concurrency: 3 }, () => {
         await eventually(async () => refused, visit);
         assert.equal(await background(shell), white);
         assert.deepEqual(await pending(context), ["light", "pt-BR"]);
-        assert.equal((await cookies(context))["cc-theme"], "dark");
+        assert.equal(await stored(context, "theme"), "dark");
       }
       // The sign-in page honors the choice before any save succeeds.
       const login = await context.newPage();
@@ -824,8 +836,8 @@ describe("signed in", { concurrency: 3 }, () => {
 
       await context.unroute("**/training", refuse);
       await shell.reload();
-      await eventually(async () => (await cookies(context))["cc-theme"], "light");
-      assert.equal((await cookies(context))["cc-locale"], "pt-BR");
+      await eventually(() => stored(context, "theme"), "light");
+      assert.equal(await stored(context, "locale"), "pt-BR");
       await eventually(async () => (await pending(context)).join(), ",");
     });
   });
@@ -847,8 +859,8 @@ describe("signed in", { concurrency: 3 }, () => {
       assert.deepEqual(await pending(context), ["dark", undefined]);
       await shell.goto(app.url + "/training");
       await button(shell, "Settings").waitFor();
-      await eventually(async () => (await cookies(context))["cc-theme"], "dark");
-      assert.equal((await cookies(context))["cc-locale"], "en");
+      await eventually(() => stored(context, "theme"), "dark");
+      assert.equal(await stored(context, "locale"), "en");
       assert.equal(await shell.locator("html").getAttribute("lang"), "en");
 
       // A second choice while the first is still being saved.
@@ -864,13 +876,231 @@ describe("signed in", { concurrency: 3 }, () => {
       await choose(shell, "system");
       await held[0].continue();
       await eventually(async () => held.length, 2);
-      assert.equal((await cookies(context))["cc-theme"], "light");
+      assert.equal(await stored(context, "theme"), "light");
       await eventually(async () => (await pending(context))[0], "system");
       await held[1].continue();
-      await eventually(async () => (await cookies(context))["cc-theme"], "system");
+      await eventually(() => stored(context, "theme"), "system");
       assert.deepEqual(await pending(context), none);
       assert.equal(await background(shell), white);
       await context.unroute("**/training", hold);
+    });
+  });
+});
+
+// Serial, because each case depends on the order in which replies arrive.
+describe("two tabs", { concurrency: 1 }, () => {
+  let proxy;
+  before(async () => {
+    proxy = await preferenceProxy(app.url);
+  });
+  after(() => proxy?.close());
+
+  const withTabs = (run) =>
+    withTraining(
+      { colorScheme: "light" },
+      async (first, context) => {
+        await saved(context, { theme: "light" });
+        await first.reload();
+        const second = await context.newPage();
+        await second.goto(proxy.url + "/training");
+        for (const page of [first, second])
+          await button(page, "Settings").click();
+        await run(first, second, context);
+      },
+      proxy.url,
+    );
+  const speak = (page, name) =>
+    page.locator(".settings-panel").getByText(name, { exact: true }).click();
+  // Released headers are in the jar once a later exchange has completed.
+  const settle = async (page) => {
+    await page.evaluate(() => fetch("/icon.svg").then((reply) => reply.text()));
+    await setTimeout(150);
+  };
+
+  /** The next page must be right in its HTML and from its first frame. */
+  async function nextVisit(context, { theme, color, lang = "en" }, label) {
+    for (const delay of [0, 1000]) {
+      const page = await context.newPage();
+      const slow = async (route) => {
+        await setTimeout(delay);
+        await route.continue();
+      };
+      if (delay) await page.route("**/_next/static/**/*.js", slow);
+      await samplePaints(page);
+      const reply = await page.goto(proxy.url + "/training");
+      const html = await reply.text();
+      const root = /<html[^>]*>/u.exec(html)[0];
+      const name = `${label}, scripts +${delay} ms`;
+      assert.equal(
+        /data-theme="(\w+)"/u.exec(root)?.[1] ?? "system",
+        theme,
+        name + ": HTML theme",
+      );
+      assert.equal(/lang="([\w-]+)"/u.exec(root)[1], lang, name + ": HTML lang");
+      assert.match(
+        html,
+        new RegExp(
+          `name="color-scheme" content="${theme === "system" ? "light dark" : theme}"`,
+          "u",
+        ),
+      );
+      await page.locator(".settings-trigger").waitFor();
+      await setTimeout(150);
+      const paints = await page.evaluate(() => window.paints);
+      console.log("Next visit", JSON.stringify({ name, paints }));
+      assert.deepEqual(
+        paints.map((paint) => paint.color),
+        [color],
+        name + ": one color from the first frame",
+      );
+      await page.close();
+    }
+  }
+
+  for (const hold of ["response", "request"])
+    for (const status of [503, 200])
+      test(`an older save held at its ${hold} cannot undo a newer choice answered ${status}`, async () => {
+        await withTabs(async (first, second, context) => {
+          const older = proxy.next({ hold });
+          await choose(first, "dark");
+          await older.arrived();
+          if (hold === "response")
+            assert.match((await older.answered()).join("\n"), /=dark;/u);
+          const newer = proxy.next(status === 503 ? { status } : {});
+          await choose(second, "system");
+          await newer.arrived();
+          if (status === 200)
+            await eventually(() => stored(context, "theme"), "system");
+          await settle(second);
+          const waiting = status === 503 ? "system" : undefined;
+          assert.equal((await pending(context))[0], waiting);
+
+          older.release();
+          assert.match((await older.answered()).join("\n"), /=dark;/u);
+          await settle(first);
+          assert.equal((await pending(context))[0], waiting, "still pending");
+          if (status === 200)
+            assert.equal(await stored(context, "theme"), "system");
+          // A waiting choice also outlives one more failed save, then is stored.
+          if (status === 503) proxy.next({ status });
+          await nextVisit(context, { theme: "system", color: white }, "next");
+          await eventually(() => stored(context, "theme"), "system");
+          await eventually(async () => (await pending(context)).join(), ",");
+        });
+      });
+
+  test("a choice outlives the tab that made it, and a closed tab changes nothing", async () => {
+    await withTabs(async (first, second, context) => {
+      const lost = proxy.next({ hold: "request" });
+      await choose(first, "dark");
+      await lost.arrived();
+      await first.close();
+      assert.equal((await pending(context))[0], "dark");
+      const retry = proxy.next({ hold: "response" });
+      const page = await context.newPage();
+      const reply = await page.goto(proxy.url + "/training");
+      assert.match(await reply.text(), /<html[^>]*data-theme="dark"/u);
+      assert.match((await retry.answered()).join("\n"), /=dark;/u);
+      assert.equal((await pending(context))[0], "dark", "until confirmed");
+
+      await choose(second, "system");
+      await eventually(() => stored(context, "theme"), "system");
+      await page.close();
+      lost.release();
+      retry.release();
+      await settle(second);
+      assert.equal(await stored(context, "theme"), "system");
+      await nextVisit(context, { theme: "system", color: white }, "closed tab");
+    });
+  });
+
+  test("language and appearance saved from two tabs keep each other", async () => {
+    await withTabs(async (first, second, context) => {
+      for (const [theme, language, lang] of [
+        ["dark", "Português", "pt-BR"],
+        ["light", "English", "en"],
+      ]) {
+        const held = proxy.next({ hold: "response" });
+        await choose(first, theme);
+        await held.answered();
+        const refused = proxy.next({ status: 503 });
+        await speak(second, language);
+        await refused.arrived();
+        await until(second, lang);
+        await settle(second);
+        assert.deepEqual(await pending(context), [theme, lang]);
+        held.release();
+        await eventually(async () => (await pending(context))[0], undefined);
+        assert.deepEqual(await pending(context), [undefined, lang]);
+        assert.equal(await stored(context, "theme"), theme);
+        const color = theme === "dark" ? navy : white;
+        await nextVisit(context, { theme, color, lang }, "both");
+        await eventually(() => stored(context, "locale"), lang);
+        // The offline Timer starts from the same two choices.
+        const { theme: offlineTheme, locale } = await second.evaluate(() =>
+          JSON.parse(localStorage.getItem("cubecore-offline-preferences")),
+        );
+        assert.deepEqual([offlineTheme, locale], [theme, lang]);
+      }
+    });
+  });
+
+  test("an older language press on the sign-in page cannot undo Settings", async () => {
+    await withTabs(async (first, second, context) => {
+      await first.goto(proxy.url + "/login");
+      const older = proxy.next({ hold: "response" });
+      await button(first, toPortuguese).click();
+      await older.answered();
+      await speak(second, "Português");
+      await until(second, "pt-BR");
+      await eventually(() => stored(context, "locale"), "pt-BR");
+      await speak(second, "English");
+      await until(second, "en");
+      await eventually(() => stored(context, "locale"), "en");
+      older.release();
+      await until(first, "pt-BR");
+      await settle(first);
+      assert.equal(await stored(context, "locale"), "en");
+      await nextVisit(context, { theme: "light", color: white }, "login");
+    });
+  });
+
+  test("an older reply does not repaint the tab over its newer choice", async () => {
+    await withTabs(async (first, _second, context) => {
+      const older = proxy.next({ hold: "response" });
+      const newer = proxy.next({ status: 503 });
+      await choose(first, "dark");
+      await older.answered();
+      await choose(first, "light");
+      await first.evaluate(() => {
+        window.themes = [];
+        new window.MutationObserver(() =>
+          window.themes.push(document.documentElement.dataset.theme),
+        ).observe(document.documentElement, { attributes: true });
+      });
+      older.release();
+      await newer.arrived();
+      await settle(first);
+      assert.equal(await background(first), white);
+      const themes = await first.evaluate(() => window.themes);
+      assert.equal(themes.includes("dark"), false, "nor for one frame");
+      assert.equal((await pending(context))[0], "light");
+      assert.equal(await stored(context, "theme"), "dark");
+      await nextVisit(context, { theme: "light", color: white }, "same tab");
+    });
+  });
+
+  test("a device clock set back does not make a new choice look old", async () => {
+    await withTabs(async (first, second, context) => {
+      await choose(first, "dark");
+      await eventually(() => stored(context, "theme"), "dark");
+      await second.evaluate(() => {
+        const { now } = Date;
+        Date.now = () => now() - 86_400_000;
+      });
+      await choose(second, "system");
+      await eventually(() => stored(context, "theme"), "system");
+      await nextVisit(context, { theme: "system", color: white }, "clock");
     });
   });
 });

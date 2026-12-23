@@ -2,6 +2,11 @@
 
 import { useOptimistic, useState } from "react";
 import { updatePreferences } from "../app/preferences-action";
+import {
+  nextVersions,
+  preferenceForm,
+  rememberChoice,
+} from "../lib/device-preferences";
 import { messages, otherLocale } from "../lib/i18n";
 import type { Locale } from "../lib/i18n";
 import { LanguageToggle } from "./language-toggle";
@@ -13,10 +18,11 @@ export function LoginLanguage({ locale }: { locale: Locale }) {
   async function change() {
     const next = otherLocale(shown);
     setShown(next);
-    const data = new FormData();
-    data.set("locale", next);
+    const choice = { locale: next };
+    const versions = nextVersions(choice);
     try {
-      await updatePreferences(data);
+      await updatePreferences(preferenceForm(choice, versions));
+      rememberChoice(choice, versions);
       setFailed(false);
     } catch {
       // The optimistic flag returns to the language the page still shows.

@@ -1,44 +1,109 @@
-import { useEffect, useRef, useState } from "react";
-import { isLocale, isTheme, pendingCookie } from "./i18n";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Preferences } from "./i18n";
+import {
+  isPreference,
+  isVersion,
+  pendingCookie,
+  preferenceKeys,
+  readChoices,
+} from "./preference-cookies";
+import type { PreferenceKey } from "./preference-cookies";
 
 type Change = Partial<Preferences>;
-const keys = ["locale", "theme"] as const;
+type Versions = Partial<Record<PreferenceKey, number>>;
+const recordKey = "cubecore-offline-preferences";
 
-// A choice waits in its own cookie until the server has stored it. The next
-// page request carries it, so the server renders the first frame with it even
-// after an offline change. The offline shell can write it, unlike the stored
-// preference, which is HttpOnly.
-function writePending(change: Change) {
-  for (const key of keys)
-    if (change[key])
-      document.cookie = `${pendingCookie[key]}=${change[key]}; Path=/; Max-Age=31536000; SameSite=Lax`;
+function visibleCookies() {
+  return document.cookie.split("; ").map((pair) => {
+    const split = pair.indexOf("=");
+    return { name: pair.slice(0, split), value: pair.slice(split + 1) };
+  });
 }
 
-function readPending(): Change {
-  const stored = new Map(
-    document.cookie.split("; ").map((pair) => {
-      const split = pair.indexOf("=");
-      return [pair.slice(0, split), pair.slice(split + 1)] as const;
-    }),
-  );
-  const locale = stored.get(pendingCookie.locale);
-  const theme = stored.get(pendingCookie.theme);
-  return {
-    ...(isLocale(locale) && { locale }),
-    ...(isTheme(theme) && { theme }),
-  };
-}
-
-/** The offline Timer shell has no server and starts from this copy. */
-export function rememberPreferences({ locale, theme }: Preferences) {
+// The offline Timer shell has no server and starts from this record. The
+// versions say which choice each value came from, in any tab of this device.
+function readRecord(): Change & { versions: Versions } {
+  const versions: Versions = {};
   try {
-    localStorage.setItem(
-      "cubecore-offline-preferences",
-      JSON.stringify({ locale, theme }),
+    const { locale, theme, ...stored } = JSON.parse(
+      localStorage.getItem(recordKey) ?? "{}",
     );
+    for (const key of preferenceKeys)
+      if (isVersion(stored.versions?.[key]))
+        versions[key] = stored.versions[key];
+    return {
+      ...(isPreference.locale(locale) && { locale }),
+      ...(isPreference.theme(theme) && { theme }),
+      versions,
+    };
+  } catch {
+    return { versions };
+  }
+}
+
+function writeRecord(record: Change & { versions: Versions }) {
+  try {
+    localStorage.setItem(recordKey, JSON.stringify(record));
   } catch {
     // The offline shell can use defaults when preference storage is unavailable.
+  }
+}
+
+/** Fills in what the server rendered, unless a choice was recorded here. */
+export function rememberPreferences(rendered: Preferences) {
+  const record = readRecord();
+  if (!record.versions.locale) record.locale = rendered.locale;
+  if (!record.versions.theme) record.theme = rendered.theme;
+  writeRecord(record);
+}
+
+/** Records choices for the offline shell, except over a newer one. */
+export function rememberChoice(change: Change, versions: Versions) {
+  const record = readRecord();
+  const fresh = { ...change };
+  for (const key of preferenceKeys) {
+    const version = versions[key] ?? 0;
+    if (version > (record.versions[key] ?? 0)) record.versions[key] = version;
+    else delete fresh[key];
+  }
+  writeRecord({ ...record, ...fresh });
+}
+
+/**
+ * Versions above every earlier choice. Tabs share the device clock, and the
+ * record covers a clock that was set back.
+ */
+export function nextVersions(change: Change) {
+  const { versions } = readRecord();
+  const now = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+  const next: Versions = {};
+  for (const key of preferenceKeys)
+    if (change[key]) next[key] = Math.max(now, (versions[key] ?? 0) + 1);
+  return next;
+}
+
+/** The form `updatePreferences` takes. */
+export function preferenceForm(change: Change, versions: Versions) {
+  const data = new FormData();
+  for (const key of preferenceKeys) {
+    const value = change[key];
+    if (!value) continue;
+    data.set(key, value);
+    data.set(key + "-version", String(versions[key]));
+  }
+  return data;
+}
+
+// The next page request carries a pending choice, so the server renders its
+// first frame with it, even after an offline change.
+function writePending(change: Change, versions: Versions) {
+  for (const key of preferenceKeys) {
+    const version = versions[key];
+    if (!change[key] || !version) continue;
+    document.cookie = `${pendingCookie(key, version)}=${change[key]}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    for (const older of readChoices(key, visibleCookies()))
+      if (older.pending && older.version < version)
+        document.cookie = `${older.name}=; Path=/; Max-Age=0`;
   }
 }
 
@@ -51,7 +116,7 @@ function show({ locale, theme }: Preferences) {
 
 /**
  * Preferences for a signed-in screen. A choice applies at once and then goes to
- * `save`, which clears its pending cookie. Without `save` (the offline shell),
+ * `save`, which replaces its pending cookie. Without `save` (the offline shell),
  * or when it fails, the choice stays pending and is sent again when the
  * connection returns or the online page next opens.
  */
@@ -61,41 +126,43 @@ export function usePreferences(
 ) {
   const [chosen, setChosen] = useState<Change>({});
   const values: Preferences = { ...initial, ...chosen };
-  const latest = useRef<Change>({});
 
-  async function send(change: Change) {
-    if (!save || !Object.keys(change).length) return;
-    const data = new FormData();
-    for (const [key, value] of Object.entries(change)) data.set(key, value);
+  async function send(change: Change, versions: Versions) {
     try {
-      await save(data);
+      await save?.(preferenceForm(change, versions));
     } catch {
-      return;
+      // Still pending. A later visit or the returning connection retries it.
     }
-    // The reply also cleared a newer choice made while this one was in flight.
-    const newer: Change = { ...latest.current };
-    for (const key of keys)
-      if (!change[key] || newer[key] === change[key]) delete newer[key];
-    writePending(newer);
   }
 
   // The server already rendered a pending choice, so this only stores it.
-  const resume = useRef(() => send(readPending()));
+  const resume = useRef(() => {
+    const cookies = visibleCookies();
+    const [locale] = readChoices("locale", cookies).filter((c) => c.pending);
+    const [theme] = readChoices("theme", cookies).filter((c) => c.pending);
+    if (locale || theme)
+      void send(
+        { locale: locale?.value, theme: theme?.value },
+        { locale: locale?.version, theme: theme?.version },
+      );
+  });
   useEffect(() => {
-    const retry = () => void resume.current();
+    const retry = () => resume.current();
     retry();
     window.addEventListener("online", retry);
     return () => window.removeEventListener("online", retry);
   }, []);
 
+  // The reply to an older save renders the page again with that older choice.
+  useLayoutEffect(() => show(values));
+
   function change(next: Change) {
-    const all = { ...values, ...next };
-    latest.current = { ...latest.current, ...next };
+    const versions = nextVersions(next);
+    rememberChoice(next, versions);
+    writePending(next, versions);
     setChosen((current) => ({ ...current, ...next }));
-    show(all);
-    rememberPreferences(all);
-    writePending(next);
-    void send(next);
+    show({ ...values, ...next });
+    void send(next, versions);
   }
 
   return [values, change] as const;

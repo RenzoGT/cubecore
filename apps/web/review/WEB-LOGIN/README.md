@@ -18,6 +18,46 @@ Recordings of a first visit, including both language switches:
 [light](first-visit-light.webm) and [dark](first-visit-dark.webm). They are filmed on a
 stepped clock at 25 fps, so they show exact timing and say nothing about device speed.
 
+## R3 · Order of a sign-in language press
+
+Answers the P3 in the
+[R2 retest](https://github.com/RenzoGT/cubecore/blob/26069afc13e6de699d26c688ca059cd8413c179c/docs/harness/reviews/web-login-r2-retest.md)
+of `14a2ec34ef1ece6fa4ba5f669b06ddfba6c13164`. Code is in `93495ae`.
+
+**Cause.** The flag on `/login` took a version when pressed but recorded it only after the
+save returned. Until then Settings in another tab did not know about it. If both tabs read
+the same instant, or the clock was set back, the later choice could get the lower version.
+
+**Fix.** `reserveVersions` now writes the version it gives out to the shared
+`cubecore-offline-preferences` record at once, before the save is sent. The new `reserved`
+field holds the highest version given to any choice, so the next one is always above it. The
+language itself is still recorded only after a successful save, so a refused press changes no
+preference and keeps the page, the form and the retry message as before.
+
+**Before and after.** `/login` in Portuguese and Settings in English share a context. The flag
+chooses English and its real reply is held. Settings then chooses Português and gets the
+listed status. After the old reply is released, two new `/login` and two new `/training`
+visits follow, normal and with scripts delayed by one second. Times are ms to the first
+frame, in that order. One language and one color were seen in each visit.
+
+| Clock of the later choice | Settings answered | `14a2ec3` offline record, next HTML and frame | R3 offline record, next HTML and frame |
+| --- | --- | --- | --- |
+| Same instant, lower offset | 200 | en, en. 60 / 66, 43 / 39 | pt-BR, pt-BR. 39 / 65, 60 / 45 |
+| Same instant, lower offset | 503 | en, en. 76 / 71, 62 / 49 | pt-BR, pt-BR. 85 / 53, 45 / 32 |
+| Set back two minutes | 200 | en, en. 52 / 70, 77 / 58 | pt-BR, pt-BR. 45 / 65, 48 / 43 |
+| Set back two minutes | 503 | en, en. 91 / 54, 57 / 51 | pt-BR, pt-BR. 70 / 67, 56 / 45 |
+
+After 503 the pending Português stays pending through the late reply and both `/login`
+visits. The first `/training` visit then stores it and clears the pending cookie.
+
+The same case with a running clock, a refused press, and theme choices in two Settings tabs
+with a tied or set back clock pass on both revisions. The "before" times come from the same
+test with its ordering, language and paint assertions removed, because they fail there.
+
+```sh
+node --test-name-pattern "held language|refused language|look old" apps/web/tests/login-preferences.test.mjs "$tools"
+```
+
 ## R2 · Saves that finish out of order
 
 Answers the [R1 retest](https://github.com/renzogt/cubecore/blob/649b710b36fa91fbaf18cd0959a90de252f55f91/docs/harness/reviews/web-login-r1-retest.md)
@@ -37,7 +77,7 @@ may already be on its way.
 | `cc-theme` | Releases before versions | Still read. Older than any versioned choice |
 
 `cc-locale` works the same way and shares nothing with the theme. A version is the device
-time in microseconds, raised above the last recorded one if the clock was set back. The
+time in microseconds, raised above the last one given out if the clock was set back. The
 offline Timer record keeps a version for each preference too, so one tab cannot put back
 an old value there.
 
@@ -71,10 +111,10 @@ on `7b71443` and all pass now:
 | Older language press on `/login` against a newer one in Settings | Fail | Pass |
 | Older reply does not repaint its own tab | Fail | Pass |
 | Theme from one tab and language from another, one held and one refused. Both survive, also in the offline record | Pass | Pass |
-| Device clock set back one day | Pass | Pass |
+| Device clock set back. R3 repeats it with a tied clock | Pass | Pass |
 
 ```sh
-node --test-name-pattern "older|outlives|keep each|device clock" apps/web/tests/login-preferences.test.mjs "$tools"
+node --test-name-pattern "older|outlives|keep each|look old" apps/web/tests/login-preferences.test.mjs "$tools"
 ```
 
 ## R1 · Review corrections
@@ -166,17 +206,16 @@ production build with an intercepted synthetic identity peer.
 ## Results
 
 Linux, Node 24.24.0, pnpm 9.11.0, Chrome for Testing, all viewports emulated. Every command
-ran on `9f365b4` and on a disposable merge of it with WEB4-INT
-`133fc9e5e56a710d264c7c78db4ebc041fa15235`, which had no conflict. Results match unless noted.
-The commit after it adds this evidence and clears leftover plans in the test proxy.
-`pnpm verify` and the login suite were repeated there. The login suite ran alone.
+ran on `93495ae` and on a disposable merge of it with main
+`e7d0f128c81821e735d6e89002507c0cc2cd8503`, which had no conflict, with the same results. The
+commit after it changes only this file. The login suite ran alone.
 
 | Command | Result |
 | --- | --- |
 | `pnpm install --frozen-lockfile` | Exit 0 |
 | `pnpm check:specs`, `pnpm test:harness` | Exit 0. On the merge they ran inside `pnpm verify` |
 | `pnpm verify` | Exit 0 |
-| `node apps/web/tests/login-preferences.test.mjs "$tools"` | 26 passed |
+| `node apps/web/tests/login-preferences.test.mjs "$tools"` | 33 passed |
 | `node apps/web/tests/web1.test.mjs "$tools"` | 6 passed |
 | `node apps/web/tests/web2.test.mjs "$tools"` | 12 passed |
 | `node apps/web/tests/web2-ui.test.mjs "$tools"` | 8 passed, 1 optional capture skipped |
@@ -185,11 +224,15 @@ The commit after it adds this evidence and clears leftover plans in the test pro
 | `node apps/web/tests/training/browser.test.mjs "$tools"` | 7 passed |
 | `node apps/web/tests/training/be2-browser.test.mjs "$tools"` | 2 passed |
 | `node apps/web/tests/post-drafts/browser.test.mjs "$tools"` | 5 passed |
-| `node apps/web/tests/social/feed/browser.test.mjs "$tools"` | 37 passed, merge only |
-| `node apps/web/tests/social/community/browser.test.mjs "$tools"` | 54 passed, merge only |
-| `node apps/web/tests/social/composer/browser.test.mjs "$tools"` | 18 passed, merge only |
-| `node --test apps/web/tests/social/integration/unit.test.mjs` | 8 passed, merge only |
-| `tests/social/integration/matrix.mjs`, real Go and PostgreSQL 17, synthetic identities | 10 of 10 scenarios, merge only |
+
+R2 at `9f365b4` also ran on a disposable merge with WEB4-INT
+`133fc9e5e56a710d264c7c78db4ebc041fa15235`. Not repeated for R3:
+
+| Command | Result |
+| --- | --- |
+| Feed, community and composer `browser.test.mjs` under `tests/social` | 37, 54 and 18 passed |
+| `node --test apps/web/tests/social/integration/unit.test.mjs` | 8 passed |
+| `tests/social/integration/matrix.mjs`, real Go and PostgreSQL 17, synthetic identities | 10 of 10 scenarios |
 
 | ID | Observed in `login-preferences.test.mjs` |
 | --- | --- |
@@ -223,14 +266,16 @@ The commit after it adds this evidence and clears leftover plans in the test pro
 - The offline Timer stylesheet uses CSS `light-dark()` directly, as before. Engines without
   it (before Chrome 123 or Safari 17.5) are not covered there. The Next build converts it.
 - Google and Apple buttons are absent because no provider works yet.
-
 - A tab that is already open does not follow a choice made in another tab until it loads
   again. The next page always uses the newest choice.
-- If site storage is blocked, a clock set back can make a new choice look old.
+- If site storage is blocked, a tied clock or one set back can make a new choice look old.
+- If a sign-in tab closes after the browser stores the new language but before the page
+  records it, the offline Timer can keep the older language until the next choice. Online
+  pages are right. Found by reading the code, not reproduced.
 
 ## Note for WEB4-INT
 
-Checked on the disposable merge with `133fc9e`, not changed here:
+Checked in R2 on the disposable merge with `133fc9e`, not changed here:
 
 - The merge has no text conflict, builds, and passes the suites above. With real Go and
   PostgreSQL, the two-tab race also ended with System in the first HTML of `/feed`, for both
@@ -242,7 +287,8 @@ Checked on the disposable merge with `133fc9e`, not changed here:
   `SocialApp` must take its language from the hook. A language change must not change the
   scope key, or open drafts remount.
 - Read preferences only through `readPreferences()` and store them only through
-  `updatePreferences`. Send the version with `preferenceForm(change, nextVersions(change))`.
+  `updatePreferences`. Send the version with `preferenceForm(change, versions)`, where
+  `versions` comes from `reserveVersions(change)` when the choice is made.
   Without one the server treats the choice as newer than all it can see.
 - `setTheme` and `setLocale` in `tests/social/integration/live.mjs` write names without a
   version. They work in a new context, but not after a choice made in the interface.
@@ -251,7 +297,8 @@ Checked on the disposable merge with `133fc9e`, not changed here:
 
 ## Rollback
 
-Revert `9f365b4` and the evidence commit to undo R2 alone. Revert all commits to undo the
+Revert `93495ae` and the evidence commit after it to undo R3 alone. R2 ignores the extra
+`reserved` field. Then revert `9f365b4` and `14a2ec3` to undo R2 as well. Revert all commits to undo the
 task. There is no migration or dependency. Older code reads only the names without a
 version, so choices made since then return to the defaults and must be made again. Leftover
 versioned cookies are ignored.

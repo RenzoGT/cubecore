@@ -18,6 +18,65 @@ Recordings of a first visit, including both language switches:
 [light](first-visit-light.webm) and [dark](first-visit-dark.webm). They are filmed on a
 stepped clock at 25 fps, so they show exact timing and say nothing about device speed.
 
+## R2 · Saves that finish out of order
+
+Answers the [R1 retest](https://github.com/renzogt/cubecore/blob/649b710b36fa91fbaf18cd0959a90de252f55f91/docs/harness/reviews/web-login-r1-retest.md)
+of `7b714434755db606699468abe1a063b8791fe888`. Code is in `9f365b4`.
+
+**Cause.** Every save wrote the same `cc-theme` or `cc-locale` and cleared the same pending
+cookie. A browser applies `Set-Cookie` when a reply arrives, so an old reply undid whatever
+another tab had chosen since. A check on the server cannot prevent this, because the reply
+may already be on its way.
+
+**Fix.** Each choice has its own cookie names and the newest version decides.
+
+| Cookie | Written by | Meaning |
+| --- | --- | --- |
+| `cc-pending-theme.<version>` | The page, when the choice is made | Not confirmed yet |
+| `cc-theme.<version>`, HttpOnly | The reply that stores that choice | Confirmed. The same reply clears its own pending cookie and older choices |
+| `cc-theme` | Releases before versions | Still read. Older than any versioned choice |
+
+`cc-locale` works the same way and shares nothing with the theme. A version is the device
+time in microseconds, raised above the last recorded one if the clock was set back. The
+offline Timer record keeps a version for each preference too, so one tab cannot put back
+an old value there.
+
+> A probe must look for the newest `cc-theme.<version>`. After a late reply the jar can also
+> hold the older `cc-theme.<version>`. It has no effect and the next theme save removes it.
+
+A second defect surfaced in one tab. The reply to an older save rendered the page again and
+repainted it with the older theme until the newer save finished. The tab now keeps its
+choice.
+
+**Before and after.** Stored Light on a light device. Tab one saves Dark and is held. Tab two
+chooses System and gets the listed status. Then Dark is released and `/training` opens in a
+new tab. Times are ms to the first frame, normal and with scripts delayed by one second.
+One color was seen in each visit.
+
+| Dark held at | System answered | `7b71443` next HTML and frame | R2 next HTML and frame |
+| --- | --- | --- | --- |
+| Reply | 503 | Dark, navy 71 / 48. Pending System lost | System, white 59 / 44. Still pending, then stored |
+| Reply | 200 | Dark, navy 60 / 53 | System, white 46 / 51 |
+| Request | 503 | Dark, navy 54 / 58. Pending System lost | System, white 57 / 63. Still pending, then stored |
+| Request | 200 | Dark, navy 64 / 51 | System, white 44 / 47 |
+
+`tests/preference-proxy.mjs` sits between Chrome and the production server and holds the real
+reply with its `Set-Cookie` headers. The serial "two tabs" group has nine cases. Seven fail
+on `7b71443` and all pass now:
+
+| Case | `7b71443` | R2 |
+| --- | --- | --- |
+| The four rows above | Fail | Pass |
+| Tab closes before its save is confirmed. The next page shows and retries the choice, and the late replies change nothing | Fail | Pass |
+| Older language press on `/login` against a newer one in Settings | Fail | Pass |
+| Older reply does not repaint its own tab | Fail | Pass |
+| Theme from one tab and language from another, one held and one refused. Both survive, also in the offline record | Pass | Pass |
+| Device clock set back one day | Pass | Pass |
+
+```sh
+node --test-name-pattern "older|outlives|keep each|device clock" apps/web/tests/login-preferences.test.mjs "$tools"
+```
+
 ## R1 · Review corrections
 
 Answers the [independent review](https://github.com/renzogt/cubecore/blob/0db4cece93115c43c7f4555da70fa7c39d143d4f/docs/harness/reviews/web-login-review.md)
@@ -25,7 +84,7 @@ of `fd40b293a4fe63a0018557bd8b98776ca36f1cd7`. Code and tests are in `05d672b`.
 
 **P2 · First online frame.** A choice made offline waited in localStorage, which the server
 cannot read, so the page showed the older theme until it hydrated. The choice now waits in
-a `cc-pending-theme` or `cc-pending-locale` cookie. The next page request carries it and the
+a pending cookie, which R2 above gives a version. The next page request carries it and the
 server writes it into the first HTML, on `/training` and `/login`. This needs no inline
 script, hidden content or added wait.
 
@@ -59,13 +118,13 @@ Windows itself was not run.
   flags as letters. A failed switch keeps the page as it was and explains how to retry.
 - **Appearance.** System, Light and Dark appear only in Settings. No cookie means System,
   which tracks the device. Without an available preference the result is light. Existing
-  `cc-theme` and `cc-locale` cookies keep their names, values and meaning. The server
+  `cc-theme` and `cc-locale` cookies are still read until a new choice replaces them. The server
   writes the theme and `color-scheme` into the first HTML, so nothing flashes.
 - **Settings panel.** The only signed-in route is `/training`, so its toolbar opens a
   dialog with appearance and language. Timer focus hides the toolbar during inspection
   and solving. The dialog keeps Space away from the Timer and closes if inspection starts.
 - **Saving.** A choice applies at once, then a server action stores it. Until that succeeds
-  it waits in its pending cookie, which pages prefer over the stored one. It is sent again
+  it waits in its pending cookie and pages already use it. It is sent again
   when the connection returns or `/training` next opens online. The existing
   `cubecore-offline-preferences` record still starts the offline Timer.
 - **Cube.** Sune, a 320 ms hold, then the exact inverse: 14 turns in 4.4 s, about 3.2 TPS,
@@ -107,16 +166,17 @@ production build with an intercepted synthetic identity peer.
 ## Results
 
 Linux, Node 24.24.0, pnpm 9.11.0, Chrome for Testing, all viewports emulated. Every command
-ran on `05d672b` and on a disposable merge of it with main
-`e7d0f128c81821e735d6e89002507c0cc2cd8503`, which had no conflict. Results match unless noted.
-The commit after it adds this evidence and one line wrap in `lib/preferences.ts`. `pnpm verify`
-and the login suite were repeated there.
+ran on `9f365b4` and on a disposable merge of it with WEB4-INT
+`133fc9e5e56a710d264c7c78db4ebc041fa15235`, which had no conflict. Results match unless noted.
+The commit after it adds this evidence and clears leftover plans in the test proxy.
+`pnpm verify` and the login suite were repeated there. The login suite ran alone.
 
 | Command | Result |
 | --- | --- |
-| `pnpm install --frozen-lockfile`, `pnpm check:specs`, `pnpm test:harness` | Exit 0 |
+| `pnpm install --frozen-lockfile` | Exit 0 |
+| `pnpm check:specs`, `pnpm test:harness` | Exit 0. On the merge they ran inside `pnpm verify` |
 | `pnpm verify` | Exit 0 |
-| `node apps/web/tests/login-preferences.test.mjs "$tools"` | 17 passed |
+| `node apps/web/tests/login-preferences.test.mjs "$tools"` | 26 passed |
 | `node apps/web/tests/web1.test.mjs "$tools"` | 6 passed |
 | `node apps/web/tests/web2.test.mjs "$tools"` | 12 passed |
 | `node apps/web/tests/web2-ui.test.mjs "$tools"` | 8 passed, 1 optional capture skipped |
@@ -127,6 +187,9 @@ and the login suite were repeated there.
 | `node apps/web/tests/post-drafts/browser.test.mjs "$tools"` | 5 passed |
 | `node apps/web/tests/social/feed/browser.test.mjs "$tools"` | 37 passed, merge only |
 | `node apps/web/tests/social/community/browser.test.mjs "$tools"` | 54 passed, merge only |
+| `node apps/web/tests/social/composer/browser.test.mjs "$tools"` | 18 passed, merge only |
+| `node --test apps/web/tests/social/integration/unit.test.mjs` | 8 passed, merge only |
+| `tests/social/integration/matrix.mjs`, real Go and PostgreSQL 17, synthetic identities | 10 of 10 scenarios, merge only |
 
 | ID | Observed in `login-preferences.test.mjs` |
 | --- | --- |
@@ -134,7 +197,7 @@ and the login suite were repeated there.
 | UI-04 | 320, 390, 720 (1440 at 200% zoom) and 1440 px, plus 200% text at 320 and 390. Both languages and themes, axe, edges, shared row, target size |
 | UI-04 | Keyboard and touch switching, focus kept, reload, filled form, visible error, failed request and retry |
 | UI-04 | Settings by keyboard, persistence, System again, Escape and focus return |
-| UI-04 | First online frame after an offline choice, failed saves, retry when the connection returns, a newer choice over an older pending one or one in flight |
+| UI-04 | First online frame after an offline choice, failed saves, retry when the connection returns, a newer choice over an older pending one or one in flight, in one tab and in two |
 | UI-03 | 14 turns, rate, solved end, under 5 s, no restart after 10 s, scroll, visibility or language changes, suspend and resume, poster fallbacks |
 | UI-02 | Settings is hidden in inspection, cannot start an attempt and closes if one begins |
 
@@ -161,22 +224,34 @@ and the login suite were repeated there.
   it (before Chrome 123 or Safari 17.5) are not covered there. The Next build converts it.
 - Google and Apple buttons are absent because no provider works yet.
 
+- A tab that is already open does not follow a choice made in another tab until it loads
+  again. The next page always uses the newest choice.
+- If site storage is blocked, a clock set back can make a new choice look old.
+
 ## Note for WEB4-INT
 
-- R1 does not touch `training-app.tsx`. Trial merges of `05d672b` with
-  `feat/social-integration` at `26c678929a6d1f7d0b7360341de2637af380353e` have no textual
-  conflict. Nothing was built or tested on that combination.
-- Any route that reads `readPreferences()` renders a pending choice in its first HTML. The
-  social layout already does. Read `cc-theme` or `cc-locale` only through that function.
-- Social screens need the same `SettingsPanel` with `usePreferences(initial, save)`. The
-  hook sends a pending choice when it mounts. Without it, the page still shows the right
-  theme and the choice stays pending until `/training` opens.
-- Keep `updatePreferences` as the only writer of the stored cookies, because it also clears
-  the pending ones. Keep `[data-training-toolbar]` and the Timer focus contract if the
-  Settings button moves.
+Checked on the disposable merge with `133fc9e`, not changed here:
+
+- The merge has no text conflict, builds, and passes the suites above. With real Go and
+  PostgreSQL, the two-tab race also ended with System in the first HTML of `/feed`, for both
+  503 and 200.
+- **Blocker for S26 on social screens.** No social route mounts `SettingsPanel`. The first
+  frame there is right, but nothing can be changed, and a pending choice stays pending until
+  `/training` opens. Mount the panel with `usePreferences(initial, updatePreferences)`.
+- `app/(social)/layout.tsx` passes only `locale` to `SocialApp`. It needs both values, and
+  `SocialApp` must take its language from the hook. A language change must not change the
+  scope key, or open drafts remount.
+- Read preferences only through `readPreferences()` and store them only through
+  `updatePreferences`. Send the version with `preferenceForm(change, nextVersions(change))`.
+  Without one the server treats the choice as newer than all it can see.
+- `setTheme` and `setLocale` in `tests/social/integration/live.mjs` write names without a
+  version. They work in a new context, but not after a choice made in the interface.
+- The Timer toolbar holds Home, offline training, Sign out and Settings. At 320 px it wraps
+  to two rows without overflow. Keep `[data-training-toolbar]` and the Timer focus contract.
 
 ## Rollback
 
-Revert `05d672b` to undo R1 alone, or both code commits to undo the task. There is no
-migration or dependency. Stored cookies stay valid. Leftover pending cookies are ignored,
-so a choice not yet saved is lost and must be made again.
+Revert `9f365b4` and the evidence commit to undo R2 alone. Revert all commits to undo the
+task. There is no migration or dependency. Older code reads only the names without a
+version, so choices made since then return to the defaults and must be made again. Leftover
+versioned cookies are ignored.

@@ -60,6 +60,10 @@ export async function preferenceProxy(target) {
         release: save.released.resolve,
       };
     },
+    /** Forgets plans that a failed case left behind. */
+    clear() {
+      queue.length = 0;
+    },
     close() {
       server.close();
       server.closeAllConnections();

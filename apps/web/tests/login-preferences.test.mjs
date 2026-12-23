@@ -899,6 +899,7 @@ describe("two tabs", { concurrency: 1 }, () => {
     withTraining(
       { colorScheme: "light" },
       async (first, context) => {
+        proxy.clear();
         await saved(context, { theme: "light" });
         await first.reload();
         const second = await context.newPage();

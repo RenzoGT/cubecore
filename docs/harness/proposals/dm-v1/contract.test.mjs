@@ -4,10 +4,19 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createModel, LIMITS } from "./model.mjs";
 import { row, estimate } from "./costs.mjs";
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const examples = JSON.parse(read("./examples.json"));
-const sdl = read("./proposal.graphql");
-const readme = read("./README.md");
+// A Windows checkout may hold CRLF. Every document is normalized before parsing.
+const lf = (text) => text.replace(/\r\n/g, "\n");
+const read = (path) => lf(readFileSync(new URL(path, import.meta.url), "utf8"));
+const schemaPath = "../../../../services/api/schema/";
+const documents = {
+  sdl: read("./proposal.graphql"),
+  readme: read("./README.md"),
+  examples: read("./examples.json"),
+  schema: readdirSync(new URL(schemaPath, import.meta.url))
+    .map((file) => read(schemaPath + file))
+    .join("\n"),
+};
+const examples = JSON.parse(documents.examples);
 const ids = Object.fromEntries(
   Object.entries(examples.members).map(([key, m]) => [key, m.id]),
 );
@@ -644,14 +653,18 @@ test("a reviewer reads only the evidence of a granted report, and each read is r
   denied(() => w.readEvidence(reviewer, reportId));
 });
 
-test("SDL, projections, examples and README agree", () => {
-  const schemaDir = new URL(
-    "../../../../services/api/schema/",
-    import.meta.url,
-  );
-  const current = readdirSync(schemaDir)
-    .map((f) => readFileSync(new URL(f, schemaDir), "utf8"))
-    .join("\n");
+function typeFields(text, type, source) {
+  const match = text.match(new RegExp(`^type ${type} \\{\\n([^}]*)\\}`, "m"));
+  assert.ok(match, `type ${type} not found in ${source}`);
+  return [...match[1].matchAll(/^  (\w+)[(:]/gm)].map((m) => m[1]).sort();
+}
+
+// Takes raw texts, so the tests below can vary line endings and content.
+function checkDocuments(raw) {
+  const sdl = lf(raw.sdl);
+  const readme = lf(raw.readme);
+  const current = lf(raw.schema);
+  const examples = JSON.parse(lf(raw.examples));
   const names = (text) =>
     [...text.matchAll(/^(?:type|enum|input|scalar) (\w+)/gm)].map((m) => m[1]);
   const own = names(sdl);
@@ -670,12 +683,14 @@ test("SDL, projections, examples and README agree", () => {
   ]);
   for (const [, type] of sdl.matchAll(/: \[?(\w+)!?\]?!?/g))
     assert.ok(known.has(type), type);
-  const body = (type, text = sdl) =>
-    text.match(new RegExp(`^type ${type} \\{\\n([^}]*)\\}`, "m"))[1];
-  const fields = (type, text) =>
-    [...body(type, text).matchAll(/^  (\w+)[(:]/gm)].map((m) => m[1]).sort();
-  const same = (value, type, text) =>
-    assert.deepEqual(Object.keys(value).sort(), fields(type, text), type);
+  const same = (value, type, text = sdl) => {
+    const source = text === sdl ? "proposal.graphql" : "services/api/schema";
+    assert.deepEqual(
+      Object.keys(value).sort(),
+      typeFields(text, type, source),
+      `${type} differs from ${source}`,
+    );
+  };
 
   const w = world();
   same(w.ask(A, B), "MessageContact");
@@ -705,6 +720,7 @@ test("SDL, projections, examples and README agree", () => {
   assert.deepEqual(
     Object.keys(w.as(A)).sort(),
     [...roots, "setMemberBlocked"].sort(),
+    "root fields differ from the model",
   );
   assert.match(current, /setMemberBlocked\(/);
 
@@ -730,4 +746,99 @@ test("SDL, projections, examples and README agree", () => {
       /menor|adolescente|idade|recus|minor|teen|\bage\b|declin/i,
     );
   }
+}
+
+const crlf = (text) => text.replace(/\n/g, "\r\n");
+const variant = (convert, base = documents) =>
+  Object.fromEntries(
+    Object.entries(base).map(([name, text]) => [name, convert(text, name)]),
+  );
+const endings = {
+  LF: (text) => text,
+  CRLF: crlf,
+  // One converted document beside untouched ones, as after a partial checkout.
+  "mixed files": (text, name) => (name === "sdl" ? text : crlf(text)),
+};
+
+for (const [name, convert] of Object.entries(endings)) {
+  test(`SDL, projections, examples and README agree with ${name}`, () => {
+    const raw = variant(convert);
+    for (const [file, text] of Object.entries(raw)) {
+      const converted = convert === crlf || (name !== "LF" && file !== "sdl");
+      assert.equal(/\r\n/.test(text), converted, file);
+      assert.equal(/(?<!\r)\n/.test(text), !converted, file);
+    }
+    checkDocuments(raw);
+  });
+
+  test(`document differences are still detected with ${name}`, () => {
+    const accessRow = `| ${examples.access.rows[0].join(" | ")} |`;
+    const changes = [
+      [
+        "sdl",
+        "  canSend: Boolean!",
+        "  canWrite: Boolean!",
+        /^Conversation differs from proposal/,
+      ],
+      [
+        "sdl",
+        "  hasMore: Boolean!",
+        "  hasMore: Boolean!\n  total: Int!",
+        /^MessagePage differs from proposal/,
+      ],
+      [
+        "sdl",
+        "type MessageSummary {",
+        "type MessageTotals {",
+        /^MessageSummary$/,
+      ],
+      [
+        "sdl",
+        "  messageSettings: MessageSettings! @authenticated\n",
+        "",
+        /^root fields differ/,
+      ],
+      [
+        "schema",
+        "type MemberSummary {\n  id: ID!",
+        "type MemberSummary {\n  key: ID!",
+        /^MemberSummary differs from services/,
+      ],
+      [
+        "readme",
+        accessRow,
+        accessRow.replace("WAITING", "OPEN"),
+        /^WAITING,A,/,
+      ],
+      [
+        "examples",
+        '"UNAVAILABLE", "NO_TEXT"]',
+        '"UNAVAILABLE", "YES"]',
+        /^WAITING,A,/,
+      ],
+    ];
+    for (const [file, from, to, message] of changes) {
+      assert.ok(documents[file].includes(from), `${file} has ${from}`);
+      const changed = {
+        ...documents,
+        [file]: documents[file].replace(from, to),
+      };
+      assert.throws(() => checkDocuments(variant(convert, changed)), {
+        name: "AssertionError",
+        message,
+      });
+    }
+  });
+}
+
+test("a missing type names itself and the file searched", () => {
+  for (const convert of Object.values(endings))
+    assert.throws(
+      () =>
+        typeFields(lf(convert(documents.sdl)), "Missing", "proposal.graphql"),
+      {
+        name: "AssertionError",
+        message: "type Missing not found in proposal.graphql",
+      },
+    );
 });

@@ -223,7 +223,29 @@ node --test docs/harness/proposals/dm-v1/contract.test.mjs
 
 The tests exercise the in-memory model, one serial command at a time. They show that the rules are consistent, not that a service enforces them.
 
-The author also ran the sketch once on a disposable PostgreSQL 17.12 container with migrations 1 to 5 and synthetic rows, then removed it. That probe is not in the repository.
+### R1 · CRLF checkouts
+
+**Diagnosis.** At 55810a5 the suite passed 22 of 22 with LF and 21 of 22 with CRLF. Git stores these files with LF, and a Windows checkout can convert them. The SDL helper required LF right after the opening brace, so it found no type and read an index of null. The contract itself was not affected.
+
+**Fix.** Tests normalize each document when reading it and again before parsing it. This covers the SDL, README, examples and current schema files. The other patterns work within one line, already accepted CRLF and now receive LF too. A missing type names itself and the file searched. No rule, type, example value or model behavior changed.
+
+**Coverage.** The document check runs with LF, CRLF and one LF file among CRLF files, whatever the checkout holds. In each case, seven altered copies must still fail, including a renamed field, an extra field, a renamed type, a removed operation, a changed current type and a changed README or example row.
+
+To repeat it on any system, commit first and use throwaway clones. The setting stays inside each clone.
+
+```sh
+git clone -c core.autocrlf=false . ../dm-lf
+git clone -c core.autocrlf=true . ../dm-crlf
+git -C ../dm-crlf ls-files --eol docs/harness/proposals/dm-v1 services/api/schema
+node --test ../dm-lf/docs/harness/proposals/dm-v1/contract.test.mjs
+node --test ../dm-crlf/docs/harness/proposals/dm-v1/contract.test.mjs
+```
+
+**Results.** On Linux with Node 24.24, the author reproduced 21 of 22 in a CRLF clone of 55810a5. After the fix, LF and CRLF clones passed 28 of 28, check:specs and test:harness. The author did not run it on Windows.
+
+### Disposable database probe
+
+The author ran the sketch on a disposable PostgreSQL 17.12 container with migrations 1 to 5 and synthetic rows, then removed it. That probe is not in the repository.
 
 - Sixty pairs per race for crossed requests, and for accept with accept, decline, withdraw and block, ended only in the outcomes above.
 - Lock mode matters, because a member must not be able to delay being blocked. Six senders without a quota ran for 3 seconds, four runs per setting. With FOR SHARE the block waited until they stopped, in all eight runs. With FOR NO KEY UPDATE and ascending order it took 17 to 26 ms. With the current Block order it took 16 ms to 5 seconds, with up to 14 deadlocks. No send committed after a block in any run.

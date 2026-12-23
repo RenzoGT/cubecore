@@ -31,14 +31,14 @@ These drafts are submissions. Author test reports do not establish integration r
 
 ## While WEB4-INT runs
 
-[First slice #62](https://github.com/RenzoGT/cubecore/pull/62) at eca6720 is in progress. Await the final submission. The other branches can proceed independently.
+[WEB4-INT #62](https://github.com/RenzoGT/cubecore/pull/62) advanced to 26c6789 and is still in progress. Await the final submission. The other branches can proceed independently.
 
 | Packet | Evidence or scope | Next action |
 | --- | --- | --- |
-| WEB-LOGIN-R1 | [Review #63](https://github.com/RenzoGT/cubecore/pull/63) at 0db4cec | Fix the first online paint and Windows fallback test on #54. Recheck training-app.tsx with #62 before integration |
-| DEV-PREVIEW-R1 | [Review #64](https://github.com/RenzoGT/cubecore/pull/64) at 8e78015 | Return the Windows port collision and lifecycle follow-ups to #58 |
-| BE5-LEARN-CONTRACT | docs/learn-contract-draft | Propose reviewed lessons, independent lookup, progress and guarded practice handoff under docs/harness/proposals/learn-v1/ |
+| WEB-LOGIN-R1 | [Review #63](https://github.com/RenzoGT/cubecore/pull/63) at 0db4cec | Retest #54 at 7b71443 for first online paint and Windows fallback. Recheck training-app.tsx with #62 before integration |
+| DEV-PREVIEW-R1 | [Review #64](https://github.com/RenzoGT/cubecore/pull/64) at 8e78015 | Retest #58 at 9e43d39 on Windows for port conflicts and lifecycle |
+| BE5-LEARN-CONTRACT | docs/learn-contract-draft | Review ee0b9dd independently. Coordinator ran 20/20 contract tests successfully. |
 | TRAINING-V2-DRAFT | docs/training-v2-draft | Propose import, replay and conflict examples under docs/harness/proposals/training-v2/ |
-| DM-CONTRACT | docs/dm-contract-draft | Propose participant access, request policy and reporting examples under docs/harness/proposals/dm-v1/ |
+| DM-CONTRACT | docs/dm-contract-draft | Return 55810a5 to the author. Identical source passed 22/22 with LF and 21/22 with CRLF on Windows. Fix the SDL parser in contract.test.mjs line 674 and verify both formats before independent review. |
 
 The last three are isolated proposals based on e7d0f12 with no live API changes. Reconcile with pending reviews before implementation. Retrieve the existing reports for #55, #56, #57, #59 and #60 from the original reviewers before assigning more work on those PRs.

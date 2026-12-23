@@ -9,6 +9,7 @@ export async function readPreferences() {
   return {
     locale:
       [read(pendingCookie.locale), read("cc-locale")].find(isLocale) ?? "pt-BR",
-    theme: [read(pendingCookie.theme), read("cc-theme")].find(isTheme) ?? "system",
+    theme:
+      [read(pendingCookie.theme), read("cc-theme")].find(isTheme) ?? "system",
   } as const;
 }

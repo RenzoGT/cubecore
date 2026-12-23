@@ -1,0 +1,322 @@
+# learn-v1 PROPOSAL. Not part of services/api/schema and not served anywhere.
+# It reuses DateTime, PageInfo and @authenticated from the live schema.
+# Every field derives the member from the session. None accepts a member ID.
+# Reads never write. See README.md in this directory.
+
+enum LearnLocale {
+  PT_BR
+  EN
+}
+
+enum LearnLessonKind {
+  "Explanation used by a path. Never listed under Algorithms."
+  GUIDE
+  "One recognizable cube case with reviewed algorithms. Listed under Algorithms."
+  CASE
+}
+
+enum LearnCategory {
+  BEGINNER
+  CROSS
+  F2L
+  OLL
+  PLL
+}
+
+enum LearnGoal {
+  "Every sticker is home after the variant."
+  EXACT_SOLVED
+  "The last layer color faces up and the first two layers are intact. Pieces may still need PLL."
+  LAST_LAYER_ORIENTED
+}
+
+enum LearnAvailability {
+  AVAILABLE
+  WITHDRAWN
+}
+
+"A deliberate statement by the member. Never derived from views, plays or drills."
+enum LearnMark {
+  LEARNING
+  LEARNED
+}
+
+enum LearnFace {
+  U
+  R
+  F
+  D
+  L
+  B
+}
+
+enum LearnColor {
+  WHITE
+  YELLOW
+  GREEN
+  BLUE
+  RED
+  ORANGE
+}
+
+enum LearnDiagramKind {
+  "Top face and the adjacent row of each side. Only the U color is meaningful."
+  LAST_LAYER
+  "All six faces are meaningful."
+  FULL_CUBE
+}
+
+"How the cube is held. Moves are relative to this grip."
+type LearnOrientation {
+  up: LearnFace!
+  front: LearnFace!
+  upColor: LearnColor!
+  frontColor: LearnColor!
+}
+
+"The start pattern as data. It needs no image, WebGL or script to be readable."
+type LearnDiagram {
+  kind: LearnDiagramKind!
+  "54 letters in URFDLB order, row by row. A letter names the solved center of that color."
+  facelets: String!
+  "Localized text alternative."
+  alt: String!
+}
+
+"An inclusive, 1-based range of moves with its explanation."
+type LearnMoveGroup {
+  from: Int!
+  to: Int!
+  title: String!
+  body: String!
+}
+
+type LearnVariant {
+  "Stable within the lesson, for example right-hand."
+  key: String!
+  label: String!
+  "Moves done once before the algorithm. They are not counted as steps. Null when none."
+  adjustment: String
+  algorithm: String!
+  moveCount: Int!
+  goal: LearnGoal!
+  groups: [LearnMoveGroup!]!
+  fingerTip: String
+}
+
+type LearnCase {
+  event: String!
+  category: LearnCategory!
+  "Published case number, such as 27 for Sune. Null when the set has none."
+  number: Int
+  "Moves from a solved cube held in this orientation to the start pattern."
+  setup: String!
+  orientation: LearnOrientation!
+  diagram: LearnDiagram!
+  recognition: String!
+  grip: String!
+  "At least one. The first is the default."
+  variants: [LearnVariant!]!
+}
+
+type LearnSection {
+  title: String!
+  body: String!
+  algorithm: String
+}
+
+type LearnCredit {
+  author: String!
+  license: String!
+}
+
+"Private to the member. Null mark and revision 0 mean nothing was ever set."
+type LearnLessonViewer {
+  mark: LearnMark
+  revision: Int!
+}
+
+type LearnLesson {
+  id: ID!
+  slug: String!
+  kind: LearnLessonKind!
+  "The revision in this response."
+  revision: Int!
+  "The revision both tabs serve now. Null when the current one was withdrawn."
+  currentRevision: Int
+  locale: LearnLocale!
+  title: String!
+  summary: String!
+  reviewedAt: DateTime!
+  credit: LearnCredit!
+  "Filled for GUIDE, empty for CASE."
+  sections: [LearnSection!]!
+  "Filled for CASE, null for GUIDE."
+  case: LearnCase
+  viewer: LearnLessonViewer!
+}
+
+"A revision that was public and is not any more. It carries no lesson content."
+type LearnWithdrawnLesson {
+  id: ID!
+  revision: Int!
+  "Set when a corrected revision is already available."
+  currentRevision: Int
+  "Lets the screen offer other cases."
+  category: LearnCategory!
+  withdrawnAt: DateTime!
+  viewer: LearnLessonViewer!
+}
+
+union LearnLessonResult = LearnLesson | LearnWithdrawnLesson
+
+"One row of Algorithms. Enough to read the case without opening it."
+type LearnCaseCard {
+  id: ID!
+  slug: String!
+  revision: Int!
+  category: LearnCategory!
+  number: Int
+  title: String!
+  diagram: LearnDiagram!
+  adjustment: String
+  algorithm: String!
+  moveCount: Int!
+  viewer: LearnLessonViewer!
+}
+
+type LearnCaseConnection {
+  nodes: [LearnCaseCard!]!
+  pageInfo: PageInfo!
+}
+
+type LearnPathCard {
+  id: ID!
+  slug: String!
+  revision: Int!
+  title: String!
+  summary: String!
+  totalSteps: Int!
+  doneSteps: Int!
+  started: Boolean!
+}
+
+type LearnPathStep {
+  id: ID!
+  position: Int!
+  title: String!
+  minutes: Int
+  lessonId: ID!
+  kind: LearnLessonKind!
+  availability: LearnAvailability!
+  done: Boolean!
+}
+
+"Where to reopen, already resolved against what is published now."
+type LearnPosition {
+  stepId: ID!
+  lessonId: ID!
+  availability: LearnAvailability!
+  "Null while the lesson is withdrawn."
+  lessonRevision: Int
+  "Null for a GUIDE or while the lesson is withdrawn."
+  variantKey: String
+  "Moves already shown, 0 to moveCount."
+  moveIndex: Int!
+  "The lesson got a new revision after the save, so it reopens at the start."
+  contentChanged: Boolean!
+  savedAt: DateTime!
+}
+
+type LearnPathProgress {
+  "Send as expectedRevision in the next write to this path."
+  revision: Int!
+  startedAt: DateTime!
+  doneSteps: Int!
+  completed: Boolean!
+  "First available step not done, in path order."
+  nextStepId: ID
+  position: LearnPosition
+}
+
+type LearnPath {
+  id: ID!
+  slug: String!
+  revision: Int!
+  locale: LearnLocale!
+  title: String!
+  summary: String!
+  steps: [LearnPathStep!]!
+  "Null until the first write to this path. Opening a path does not start it."
+  viewer: LearnPathProgress
+}
+
+type LearnResume {
+  path: LearnPathCard!
+  stepTitle: String!
+  "Null while the lesson is withdrawn."
+  lessonTitle: String
+  moveCount: Int
+  position: LearnPosition!
+}
+
+"The first accepted write starts the path."
+input LearnPositionInput {
+  operationId: ID!
+  pathId: ID!
+  stepId: ID!
+  "0 before the first write."
+  expectedRevision: Int!
+  lessonRevision: Int!
+  "Required for a CASE, null for a GUIDE."
+  variantKey: String
+  moveIndex: Int!
+}
+
+input LearnStepDoneInput {
+  operationId: ID!
+  pathId: ID!
+  stepId: ID!
+  expectedRevision: Int!
+  done: Boolean!
+}
+
+input LearnMarkInput {
+  operationId: ID!
+  lessonId: ID!
+  expectedRevision: Int!
+  "Null clears the mark."
+  mark: LearnMark
+}
+
+type LearnPathWrite {
+  operationId: ID!
+  "The revision this operation produced. Identical on every replay."
+  appliedRevision: Int!
+  "Current state, which may be newer than appliedRevision on a replay."
+  progress: LearnPathProgress!
+}
+
+type LearnMarkWrite {
+  operationId: ID!
+  appliedRevision: Int!
+  viewer: LearnLessonViewer!
+}
+
+extend type Query {
+  "Algorithms. CASE lessons with a current revision, in category and case order."
+  learnAlgorithms(locale: LearnLocale!, category: LearnCategory, search: String, first: Int = 20, after: String): LearnCaseConnection! @authenticated
+  "Exactly one of id or slug. A null revision means the current one."
+  learnLesson(id: ID, slug: String, revision: Int, locale: LearnLocale!): LearnLessonResult @authenticated
+  "Learning paths, in editorial order. At most 20."
+  learnPaths(locale: LearnLocale!): [LearnPathCard!]! @authenticated
+  learnPath(id: ID!, locale: LearnLocale!): LearnPath @authenticated
+  "The most recently saved position in any path. Null when there is none."
+  learnResume(locale: LearnLocale!): LearnResume @authenticated
+}
+
+extend type Mutation {
+  saveLearnPosition(input: LearnPositionInput!): LearnPathWrite! @authenticated
+  setLearnStepDone(input: LearnStepDoneInput!): LearnPathWrite! @authenticated
+  setLearnMark(input: LearnMarkInput!): LearnMarkWrite! @authenticated
+}

@@ -1,0 +1,150 @@
+[
+  {
+    "name": "social-04-interactions",
+    "observations": {
+      "reactionAfterLike": "LIKE",
+      "reactionCleared": true,
+      "rootComments": 1,
+      "replyCount": 1,
+      "crossTabSaved": true,
+      "savedAfterUnsave": 0,
+      "pageErrors": 0
+    },
+    "result": "pass",
+    "seconds": 5.6
+  },
+  {
+    "name": "social-05-follower-removal",
+    "observations": {
+      "thirdActorUnavailable": true,
+      "removalAckDelayed": true,
+      "savedOmits": true,
+      "feedOmits": true,
+      "freshGrantRefused": true,
+      "previousGrantBeforeExpiry": 206,
+      "previousGrantAfterExpiry": 404,
+      "pageErrors": 0
+    },
+    "result": "pass",
+    "seconds": 62.1
+  },
+  {
+    "name": "block-across-accounts",
+    "observations": {
+      "blockAckDelayed": true,
+      "feedOmits": true,
+      "blockedProfileRefused": true,
+      "pageErrors": 0
+    },
+    "result": "pass",
+    "seconds": 7.2
+  },
+  {
+    "name": "delayed-edit",
+    "observations": {
+      "editAckDelayed": true,
+      "revision": 2,
+      "readerSeesEdit": true,
+      "pageErrors": 0
+    },
+    "result": "pass",
+    "seconds": 4.3
+  },
+  {
+    "name": "lost-ack-publication",
+    "observations": {
+      "sameKey": true,
+      "postsWithMarker": 1,
+      "pageErrors": 0
+    },
+    "result": "pass",
+    "seconds": 0.9
+  },
+  {
+    "name": "account-switch-during-upload",
+    "observations": {
+      "previousComposerClosed": true,
+      "bSeesADraft": false,
+      "aDraftKept": true,
+      "pageErrors": 0
+    },
+    "result": "pass",
+    "seconds": 6.3
+  },
+  {
+    "name": "social-01-cold-offline",
+    "observations": {
+      "offlineTimerShell": true,
+      "shareOfferedOffline": false,
+      "followerSeesPost": false
+    },
+    "result": "pass",
+    "seconds": 3.9
+  },
+  {
+    "name": "social-03-projections",
+    "observations": {
+      "plusTwoWithVideo": {
+        "source": "TIMER",
+        "rawMs": 912,
+        "penalty": "PLUS_TWO",
+        "effectiveMs": 2910,
+        "scrambleShared": true,
+        "methodShared": false,
+        "video": true,
+        "solve": true
+      },
+      "dnfAlone": {
+        "source": "MANUAL",
+        "rawMs": 12340,
+        "penalty": "DNF",
+        "effectiveMs": null,
+        "scrambleShared": false,
+        "methodShared": false,
+        "video": false,
+        "solve": false
+      },
+      "videoAlone": {
+        "source": null,
+        "rawMs": null,
+        "penalty": null,
+        "effectiveMs": null,
+        "scrambleShared": false,
+        "methodShared": false,
+        "video": true,
+        "solve": false
+      },
+      "noOfficialLabel": true,
+      "secondDeviceAttempts": 2,
+      "firstDeviceAfterRemoteDelete": 1,
+      "snapshotKept": true,
+      "pageErrors": 0
+    },
+    "result": "pass",
+    "seconds": 10.3
+  },
+  {
+    "name": "deletion-and-stale-pages",
+    "observations": {
+      "deleteRequests": 1,
+      "savedOmits": true,
+      "commentsAndWritesRefused": true,
+      "staleFeedPage": {
+        "nodes": 0
+      },
+      "pageErrors": 0
+    },
+    "result": "pass",
+    "seconds": 5.6
+  },
+  {
+    "name": "shared-link-sign-in",
+    "observations": {
+      "destinationKept": true,
+      "accessRechecked": true,
+      "pageErrors": 0
+    },
+    "result": "pass",
+    "seconds": 0.7
+  }
+]

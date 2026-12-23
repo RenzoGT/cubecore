@@ -23,10 +23,10 @@ import process from "node:process";
 import * as live from "./live.mjs";
 import * as seed from "./seed.mjs";
 
-const [app, api, control, out, ...rawOffsets] = process.argv.slice(2);
-live.loopback(app, "app");
-live.loopback(api, "api");
-live.loopback(control, "control");
+const [appUrl, apiUrl, controlUrl, out, ...rawOffsets] = process.argv.slice(2);
+const app = live.loopback(appUrl, "app");
+const api = live.loopback(apiUrl, "api");
+const control = live.loopback(controlUrl, "control");
 seed.installWire({ app, api, control });
 const offsets = rawOffsets.length
   ? rawOffsets.map(Number)
@@ -136,6 +136,7 @@ for (const offset of offsets) {
   result.rangeInsideLifetime = inside;
 
   // Buffered playback cutoff: the source must leave at the server deadline.
+  // Polled every 250 ms, so a reading can trail the detach by that much.
   let detachedAt = null;
   const limit = playback.at + 120_000;
   while (Date.now() < limit) {
@@ -150,7 +151,7 @@ for (const offset of offsets) {
     await live.sleep(250);
   }
   result.detachAfterGrantMs = detachedAt ? detachedAt - playback.at : null;
-  result.detachBeforeServerDeadline =
+  result.detachedByServerDeadline =
     detachedAt !== null &&
     detachedAt <= playback.at + playback.serverTtlMs + 250;
 

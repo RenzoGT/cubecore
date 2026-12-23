@@ -16,10 +16,10 @@ import process from "node:process";
 import * as live from "./live.mjs";
 import * as seed from "./seed.mjs";
 
-const [app, api, control, out, ...latencies] = process.argv.slice(2);
-live.loopback(app, "app");
-live.loopback(api, "api");
-live.loopback(control, "control");
+const [appUrl, apiUrl, controlUrl, out, ...latencies] = process.argv.slice(2);
+const app = live.loopback(appUrl, "app");
+const api = live.loopback(apiUrl, "api");
+const control = live.loopback(controlUrl, "control");
 seed.installWire({ app, api, control });
 
 const authors = [];

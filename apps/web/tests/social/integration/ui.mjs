@@ -65,7 +65,7 @@ const routes = [
   ["profile-own", "/profile/" + member.handle, ".cm-screen", "P01"],
   ["profile-other", "/profile/" + author.handle, ".cm-screen", "P06"],
   ["requests", "/requests", ".cm-member", "P09"],
-  ["drafts", "/drafts", "h1", "C15"],
+  ["drafts", "/drafts", "h1", "C19"],
   ["composer", "/compose", "textarea", "C01"],
   ["timer", "/training", "[data-timer-pad]", "T01"],
 ];

@@ -3,7 +3,7 @@
     "offsetMs": 120000,
     "posterGranted": true,
     "playbackAttached": true,
-    "serverTtlMs": 59486,
+    "serverTtlMs": 59863,
     "rangeInsideLifetime": {
       "status": 206,
       "contentLength": "100",
@@ -11,23 +11,18 @@
       "cacheControl": "private, no-store",
       "encoding": null
     },
-    "detachAfterGrantMs": 58943,
-    "detachBeforeServerDeadline": true,
+    "detachAfterGrantMs": 58932,
+    "detachedByServerDeadline": true,
     "oldGrantAfterExpiry": 404,
     "viewerPageErrors": 0,
     "composerPublished": true,
-    "transferProgress": [
-      "0/100",
-      "0/1790",
-      "100/100",
-      "1790/1790"
-    ]
+    "transferProgress": ["0/100", "0/1790", "100/100", "1790/1790"]
   },
   {
     "offsetMs": -120000,
     "posterGranted": true,
     "playbackAttached": true,
-    "serverTtlMs": 59612,
+    "serverTtlMs": 59961,
     "rangeInsideLifetime": {
       "status": 206,
       "contentLength": "100",
@@ -35,23 +30,18 @@
       "cacheControl": "private, no-store",
       "encoding": null
     },
-    "detachAfterGrantMs": 58945,
-    "detachBeforeServerDeadline": true,
+    "detachAfterGrantMs": 60066,
+    "detachedByServerDeadline": true,
     "oldGrantAfterExpiry": 404,
     "viewerPageErrors": 0,
     "composerPublished": true,
-    "transferProgress": [
-      "0/100",
-      "0/1790",
-      "100/100",
-      "1790/1790"
-    ]
+    "transferProgress": ["0/100", "0/1790", "100/100", "1790/1790"]
   },
   {
     "offsetMs": 0,
     "posterGranted": true,
     "playbackAttached": true,
-    "serverTtlMs": 59635,
+    "serverTtlMs": 59958,
     "rangeInsideLifetime": {
       "status": 206,
       "contentLength": "100",
@@ -59,16 +49,11 @@
       "cacheControl": "private, no-store",
       "encoding": null
     },
-    "detachAfterGrantMs": 58981,
-    "detachBeforeServerDeadline": true,
+    "detachAfterGrantMs": 60036,
+    "detachedByServerDeadline": true,
     "oldGrantAfterExpiry": 404,
     "viewerPageErrors": 0,
     "composerPublished": true,
-    "transferProgress": [
-      "0/100",
-      "0/1790",
-      "100/100",
-      "1790/1790"
-    ]
+    "transferProgress": ["0/100", "0/1790", "100/100", "1790/1790"]
   }
 ]

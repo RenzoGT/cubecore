@@ -14,7 +14,7 @@ Four independent starts. Use the exact code base [488cbe3](https://github.com/Re
 | [WEB4-A](../prompts/web4-a.md) | `feat/social-feed` | `feed/` | Feed, post detail and playback | [Accepted · 13ae4f7](https://github.com/RenzoGT/cubecore/pull/39) |
 | [WEB4-B](../prompts/web4-b.md) | `feat/social-composer` | `composer/` | Private drafts, video upload and publication | [Accepted · 330201e](https://github.com/RenzoGT/cubecore/pull/43) |
 | [WEB4-C](../prompts/web4-c.md) | `feat/social-community` | `community/` | Profiles, follows and interactions | [R3 accepted and merged](https://github.com/RenzoGT/cubecore/pull/46) |
-| [WEB4-INT](../prompts/web4-int.md) | `feat/social-integration` | `integration/` | Authenticated app integration and end-to-end proof | [In progress #62](https://github.com/RenzoGT/cubecore/pull/62) |
+| [WEB4-INT](../prompts/web4-int.md) | `feat/social-integration` | `integration/` | Authenticated app integration and end-to-end proof | [In review #62](https://github.com/RenzoGT/cubecore/pull/62) |
 
 - With four slots start DATA, A, B and C immediately. With two, start DATA and B first to exercise the highest-risk path, then A and C. With one, follow DATA → B → A → C. No role waits for a sibling to start.
 - DATA owns the real client. The UI lanes ship actual feature components with injected dependencies and standalone browser tests against typed fixtures. No fixture identity, bypass, fake publication or experimental route in the normal application. The existing Timer, app shell and login stay untouched until INT.

@@ -29,16 +29,16 @@ These drafts are submissions. Author test reports do not establish integration r
 - Offer continuation only for a reliably matched import session. Confirm penalty changes individually and preserve conflicting local edits. Review new training contract requirements before writing any data.
 - Compare processing duration against the actual lease boundary. Keep local encoding measurements separate from provider submission and completion. Do not select a vendor on the estimate alone.
 
-## While WEB4-INT runs
+## WEB4-INT independent review
 
-[WEB4-INT #62](https://github.com/RenzoGT/cubecore/pull/62) advanced to 26c6789 and is still in progress. Await the final submission. The other branches can proceed independently.
+[WEB4-INT #62](https://github.com/RenzoGT/cubecore/pull/62) submitted 133fc9e for independent review. Verify the connected publish path, account isolation, media lifetime and offline limitations. Diagnose the BE3 conflict expectation and measure DATA serialization in separate worktrees. The other branches can proceed independently.
 
 | Packet | Evidence or scope | Next action |
 | --- | --- | --- |
-| WEB-LOGIN-R1 | [Review #63](https://github.com/RenzoGT/cubecore/pull/63) at 0db4cec | Retest #54 at 7b71443 for first online paint and Windows fallback. Recheck training-app.tsx with #62 before integration |
-| DEV-PREVIEW-R1 | [Review #64](https://github.com/RenzoGT/cubecore/pull/64) at 8e78015 | Retest #58 at 9e43d39 on Windows for port conflicts and lifecycle |
-| BE5-LEARN-CONTRACT | docs/learn-contract-draft | Review ee0b9dd independently. Coordinator ran 20/20 contract tests successfully. |
+| WEB-LOGIN-R1 | [Review #63](https://github.com/RenzoGT/cubecore/pull/63) at 0db4cec | [R1 retest](https://github.com/RenzoGT/cubecore/blob/649b710b36fa91fbaf18cd0959a90de252f55f91/docs/harness/reviews/web-login-r1-retest.md) blocked #54 on concurrent saves. Return to author for R2. Recheck training-app.tsx with #62 before integration |
+| DEV-PREVIEW-R1 | [Review #64](https://github.com/RenzoGT/cubecore/pull/64) at 8e78015 | [R1 retest](https://github.com/RenzoGT/cubecore/blob/9fe81f81cfa7d51443e40572829fd8ad1c9a5fc7/docs/harness/reviews/dev-preview-r1-retest.md) approved 9e43d39. Coordinator repeated 17/17 Windows tests and matched the combined tree. GitHub checks and merge pending. Retest with integrated social routes. |
+| BE5-LEARN-CONTRACT | docs/learn-contract-draft | [Blocked](https://github.com/RenzoGT/cubecore/blob/4173c7d0be52036e1676d969df7a21f3649dc97e/docs/harness/reviews/learn-contract-review.md) at ee0b9dd. Resolve LEARN-R1–R5 and document R6 before implementation. |
 | TRAINING-V2-DRAFT | docs/training-v2-draft | Propose import, replay and conflict examples under docs/harness/proposals/training-v2/ |
-| DM-CONTRACT | docs/dm-contract-draft | Return 55810a5 to the author. Identical source passed 22/22 with LF and 21/22 with CRLF on Windows. Fix the SDL parser in contract.test.mjs line 674 and verify both formats before independent review. |
+| DM-CONTRACT | docs/dm-contract-draft | Coordinator verified e2a3b95 on Windows with LF and CRLF, 28/28 each. Independent contract review pending. |
 
 The last three are isolated proposals based on e7d0f12 with no live API changes. Reconcile with pending reviews before implementation. Retrieve the existing reports for #55, #56, #57, #59 and #60 from the original reviewers before assigning more work on those PRs.

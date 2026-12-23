@@ -11,6 +11,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -29,6 +30,8 @@ const clip = fileURLToPath(
     import.meta.url,
   ),
 );
+
+const web = fileURLToPath(new URL("../../../", import.meta.url));
 
 const { chromium } = live.playwright();
 const browser = await chromium.launch();
@@ -62,6 +65,24 @@ async function settle(fn, { timeout = 15_000, every = 300 } = {}) {
       await live.sleep(every);
     }
   }
+}
+
+/** Enroll the signed-in member and wait until the offline shell is ready. */
+async function enableOffline(page) {
+  await page.goto(app + "/training");
+  await page.getByRole("button", { name: "Enable offline training" }).click();
+  await page
+    .getByText(/^Available offline/u)
+    .first()
+    .waitFor({ timeout: 20_000 });
+}
+
+/** Attempts in the Timer's own history. */
+async function attempts(page) {
+  const history = page.locator(".training-disclosure:not(.training-tools)");
+  if ((await history.getAttribute("open")) === null)
+    await history.locator(":scope > summary").click();
+  return history.locator(".training-history > li").count();
 }
 
 const unavailable = /This post is not available|not available/u;
@@ -471,45 +492,204 @@ await scenario("account-switch-during-upload", async (seen) => {
   await context.close();
 });
 
-// SOCIAL-01: Timer -> private draft, tabs closed, cold offline restart,
-// reconnect, the follower sees no post.
-await scenario("social-01-cold-offline", async (seen) => {
+// SOCIAL-01, from an enrolled Timer opened cold and offline with no earlier
+// draft: solve, Share, private draft, close, cold offline reopen, reconnect
+// without publication, isolation of another member on the same device, then
+// one explicit publication that B sees.
+await scenario("social-01-offline-draft", async (seen) => {
   const a = await seed.actor("oa", nextSource());
   const b = await seed.actor("ob", nextSource());
   await seed.follow(b, a);
+  const text = "Offline draft " + randomUUID().slice(0, 4);
   const { context, page } = await open(a);
-  await page.goto(app + "/training");
-  await page.getByRole("button", { name: "Enable offline training" }).click();
-  await page
-    .getByText(/^Available offline/u)
-    .first()
-    .waitFor({ timeout: 20_000 });
-  await live.solve(page);
-  await page.getByText("Saved on this device").waitFor();
-  await page.getByRole("button", { name: "Share" }).click();
-  await page.waitForURL(/\/compose\/attempt\//u);
-  await page.getByRole("textbox", { name: "Caption" }).fill("Offline draft");
-  await page.getByText("Draft saved on this device").waitFor();
+  const errors = [];
+  const operations = [];
+  const tab = async (path) => {
+    const next = await context.newPage();
+    next.on("pageerror", (error) => errors.push(error.message));
+    next.on("request", (request) => {
+      if (!request.url().endsWith("/graphql")) return;
+      operations.push(request.postDataJSON()?.operationName);
+    });
+    await next.goto(app + path);
+    return next;
+  };
+  await page.goto(app + "/drafts");
+  await page.getByText("No drafts yet").waitFor();
+  seen.draftsBefore = 0;
+  await enableOffline(page);
   await page.close();
+
+  // Everything until reconnection is offline, in the cached shell.
   await context.setOffline(true);
-  const cold = await context.newPage();
-  await cold.goto(app + "/training");
-  await cold.locator("[data-timer-pad]").waitFor({ timeout: 20_000 });
-  seen.offlineTimerShell = true;
-  seen.shareOfferedOffline =
-    (await cold.getByRole("button", { name: "Share" }).count()) > 0;
-  await shot(cold, "s01-offline-timer");
+  const timer = await tab("/training");
+  await live.solve(timer);
+  await timer.getByText("Saved on this device").waitFor();
+  const share = timer.getByRole("button", { name: "Share", exact: true });
+  assert.equal(await share.count(), 1, "Share must be offered offline");
+  await shot(timer, "s01-1-offline-timer-share");
+  await share.click();
+  const caption = timer.getByRole("textbox", { name: "Caption" });
+  await caption.fill(text);
+  await timer.getByText("Draft saved on this device").waitFor();
+  const attemptId = new URL(timer.url()).hash.split("/").pop();
+  assert.equal(await timer.getByText("3×3 · Timer").count(), 1);
+  assert.equal(await timer.getByRole("button", { name: "Publish" }).count(), 0);
+  await shot(timer, "s01-2-offline-draft");
+  await timer.getByRole("button", { name: "Close composer" }).click();
+  await timer.locator("[data-timer-pad]").waitFor();
+  seen.attemptsAfterDraft = await attempts(timer);
+  assert.equal(seen.attemptsAfterDraft, 1);
+  await timer.close();
+
+  const cold = await tab("/training");
+  await cold.getByRole("button", { name: "Drafts", exact: true }).click();
+  const item = cold.getByRole("button", { name: new RegExp(text, "u") });
+  await item.waitFor();
+  seen.draftsAfterColdStart = await cold.locator(".si-local li").count();
+  assert.equal(seen.draftsAfterColdStart, 1);
+  await shot(cold, "s01-3-cold-offline-drafts");
+  await item.click();
+  const reopened = cold.getByRole("textbox", { name: "Caption" });
+  await reopened.waitFor();
+  assert.equal(await reopened.inputValue(), text);
+  const draftId = new URL(cold.url()).hash.split("/").pop();
+  // Back and forward through the cached views, then a direct cold entry.
+  await cold.getByRole("button", { name: "Close composer" }).click();
+  await item.waitFor();
+  await cold.getByRole("button", { name: "Back", exact: true }).click();
+  await cold.locator("[data-timer-pad]").waitFor();
   await cold.close();
+  const direct = await tab("/training#draft/" + draftId);
+  const field = direct.getByRole("textbox", { name: "Caption" });
+  await field.waitFor();
+  assert.equal(await field.inputValue(), text);
+  await field.fill(text + " v2");
+  await direct.getByText("Draft saved on this device").waitFor();
+  assert.deepEqual(operations, []);
+
+  // Reconnection leaves the open draft alone and publishes nothing.
   await context.setOffline(false);
-  const back = await context.newPage();
-  await back.goto(app + "/drafts");
-  await back.getByText("Offline draft").first().waitFor({ timeout: 20_000 });
-  await shot(back, "s01-drafts-after-reconnect");
-  const captions = await followingCaptions(b);
-  seen.followerSeesPost = captions.includes("Offline draft");
-  assert.equal(seen.followerSeesPost, false);
-  assert.equal(seen.shareOfferedOffline, false);
-  await context.close();
+  await direct.getByText("You are back online").waitFor({ timeout: 20_000 });
+  assert.equal(await field.inputValue(), text + " v2");
+  await direct.waitForTimeout(3000);
+  seen.publicationCallsAfterReconnect = operations.filter((name) =>
+    /Preview|Create|Edit|Upload/u.test(name ?? ""),
+  ).length;
+  assert.equal(seen.publicationCallsAfterReconnect, 0);
+  assert.ok(!(await followingCaptions(b)).some((c) => c?.startsWith(text)));
+  seen.followerSeesPostAfterReconnect = false;
+  await shot(direct, "s01-4-back-online");
+  await direct.close();
+
+  // Another member on this device: online, then enrolled and offline.
+  await context.clearCookies();
+  await live.setLocale(context, app, "en");
+  await context.addCookies(b.cookies());
+  const other = await tab("/drafts");
+  await other.getByText("No drafts yet").waitFor();
+  await other.goto(app + "/compose/draft/" + draftId);
+  await other.getByText("Draft unavailable").first().waitFor();
+  await enableOffline(other);
+  await other.close();
+  await context.setOffline(true);
+  const foreign = await tab("/training");
+  await foreign.getByRole("button", { name: "Drafts", exact: true }).click();
+  await foreign.getByText("No drafts yet").waitFor();
+  await foreign.close();
+  for (const hash of ["#draft/" + draftId, "#attempt/" + attemptId]) {
+    const probe = await tab("/training" + hash);
+    await probe.locator(".si-local [role='alert']").first().waitFor();
+    assert.equal(await probe.getByRole("textbox").count(), 0);
+    assert.equal(await probe.getByText(text).count(), 0);
+    await probe.close();
+  }
+  seen.otherMemberSeesDraft = false;
+  await context.setOffline(false);
+
+  // Back to A: sync, review and publish explicitly.
+  await context.clearCookies();
+  await live.setLocale(context, app, "en");
+  await context.addCookies(a.cookies());
+  const author = await tab("/training#draft/" + draftId);
+  await author.getByText("You are back online").waitFor();
+  await author.getByRole("button", { name: "Continue", exact: true }).click();
+  await author.waitForURL(new RegExp("/compose/draft/" + draftId + "$", "u"));
+  await author.getByRole("textbox", { name: "Caption" }).waitFor();
+  await author.goto(app + "/training");
+  await live.waitScramble(author);
+  await live.syncTimer(author);
+  await author.goto(app + "/compose/draft/" + draftId);
+  const review = author.getByRole("button", { name: "Review post" });
+  const current = author.getByRole("button", { name: "Use current time data" });
+  const confirm = author.getByRole("button", { name: "Publish" });
+  await review.click();
+  await Promise.race([current.waitFor(), confirm.waitFor()]);
+  if (await current.isVisible()) {
+    await current.click();
+    await current.waitFor({ state: "detached" });
+    await review.click();
+  }
+  await confirm.waitFor();
+  assert.ok(!(await followingCaptions(b)).some((c) => c?.startsWith(text)));
+  seen.followerSeesPostBeforeConfirm = false;
+  await confirm.click();
+  await author.waitForURL(/\/post\/[0-9a-f-]{36}$/u, { timeout: 20_000 });
+  const reader = await open(b);
+  await reader.page.goto(app + "/feed");
+  await reader.page.getByText(text + " v2").waitFor();
+  await shot(reader.page, "s01-5-follower-feed");
+  seen.followerPosts = (await followingCaptions(b)).filter(
+    (c) => c === text + " v2",
+  ).length;
+  assert.equal(seen.followerPosts, 1);
+  const post = await postQuery(b, author.url().split("/").pop());
+  assert.equal(post.result?.source, "TIMER");
+  seen.pageErrors = errors.length + reader.page.errors.length;
+  assert.equal(seen.pageErrors, 0);
+});
+
+// SOCIAL-01: an open offline draft closes when access ends: grant expiry on
+// the device clock, and sign-out in another offline tab (new generation).
+await scenario("social-01-access-changes", async (seen) => {
+  for (const ending of ["expiry", "generation"]) {
+    const a = await seed.actor("x" + ending[0], nextSource());
+    const text = "Closing " + ending;
+    const { context, page } = await open(a);
+    // Timers keep running; only the expiry case moves the device clock.
+    if (ending === "expiry") await page.clock.install();
+    await enableOffline(page);
+    // The page that was already open stays usable when the connection drops.
+    await context.setOffline(true);
+    await live.solve(page);
+    await page.getByText("Saved on this device").waitFor();
+    const share = page.getByRole("button", { name: "Share", exact: true });
+    assert.equal(await share.count(), 1, "Share must be offered offline");
+    await share.click();
+    await page.getByRole("textbox", { name: "Caption" }).fill(text);
+    await page.getByText("Draft saved on this device").waitFor();
+    if (ending === "expiry")
+      await page.clock.setSystemTime(Date.now() + 8 * 86_400_000);
+    else {
+      const other = await context.newPage();
+      await other.goto(app + "/training");
+      await other.getByRole("button", { name: "Sign out" }).click();
+    }
+    await page.getByText("Training locked").waitFor({ timeout: 10_000 });
+    assert.equal(await page.getByRole("textbox").count(), 0);
+    assert.equal(await page.getByText(text).count(), 0);
+    await shot(page, "s01-6-closed-by-" + ending);
+    await page.close();
+    // Nor does a cold offline start reach it with the retired access.
+    const cold = await context.newPage();
+    await cold.goto(app + "/training#drafts");
+    await cold.getByText("Training locked").waitFor();
+    assert.equal(await cold.getByText(text).count(), 0);
+    seen[ending] = "closed, and locked after a cold start";
+    seen.pageErrors = (seen.pageErrors ?? 0) + page.errors.length;
+    await context.close();
+  }
+  assert.equal(seen.pageErrors, 0);
 });
 
 // SOCIAL-02/03: +2 and DNF from the Timer, time alone, video alone, time
@@ -795,6 +975,203 @@ await scenario("shared-link-sign-in", async (seen) => {
   seen.accessRechecked = true;
   seen.pageErrors = page.errors.length;
   await context.close();
+});
+
+/**
+ * Serve the production LiveEntry component at /login with a synthetic
+ * identity provider: the deployed page has none yet. Everything else is
+ * real: the redirect, /auth/*, the emailed code and the destination.
+ */
+async function loginWithSyntheticProvider(context, members) {
+  const { build } = createRequire(join(web, "package.json"))("esbuild");
+  const { outputFiles } = await build({
+    stdin: {
+      contents: [
+        'import { createRoot } from "react-dom/client";',
+        'import { LiveEntry } from "./features/web2/live-entry";',
+        'createRoot(document.getElementById("root")).render(',
+        '  <LiveEntry locale="en" provider={({ email }) => window.syntheticProof(email)} />',
+        ");",
+      ].join("\n"),
+      resolveDir: web,
+      loader: "tsx",
+    },
+    write: false,
+    bundle: true,
+    jsx: "automatic",
+  });
+  const proof = async (email) => {
+    const member = members.find((item) => item.email === email);
+    const minted = await fetch(control + "/proof", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ subject: member.handle, email }),
+    });
+    return (await minted.json()).proof;
+  };
+  await context.exposeFunction("syntheticProof", proof);
+  await context.route(
+    (url) => url.origin === app && url.pathname === "/login",
+    (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: '<!doctype html><div id="root"></div><script src="/synthetic-login.js"></script>',
+      }),
+  );
+  await context.route(app + "/synthetic-login.js", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: outputFiles[0].text,
+    }),
+  );
+}
+
+async function signInAs(page, member) {
+  await page.getByLabel("Email").fill(member.email);
+  await page.getByLabel("Password").fill("synthetic-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const code = page.locator('input[name="code"]');
+  const left = page.waitForURL((url) => url.pathname !== "/login");
+  await Promise.race([code.waitFor(), left]).catch(() => {});
+  if (new URL(page.url()).pathname === "/login") {
+    const mail = await fetch(
+      control + "/mail?to=" + encodeURIComponent(member.email),
+    );
+    await code.fill((await mail.json()).Code);
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+  }
+  await left;
+}
+
+// PROFILE-06: canonical internal destinations survive the login form for
+// whoever signs in; nothing that leaves the origin does.
+await scenario("sign-in-destinations", async (seen) => {
+  const a = await seed.actor("da", nextSource());
+  const visitor = await seed.actor("dv", nextSource());
+  const shared = await seed.textPost(a, "Destination post");
+  const { context, page } = await open(null);
+  await loginWithSyntheticProvider(context, [a, visitor]);
+  const arrive = async (path, expected) => {
+    await page.goto(app + path);
+    const { pathname, searchParams, origin } = new URL(page.url());
+    assert.equal(origin + pathname, app + "/login", path);
+    assert.equal(searchParams.get("returnTo"), expected, path);
+    // Playwright does not intercept the target of a redirect.
+    await page.reload();
+  };
+
+  // A profile link, opened by another member, with a hostile extra query.
+  const profile = "/profile/" + a.handle;
+  await arrive(profile + "?returnTo=https://evil.example/", profile);
+  await signInAs(page, visitor);
+  assert.equal(page.url(), app + profile);
+  await page
+    .getByText("@" + a.handle)
+    .first()
+    .waitFor();
+  seen.profileAfterSignIn = true;
+  await shot(page, "sign-in-returns-to-profile");
+  await live.logout(page);
+  await context.clearCookies();
+
+  const post = "/post/" + shared.postId;
+  await arrive(post, post);
+  await signInAs(page, visitor);
+  assert.equal(page.url(), app + post);
+  await page.getByText("Destination post").waitFor();
+  seen.postAfterSignIn = true;
+  await live.logout(page);
+  await context.clearCookies();
+
+  // Not canonical: no destination is carried over.
+  for (const path of [
+    "/profile/not-a-handle",
+    "/post/not-a-uuid",
+    "/post/" + shared.postId + "/edit",
+    "/drafts",
+  ])
+    await arrive(path, null);
+
+  // Hostile destinations: refused by the form and again by the API.
+  const refused = [
+    "https://evil.example/",
+    "//evil.example",
+    "/\\evil.example",
+    "/%2F/evil.example",
+    "javascript:alert(1)",
+    "/profile/lu/../../..//evil.example",
+    "/profile/lu?next=//evil.example",
+    "/profile/lu#//evil.example",
+    " //evil.example",
+    // Next matches paths in any case; the form still wants the canonical one.
+    "/profile/UPPER",
+  ];
+  const sent = [];
+  page.on("request", (request) => {
+    if (request.url() === app + "/auth/login/start")
+      sent.push(request.postDataJSON().returnTo);
+  });
+  for (const value of refused) {
+    await page.goto(app + "/feed?returnTo=" + encodeURIComponent(value));
+    assert.equal(new URL(page.url()).origin, app, value);
+    await page.reload();
+    await page.route("**/auth/login/exchange", (route) => route.abort());
+    await page.getByLabel("Email").fill(visitor.email);
+    await page.getByLabel("Password").fill("synthetic-password");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("alert").waitFor();
+    await page.unroute("**/auth/login/exchange");
+    const reply = await live.post(page, "/auth/login/start", {
+      returnTo: value,
+    });
+    const resolved = new URL(reply.returnTo, app);
+    assert.equal(resolved.origin, app, value);
+  }
+  assert.deepEqual(
+    sent.filter((value) => !refused.includes(value)),
+    refused.map(() => "/training"),
+  );
+  await page.goto(app + "/login?returnTo=//evil.example");
+  await signInAs(page, visitor);
+  assert.equal(page.url(), app + "/training");
+  seen.destinationsRefused = refused.length;
+  seen.pageErrors = page.errors.length;
+  assert.equal(seen.pageErrors, 0);
+});
+
+// The draft list has an accessible way back, also when it is opened first.
+await scenario("drafts-back", async (seen) => {
+  const a = await seed.actor("ba", nextSource());
+  const { context, page } = await open(a);
+  const back = page.getByRole("button", { name: "Back", exact: true });
+  await page.goto(app + "/drafts");
+  await back.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL(app + "/feed");
+  seen.directEntry = "/feed";
+  // From another screen it returns there. The sidebar links to Drafts.
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto(app + "/profile/" + a.handle);
+  await page
+    .getByText("@" + a.handle)
+    .first()
+    .waitFor();
+  await page.locator('a[href="/drafts"]:visible').first().click();
+  await page.waitForURL(app + "/drafts");
+  await back.click();
+  await page.waitForURL(app + "/profile/" + a.handle);
+  seen.fromProfile = "/profile";
+  await enableOffline(page);
+  await page.goto(app + "/drafts");
+  await context.setOffline(true);
+  await page.getByText("No drafts yet").waitFor();
+  await page.waitForTimeout(1000);
+  await back.click();
+  await page.waitForURL(app + "/training");
+  await page.locator("[data-timer-pad]").waitFor();
+  seen.directEntryOffline = "/training";
+  seen.pageErrors = page.errors.length;
+  assert.equal(seen.pageErrors, 0);
 });
 
 await browser.close();

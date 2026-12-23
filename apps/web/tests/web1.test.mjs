@@ -249,7 +249,12 @@ test("production denies anonymous, forged-cookie and preview routes", async () =
       headers: { cookie: "session=invalid; cc-theme=dark; cc-locale=en" },
     });
     assert.equal(response.status, 307, route);
-    assert.equal(response.headers.get("location"), "/login", route);
+    // A canonical profile returns after sign-in; nothing else carries over.
+    assert.equal(
+      response.headers.get("location"),
+      route === "/profile/lu" ? "/login?returnTo=/profile/lu" : "/login",
+      route,
+    );
     assert.doesNotMatch(
       await response.text(),
       /Lu Martins|Synthetic data|fixture\.webm/,

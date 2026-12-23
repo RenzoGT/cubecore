@@ -1,6 +1,6 @@
 // WEB4-INT internal destinations and their canonical paths. Only validated
 // opaque identifiers travel through navigation: no grants, draft payloads,
-// tokens, query strings or fragments.
+// tokens or query strings. Only the Timer's local views use the fragment.
 
 export type FeedKind = "FOLLOWING" | "DISCOVERY" | "SAVED";
 
@@ -132,4 +132,28 @@ export function sectionOf(route: SocialRoute): "home" | "profile" | "create" {
     default:
       return "home";
   }
+}
+
+/**
+ * Private drafts inside the Timer (SOCIAL-01). The social routes have no
+ * offline shell: the service worker answers only /training, so these views
+ * live in its fragment and work from a cold offline start. They store, edit
+ * and discard private drafts. They hold no server client, so nothing here
+ * can upload, preview or publish; that continues at /compose when online.
+ */
+export type LocalView =
+  | { kind: "drafts" }
+  | { kind: "attempt" | "draft" | "edit"; id: string };
+
+export function parseLocalView(hash: string): LocalView | null {
+  if (hash === "#drafts") return { kind: "drafts" };
+  const [, kind, id] = /^#(attempt|draft|edit)\/([^/]+)$/u.exec(hash) ?? [];
+  if ((kind !== "attempt" && kind !== "draft" && kind !== "edit") || !id)
+    return null;
+  return isOpaqueId(id) ? { kind, id } : null;
+}
+
+/** Fragment of a local view on /training. */
+export function hashFor(view: LocalView) {
+  return view.kind === "drafts" ? "#drafts" : "#" + view.kind + "/" + view.id;
 }

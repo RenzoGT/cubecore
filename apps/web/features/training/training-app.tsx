@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { ComponentProps } from "react";
 import { Button } from "@repo/ui/button";
 import { Splash } from "@repo/ui/cube-loader";
 import { Brand } from "../../components/brand";
@@ -25,11 +26,16 @@ import {
   trainingSession,
 } from "./training-session.ts";
 import { TrainingScreen } from "./training-screen.tsx";
+import {
+  LocalDrafts,
+  useLocalView,
+} from "../social/integration/local-drafts.tsx";
 import "./training.css";
 
 export type TrainingPreferences = { locale: Locale; theme: Theme };
 
 type Ready = {
+  db: IDBDatabase;
   access: Access;
   store: AccountStore;
   initial: AccountRecords;
@@ -42,6 +48,30 @@ type State =
   | { kind: "loading" | "locked" | "failed" }
   | { kind: "ready"; data: Ready };
 
+/** Mount the Timer on the saved records, not on a copy read earlier. */
+function SavedTimer({
+  reread,
+  ...props
+}: ComponentProps<typeof TrainingScreen> & { reread: boolean }) {
+  const { store } = props;
+  const [initial, setInitial] = useState(reread ? null : props.initial);
+  useEffect(() => {
+    if (initial) return;
+    let mounted = true;
+    store.read().then(
+      (records) => {
+        if (mounted) setInitial(records);
+      },
+      // Access locked or storage failed; the next verified store retries.
+      () => {},
+    );
+    return () => {
+      mounted = false;
+    };
+  }, [initial, store]);
+  return initial && <TrainingScreen {...props} initial={initial} />;
+}
+
 export function TrainingApp({ locale, theme }: TrainingPreferences) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [offline, setOffline] = useState<"ready" | "failed">();
@@ -50,6 +80,10 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
   const db = useRef<IDBDatabase | null>(null);
   const refresh = useRef<() => Promise<void>>(async () => {});
   const ready = state.kind === "ready" ? state.data : null;
+  const local = useLocalView();
+  // After a draft view the Timer remounts and starts from what is saved now.
+  const [reread, setReread] = useState(false);
+  if (local.view && !reread) setReread(true);
   const message =
     locale === "pt-BR"
       ? {
@@ -64,6 +98,7 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
             "A saída do treino foi registrada neste dispositivo. A sessão será encerrada quando a conexão voltar.",
           home: "Início",
           share: "Compartilhar",
+          drafts: "Rascunhos",
         }
       : {
           loading: "Checking access…",
@@ -77,6 +112,7 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
             "Training is locked on this device. Sign-out will finish when the connection returns.",
           home: "Home",
           share: "Share",
+          drafts: "Drafts",
         };
 
   useEffect(() => {
@@ -142,7 +178,10 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
                   onProgress,
                 )
             : undefined;
-          setState({ kind: "ready", data: { access, store, initial, onSync } });
+          setState({
+            kind: "ready",
+            data: { db: current, access, store, initial, onSync },
+          });
         } catch {
           if (isCurrent()) {
             watching();
@@ -262,48 +301,70 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
           document.querySelector("[data-training-toolbar] .brand-mark")
         }
       />
-      <header className="entry-header" data-training-toolbar="">
-        <Brand />
-        {ready && (
-          <div className="training-actions">
-            {/* A plain link: this component also runs in the offline shell. */}
-            <a className="training-home-link" href={"/feed"}>
-              {message.home}
-            </a>
-            {ready.access.mode === "ONLINE" && offline !== "ready" && (
-              <Button variant="secondary" disabled={working} onClick={enroll}>
-                {message.enroll}
+      {!(ready && local.view) && (
+        <header className="entry-header" data-training-toolbar="">
+          <Brand />
+          {ready && (
+            <div className="training-actions">
+              {/* Offline, the social Home cannot open; private drafts can. */}
+              {ready.access.mode === "ONLINE" ? (
+                // A plain link: this component also runs in the offline shell.
+                <a className="training-home-link" href={"/feed"}>
+                  {message.home}
+                </a>
+              ) : (
+                <Button
+                  variant="quiet"
+                  onClick={() => local.open({ kind: "drafts" })}
+                >
+                  {message.drafts}
+                </Button>
+              )}
+              {ready.access.mode === "ONLINE" && offline !== "ready" && (
+                <Button variant="secondary" disabled={working} onClick={enroll}>
+                  {message.enroll}
+                </Button>
+              )}
+              <Button variant="quiet" disabled={working} onClick={logout}>
+                {message.logout}
               </Button>
-            )}
-            <Button variant="quiet" disabled={working} onClick={logout}>
-              {message.logout}
-            </Button>
-          </div>
-        )}
-      </header>
-      {ready ? (
-        <TrainingScreen
+            </div>
+          )}
+        </header>
+      )}
+      {ready && local.view ? (
+        <LocalDrafts
+          key={ready.access.member + ":" + ready.access.generation}
+          view={local.view}
+          db={ready.db}
+          access={ready.access}
+          locale={locale}
+          onOpen={local.open}
+          onBack={local.back}
+        />
+      ) : ready ? (
+        <SavedTimer
           key={ready.access.generation}
+          reread={reread}
           locale={locale}
           store={ready.store}
           initial={ready.initial}
           offline={offline}
           onSync={ready.onSync}
           syncReadOnly={!trainingWritesEnabled}
-          share={
-            ready.access.mode === "ONLINE"
-              ? {
-                  label: message.share,
-                  // WEB4-INT: a private draft bound to the saved attempt. The
-                  // composer requires sync and an explicit preview before publishing.
-                  // Offered only online: the social routes have no offline shell.
-                  open: (attemptId) =>
-                    window.location.assign(
-                      "/compose/attempt/" + encodeURIComponent(attemptId),
-                    ),
-                }
-              : undefined
-          }
+          share={{
+            label: message.share,
+            // WEB4-INT: a private draft bound to the saved attempt. The
+            // composer requires sync and an explicit preview before
+            // publishing. Offline it opens here, inside the cached Timer.
+            open: (attemptId) => {
+              if (ready.access.mode === "ONLINE" && navigator.onLine)
+                window.location.assign(
+                  "/compose/attempt/" + encodeURIComponent(attemptId),
+                );
+              else local.open({ kind: "attempt", id: attemptId });
+            },
+          }}
         />
       ) : (
         <main className="entry-main">

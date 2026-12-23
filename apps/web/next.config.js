@@ -20,19 +20,28 @@ const socialRoutes = [
 ];
 
 // Without a BE2 session cookie, a social route never serves its shell. This is
-// presence only: the API and the client gate still verify identity. A shared
-// post returns after sign-in (PROFILE-06), where access is checked again.
+// presence only: the API and the client gate still verify identity. A canonical
+// post or profile returns after sign-in (PROFILE-06), where safeDestination and
+// the API check the path and the new member's access again.
 const signedOut = [
   { type: "cookie", key: "__Host-cubecore_access" },
   { type: "cookie", key: "__Host-cubecore_refresh" },
 ];
-const sharedPost = "/post/:id([0-9a-f-]{36})";
+const returning = [
+  ["/post/:id([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", "/post/:id"],
+  ["/profile/:handle([a-z0-9_]{1,24})", "/profile/:handle"],
+];
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // app/media/* and app/server-clock call the API directly instead of through a
+  // rewrite, which would print a failed capability URL. Fixed at build time.
+  env: { CUBECORE_GO_ORIGIN: goOrigin },
+  // `next dev` prints request URLs. A capability is a secret in the query.
+  logging: { incomingRequests: { ignore: [/^\/media\//u] } },
   async redirects() {
     return [
-      { source: sharedPost, missing: signedOut, destination: "/login?returnTo=/post/:id", permanent: false },
+      ...returning.map(([source, path]) => ({ source, missing: signedOut, destination: "/login?returnTo=" + path, permanent: false })),
       ...socialRoutes.map((source) => ({ source, missing: signedOut, destination: "/login", permanent: false })),
     ];
   },
@@ -40,13 +49,6 @@ const nextConfig = {
     return [
       { source: "/auth/:path*", destination: goOrigin + "/auth/:path*" },
       { source: "/graphql", destination: goOrigin + "/graphql" },
-      // BE4 media capabilities. Only the two approved paths are proxied; the
-      // grant in the query string authorizes each request on the API.
-      { source: "/media/upload", destination: goOrigin + "/media/upload" },
-      { source: "/media/view", destination: goOrigin + "/media/view" },
-      // Side-effect-free server time sample (HTTP Date) for capability
-      // deadlines. Sends no cookies and returns no content.
-      { source: "/server-clock", destination: goOrigin + "/healthz" },
     ];
   },
   async headers() {
@@ -55,8 +57,6 @@ const nextConfig = {
       { source: "/graphql", headers: [{ key: "Cache-Control", value: "no-store" }] },
       { source: "/training", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
       { source: "/training-worker.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
-      { source: "/media/:path*", headers: [noStore, noReferrer] },
-      { source: "/server-clock", headers: [{ key: "Cache-Control", value: "no-store" }] },
       ...socialRoutes.map((source) => ({ source, headers: [noStore, noReferrer] })),
     ];
   },

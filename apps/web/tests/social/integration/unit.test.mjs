@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  hashFor,
+  parseLocalView,
   isHandle,
   isOpaqueId,
   parseRoute,
@@ -234,4 +236,27 @@ test("adapters sync the clock before grants and convert preview deadlines", asyn
   assert.equal(receipts.revision(post), 3, "an older receipt never wins");
   receipts.record({ postId: post, revision: 9, deleted: true });
   assert.equal(receipts.revision(post), 3, "tombstones are not navigable");
+});
+
+test("local Timer views accept only the draft list and opaque identifiers", () => {
+  const id = "0b8f6c1e-6a53-4d0f-9f0c-6a2f3f1f5a11";
+  assert.deepEqual(parseLocalView("#drafts"), { kind: "drafts" });
+  for (const kind of ["attempt", "draft", "edit"]) {
+    const view = { kind, id };
+    assert.deepEqual(parseLocalView(hashFor(view)), view);
+  }
+  for (const hash of [
+    "",
+    "#",
+    "#drafts/",
+    "#draft/",
+    "#draft/1",
+    "#draft/" + id + "/extra",
+    "#draft/" + id.toUpperCase(),
+    "#draft/00000000-0000-0000-0000-000000000000",
+    "#post/" + id,
+    "#toString/" + id,
+    "#//evil.example",
+  ])
+    assert.equal(parseLocalView(hash), null, hash);
 });

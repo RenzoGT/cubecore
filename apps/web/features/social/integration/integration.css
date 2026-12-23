@@ -99,3 +99,66 @@
     visibility: hidden;
   }
 }
+
+/* The draft list draws a centered title with room for a button beside it. */
+.si-drafts {
+  position: relative;
+  inline-size: min(100%, 38rem);
+  margin-inline: auto;
+}
+
+.si-back {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: max(var(--space-16), env(safe-area-inset-top));
+  inset-inline-start: max(var(--gutter), env(safe-area-inset-left));
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--target-min);
+  min-block-size: var(--target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.si-back:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .si-back:hover {
+    background: var(--raised);
+  }
+}
+
+/* Private drafts inside the Timer, online or from the offline shell. */
+.si-local {
+  background: var(--surface);
+}
+
+.si-local:focus {
+  outline: none;
+}
+
+.si-online {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  inline-size: min(100%, 38rem);
+  margin-inline: auto;
+  padding: max(var(--space-16), env(safe-area-inset-top))
+    max(var(--gutter), env(safe-area-inset-right)) 0
+    max(var(--gutter), env(safe-area-inset-left));
+  color: var(--ink);
+}
+
+.si-online p {
+  flex: 1 1 14rem;
+  margin: 0;
+}

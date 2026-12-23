@@ -5,7 +5,6 @@ import { createInteractions } from "../community/index.ts";
 import type { Interactions } from "../community/index.ts";
 import { createSocialClient } from "../data/index.ts";
 import type { SocialSession } from "../data/index.ts";
-import { privateDraftStore } from "../../post-drafts/store.ts";
 import type { Access } from "../../training/access.ts";
 import { watchAccess } from "../../training/browser-access.ts";
 import { openTrainingDatabase } from "../../training/database.ts";
@@ -15,6 +14,8 @@ import { createReceiptLog, socialAdapters } from "./adapters.ts";
 import type { ReceiptLog, SocialAdapters } from "./adapters.ts";
 import { createChangeBus } from "./changes.ts";
 import type { ChangeBus } from "./changes.ts";
+import { liveDraftStore } from "./drafts.ts";
+import type { DraftStore } from "./drafts.ts";
 import { createServerClock } from "./server-clock.ts";
 import type { ServerClock } from "./server-clock.ts";
 
@@ -45,26 +46,6 @@ export type ScopeState =
   | { kind: "ready"; scope: SocialScope };
 
 const refreshMs = 60_000;
-
-type DraftStore = ReturnType<typeof privateDraftStore>;
-
-/**
- * The draft store copies the access it was created with, and an online
- * access that is not enrolled for offline training lasts two minutes until
- * the next refresh extends it. Each call therefore binds a store to the
- * latest verified access of the same member and generation.
- */
-function liveDraftStore(
-  db: IDBDatabase,
-  initial: Access,
-  latest: () => Access,
-): DraftStore {
-  return new Proxy(privateDraftStore(db, initial), {
-    get(_target, property) {
-      return Reflect.get(privateDraftStore(db, latest()), property);
-    },
-  });
-}
 
 /**
  * The social shell's only identity owner. It reuses the Timer's verified

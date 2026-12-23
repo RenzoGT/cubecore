@@ -107,7 +107,7 @@ function inspect() {
       by: root.scrollWidth - window.innerWidth,
     });
   for (const node of document.querySelectorAll(
-    ".si-shell button, .si-shell a[href], .si-shell input, .si-shell textarea",
+    ":is(.si-shell, .si-local, [data-training-toolbar]) :is(button, a[href], input, textarea)",
   )) {
     const box = node.getBoundingClientRect();
     const style = getComputedStyle(node);
@@ -143,9 +143,7 @@ for (const locale of ["pt-BR", "en"])
     page.on("pageerror", (error) =>
       errors.push({ locale, theme, message: error.message.slice(0, 200) }),
     );
-    for (const [route, path, ready, atlas] of routes) {
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto(app + path);
+    const cover = async (route, ready, atlas) => {
       await page
         .locator(ready)
         .first()
@@ -201,7 +199,37 @@ for (const locale of ["pt-BR", "en"])
       checks++;
       for (const violation of violations)
         findings.push({ locale, theme, route, kind: "axe", ...violation });
+    };
+    for (const [route, path, ready, atlas] of routes) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(app + path);
+      await cover(route, ready, atlas);
     }
+
+    // SOCIAL-01 screens: the cached Timer offline and its private drafts,
+    // then the same draft after the connection returns.
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    await page.goto(app + "/training");
+    await button(
+      /^(?:Enable offline training|Ativar treino offline)$/u,
+    ).click();
+    await page
+      .getByText(/^(?:Available offline|Disponível offline)/u)
+      .first()
+      .waitFor({ timeout: 20_000 });
+    await value.setOffline(true);
+    await page.goto(app + "/training");
+    await live.solve(page);
+    const share = button(/^(?:Share|Compartilhar)$/u);
+    await share.waitFor();
+    await cover("offline-timer", "[data-timer-pad]", "T01");
+    await share.click();
+    await cover("offline-draft", ".si-local textarea", "C01");
+    await page.goto(app + "/training#drafts");
+    await cover("offline-drafts", ".si-local li", "C19");
+    await page.locator(".si-local li button").first().click();
+    await value.setOffline(false);
+    await cover("offline-draft-reconnected", ".si-online button", "C01");
     await value.close();
   }
 

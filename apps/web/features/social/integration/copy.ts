@@ -30,8 +30,10 @@ const en = {
   backHome: "Go to Home",
   drafts: "Drafts",
   share: "Share",
-  shareDetail:
-    "Creates a private draft. Nothing is published until you confirm.",
+  back: "Back",
+  onlineAgain:
+    "You are back online. This offline view keeps the draft private. Continue to review and publish it.",
+  continueOnline: "Continue",
 };
 
 const ptBR: typeof en = {
@@ -64,7 +66,10 @@ const ptBR: typeof en = {
   backHome: "Ir para o Início",
   drafts: "Rascunhos",
   share: "Compartilhar",
-  shareDetail: "Cria um rascunho privado. Nada é publicado até você confirmar.",
+  back: "Voltar",
+  onlineAgain:
+    "Você voltou a ter conexão. Esta tela offline mantém o rascunho privado. Continue para revisar e publicar.",
+  continueOnline: "Continuar",
 };
 
 export const shellCopy = { "pt-BR": ptBR, en };

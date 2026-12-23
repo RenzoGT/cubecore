@@ -15,19 +15,21 @@ import {
   ProfileScreen,
   profileFollowersFrom,
 } from "../community/index.ts";
-import {
-  ComposerScreen,
-  DraftList,
-  createComposerController,
-} from "../composer/index.ts";
+import { ComposerScreen, createComposerController } from "../composer/index.ts";
 import type { ComposerController, ComposerEntry } from "../composer/index.ts";
 import { FeedScreen, PostDetail, SavedScreen } from "../feed/index.ts";
 import type { FeedMotion, FeedPost } from "../feed/index.ts";
 import type { Visibility } from "../../web2/profile-model.ts";
+import { offlineComposerClient } from "./drafts.ts";
+import { Drafts } from "./drafts-screen.tsx";
 import { parseRoute } from "./routes.ts";
-import type { SocialRoute } from "./routes.ts";
+import type { Destination, SocialRoute } from "./routes.ts";
 import { useShell } from "./social-app.tsx";
 import type { ShellContext } from "./social-app.tsx";
+
+/** Where Back leads after a direct entry. Offline, only the Timer opens. */
+const start = ({ scope }: ShellContext): Destination =>
+  scope.online ? { kind: "feed", feedKind: "FOLLOWING" } : { kind: "timer" };
 
 function PageLoading({ label }: { label: string }) {
   return <PageLoader active label={label} />;
@@ -190,10 +192,7 @@ function Composer({
         getSession: scope.getSession,
         client: scope.online
           ? scope.online.clients.composer
-          : {
-              // Offline: every server method fails closed; drafts stay local.
-              ...offlineComposerClient,
-            },
+          : offlineComposerClient,
         store: scope.store,
         profileVisibility,
         online: navigator.onLine && scope.online !== null,
@@ -228,7 +227,7 @@ function Composer({
       locale={locale}
       viewerId={scope.access.member}
       displayName={scope.viewer?.displayName}
-      onClose={() => back({ kind: "feed", feedKind: "FOLLOWING" })}
+      onClose={() => back(start(shell))}
       renderUpload={(state) => {
         const phase = uploadPhase(state);
         return phase ? (
@@ -239,25 +238,6 @@ function Composer({
     />
   );
 }
-
-const offline = () =>
-  Promise.reject(
-    Object.assign(new Error("TRANSPORT"), {
-      code: "TRANSPORT",
-      outcome: "rejected" as const,
-    }),
-  );
-const offlineComposerClient = {
-  beginUpload: offline,
-  putUpload: offline,
-  uploadStatus: offline,
-  abandonUpload: offline,
-  post: offline,
-  previewPost: offline,
-  createPost: offline,
-  previewPostEdit: offline,
-  editPost: offline,
-};
 
 function Online({ shell, route }: { shell: ShellContext; route: SocialRoute }) {
   const { scope, locale, navigate, back } = shell;
@@ -393,7 +373,7 @@ export function SocialPage({ segments }: { segments: string[] }) {
   switch (route.kind) {
     case "drafts":
       return (
-        <DraftList
+        <Drafts
           key={shell.scope.key}
           viewerId={shell.scope.access.member}
           locale={shell.locale}
@@ -401,6 +381,7 @@ export function SocialPage({ segments }: { segments: string[] }) {
           getSession={shell.scope.getSession}
           store={shell.scope.store}
           onNavigate={shell.navigate}
+          onBack={() => shell.back(start(shell))}
         />
       );
     case "composer":

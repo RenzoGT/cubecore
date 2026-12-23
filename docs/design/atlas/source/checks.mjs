@@ -71,6 +71,7 @@ export function boards(names) {
     { key: 'V-ENa', title: 'Interface em inglês', sub: 'Confere se os textos cabem', cells: take(['A01', 'O01', 'O02', 'S01', 'S28', 'H01'], { lang: 'en' }, 'English', 'English') },
     { key: 'V-ENb', title: 'Interface em inglês', sub: 'Confere se os textos cabem', cells: take(['C11', 'T01', 'T16', 'L07', 'S52'], { lang: 'en' }, 'English', 'English', true) },
     { key: 'V-ENc', title: 'Interface em inglês', sub: 'Telas novas da revisão', cells: take(['F01', 'S18', 'S14', 'K08', 'C28', 'I06'], { lang: 'en' }, 'English', 'English') },
+    { key: 'V-1A', title: 'Primeiro acesso sem a tela de data', sub: 'Com um sinal de idade aceito, o cadastro começa no perfil e não conta etapas', cells: take(['O02', 'O15'], { skipDate: true }, 'Sem a tela de data', 'Sem contagem de etapas') },
     { key: 'V-MR', title: 'Movimento reduzido', sub: 'Pelo aparelho ou por “Sempre reduzir”. O cubo fica parado e nada gira.', cells: take(['N01', 'H04', 'T17', 'L26'], { raw: false }, 'Movimento reduzido', 'Cubo parado') },
     { key: 'V-SA', title: 'Áreas seguras', sub: 'Celular com recorte no topo e barra do sistema', cells: safe(['A01', 'H01', 'T10', 'C11', 'H14']) },
     { key: 'V-DKa', title: 'Desktop · Acesso e feed', sub: 'Navegação lateral a partir de 1024 px', cells: [login, desk('H01', '', 'Início', mid('H01'), sug())] },

@@ -86,7 +86,7 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## G-2 · Estatísticas de treino
 
-[G06](../../inventory.md#g06) Distribuição dos tempos · [G07](../../inventory.md#g07) FMC e Multi-blind · [G08](../../inventory.md#g08) Estatísticas não carregaram · [G09](../../inventory.md#g09) Compartilhar resumo
+[G06](../../inventory.md#g06) Distribuição dos tempos · [G07](../../inventory.md#g07) FMC e Multi-blind · [G08](../../inventory.md#g08) Estatísticas não carregaram
 
 ![G-2 light](light/G-2.webp)
 

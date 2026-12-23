@@ -104,6 +104,10 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ![Interface em inglês](V-ENc.webp)
 
+## Primeiro acesso sem a tela de data · Com um sinal de idade aceito, o cadastro começa no perfil e não conta etapas
+
+![Primeiro acesso sem a tela de data](V-1A.webp)
+
 ## Movimento reduzido · Pelo aparelho ou por “Sempre reduzir”. O cubo fica parado e nada gira.
 
 ![Movimento reduzido](V-MR.webp)

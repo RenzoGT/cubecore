@@ -21,8 +21,10 @@ flowchart LR
   H01(["H01 · Início · Seguindo"])
   A01(["A01 · Entrar"])
   O09(["O09 · Só o que falta"])
-  H15(["H15 · Post com comentários"])
-  H26(["H26 · Post indisponível"])
+  F02(["F02 · Esperando o responsável"])
+  F16(["F16 · Conta pausada sem responsável"])
+  S60(["S60 · Entrar durante o prazo"])
+  A05(["A05 · Provedores indisponíveis"])
   T01(["T01 · Timer pronto"])
   Y02(["Y02 · Treinos esperando envio"])
   U02(["U02 · Falar com o suporte"])
@@ -31,16 +33,18 @@ flowchart LR
   P01(["P01 · Meu perfil · Posts"])
   S01(["S01 · Configurações"])
   P06(["P06 · Perfil de outra pessoa"])
-  A09(["A09 · Código incorreto ou vencido"])
   N01 --> H01
   N01 --> A01
   N01 --> O09
+  N01 --> F02
+  N01 --> F16
+  N01 --> S60
   N01 --> N05
+  N01 --> N06
+  N01 --> A05
   N02 --> H01
   N02 --> N08
   N03 --> A01
-  N03 --> H15
-  N03 --> H26
   N04 --> A01
   N05 --> T01
   N05 --> Y02
@@ -56,14 +60,12 @@ flowchart LR
   H01 --> N04
   T01 --> N04
   S01 --> N04
-  N01 --> N06
   T01 --> N06
   H01 --> N08
   P06 --> N08
   H01 --> N09
   E01 --> N09
   P01 --> N09
-  A09 --> N10
   H01 --> N10
   H01 --> N11
 ```
@@ -94,10 +96,19 @@ flowchart LR
   A20["A20 · Conta já vinculada a outra pessoa"]
   H01(["H01 · Início · Seguindo"])
   O09(["O09 · Só o que falta"])
+  F02(["F02 · Esperando o responsável"])
+  F16(["F16 · Conta pausada sem responsável"])
+  S60(["S60 · Entrar durante o prazo"])
+  S62(["S62 · Prazo encerrado"])
+  S16(["S16 · Conta suspensa"])
   O01(["O01 · Data de nascimento"])
   O02(["O02 · Criar o perfil"])
-  U02(["U02 · Falar com o suporte"])
+  O15(["O15 · Criar um perfil protegido"])
+  O06(["O06 · Conta indisponível nesta idade"])
+  O10(["O10 · Confirmar a idade"])
   S08(["S08 · Vincular a Apple"])
+  U02(["U02 · Falar com o suporte"])
+  Y09(["Y09 · Treinos de outra conta"])
   S06(["S06 · Formas de entrar"])
   N01(["N01 · Abertura do app"])
   N04(["N04 · Sessão encerrada"])
@@ -107,10 +118,21 @@ flowchart LR
   A01 --> A12
   A02 --> H01
   A02 --> O09
+  A02 --> F02
+  A02 --> F16
+  A02 --> S60
+  A02 --> S62
+  A02 --> S16
   A02 --> O01
   A02 --> O02
+  A02 --> O15
+  A02 --> O06
+  A02 --> O10
+  A02 --> A13
   A02 --> A03
   A02 --> A04
+  A02 --> A18
+  A02 --> S08
   A03 --> A02
   A03 --> A06
   A04 --> A02
@@ -118,42 +140,59 @@ flowchart LR
   A04 --> U02
   A05 --> A06
   A05 --> A12
-  A06 --> H01
   A06 --> A08
   A06 --> A07
   A06 --> A14
+  A06 --> A02
   A06 --> A01
   A07 --> A06
   A07 --> A14
   A08 --> H01
+  A08 --> O09
+  A08 --> F02
+  A08 --> F16
+  A08 --> S60
+  A08 --> S62
+  A08 --> S16
+  A08 --> A19
+  A08 --> Y09
   A08 --> A09
   A08 --> A10
   A09 --> A08
+  A09 --> A13
+  A09 --> A10
   A10 --> A01
   A11 --> A01
   A12 --> A13
-  A12 --> O01
+  A12 --> A02
+  A12 --> A01
   A13 --> O01
+  A13 --> O02
+  A13 --> O15
+  A13 --> O06
+  A13 --> O10
   A13 --> A09
+  A13 --> A10
   A13 --> A18
   A14 --> A15
   A15 --> A16
   A15 --> A01
   A16 --> A17
+  A16 --> A06
   A17 --> A14
-  A18 --> A19
   A18 --> A06
+  A18 --> A12
   A19 --> S08
   A19 --> H01
   A20 --> S06
   A20 --> A01
+  A20 --> U02
   N01 --> A01
   N04 --> A01
   S51 --> A01
   N01 --> A05
   A01 --> A11
   A06 --> A11
-  A02 --> A18
   S08 --> A20
 ```
 
@@ -181,6 +220,7 @@ flowchart LR
   A02(["A02 · Aguardando o provedor"])
   A13(["A13 · Confirmar e-mail do cadastro"])
   N01(["N01 · Abertura do app"])
+  A08(["A08 · Código por e-mail"])
   O01 --> O02
   O01 --> O15
   O01 --> O06
@@ -205,11 +245,13 @@ flowchart LR
   A02 --> O01
   A13 --> O01
   A02 --> O02
+  A13 --> O02
   O10 --> O02
   H08 --> O03
   S42 --> O03
   N01 --> O09
   A02 --> O09
+  A08 --> O09
   S18 --> O11
 ```
 
@@ -240,32 +282,50 @@ flowchart LR
   F16["F16 · Conta pausada sem responsável"]
   A01(["A01 · Entrar"])
   O02(["O02 · Criar o perfil"])
+  S55(["S55 · Proteções da conta"])
+  U02(["U02 · Falar com o suporte"])
   H08(["H08 · Seguindo vazio"])
+  U07(["U07 · Termos de Uso"])
+  U08(["U08 · Política de Privacidade"])
   S13(["S13 · Excluir conta"])
   H01(["H01 · Início · Seguindo"])
-  S55(["S55 · Proteções da conta"])
+  A02(["A02 · Aguardando o provedor"])
+  A13(["A13 · Confirmar e-mail do cadastro"])
   O01(["O01 · Data de nascimento"])
+  N01(["N01 · Abertura do app"])
+  A08(["A08 · Código por e-mail"])
   S01(["S01 · Configurações"])
   O06 --> A01
   O06 --> O13
   O10 --> O02
   O10 --> O15
+  O10 --> O06
   O10 --> O14
+  O10 --> A01
+  O10 --> S55
   O13 --> O10
   O13 --> O14
   O14 --> A01
+  O14 --> S55
+  O14 --> U02
   O15 --> F01
   O15 --> H08
+  O15 --> U07
+  O15 --> U08
   F01 --> F02
   F02 --> F03
   F02 --> F01
+  F02 --> F04
+  F02 --> F05
   F02 --> F06
   F02 --> A01
   F03 --> F02
   F04 --> F03
   F04 --> F01
+  F04 --> A01
   F05 --> F01
   F05 --> S13
+  F05 --> A01
   F06 --> H01
   F06 --> F14
   F07 --> F08
@@ -285,16 +345,26 @@ flowchart LR
   F15 --> F16
   F16 --> F01
   F16 --> A01
+  A02 --> O06
+  A13 --> O06
   O01 --> O06
+  A02 --> O10
+  A13 --> O10
   O01 --> O10
   S55 --> O13
+  A02 --> O15
+  A13 --> O15
   O01 --> O15
-  F02 --> F04
-  F02 --> F05
+  N01 --> F02
+  A02 --> F02
+  A08 --> F02
   F09 --> F10
   S01 --> F12
   F01 --> F14
   S55 --> F14
+  N01 --> F16
+  A02 --> F16
+  A08 --> F16
 ```
 
 ## Configurações
@@ -364,7 +434,6 @@ flowchart LR
   F12(["F12 · Painel do responsável"])
   P14(["P14 · Editar perfil"])
   W01(["W01 · Conectar à WCA"])
-  A08(["A08 · Código por e-mail"])
   A20(["A20 · Conta já vinculada a outra pessoa"])
   A02(["A02 · Aguardando o provedor"])
   D13(["D13 · Exportar"])
@@ -391,10 +460,12 @@ flowchart LR
   P01(["P01 · Meu perfil · Posts"])
   A19(["A19 · Vincular depois de entrar"])
   F05(["F05 · Responsável recusou"])
+  A08(["A08 · Código por e-mail"])
   I05(["I05 · Solicitações"])
   T34(["T34 · Ferramentas do Timer"])
   I01(["I01 · Atividade"])
   P10(["P10 · Meus seguidores"])
+  N01(["N01 · Abertura do app"])
   S01 --> S02
   S01 --> S17
   S01 --> S26
@@ -414,7 +485,6 @@ flowchart LR
   S02 --> W01
   S03 --> S02
   S04 --> S09
-  S04 --> A08
   S05 --> S09
   S05 --> S47
   S06 --> S07
@@ -439,7 +509,6 @@ flowchart LR
   S14 --> S59
   S14 --> S02
   S15 --> A01
-  S15 --> S60
   S16 --> M06
   S16 --> U02
   S17 --> S18
@@ -520,6 +589,8 @@ flowchart LR
   S59 --> U02
   S60 --> S61
   S60 --> S63
+  S60 --> S62
+  S60 --> D13
   S60 --> A01
   S61 --> H01
   S61 --> S17
@@ -534,7 +605,8 @@ flowchart LR
   S10 --> S09
   S11 --> S12
   F05 --> S13
-  A01 --> S16
+  A02 --> S16
+  A08 --> S16
   S18 --> S20
   I05 --> S22
   S17 --> S24
@@ -556,8 +628,11 @@ flowchart LR
   S17 --> S55
   F14 --> S55
   S18 --> S57
-  A01 --> S60
-  A01 --> S62
+  N01 --> S60
+  A02 --> S60
+  A08 --> S60
+  A02 --> S62
+  A08 --> S62
 ```
 
 ## Início e posts
@@ -610,13 +685,13 @@ flowchart LR
   I11(["I11 · Nova mensagem"])
   T23(["T23 · Repetir um embaralhamento"])
   N01(["N01 · Abertura do app"])
-  A01(["A01 · Entrar"])
+  A02(["A02 · Aguardando o provedor"])
+  A08(["A08 · Código por e-mail"])
   N08(["N08 · Página indisponível"])
   O02(["O02 · Criar o perfil"])
   O12(["O12 · Perfil público escolhido"])
   O15(["O15 · Criar um perfil protegido"])
   P01(["P01 · Meu perfil · Posts"])
-  N03(["N03 · Link compartilhado, antes do login"])
   H01 --> H02
   H01 --> H03
   H01 --> H13
@@ -682,7 +757,8 @@ flowchart LR
   H29 --> P06
   H30 --> H15
   N01 --> H01
-  A01 --> H01
+  A02 --> H01
+  A08 --> H01
   N08 --> H01
   H01 --> H06
   O02 --> H08
@@ -700,14 +776,12 @@ flowchart LR
   P01 --> H21
   H01 --> H24
   P01 --> H25
-  N03 --> H26
   I01 --> H26
   H15 --> H27
   H01 --> H27
   H21 --> H28
   I01 --> H28
   H15 --> H29
-  N03 --> H29
   H12 --> H30
 ```
 
@@ -740,7 +814,6 @@ flowchart LR
   C23["C23 · Prévia sem vídeo"]
   C24["C24 · Post publicado"]
   C25["C25 · Rascunho aberto em outra aba"]
-  C26["C26 · Compartilhar uma sessão"]
   C27["C27 · Vídeo no limite exato"]
   C28["C28 · Vídeo grande demais"]
   C29["C29 · Vídeo longo demais"]
@@ -755,7 +828,6 @@ flowchart LR
   H15(["H15 · Post com comentários"])
   T16(["T16 · Resultado"])
   H22(["H22 · Editar post"])
-  Q02(["Q02 · Detalhes da sessão"])
   C01 --> C02
   C01 --> C04
   C01 --> C05
@@ -816,7 +888,6 @@ flowchart LR
   C23 --> C14
   C24 --> H15
   C25 --> C01
-  C26 --> C13
   C27 --> C06
   C28 --> C05
   C28 --> C23
@@ -847,7 +918,6 @@ flowchart LR
   C11 --> C23
   C14 --> C24
   C01 --> C25
-  Q02 --> C26
   C08 --> C32
   C07 --> C34
   C07 --> C35
@@ -908,7 +978,7 @@ flowchart LR
   S17(["S17 · Privacidade e proteção"])
   S02(["S02 · Conta e segurança"])
   S25(["S25 · Pessoas bloqueadas"])
-  O02(["O02 · Criar o perfil"])
+  H08(["H08 · Seguindo vazio"])
   H02(["H02 · Início · Para você"])
   P01 --> P02
   P01 --> P03
@@ -975,7 +1045,7 @@ flowchart LR
   P07 --> P17
   R04 --> P18
   S25 --> P18
-  O02 --> P19
+  H08 --> P19
   S17 --> P21
   P01 --> P21
   E03 --> P24
@@ -1433,17 +1503,19 @@ flowchart LR
   Q04["Q04 · Renomear sessão"]
   Q05["Q05 · Apagar sessão"]
   T04(["T04 · Nova sessão"])
+  T01(["T01 · Timer pronto"])
   T25(["T25 · Histórico da sessão"])
+  T27(["T27 · Detalhes da tentativa"])
   G01(["G01 · Estatísticas"])
-  C26(["C26 · Compartilhar uma sessão"])
   D13(["D13 · Exportar"])
   T03(["T03 · Escolher sessão"])
   Q01 --> Q02
   Q01 --> T04
   Q02 --> Q03
+  Q02 --> T01
   Q02 --> T25
+  Q02 --> T27
   Q02 --> G01
-  Q02 --> C26
   Q03 --> Q04
   Q03 --> Q05
   Q03 --> D13
@@ -1466,11 +1538,9 @@ flowchart LR
   G06["G06 · Distribuição dos tempos"]
   G07["G07 · FMC e Multi-blind"]
   G08["G08 · Estatísticas não carregaram"]
-  G09["G09 · Compartilhar resumo"]
   T01(["T01 · Timer pronto"])
   T27(["T27 · Detalhes da tentativa"])
   C11(["C11 · Post com tempo vinculado"])
-  C26(["C26 · Compartilhar uma sessão"])
   T25(["T25 · Histórico da sessão"])
   P03(["P03 · Meu perfil · Treino"])
   T34(["T34 · Ferramentas do Timer"])
@@ -1488,7 +1558,6 @@ flowchart LR
   G06 --> G05
   G07 --> T27
   G08 --> G01
-  G09 --> C26
   T25 --> G01
   P03 --> G01
   T34 --> G01
@@ -1497,7 +1566,6 @@ flowchart LR
   T30 --> G07
   G05 --> G07
   G01 --> G08
-  G01 --> G09
 ```
 
 ## Importar, exportar e armazenamento
@@ -1524,6 +1592,7 @@ flowchart LR
   Y02(["Y02 · Treinos esperando envio"])
   S35(["S35 · Dados, backup e sincronização"])
   U01(["U01 · Ajuda"])
+  S60(["S60 · Entrar durante o prazo"])
   S36(["S36 · Apagar dados do dispositivo"])
   T34(["T34 · Ferramentas do Timer"])
   T26(["T26 · Sessão sem tempos"])
@@ -1556,6 +1625,7 @@ flowchart LR
   D12 --> U01
   D13 --> D14
   D14 --> S35
+  D14 --> S60
   D15 --> D08
   D15 --> D12
   D16 --> S36
@@ -1569,6 +1639,7 @@ flowchart LR
   S36 --> D13
   S13 --> D13
   S52 --> D13
+  S60 --> D13
   S35 --> D16
   T19 --> D16
 ```
@@ -1595,6 +1666,8 @@ flowchart LR
   D09(["D09 · Importação concluída"])
   S52(["S52 · Sair com treinos pendentes"])
   C18(["C18 · Sincronizar antes de publicar"])
+  A02(["A02 · Aguardando o provedor"])
+  A08(["A08 · Código por e-mail"])
   Y01 --> S35
   Y02 --> Y03
   Y02 --> Y05
@@ -1619,7 +1692,8 @@ flowchart LR
   D09 --> Y02
   S52 --> Y03
   C18 --> Y03
-  A01 --> Y09
+  A02 --> Y09
+  A08 --> Y09
 ```
 
 ## Aprender
@@ -1907,8 +1981,10 @@ flowchart LR
   W07(["W07 · Conta já conectada a outro perfil"])
   Y08(["Y08 · Identificação repetida"])
   N10(["N10 · Muitas tentativas"])
-  O01(["O01 · Data de nascimento"])
   A01(["A01 · Entrar"])
+  O02(["O02 · Criar o perfil"])
+  O09(["O09 · Só o que falta"])
+  O15(["O15 · Criar um perfil protegido"])
   S13(["S13 · Excluir conta"])
   U01 --> U05
   U01 --> U02
@@ -1941,12 +2017,16 @@ flowchart LR
   W07 --> U02
   Y08 --> U02
   N10 --> U03
-  O01 --> U07
-  S01 --> U07
   A01 --> U07
-  O01 --> U08
-  S01 --> U08
+  O02 --> U07
+  O09 --> U07
+  O15 --> U07
+  S01 --> U07
   A01 --> U08
+  O02 --> U08
+  O09 --> U08
+  O15 --> U08
+  S01 --> U08
   S13 --> U09
   U02 --> U11
 ```

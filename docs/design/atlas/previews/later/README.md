@@ -1,4 +1,4 @@
-# Preview gallery · Post-MVP · Community management and review queue
+# Preview gallery · Post-MVP · Community management, review queue and shared summaries
 
 [Atlas](../../README.md) · [Inventory](../../inventory.md)
 
@@ -59,3 +59,19 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 ![PM-N-1 light](light/PM-N-1.webp)
 
 ![PM-N-1 dark](dark/PM-N-1.webp)
+
+## PM-C-1 · Depois do MVP · Compartilhar sessão
+
+[C26](../../inventory.md#c26) Compartilhar uma sessão
+
+![PM-C-1 light](light/PM-C-1.webp)
+
+![PM-C-1 dark](dark/PM-C-1.webp)
+
+## PM-G-1 · Depois do MVP · Compartilhar resumo
+
+[G09](../../inventory.md#g09) Compartilhar resumo
+
+![PM-G-1 light](light/PM-G-1.webp)
+
+![PM-G-1 dark](dark/PM-G-1.webp)

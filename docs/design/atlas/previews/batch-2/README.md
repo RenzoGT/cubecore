@@ -94,7 +94,7 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## C-6 · Criar e publicar
 
-[C26](../../inventory.md#c26) Compartilhar uma sessão · [C27](../../inventory.md#c27) Vídeo no limite exato · [C28](../../inventory.md#c28) Vídeo grande demais · [C29](../../inventory.md#c29) Vídeo longo demais · [C30](../../inventory.md#c30) Vídeo grande e longo demais
+[C27](../../inventory.md#c27) Vídeo no limite exato · [C28](../../inventory.md#c28) Vídeo grande demais · [C29](../../inventory.md#c29) Vídeo longo demais · [C30](../../inventory.md#c30) Vídeo grande e longo demais · [C31](../../inventory.md#c31) Envio pausado sem rede
 
 ![C-6 light](light/C-6.webp)
 
@@ -102,7 +102,7 @@ Exported by OpenPencil from the panels in [CubeCore-Atlas.fig](../../CubeCore-At
 
 ## C-7 · Criar e publicar
 
-[C31](../../inventory.md#c31) Envio pausado sem rede · [C32](../../inventory.md#c32) Trocar o vídeo · [C33](../../inventory.md#c33) Cancelar o envio · [C34](../../inventory.md#c34) Vídeo pronto · [C35](../../inventory.md#c35) Vídeo não pôde ser processado
+[C32](../../inventory.md#c32) Trocar o vídeo · [C33](../../inventory.md#c33) Cancelar o envio · [C34](../../inventory.md#c34) Vídeo pronto · [C35](../../inventory.md#c35) Vídeo não pôde ser processado
 
 ![C-7 light](light/C-7.webp)
 

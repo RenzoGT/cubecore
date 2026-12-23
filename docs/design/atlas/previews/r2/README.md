@@ -2,7 +2,7 @@
 
 [Atlas](../../README.md) · [Coverage](../../coverage.md) · [Deferred frames](../later/README.md)
 
-The short version of the second review. R1 stays in [versions](../../versions/CubeCore-Atlas-R1.fig). Nothing here is approved yet.
+The short version of the second review. R1 stays in [versions](../../versions/CubeCore-Atlas-R1.fig). Nothing here is approved yet. The frames follow the corrections of R2.1, listed in [Transitions](../../transitions.md).
 
 | Journey | R1 | R2 |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ The short version of the second review. R1 stays in [versions](../../versions/Cu
 
 ## Create a community
 
-One step instead of two. Any eligible member creates it, everyone joins at once and nobody manages it. Reports go to the CubeCore team. *Decision: creation without approval and no management in the MVP. Proposal: free entry. Open: who corrects a name or closes a community that stopped.*
+One step instead of two. Any eligible member creates it, everyone joins at once and nobody manages it. Reports go to the CubeCore team. *Decision: creation without approval and no management in the MVP. Proposals: free entry, who is eligible, and the CubeCore team correcting clear errors, duplicates or abuse.*
 
 | [K01](../../inventory.md#k01) | [K08](../../inventory.md#k08) | [K14](../../inventory.md#k14) | [K04](../../inventory.md#k04) |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Two steps instead of five, then straight to Início. The date starts empty and i
 
 ## Coming back
 
-A valid session with a finished sign-up goes from the opening to Início, with nothing in between. O09 appears only when one required item is missing. *Decision: no repeated steps. Pending: which changes ask for a new acceptance.*
+A valid session with a finished sign-up and nothing pending goes from the opening to Início, with nothing in between. A new sign-in with a password always asks for the code. O09 appears only when one required item is missing. *Decision: no repeated steps. Pending: which changes ask for a new acceptance.*
 
 | [N01](../../inventory.md#n01) | [H01](../../inventory.md#h01) | [O09](../../inventory.md#o09) |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ A valid session with a finished sign-up goes from the opening to Início, with n
 
 ## Protected path
 
-Separate from the common sign-up. An adult never sees these frames. O10 reserves the place of the check and names no method. F02 no longer promises the Timer or lessons. *Decision: social accounts from 13 and a guardian link in Brazil from 13 to 16. Pending: methods, provider and legal review.*
+Separate from the common sign-up. An adult never sees these frames. O10 marks the place of the check and names no method. F02 no longer promises the Timer or lessons. *Decision: social accounts from 13 and a guardian link in Brazil from 13 to 16. Pending: methods, provider and legal review.*
 
 | [O10](../../inventory.md#o10) | [O15](../../inventory.md#o15) | [F01](../../inventory.md#f01) | [F02](../../inventory.md#f02) |
 | --- | --- | --- | --- |

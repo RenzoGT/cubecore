@@ -107,17 +107,35 @@ const overflow = (page) =>
   );
 
 describe("signed out", { concurrency: 3 }, () => {
-  test("first visit follows the system, tracks changes and falls back to light", async () => {
-    for (const [colorScheme, expected] of [
-      ["light", white],
-      ["dark", navy],
-      ["no-preference", white],
-    ])
+  // What the browser itself reports, which is what the page has to follow.
+  // Playwright's "no-preference" only removes its override: Chrome then reports
+  // the host scheme, Light on a light desktop and Dark on a dark one.
+  const reported = (page) =>
+    page.evaluate(() => ({
+      light: window.matchMedia("(prefers-color-scheme: light)").matches,
+      dark: window.matchMedia("(prefers-color-scheme: dark)").matches,
+    }));
+  async function firstVisit(page, context, scheme) {
+    const label = JSON.stringify(scheme);
+    assert.equal(
+      await background(page),
+      scheme.dark ? navy : white,
+      `follows the reported preference ${label}`,
+    );
+    assert.equal(await page.locator("html").getAttribute("data-theme"), null);
+    assert.equal((await cookies(context))["cc-theme"], undefined);
+    assert.equal(await page.locator("html").getAttribute("lang"), "pt-BR");
+  }
+
+  test("first visit follows a reported Light or Dark preference and its changes", async () => {
+    for (const colorScheme of ["light", "dark"])
       await withLogin({ colorScheme }, async (page, context) => {
-        assert.equal(await background(page), expected, colorScheme);
-        assert.equal(await page.locator("html").getAttribute("data-theme"), null);
-        assert.equal((await cookies(context))["cc-theme"], undefined);
-        assert.equal(await page.locator("html").getAttribute("lang"), "pt-BR");
+        const scheme = await reported(page);
+        assert.deepEqual(scheme, {
+          light: colorScheme === "light",
+          dark: colorScheme === "dark",
+        });
+        await firstVisit(page, context, scheme);
       });
     await withLogin({ colorScheme: "light" }, async (page) => {
       for (const [colorScheme, expected] of [
@@ -125,24 +143,60 @@ describe("signed out", { concurrency: 3 }, () => {
         ["light", white],
       ]) {
         await page.emulateMedia({ colorScheme });
+        assert.equal((await reported(page))[colorScheme], true);
         assert.equal(await background(page), expected, "live " + colorScheme);
       }
     });
-    // An engine without the media feature: the query never matches.
-    await withContext({ colorScheme: "dark" }, async (context) => {
-      await context.route("**/*.css", async (route) => {
-        const response = await route.fetch();
-        const css = await response.text();
-        assert.match(css, /prefers-color-scheme/u);
-        await route.fulfill({
-          response,
-          body: css.replaceAll("prefers-color-scheme", "x-unsupported"),
-        });
-      });
+  });
+
+  test("without an emulated scheme the page follows whatever the host reports", async () => {
+    await withLogin({ colorScheme: "no-preference" }, async (page, context) => {
+      const scheme = await reported(page);
+      console.log("Host scheme", JSON.stringify(scheme));
+      await firstVisit(page, context, scheme);
+    });
+    // A dark host, on any machine: the case that Windows Chrome exposed.
+    const host = await chromium.launch({
+      channel: "chrome",
+      args: ["--force-dark-mode"],
+    });
+    try {
+      const context = await host.newContext({ colorScheme: "no-preference" });
       const page = await context.newPage();
       await page.goto(app.url + "/login");
-      assert.equal(await background(page), white, "no media feature");
-    });
+      const scheme = await reported(page);
+      assert.deepEqual(scheme, { light: false, dark: true });
+      await firstVisit(page, context, scheme);
+    } finally {
+      await host.close();
+    }
+  });
+
+  test("an engine without the preference query falls back to light", async () => {
+    // Every scheme the host could report gives light once the query is unknown.
+    for (const colorScheme of ["light", "dark", "no-preference"])
+      await withContext({ colorScheme }, async (context) => {
+        let rewritten = 0;
+        await context.route("**/*.css", async (route) => {
+          const response = await route.fetch();
+          const css = await response.text();
+          if (css.includes("prefers-color-scheme")) rewritten++;
+          await route.fulfill({
+            response,
+            body: css.replaceAll("prefers-color-scheme", "x-unsupported"),
+          });
+        });
+        const page = await context.newPage();
+        await page.goto(app.url + "/login");
+        assert.ok(rewritten > 0, "the served CSS uses the query");
+        assert.equal(
+          await page.evaluate(
+            () => window.matchMedia("(x-unsupported: dark)").matches,
+          ),
+          false,
+        );
+        assert.equal(await background(page), white, colorScheme);
+      });
   });
 
   test("a saved choice wins over the system from the first frame", async () => {
@@ -617,45 +671,206 @@ describe("signed in", { concurrency: 3 }, () => {
     });
   });
 
-  test("a choice made offline applies there and reaches the server on return", async () => {
+  // Records every background the page shows, from before its first frame.
+  const samplePaints = (page) =>
+    page.addInitScript(() => {
+      window.paints = [];
+      const sample = () => {
+        if (document.body) {
+          const { backgroundColor: color } = getComputedStyle(document.body);
+          if (window.paints.at(-1)?.color !== color)
+            window.paints.push({ color, at: Math.round(performance.now()) });
+        }
+        window.requestAnimationFrame(sample);
+      };
+      sample();
+    });
+  const pending = async (context) => {
+    const all = await cookies(context);
+    return [all["cc-pending-theme"], all["cc-pending-locale"]];
+  };
+  const none = [undefined, undefined];
+  async function openShell(context) {
+    await context.setOffline(true);
+    const page = await context.newPage();
+    const launch = await page.goto(app.url + "/training");
+    assert.equal(launch.fromServiceWorker(), true);
+    await page.locator(".settings-trigger").click();
+    return page;
+  }
+  const choose = (page, index) =>
+    page
+      .locator(".settings-panel fieldset")
+      .first()
+      .locator("span")
+      .nth(["system", "light", "dark"].indexOf(index))
+      .click();
+  async function enroll(page) {
+    await button(page, "Enable offline training").click();
+    await page.getByText("Available offline", { exact: true }).waitFor();
+  }
+
+  for (const delay of [0, 1000])
+    test(`first online frame after an offline theme choice, scripts delayed ${delay} ms`, async () => {
+      await withTraining({ colorScheme: "light" }, async (first, context) => {
+        await enroll(first);
+        await first.close();
+        const slow = async (route) => {
+          await setTimeout(delay);
+          await route.continue();
+        };
+        const report = [];
+        for (const [before, choice, colorScheme, expected] of [
+          [undefined, "dark", "light", navy],
+          ["dark", "light", "light", white],
+          ["dark", "system", "light", white],
+          ["light", "system", "dark", navy],
+        ]) {
+          const label = `${before ?? "unset"} to ${choice} on ${colorScheme}`;
+          await context.clearCookies({ name: /^cc-(?!locale)/u });
+          if (before) await saved(context, { theme: before });
+          // An online visit leaves the device on the stored preference.
+          const online = await context.newPage();
+          await online.goto(app.url + "/training");
+          await online.locator(".settings-trigger").waitFor();
+          await online.close();
+          const page = await openShell(context);
+          await page.emulateMedia({ colorScheme });
+          await choose(page, choice);
+          assert.equal(await background(page), expected, label + " offline");
+          assert.equal((await cookies(context))["cc-theme"], before, label);
+
+          await samplePaints(page);
+          if (delay) await context.route("**/_next/static/**/*.js", slow);
+          await context.setOffline(false);
+          const reply = await page.goto(app.url + "/training", {
+            waitUntil: "commit",
+          });
+          if (delay) {
+            await page.waitForFunction(() => window.paints.length);
+            await page.waitForSelector(".entry-main [role=status]");
+            assert.equal(await page.locator(".settings-trigger").count(), 0);
+            await snap(page, `first-frame-${choice}-on-${colorScheme}`);
+          }
+          await page.locator(".settings-trigger").waitFor();
+          await eventually(
+            async () => (await cookies(context))["cc-theme"],
+            choice,
+          );
+          await setTimeout(150);
+          const paints = await page.evaluate(() => window.paints);
+          report.push({ label, delay, paints });
+          console.log("First paint", JSON.stringify(report.at(-1)));
+          assert.deepEqual(
+            paints.map(({ color }) => color),
+            [expected],
+            label + ": one color from the first frame",
+          );
+          assert.equal(
+            /<html[^>]*data-theme="(\w+)"/u.exec(await reply.text())?.[1],
+            choice === "system" ? undefined : choice,
+            label + ": carried by the HTML itself",
+          );
+          assert.deepEqual(await pending(context), none, label);
+          if (delay) await context.unroute("**/_next/static/**/*.js", slow);
+          await page.close();
+        }
+      });
+    });
+
+  test("a choice made offline survives failed saves and reaches the server once", async () => {
     await withTraining({ colorScheme: "light" }, async (page, context) => {
-      await button(page, "Enable offline training").click();
-      await page.getByText("Available offline", { exact: true }).waitFor();
+      await enroll(page);
       await context.setOffline(true);
-      // The online page keeps a choice it cannot save.
+      // The online page keeps a choice it cannot save, and retries on return.
       await button(page, "Settings").click();
-      await page.locator(".settings-panel").getByText("Dark").click();
+      await choose(page, "dark");
       assert.equal(await background(page), navy);
-      const pending = (target) =>
-        target.evaluate(
-          () =>
-            JSON.stringify(
-              JSON.parse(localStorage.getItem("cubecore-offline-preferences"))
-                .pending,
-            ) ?? null,
-        );
-      assert.equal(await pending(page), '{"theme":"dark"}');
+      assert.deepEqual(await pending(context), ["dark", undefined]);
+      await context.setOffline(false);
+      await eventually(async () => (await cookies(context))["cc-theme"], "dark");
+      assert.deepEqual(await pending(context), none);
       await page.close();
 
-      const offline = await context.newPage();
-      const launch = await offline.goto(app.url + "/training");
-      assert.equal(launch.fromServiceWorker(), true);
-      await button(offline, "Settings").click();
-      assert.equal(await background(offline), navy);
-      await offline.locator(".settings-panel").getByText("Português").click();
-      await button(offline, "Fechar").waitFor();
-      assert.equal(await pending(offline), '{"locale":"pt-BR","theme":"dark"}');
-      assert.equal((await cookies(context))["cc-theme"], undefined);
+      const shell = await openShell(context);
+      assert.equal(await background(shell), navy);
+      await choose(shell, "light");
+      await shell.locator(".settings-panel").getByText("Português").click();
+      await button(shell, "Fechar").waitFor();
+      assert.deepEqual(await pending(context), ["light", "pt-BR"]);
 
+      let refused = 0;
+      const refuse = (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        refused++;
+        return route.abort();
+      };
+      await context.route("**/training", refuse);
       await context.setOffline(false);
-      await offline.reload();
+      for (let visit = 1; visit <= 2; visit++) {
+        await shell.goto(app.url + "/training");
+        await button(shell, "Configurações").waitFor();
+        await eventually(async () => refused, visit);
+        assert.equal(await background(shell), white);
+        assert.deepEqual(await pending(context), ["light", "pt-BR"]);
+        assert.equal((await cookies(context))["cc-theme"], "dark");
+      }
+      // The sign-in page honors the choice before any save succeeds.
+      const login = await context.newPage();
+      await login.goto(app.url + "/login");
+      assert.equal(await background(login), white);
+      assert.equal(await login.locator("html").getAttribute("lang"), "pt-BR");
+      await login.close();
+
+      await context.unroute("**/training", refuse);
+      await shell.reload();
+      await eventually(async () => (await cookies(context))["cc-theme"], "light");
+      assert.equal((await cookies(context))["cc-locale"], "pt-BR");
+      await eventually(async () => (await pending(context)).join(), ",");
+    });
+  });
+
+  test("the newest choice wins over an older pending one", async () => {
+    await withTraining({ colorScheme: "light" }, async (page, context) => {
+      await enroll(page);
+      await page.close();
+      const shell = await openShell(context);
+      await choose(shell, "dark");
+      await shell.locator(".settings-panel").getByText("Português").click();
+      await button(shell, "Fechar").waitFor();
+      await context.setOffline(false);
+      // Changed again on the sign-in page before the Timer opens online.
+      await shell.goto(app.url + "/login");
+      assert.equal(await background(shell), navy);
+      await button(shell, toEnglish).click();
+      await until(shell, "en");
+      assert.deepEqual(await pending(context), ["dark", undefined]);
+      await shell.goto(app.url + "/training");
+      await button(shell, "Settings").waitFor();
       await eventually(async () => (await cookies(context))["cc-theme"], "dark");
-      await eventually(async () => (await cookies(context))["cc-locale"], "pt-BR");
-      await eventually(() => pending(offline), null);
-      await button(offline, "Configurações").waitFor();
-      await offline.reload();
-      assert.equal(await offline.locator("html").getAttribute("data-theme"), "dark");
-      assert.equal(await background(offline), navy);
+      assert.equal((await cookies(context))["cc-locale"], "en");
+      assert.equal(await shell.locator("html").getAttribute("lang"), "en");
+
+      // A second choice while the first is still being saved.
+      const held = [];
+      const hold = (route) =>
+        route.request().method() === "POST"
+          ? void held.push(route)
+          : route.fallback();
+      await context.route("**/training", hold);
+      await button(shell, "Settings").click();
+      await choose(shell, "light");
+      await eventually(async () => held.length, 1);
+      await choose(shell, "system");
+      await held[0].continue();
+      await eventually(async () => held.length, 2);
+      assert.equal((await cookies(context))["cc-theme"], "light");
+      await eventually(async () => (await pending(context))[0], "system");
+      await held[1].continue();
+      await eventually(async () => (await cookies(context))["cc-theme"], "system");
+      assert.deepEqual(await pending(context), none);
+      assert.equal(await background(shell), white);
+      await context.unroute("**/training", hold);
     });
   });
 });

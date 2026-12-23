@@ -5,6 +5,12 @@ export const themes = ["system", "light", "dark"] as const;
 export type Theme = (typeof themes)[number];
 export type Preferences = { locale: Locale; theme: Theme };
 
+/** Cookies for choices the server has not stored yet. Newer than `cc-*`. */
+export const pendingCookie = {
+  locale: "cc-pending-locale",
+  theme: "cc-pending-theme",
+} as const;
+
 export function isLocale(value: unknown): value is Locale {
   return locales.some((locale) => locale === value);
 }

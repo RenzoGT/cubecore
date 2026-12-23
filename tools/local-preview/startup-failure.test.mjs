@@ -35,11 +35,13 @@ test(
           timeout: 195_000,
         }),
         (error) =>
-          error.code === 1 && /localserver_test\.go/u.test(error.stderr),
+          error.code === 1 &&
+          JSON.parse(error.stderr).category === "fixture" &&
+          /localserver_test\.go/u.test(error.stderr),
       );
-      assert.match(
-        (await exec(process.execPath, [cli, "status"])).stdout,
-        /stopped/u,
+      assert.deepEqual(
+        JSON.parse((await exec(process.execPath, [cli, "status"])).stdout),
+        { state: "stopped" },
       );
       const reclaim = createServer();
       assert.equal(await listen(reclaim, port), port);

@@ -5,6 +5,7 @@ import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { fetchLocal, listen, loopback, secret } from "./http.mjs";
+import { PreviewError } from "./diagnostics.mjs";
 import { pnpm } from "./processes.mjs";
 
 const win = process.platform === "win32";
@@ -21,7 +22,8 @@ const dbKeys = [
 
 export function checkConfiguration(env = process.env) {
   if (dbKeys.some((name) => env[name])) {
-    throw new Error(
+    throw new PreviewError(
+      "configuration",
       "Unset database URL overrides. The preview always creates its own PostgreSQL cluster.",
     );
   }
@@ -39,20 +41,30 @@ export function toolPaths(env = process.env) {
 
 export async function diagnose(root, tools, run) {
   if (process.versions.node.split(".")[0] !== "24")
-    throw new Error("Node 24 is required.");
+    throw new PreviewError("version", "Node 24 is required.");
   const [pnpmCommand, pnpmArgs] = pnpm(["--version"]);
   const pnpmVersion = await run("pnpm version", pnpmCommand, pnpmArgs, {
     cwd: root,
   });
   if (pnpmVersion.trim() !== "9.11.0")
-    throw new Error("pnpm 9.11.0 is required.");
+    throw new PreviewError("version", "pnpm 9.11.0 is required.");
   const go = await run("Go toolchain", tools.go, ["version"], {
     cwd: apiModule(root),
     env: { GOWORK: "off" },
   });
   const postgres = await run("PostgreSQL", tools.pg("postgres"), ["--version"]);
-  if (!/PostgreSQL\) 17\./u.test(postgres))
-    throw new Error("PostgreSQL 17 is required.");
+  const goVersion =
+    /^go version (go\d+\.\d+(?:\.\d+)? [a-z0-9]+\/[a-z0-9]+)$/u.exec(go.trim());
+  if (!goVersion)
+    throw new PreviewError(
+      "version",
+      "The Go toolchain version could not be identified.",
+    );
+  const pgVersion = /^postgres \(PostgreSQL\) (17\.\d+)(?: |$)/u.exec(
+    postgres.trim(),
+  );
+  if (!pgVersion)
+    throw new PreviewError("version", "PostgreSQL 17 is required.");
   await Promise.all(
     ["initdb", "pg_ctl"].map((name) =>
       run(name, tools.pg(name), ["--version"]),
@@ -61,8 +73,8 @@ export async function diagnose(root, tools, run) {
   return {
     node: process.version,
     pnpm: pnpmVersion.trim(),
-    go: go.trim(),
-    postgres: postgres.trim(),
+    go: goVersion[1],
+    postgres: pgVersion[1],
   };
 }
 
@@ -78,13 +90,19 @@ async function waitFor(child, label, timeout, probe) {
   while (Date.now() < deadline) {
     if (!child.running) {
       await child.check();
-      throw new Error(`${label} stopped before it was ready.`);
+      throw new PreviewError(
+        "command-failed",
+        `${label} stopped before it was ready.`,
+      );
     }
     const found = await probe();
     if (found) return found;
     await delay(150);
   }
-  throw new Error(`${label} did not become ready before the timeout.`);
+  throw new PreviewError(
+    "timeout",
+    `${label} did not become ready before the timeout.`,
+  );
 }
 
 export async function startDatabase(dir, tools, run, launch) {
@@ -141,7 +159,8 @@ export async function startDatabase(dir, tools, run, launch) {
 export function replaceOnce(source, original, replacement) {
   const offset = source.indexOf(original);
   if (offset < 0 || source.indexOf(original, offset + original.length) >= 0) {
-    throw new Error(
+    throw new PreviewError(
+      "fixture",
       "The checked-in harness no longer matches the preview adapter.",
     );
   }
@@ -174,12 +193,18 @@ export async function compileApi(root, dir, tools, run) {
   const adapted = join(dir, "localserver_test.go");
   const overlay = join(dir, "go-overlay.json");
   const exe = join(dir, "local-integration" + suffix);
-  await writeFile(
-    adapted,
-    privateGoControl(
-      (await readFile(original, "utf8")).replaceAll("\r\n", "\n"),
-    ),
-  );
+  let source;
+  try {
+    source = await readFile(original, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT")
+      throw new PreviewError(
+        "fixture",
+        "The Go test fixture localserver_test.go is missing.",
+      );
+    throw error;
+  }
+  await writeFile(adapted, privateGoControl(source.replaceAll("\r\n", "\n")));
   await writeFile(
     overlay,
     JSON.stringify({ Replace: { [original]: adapted } }),
@@ -286,7 +311,10 @@ export async function stageWorkspace(root, dir, run) {
     await run("pnpm store path", storeCommand, storeArgs, { cwd: root })
   ).trim();
   if (!isAbsolute(store) || basename(store) !== "v3")
-    throw new Error("pnpm did not report an absolute v3 store path.");
+    throw new PreviewError(
+      "package-cache",
+      "pnpm did not report an absolute v3 store path.",
+    );
   const userConfig = join(dir, "npmrc");
   await writeFile(userConfig, "", { flag: "wx", mode: 0o600 });
   const [command, args] = pnpm(["install", "--frozen-lockfile", "--offline"]);

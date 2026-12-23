@@ -1,19 +1,106 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { request } from "node:http";
+import { createConnection } from "node:net";
 import { pipeline } from "node:stream";
+import { PreviewError } from "./diagnostics.mjs";
 
 export const loopback = "127.0.0.1";
 export const secret = () => randomBytes(24).toString("hex");
 export const publicOrigin = (port) => `http://localhost:${port}`;
 
-export function listen(server, port = 0) {
+export function listen(server, port = 0, host = loopback) {
   return new Promise((resolve, reject) => {
     server.once("error", reject);
-    server.listen({ host: loopback, port, exclusive: true }, () => {
+    server.listen({ host, port, exclusive: true }, () => {
       server.off("error", reject);
       resolve(server.address().port);
     });
   });
+}
+
+const ipv6Unavailable = new Set([
+  "EAFNOSUPPORT",
+  "EADDRNOTAVAIL",
+  "ENETUNREACH",
+  "EPROTONOSUPPORT",
+]);
+
+function occupied(port) {
+  return new PreviewError(
+    "port-in-use",
+    `Loopback port ${port} is already in use.`,
+  );
+}
+
+function checkPort(host, port) {
+  return new Promise((resolve, reject) => {
+    const socket = createConnection({ host, port });
+    const finish = (error) => {
+      socket.destroy();
+      if (error) reject(error);
+      else resolve();
+    };
+    const unknown = () =>
+      new PreviewError(
+        "port-check",
+        `Could not verify that loopback port ${port} is free.`,
+      );
+    socket.setTimeout(1_000, () => finish(unknown()));
+    socket.once("connect", () => finish(occupied(port)));
+    socket.once("error", (error) => {
+      if (
+        error.code === "ECONNREFUSED" ||
+        (host === "::1" && ipv6Unavailable.has(error.code))
+      )
+        finish();
+      else finish(unknown());
+    });
+  });
+}
+
+export async function listenPanel(makeServer, requestedPort) {
+  // Winsock may allow a more specific bind over a wildcard listener. Check
+  // both routes used by localhost before binding either listening socket.
+  if (requestedPort) {
+    await Promise.all(
+      [loopback, "::1"].map((host) => checkPort(host, requestedPort)),
+    );
+  }
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const ipv4 = makeServer();
+    const ipv6 = makeServer();
+    const servers = [ipv4, ipv6];
+    const close = () =>
+      Promise.all(
+        servers
+          .filter((server) => server.listening)
+          .map(
+            (server) =>
+              new Promise((resolve) => {
+                server.close(resolve);
+                server.closeAllConnections();
+              }),
+          ),
+      );
+    let port = requestedPort;
+    try {
+      port = await listen(ipv4, requestedPort);
+      // The OS selected the IPv4 port. Check that it can also be owned on IPv6.
+      if (!requestedPort) await checkPort("::1", port);
+      try {
+        await listen(ipv6, port, "::1");
+      } catch (error) {
+        if (!ipv6Unavailable.has(error.code)) throw error;
+      }
+      return { port, close };
+    } catch (error) {
+      await close();
+      const collision =
+        error.code === "EADDRINUSE" || error.category === "port-in-use";
+      if (!collision) throw error;
+      if (requestedPort || attempt === 4) throw occupied(port);
+    }
+  }
 }
 
 export function validRequest(req, origin) {

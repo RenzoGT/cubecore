@@ -19,7 +19,7 @@ import {
   fixtureIdentity,
   formChoice,
   json,
-  listen,
+  listenPanel,
   privateRequest,
   proxy,
   publicOrigin,
@@ -27,7 +27,7 @@ import {
   secret,
   validRequest,
 } from "./http.mjs";
-import { panel, panelCss, panelTheme } from "./panel.mjs";
+import { panel, panelTheme } from "./panel.mjs";
 import { environment, launch } from "./processes.mjs";
 import {
   checkConfiguration,
@@ -40,19 +40,30 @@ import {
   startWeb,
   toolPaths,
 } from "./services.mjs";
+import { diagnostic, PreviewError } from "./diagnostics.mjs";
 
 const script = fileURLToPath(import.meta.url);
-const root = await realpath(fileURLToPath(new URL("../..", import.meta.url)));
-const tempRoot = await realpath(tmpdir());
-const slot = join(
-  tempRoot,
-  "cubecore-preview-" +
-    createHash("sha256").update(root).digest("hex").slice(0, 16),
-);
-const descriptor = join(slot, "owner.json");
+let root, tempRoot, slot, descriptor;
 const adminPath = "/__preview/admin/";
 const csp =
   "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+
+async function locateWorkspace() {
+  root = await realpath(fileURLToPath(new URL("../..", import.meta.url)));
+  try {
+    tempRoot = await realpath(tmpdir());
+  } catch (error) {
+    if (error.code === "ENOENT")
+      throw new PreviewError(
+        "storage",
+        "The temporary directory does not exist.",
+      );
+    throw error;
+  }
+  const hash = createHash("sha256").update(root).digest("hex").slice(0, 16);
+  slot = join(tempRoot, `cubecore-preview-${hash}`);
+  descriptor = join(slot, "owner.json");
+}
 
 function send(message) {
   if (process.connected) process.send(message, () => {});
@@ -64,7 +75,10 @@ async function removeOwned(dir, closeGateway) {
     !/^cubecore-preview-[a-f\d]{16}$/u.test(basename(dir)) ||
     (await realpath(dir)) !== dir
   )
-    throw new Error("Preview cleanup path failed ownership checks.");
+    throw new PreviewError(
+      "ownership",
+      "Preview cleanup path failed ownership checks.",
+    );
   const remove = (path) =>
     rm(path, {
       recursive: true,
@@ -83,7 +97,9 @@ async function removeOwned(dir, closeGateway) {
 }
 
 async function supervise(requestedPort) {
+  await locateWorkspace();
   let gateway;
+  let panelCss;
   let owned = false;
   let origin;
   let web;
@@ -102,7 +118,7 @@ async function supervise(requestedPort) {
   const failedFixtures = [];
 
   function service(name, command, args, options) {
-    if (shutdown) throw new Error("Preview is stopping.");
+    if (shutdown) throw new PreviewError("interrupted", "Preview is stopping.");
     const child = launch(name, command, args, options);
     children.add(child);
     void child.done.then(() => children.delete(child));
@@ -115,19 +131,14 @@ async function supervise(requestedPort) {
   function stop() {
     shutdown ??= (async () => {
       state = "stopping";
+      stage = "Stopping owned services and removing temporary files";
       await go?.stop();
       for (const child of [...children].reverse()) await child.stop();
       await Promise.allSettled([boot]);
       await Promise.allSettled(
         Object.values(fixtures).map((fixture) => fixture.close()),
       );
-      const closeGateway = async () => {
-        if (!gateway?.listening) return;
-        await new Promise((resolve) => {
-          gateway.close(resolve);
-          gateway.closeAllConnections();
-        });
-      };
+      const closeGateway = () => gateway?.close();
       if (owned) await removeOwned(slot, closeGateway);
       else await closeGateway();
     })();
@@ -140,8 +151,8 @@ async function supervise(requestedPort) {
       stage,
       panel: origin,
       training: state === "ready" ? origin + "/training" : null,
-      feed: fixtures.feed?.url ?? null,
-      composer: fixtures.composer?.url ?? null,
+      feed: state === "ready" ? (fixtures.feed?.url ?? null) : null,
+      composer: state === "ready" ? (fixtures.composer?.url ?? null) : null,
       community: "unavailable",
       unavailableFixtures: failedFixtures,
       goChecks: goChecks.state,
@@ -164,7 +175,10 @@ async function supervise(requestedPort) {
       if (req.method === "GET") return json(res, 200, goChecks);
       if (req.method !== "POST") return reply(res, 405, "");
       if (state !== "ready")
-        return json(res, 409, { error: "Go checks require a ready preview." });
+        return json(res, 409, {
+          category: "not-ready",
+          error: "Go checks require a ready preview.",
+        });
       if (goChecks.state === "running") return json(res, 202, goChecks);
       goChecks.state = "running";
       goChecks.results = {};
@@ -181,7 +195,7 @@ async function supervise(requestedPort) {
             await run(name, tools.go, [command, "./..."], { cwd, env });
             goChecks.results[name] = "passed";
           } catch (error) {
-            goChecks.results[name] = error.message;
+            goChecks.results[name] = diagnostic(error);
           }
         }
         goChecks.state = "complete";
@@ -196,7 +210,12 @@ async function supervise(requestedPort) {
       return reply(
         res,
         200,
-        panel({ state, fixtures, theme, logo: Boolean(web) }),
+        panel({
+          state,
+          fixtures: state === "ready" ? fixtures : {},
+          theme,
+          logo: Boolean(web),
+        }),
         "text/html; charset=utf-8",
       );
     }
@@ -240,30 +259,26 @@ async function supervise(requestedPort) {
   async function bootstrap() {
     await mkdir(slot, { mode: 0o700 });
     owned = true;
-    gateway = createServer(
-      { requestTimeout: 20_000, headersTimeout: 8_000 },
-      (req, res) => {
-        void request(req, res).catch(() => {
-          if (!res.headersSent)
-            reply(res, 503, "Prévia temporariamente indisponível.");
-          else res.destroy();
-        });
-      },
-    );
-    try {
-      origin = publicOrigin(await listen(gateway, requestedPort));
-    } catch (error) {
-      if (error.code === "EADDRINUSE")
-        throw new Error(`Loopback port ${requestedPort} is already in use.`);
-      throw error;
-    }
+    panelCss = await readFile(new URL("./panel.css", import.meta.url), "utf8");
+    const makeGateway = () =>
+      createServer(
+        { requestTimeout: 20_000, headersTimeout: 8_000 },
+        (req, res) => {
+          void request(req, res).catch(() => {
+            if (!res.headersSent)
+              reply(res, 503, "Prévia temporariamente indisponível.");
+            else res.destroy();
+          });
+        },
+      );
+    gateway = await listenPanel(makeGateway, requestedPort);
+    origin = publicOrigin(gateway.port);
     await writeFile(descriptor, JSON.stringify({ origin, token }), {
       flag: "wx",
       mode: 0o600,
     });
     stage = "Checking dependencies";
-    const versions = await diagnose(root, tools, run);
-    send({ progress: versions });
+    await diagnose(root, tools, run);
     stage = "Initializing disposable PostgreSQL 17";
     database = await startDatabase(slot, tools, run, service);
     stage = "Compiling the Go integration test";
@@ -288,7 +303,10 @@ async function supervise(requestedPort) {
     if (shutdown) return;
     for (const child of [database.child, go.child, web.child]) {
       if (!child.running)
-        throw new Error("A required service exited during startup.");
+        throw new PreviewError(
+          "command-failed",
+          "A required service exited during startup.",
+        );
       void child.done.then(() => {
         if (!shutdown)
           void stop().catch(() => {
@@ -325,20 +343,30 @@ async function supervise(requestedPort) {
   boot = bootstrap();
   try {
     await boot;
-    if (state === "ready") send({ ready: describe() });
-    else send({ error: "Preview stopped during startup." });
+    if (state !== "ready")
+      throw new PreviewError("interrupted", "Preview stopped during startup.");
+    send({ ready: describe() });
   } catch (error) {
-    const message =
-      error.code === "EEXIST" && !owned
-        ? "A preview already owns this checkout. Use status or stop."
-        : error.message;
+    const result = shutdown
+      ? new PreviewError("interrupted", "Preview stopped during startup.")
+      : error.code === "EEXIST" && !owned
+        ? new PreviewError(
+            "ownership",
+            "A preview already owns this checkout. Use status or stop.",
+          )
+        : error;
     try {
       await stop();
     } catch {
-      send({ error: `${message} Preview cleanup failed.` });
+      send({
+        failure: {
+          category: "cleanup",
+          error: "Preview cleanup failed. See ownership recovery in README.md.",
+        },
+      });
       return;
     }
-    send({ error: message });
+    send({ failure: diagnostic(result) });
   } finally {
     if (process.connected) process.disconnect();
   }
@@ -351,13 +379,19 @@ async function owner() {
     try {
       value = JSON.parse(data);
     } catch {
-      throw new Error("Invalid preview ownership descriptor.");
+      throw new PreviewError(
+        "ownership",
+        "Invalid preview ownership descriptor.",
+      );
     }
     if (
-      !/^http:\/\/localhost:\d{1,5}$/u.test(value.origin) ||
+      !/^http:\/\/localhost:\d{1,5}$/u.test(value?.origin) ||
       !/^[a-f\d]{48}$/u.test(value.token)
     ) {
-      throw new Error("Invalid preview ownership descriptor.");
+      throw new PreviewError(
+        "ownership",
+        "Invalid preview ownership descriptor.",
+      );
     }
     return value;
   } catch (error) {
@@ -380,15 +414,22 @@ function launchSupervisor(port) {
     });
     child.on("error", reject);
     child.on("message", (message) => {
-      if (message.progress) console.log(message.progress);
-      if (message.error) reject(new Error(message.error));
+      if (message.failure)
+        reject(
+          new PreviewError(message.failure.category, message.failure.error),
+        );
       if (message.ready) {
         child.unref();
         resolveStart(message.ready);
       }
     });
     child.on("exit", () =>
-      reject(new Error("Preview supervisor exited during startup.")),
+      reject(
+        new PreviewError(
+          "command-failed",
+          "Preview supervisor exited during startup.",
+        ),
+      ),
     );
   });
 }
@@ -412,28 +453,33 @@ export async function main(args) {
       Number(value) <= 65535
     )
   )
-    throw new Error("Invalid arguments. See --help.");
+    throw new PreviewError("usage", "Invalid arguments. See --help.");
   if (command === "diagnose" || command === "start") checkConfiguration();
+  await locateWorkspace();
   if (command === "diagnose")
-    return console.log(
+    return print(
       await diagnose(root, toolPaths(), (name, exe, argv, options) =>
         launch(name, exe, argv, options).check(),
       ),
     );
   if (command === "start")
-    return console.log(await launchSupervisor(value ? Number(value) : 0));
+    return print(await launchSupervisor(value ? Number(value) : 0));
   if (!["status", "stop", "go-check"].includes(command))
-    throw new Error("Unknown command. See --help.");
+    throw new PreviewError("usage", "Unknown command. See --help.");
   const current = await owner();
   if (!current) {
     if (command === "go-check")
-      throw new Error("Start the preview before running Go checks.");
+      throw new PreviewError(
+        "not-ready",
+        "Start the preview before running Go checks.",
+      );
     // The directory can exist briefly before the supervisor publishes its listener.
     if (await realpath(slot).catch(() => null))
-      throw new Error(
+      throw new PreviewError(
+        "ownership",
         "Preview is acquiring its listener or has stale ownership state.",
       );
-    return console.log("Preview is stopped.");
+    return print({ state: "stopped" });
   }
   async function control(method) {
     const response = await fetch(current.origin + adminPath + command, {
@@ -443,19 +489,21 @@ export async function main(args) {
       signal: AbortSignal.timeout(5_000),
     }).catch(() => null);
     if (!response)
-      throw new Error(
+      throw new PreviewError(
+        "ownership",
         "The recorded supervisor is unreachable. See stale ownership recovery in README.md.",
       );
     if (response.headers.get("content-type") !== "application/json")
-      throw new Error(
+      throw new PreviewError(
+        "ownership",
         "The recorded listener did not answer as the preview supervisor.",
       );
-    const payload = await response.json();
     if (!response.ok)
-      throw new Error(
-        payload.error ?? "The preview refused the control request.",
+      throw new PreviewError(
+        "not-ready",
+        "The preview refused the control request. Check status.",
       );
-    return payload;
+    return response.json();
   }
   let result = await control(command === "status" ? "GET" : "POST");
   if (command === "go-check") {
@@ -465,21 +513,28 @@ export async function main(args) {
       result = await control("GET");
     }
     if (result.state !== "complete")
-      throw new Error("Go checks have not completed.");
+      throw new PreviewError("timeout", "Go checks have not completed.");
     if (Object.values(result.results).some((value) => value !== "passed"))
       process.exitCode = 1;
     result = result.results;
   }
-  console.log(JSON.stringify(result, null, 2));
   if (command === "stop") {
     const deadline = Date.now() + 180_000;
     while (await realpath(slot).catch(() => null)) {
       if (Date.now() >= deadline)
-        throw new Error("Preview shutdown has not completed. Check status.");
+        throw new PreviewError(
+          "timeout",
+          "Preview shutdown has not completed. Check status.",
+        );
       await delay(150);
     }
-    console.log("Preview stopped and its temporary workspace was removed.");
+    result = { state: "stopped" };
   }
+  print(result);
+}
+
+function print(value) {
+  console.log(JSON.stringify(value, null, 2));
 }
 
 if (
@@ -492,7 +547,7 @@ if (
       await supervise(Number(args[1]));
     else await main(args);
   } catch (error) {
-    console.error(error.message);
+    console.error(JSON.stringify(diagnostic(error)));
     process.exitCode = 1;
   }
 }

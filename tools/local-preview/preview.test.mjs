@@ -1,23 +1,47 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import {
   fixtureIdentity,
   formChoice,
   listen,
+  listenPanel,
   privateRequest,
   validRequest,
 } from "./http.mjs";
 import { panel, panelTheme } from "./panel.mjs";
 import { environment } from "./processes.mjs";
 import { checkConfiguration, replaceOnce } from "./services.mjs";
+import { commandFailure, diagnostic } from "./diagnostics.mjs";
 
 const exec = promisify(execFile);
 const cli = fileURLToPath(new URL("./preview.mjs", import.meta.url));
 const origin = "http://localhost:43210";
+
+async function slotFor(root) {
+  const hash = createHash("sha256")
+    .update(await realpath(root))
+    .digest("hex")
+    .slice(0, 16);
+  return join(await realpath(tmpdir()), `cubecore-preview-${hash}`);
+}
 
 test("gateway validates the exact host, origin, method, and request target", () => {
   const req = {
@@ -219,21 +243,185 @@ test("synthetic login follows the official transaction and relays only the final
   }
 });
 
-test("an occupied requested port leaves the unrelated listener untouched", async () => {
-  const server = createServer((_, res) => res.end("other listener"));
-  const port = await listen(server);
+test("diagnostics classify failures using fixed text and exclude the tool's output", () => {
+  const sensitive = "synthetic-raw-password postgres://example.test/";
+  const cases = [
+    [
+      "PostgreSQL initdb",
+      "missing postgresql.conf.sample",
+      "postgres-installation",
+    ],
+    ["go test ./...", "offline-grant-vectors.json is stale", "go-fixture"],
+    [
+      "Isolated pnpm install",
+      "ERR_PNPM_NO_OFFLINE_TARBALL_FOUND",
+      "package-cache",
+    ],
+    ["Next build", "ERR_PNPM_TOKEN_SHOULD_NOT_BE_PRINTED", "command-failed"],
+  ];
+  for (const [name, output, category] of cases) {
+    const result = diagnostic(
+      commandFailure(name, { code: 1 }, `${output}\n${sensitive}`),
+    );
+    assert.equal(result.category, category);
+    assert.doesNotMatch(result.error, /synthetic|TOKEN|example\.test/u);
+  }
+  assert.doesNotMatch(
+    diagnostic(new Error(sensitive)).error,
+    /synthetic|example\.test/u,
+  );
+});
+
+test("an unavailable temporary directory produces a safe JSON diagnostic", async () => {
+  const missing = join(tmpdir(), `synthetic-private-${process.pid}`, "missing");
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([key]) => !/^(temp|tmp|tmpdir)$/iu.test(key),
+    ),
+  );
+  await assert.rejects(
+    exec(process.execPath, [cli, "status"], {
+      env: { ...env, TEMP: missing, TMP: missing, TMPDIR: missing },
+    }),
+    (error) => {
+      assert.equal(error.code, 1);
+      assert.equal(JSON.parse(error.stderr).category, "storage");
+      assert.doesNotMatch(
+        error.stderr,
+        /synthetic-private|ENOENT|node:internal/u,
+      );
+      return true;
+    },
+  );
+});
+
+test("automatic panel allocation serves only numeric loopback sockets for localhost", async () => {
+  const hosts = [];
+  const panel = await listenPanel(() => {
+    const server = createServer((_, res) => res.end("preview fixture"));
+    server.on("listening", () => hosts.push(server.address().address));
+    return server;
+  }, 0);
   try {
-    await assert.rejects(
-      exec(process.execPath, [cli, "start", "--port", String(port)]),
-      (error) => error.code === 1 && /already in use/u.test(error.stderr),
-    );
-    const response = await fetch(`http://127.0.0.1:${port}`);
-    assert.equal(await response.text(), "other listener");
-    assert.match(
-      (await exec(process.execPath, [cli, "status"])).stdout,
-      /stopped/u,
-    );
+    assert.ok(panel.port > 0);
+    assert.equal(hosts[0], "127.0.0.1");
+    assert.ok(hosts.length <= 2);
+    for (const host of hosts) {
+      assert.ok(["127.0.0.1", "::1"].includes(host));
+      const url = `http://${host === "::1" ? "[::1]" : host}:${panel.port}`;
+      assert.equal(await (await fetch(url)).text(), "preview fixture");
+    }
   } finally {
-    server.close();
+    await panel.close();
+  }
+});
+
+for (const [host, target] of [
+  ["127.0.0.1", "127.0.0.1"],
+  ["0.0.0.0", "127.0.0.1"],
+  ["::1", "[::1]"],
+  ["::", "[::1]"],
+]) {
+  test(`requested port respects an existing ${host} listener`, async (t) => {
+    const server = createServer((_, res) => {
+      res.writeHead(202, { "X-Fixture-Owner": "original" });
+      res.end("original fixture response");
+    });
+    let port;
+    try {
+      port = await listen(server, 0, host);
+    } catch (error) {
+      if (
+        host.includes(":") &&
+        ["EAFNOSUPPORT", "EADDRNOTAVAIL", "EPROTONOSUPPORT"].includes(
+          error.code,
+        )
+      ) {
+        return t.skip("IPv6 is unavailable on this host");
+      }
+      throw error;
+    }
+    const slot = await slotFor(
+      fileURLToPath(new URL("../..", import.meta.url)),
+    );
+    async function original() {
+      const response = await fetch(`http://${target}:${port}`, {
+        signal: AbortSignal.timeout(1_500),
+      });
+      assert.equal(response.status, 202);
+      assert.equal(response.headers.get("x-fixture-owner"), "original");
+      assert.equal(await response.text(), "original fixture response");
+    }
+    try {
+      await assert.rejects(stat(slot), { code: "ENOENT" });
+      await original();
+      let done = false;
+      const attempt = assert
+        .rejects(
+          exec(process.execPath, [cli, "start", "--port", String(port)], {
+            timeout: 8_000,
+            env: { ...process.env, PREVIEW_GO: join(slot, "missing-go") },
+          }),
+          (error) => {
+            assert.equal(error.code, 1);
+            assert.equal(error.stdout, "");
+            assert.equal(JSON.parse(error.stderr).category, "port-in-use");
+            return true;
+          },
+        )
+        .finally(() => {
+          done = true;
+        });
+      await Promise.all([
+        attempt,
+        (async () => {
+          do {
+            await original();
+            if (!done) await delay(5);
+          } while (!done);
+        })(),
+      ]);
+      await original();
+      assert.deepEqual(
+        JSON.parse((await exec(process.execPath, [cli, "status"])).stdout),
+        { state: "stopped" },
+      );
+      await assert.rejects(stat(slot), { code: "ENOENT" });
+    } finally {
+      server.close();
+    }
+  });
+}
+
+test("an unproven ownership directory is left intact for manual recovery", async () => {
+  const temp = await realpath(tmpdir());
+  const root = await mkdtemp(join(temp, "cubecore-ownership-test-"));
+  const launcher = join(root, "tools", "local-preview");
+  const slot = await slotFor(root);
+  let created = false;
+  try {
+    await cp(fileURLToPath(new URL(".", import.meta.url)), launcher, {
+      recursive: true,
+    });
+    await mkdir(slot);
+    created = true;
+    const sentinel = join(slot, "sentinel");
+    await writeFile(sentinel, "unproven owner", { flag: "wx" });
+    for (const command of ["start", "status", "stop"]) {
+      await assert.rejects(
+        exec(process.execPath, [join(launcher, "preview.mjs"), command]),
+        (error) => {
+          assert.equal(error.code, 1);
+          assert.equal(JSON.parse(error.stderr).category, "ownership");
+          return true;
+        },
+      );
+      assert.equal(await readFile(sentinel, "utf8"), "unproven owner");
+    }
+  } finally {
+    for (const dir of created ? [root, slot] : [root]) {
+      assert.equal(await realpath(dir), dir);
+      await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+    }
   }
 });

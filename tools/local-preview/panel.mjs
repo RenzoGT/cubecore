@@ -1,10 +1,3 @@
-import { readFile } from "node:fs/promises";
-
-export const panelCss = await readFile(
-  new URL("./panel.css", import.meta.url),
-  "utf8",
-);
-
 export function panelTheme(cookie) {
   return /(?:^|;\s*)cc-theme=(light|dark)(?:;|$)/u.exec(cookie ?? "")?.[1];
 }
@@ -40,6 +33,6 @@ ${
 <div class="cards">
 ${card("Feed", fixtures.feed, "Posts e vídeos de teste com navegação e reprodução locais.")}
 ${card("Rascunhos", fixtures.composer, "Compositor com rascunhos neste navegador e publicação simulada.", "lang=pt-BR")}
-<article><h2>Comunidade</h2><div class="state">Indisponível</div><p>O módulo aprovado ainda não está presente nesta revisão.</p></article>
+<article><h2>Comunidade</h2><div class="state">Indisponível</div><p>A prévia aguarda a integração de Comunidade.</p></article>
 </div></main></html>`;
 }

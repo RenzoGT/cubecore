@@ -1,8 +1,10 @@
 import { fork, spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { commandFailure, PreviewError } from "./diagnostics.mjs";
 
 const windows = process.platform === "win32";
 const script = fileURLToPath(import.meta.url);
@@ -76,41 +78,49 @@ export function launch(name, command, args, { cwd, env, postgres } = {}) {
       if (!result) {
         if (runner.connected && running) runner.send("stop", () => {});
         await done;
-        throw new Error(`${name} timed out.`);
+        throw new PreviewError("timeout", `${name} timed out.`);
       }
-      const { code, error } = result;
-      if (code !== 0) {
-        const pnpmCode = /\bERR_PNPM_[A-Z0-9_]+\b/u.exec(output)?.[0];
-        const hint =
-          error === "ENOENT"
-            ? "command missing from PATH"
-            : /EADDRINUSE|address already in use|could not bind/i.test(output)
-              ? "port already in use"
-              : /ECONNREFUSED|ENOTFOUND|ERR_PNPM_FETCH|proxyconnect/i.test(
-                    output,
-                  )
-                ? "dependency fetch failed"
-                : /access is denied|permission denied|EPERM/i.test(output)
-                  ? "access denied"
-                  : (pnpmCode ?? `exit ${code ?? "without a result"}`);
-        throw new Error(`${name} failed (${hint}).`);
-      }
+      if (result.code !== 0) throw commandFailure(name, result, output);
       return output;
     },
   };
 }
 
 async function runChild(spec) {
-  const child = spawn(spec.command, spec.args, {
+  // PostgreSQL keeps its directly owned process handle for the pg_ctl check.
+  const useJob = windows && !spec.postgres;
+  const jobScript = useJob
+    ? readFileSync(new URL("./windows-job.ps1", import.meta.url), "utf8")
+    : null;
+  const executable = useJob
+    ? join(
+        process.env.SystemRoot ?? "C:\\Windows",
+        "System32",
+        "WindowsPowerShell",
+        "v1.0",
+        "powershell.exe",
+      )
+    : spec.command;
+  const args = useJob
+    ? ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", jobScript]
+    : spec.args;
+  const child = spawn(executable, args, {
     cwd: spec.cwd,
     env: spec.env,
     detached: !windows,
     windowsHide: true,
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: [useJob ? "pipe" : "ignore", "pipe", "pipe"],
   });
+  if (useJob) {
+    child.stdin.on("error", () => {});
+    child.stdin.end(
+      JSON.stringify({ executable: spec.command, arguments: spec.args }),
+    );
+  }
   let stopping = false;
   let spawnError;
   let exited = false;
+  let jobTail = "";
   function send(message) {
     if (process.connected) process.send(message, () => {});
   }
@@ -120,12 +130,24 @@ async function runChild(spec) {
     });
     child.on("close", (code) => {
       exited = true;
+      if (useJob && !spawnError) {
+        if (code === 125 && jobTail.includes("CUBECORE_PREVIEW_JOB_FAILED"))
+          spawnError = "WINDOWS_JOB";
+        if (code === 126 && jobTail.includes("CUBECORE_PREVIEW_SPAWN_MISSING"))
+          spawnError = "ENOENT";
+        if (code === 126 && jobTail.includes("CUBECORE_PREVIEW_SPAWN_DENIED"))
+          spawnError = "EACCES";
+      }
       send({ result: { code, error: spawnError } });
       resolve();
     });
   });
   for (const stream of [child.stdout, child.stderr]) {
-    stream.on("data", (bytes) => send({ output: bytes.toString() }));
+    stream.on("data", (bytes) => {
+      if (useJob && stream === child.stderr)
+        jobTail = (jobTail + bytes).slice(-256);
+      send({ output: bytes.toString() });
+    });
   }
   function signal(type) {
     try {

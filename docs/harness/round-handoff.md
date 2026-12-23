@@ -28,3 +28,17 @@ These drafts are submissions. Author test reports do not establish integration r
 - Use a stable UUID for the lesson reference and a separate human-readable slug. Require access revalidation for restricted content. Review the lesson text before publication.
 - Offer continuation only for a reliably matched import session. Confirm penalty changes individually and preserve conflicting local edits. Review new training contract requirements before writing any data.
 - Compare processing duration against the actual lease boundary. Keep local encoding measurements separate from provider submission and completion. Do not select a vendor on the estimate alone.
+
+## While WEB4-INT runs
+
+[First slice #62](https://github.com/RenzoGT/cubecore/pull/62) at eca6720 is in progress. Await the final submission. The other branches can proceed independently.
+
+| Packet | Evidence or scope | Next action |
+| --- | --- | --- |
+| WEB-LOGIN-R1 | [Review #63](https://github.com/RenzoGT/cubecore/pull/63) at 0db4cec | Fix the first online paint and Windows fallback test on #54. Recheck training-app.tsx with #62 before integration |
+| DEV-PREVIEW-R1 | [Review #64](https://github.com/RenzoGT/cubecore/pull/64) at 8e78015 | Return the Windows port collision and lifecycle follow-ups to #58 |
+| BE5-LEARN-CONTRACT | docs/learn-contract-draft | Propose reviewed lessons, independent lookup, progress and guarded practice handoff under docs/harness/proposals/learn-v1/ |
+| TRAINING-V2-DRAFT | docs/training-v2-draft | Propose import, replay and conflict examples under docs/harness/proposals/training-v2/ |
+| DM-CONTRACT | docs/dm-contract-draft | Propose participant access, request policy and reporting examples under docs/harness/proposals/dm-v1/ |
+
+The last three are isolated proposals based on e7d0f12 with no live API changes. Reconcile with pending reviews before implementation. Retrieve the existing reports for #55, #56, #57, #59 and #60 from the original reviewers before assigning more work on those PRs.

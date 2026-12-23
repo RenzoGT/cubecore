@@ -1,0 +1,52 @@
+{
+  "owner": {
+    "visible": true,
+    "count": 22,
+    "unique": 22,
+    "allAccepted": true,
+    "anyPending": false,
+    "pages": 2,
+    "pageErrors": 0
+  },
+  "acceptedFollower": {
+    "visible": true,
+    "count": 22,
+    "unique": 22,
+    "allAccepted": true,
+    "anyPending": false,
+    "pages": 2,
+    "pageErrors": 0
+  },
+  "pendingRequester": {
+    "visible": false,
+    "count": 0,
+    "unique": 0,
+    "allAccepted": true,
+    "anyPending": false,
+    "pages": 0,
+    "pageErrors": 0
+  },
+  "ownerRequests": {
+    "count": 2,
+    "onlyPending": true
+  },
+  "afterRemoval": {
+    "visible": true,
+    "count": 21,
+    "unique": 21,
+    "allAccepted": true,
+    "anyPending": false,
+    "pages": 2,
+    "pageErrors": 0,
+    "removedAbsent": true
+  },
+  "removedFollowerView": {
+    "visible": false,
+    "count": 0,
+    "unique": 0,
+    "allAccepted": true,
+    "anyPending": false,
+    "pages": 0,
+    "pageErrors": 0
+  }
+}

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@repo/ui/button";
 import { Splash } from "@repo/ui/cube-loader";
@@ -267,9 +266,10 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
         <Brand />
         {ready && (
           <div className="training-actions">
-            <Link className="training-home-link" href="/feed">
+            {/* A plain link: this component also runs in the offline shell. */}
+            <a className="training-home-link" href={"/feed"}>
               {message.home}
-            </Link>
+            </a>
             {ready.access.mode === "ONLINE" && offline !== "ready" && (
               <Button variant="secondary" disabled={working} onClick={enroll}>
                 {message.enroll}
@@ -290,15 +290,20 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
           offline={offline}
           onSync={ready.onSync}
           syncReadOnly={!trainingWritesEnabled}
-          share={{
-            label: message.share,
-            // WEB4-INT: a private draft bound to the saved attempt. The
-            // composer requires sync and an explicit preview before publishing.
-            open: (attemptId) =>
-              window.location.assign(
-                "/compose/attempt/" + encodeURIComponent(attemptId),
-              ),
-          }}
+          share={
+            ready.access.mode === "ONLINE"
+              ? {
+                  label: message.share,
+                  // WEB4-INT: a private draft bound to the saved attempt. The
+                  // composer requires sync and an explicit preview before publishing.
+                  // Offered only online: the social routes have no offline shell.
+                  open: (attemptId) =>
+                    window.location.assign(
+                      "/compose/attempt/" + encodeURIComponent(attemptId),
+                    ),
+                }
+              : undefined
+          }
         />
       ) : (
         <main className="entry-main">

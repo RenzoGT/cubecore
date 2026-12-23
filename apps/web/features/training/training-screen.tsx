@@ -433,6 +433,7 @@ export function TrainingScreen({
       }
       marker.current = progress;
       setStatus(null);
+      setLastSaved(null);
       void store
         .update((data) => markCapture(data, progress))
         .catch(() => {
@@ -835,13 +836,17 @@ export function TrainingScreen({
             }
           />
         )}
-        {share && status === "saved" && lastSaved && (
-          <div className="training-actions">
-            <Button variant="secondary" onClick={() => share.open(lastSaved)}>
-              {share.label}
-            </Button>
-          </div>
-        )}
+        {share &&
+          // Stays after a penalty edit, which clears the save status.
+          (status === "saved" || status === null) &&
+          lastSaved &&
+          history.some(({ id }) => id === lastSaved) && (
+            <div className="training-actions">
+              <Button variant="secondary" onClick={() => share.open(lastSaved)}>
+                {share.label}
+              </Button>
+            </div>
+          )}
         {syncStatus && (
           <ActivityStatus
             state={

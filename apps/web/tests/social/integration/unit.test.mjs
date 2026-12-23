@@ -1,0 +1,237 @@
+// WEB4-INT unit tests: routes, change bus, server clock and adapters.
+//   node --test apps/web/tests/social/integration/unit.test.mjs
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  isHandle,
+  isOpaqueId,
+  parseRoute,
+  pathFor,
+  sectionOf,
+} from "../../../features/social/integration/routes.ts";
+import {
+  createChangeBus,
+  readChange,
+} from "../../../features/social/integration/changes.ts";
+import { createServerClock } from "../../../features/social/integration/server-clock.ts";
+import {
+  createReceiptLog,
+  socialAdapters,
+} from "../../../features/social/integration/adapters.ts";
+
+const post = "5b0b6c1e-7d4f-4e55-9a7f-0c6a1d2b3c4d";
+const draft = "0f6a2b3c-4d5e-4f60-8a71-b2c3d4e5f607";
+
+test("every destination has one canonical path that parses back", () => {
+  const destinations = [
+    { kind: "feed", feedKind: "FOLLOWING" },
+    { kind: "feed", feedKind: "DISCOVERY" },
+    { kind: "feed", feedKind: "SAVED" },
+    { kind: "post", postId: post },
+    { kind: "edit", postId: post },
+    { kind: "profile", handle: "ada_99" },
+    { kind: "requests" },
+    { kind: "drafts" },
+    { kind: "composer" },
+    { kind: "composer", draftId: draft },
+    { kind: "composer", attemptId: draft },
+  ];
+  for (const destination of destinations) {
+    const path = pathFor(destination);
+    assert.ok(path, JSON.stringify(destination));
+    assert.deepEqual(parseRoute(path.split("/").filter(Boolean)), destination);
+  }
+  assert.equal(pathFor({ kind: "timer" }), "/training");
+});
+
+test("unsafe identifiers and non-canonical paths are rejected", () => {
+  const bad = [
+    ["post", post.toUpperCase()],
+    ["post", "00000000-0000-0000-0000-000000000000"],
+    ["post", "../training"],
+    ["post", post, "comments"],
+    ["profile", "Ada"],
+    ["profile", "a".repeat(25)],
+    ["profile", "ada", "extra"],
+    ["compose", "draft", "javascript:alert(1)"],
+    ["compose", "attempt"],
+    ["feed", "saved"],
+    ["feed", "discovery", "x"],
+    ["media", "view"],
+    ["training"],
+    [],
+  ];
+  for (const segments of bad)
+    assert.equal(parseRoute(segments), null, segments.join("/"));
+  assert.equal(pathFor({ kind: "post", postId: "https://evil.test" }), null);
+  assert.equal(pathFor({ kind: "profile", handle: "//evil" }), null);
+  assert.equal(pathFor({ kind: "composer", draftId: "" }), null);
+  assert.equal(isOpaqueId(post), true);
+  assert.equal(isHandle("ada_99"), true);
+  assert.equal(sectionOf({ kind: "requests" }), "profile");
+  assert.equal(sectionOf({ kind: "composer" }), "create");
+  assert.equal(sectionOf({ kind: "post", postId: post }), "home");
+});
+
+test("change messages keep only the three shapes with opaque IDs", () => {
+  assert.deepEqual(readChange({ kind: "session" }), { kind: "session" });
+  assert.deepEqual(readChange({ kind: "post", postId: post }), {
+    kind: "post",
+    postId: post,
+  });
+  assert.equal(readChange({ kind: "post", postId: post, body: "x" }), null);
+  assert.equal(readChange({ kind: "post", postId: "1" }), null);
+  assert.equal(readChange({ kind: "access" }), null);
+  assert.equal(readChange({ kind: "other" }), null);
+  assert.equal(readChange("post"), null);
+});
+
+test("local delivery is synchronous and other tabs get only same-member invalidations", async () => {
+  const viewer = "11111111-2222-4333-8444-555555555555";
+  const other = "66666666-7777-4888-9999-aaaaaaaaaaaa";
+  const here = createChangeBus(viewer);
+  const peer = createChangeBus(viewer);
+  const stranger = createChangeBus(other);
+  const local = [];
+  const remote = [];
+  const foreign = [];
+  here.subscribe((change) => local.push(change));
+  peer.subscribe((change) => remote.push(change));
+  stranger.subscribe((change) => foreign.push(change));
+  here.subscribe(() => {
+    throw new Error("a failing screen");
+  });
+  here.emit({ kind: "session" });
+  assert.deepEqual(local, [{ kind: "session" }]);
+  here.emit({ kind: "post", postId: post });
+  here.emit({ kind: "post", postId: post, caption: "private" });
+  assert.equal(local.length, 2);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.deepEqual(remote, [{ kind: "post", postId: post }]);
+  assert.deepEqual(foreign, []);
+  here.close();
+  here.emit({ kind: "post", postId: post });
+  assert.equal(local.length, 2);
+  peer.close();
+  stranger.close();
+});
+
+function fakeClock({ date, device = 0 }) {
+  let mono = 1000;
+  let wall = device;
+  const calls = [];
+  const clock = createServerClock({
+    monotonic: () => mono,
+    deviceNow: () => wall,
+    fetch: async (path, init) => {
+      calls.push({ path, credentials: init.credentials, cache: init.cache });
+      mono += 40;
+      wall += 40;
+      if (date === null) return new Response(null, { status: 503 });
+      return new Response(null, { status: 200, headers: { Date: date } });
+    },
+  });
+  return {
+    clock,
+    calls,
+    advance(ms, { sleep = 0 } = {}) {
+      mono += ms;
+      wall += ms + sleep;
+    },
+  };
+}
+
+test("server time is an upper bound from the Date header, never device time", async () => {
+  const server = Date.parse("2026-12-23T05:00:00Z");
+  // Device clock 120 s behind the server.
+  const fake = fakeClock({
+    date: new Date(server).toUTCString(),
+    device: server - 120_000,
+  });
+  const { clock, calls } = fake;
+  assert.equal(clock.ready(), false);
+  await clock.sync();
+  assert.deepEqual(calls, [
+    { path: "/server-clock", credentials: "omit", cache: "no-store" },
+  ]);
+  const now = clock.now();
+  assert.ok(now >= server && now <= server + 1000 + 40, String(now - server));
+  await clock.sync();
+  assert.equal(calls.length, 1, "a fresh sample is reused");
+  // A 60 s grant issued now is 60 s away in server time, not 180 s.
+  const deadline = new Date(server + 60_000).toISOString();
+  const device = Date.parse(clock.toDevice(deadline));
+  const remaining = device - (server - 120_000 + 40);
+  assert.ok(remaining <= 60_000 && remaining >= 58_900, String(remaining));
+  fake.advance(30_000);
+  assert.ok(clock.now() >= server + 30_000);
+});
+
+test("device sleep moves the estimate later, and resume forces a sample", async () => {
+  const server = Date.parse("2026-12-23T05:00:00Z");
+  const fake = fakeClock({
+    date: new Date(server).toUTCString(),
+    device: server,
+  });
+  await fake.clock.sync();
+  const before = fake.clock.now();
+  // Monotonic time stood still for 90 s of device time (suspended tab).
+  fake.advance(1000, { sleep: 90_000 });
+  assert.ok(fake.clock.now() - before >= 91_000);
+  fake.advance(5 * 60_000);
+  assert.equal(fake.clock.ready(), false, "samples expire after 5 minutes");
+});
+
+test("a failed sample fails closed", async () => {
+  const fake = fakeClock({ date: null });
+  await assert.rejects(fake.clock.sync(), /SERVER_CLOCK_UNAVAILABLE/u);
+  assert.equal(fake.clock.ready(), false);
+});
+
+test("adapters sync the clock before grants and convert preview deadlines", async () => {
+  const order = [];
+  const clock = {
+    sync: async () => order.push("sync"),
+    now: () => 0,
+    ready: () => true,
+    toDevice: (iso) => "device:" + iso,
+    dispose() {},
+  };
+  const receipts = createReceiptLog();
+  const preview = { previewId: "p", expiresAt: "server-deadline" };
+  const client = new Proxy(
+    {},
+    {
+      get: (_target, name) => async (args) => {
+        order.push(String(name));
+        if (name === "postMediaGrant")
+          return { url: "/media/view?grant=x", expiresAt: "t" };
+        if (name === "previewPost" || name === "previewPostEdit")
+          return preview;
+        if (name === "createPost")
+          return { postId: post, revision: 1, deleted: false };
+        if (name === "editPost")
+          return { postId: post, revision: 3, deleted: false };
+        return args;
+      },
+    },
+  );
+  const adapters = socialAdapters(client, clock, receipts);
+  await adapters.feed.postMediaGrant({ postId: post, purpose: "POSTER" });
+  assert.deepEqual(order.splice(0), ["sync", "postMediaGrant"]);
+  const card = await adapters.composer.previewPost({ candidate: {} });
+  assert.equal(card.expiresAt, "device:server-deadline");
+  assert.equal(
+    preview.expiresAt,
+    "server-deadline",
+    "the wire value is not mutated",
+  );
+  await adapters.composer.createPost({});
+  assert.equal(receipts.revision(post), 1);
+  await adapters.composer.editPost({});
+  assert.equal(receipts.revision(post), 3);
+  receipts.record({ postId: post, revision: 2, deleted: false });
+  assert.equal(receipts.revision(post), 3, "an older receipt never wins");
+  receipts.record({ postId: post, revision: 9, deleted: true });
+  assert.equal(receipts.revision(post), 3, "tombstones are not navigable");
+});

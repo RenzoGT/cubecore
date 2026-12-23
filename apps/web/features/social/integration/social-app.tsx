@@ -136,9 +136,13 @@ export function SocialApp({
         <div
           className="si-shell"
           data-online={viewer ? "" : undefined}
-          // The composer is a focused task with its own close and actions.
+          // The composer is a focused task, and in a post (Atlas H15) the
+          // comment field takes the place of the bottom navigation.
           data-task={
-            active === "create" && route?.kind !== "drafts" ? "" : undefined
+            route?.kind === "post" ||
+            (active === "create" && route?.kind !== "drafts")
+              ? ""
+              : undefined
           }
         >
           <AppShell

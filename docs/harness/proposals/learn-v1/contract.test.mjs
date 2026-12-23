@@ -2,14 +2,11 @@
 //   node --test docs/harness/proposals/learn-v1/contract.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import {
-  LearnService, boundaries, checkRevision, drillIntent, facelets, parseMoves,
-  reaches, regularIntent, returnFromTimer,
+  LearnService, boundaries, checkRevision, facelets, parseMoves, reaches, readAnswer, regularIntent,
 } from "./reference.mjs";
+import { answer, closed, fromPath, fromPost, json, op, rig, text, ticking } from "./support.mjs";
 
-const text = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const json = (path) => JSON.parse(text(path));
 const fixtures = json("./fixtures.json");
 const reviewed = json("../../../architecture/fixtures/sune-facelets.json");
 const training = json("../../training-v1/examples.json");
@@ -19,13 +16,10 @@ const [beginner, cfop] = fixtures.paths;
 const content = sune.revisions[0].content;
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-let serial = 0;
-const op = () => `90000000-0000-4000-8000-${String(++serial).padStart(12, "0")}`;
 
 /** A service whose clock moves one second per reading. */
 function setup() {
-  let now = Date.parse("2026-12-23T12:00:00Z");
-  const learn = new LearnService(fixtures, () => new Date((now += 1000)).toISOString().replace(".000", ""));
+  const learn = new LearnService(fixtures, ticking());
   return { learn, a: learn.as(A), b: learn.as(B) };
 }
 const rejects = (fn, code, reason) =>
@@ -141,16 +135,17 @@ test("the publication gate refuses wrong, unsafe or incomplete revisions", () =>
     assert.throws(() => checkRevision(kind, copy), { message: reason });
   };
   breaks("GOAL", (c) => (c.variants[0].algorithm = "R U R' U R U R'"));
-  breaks("GOAL", (c) => (c.variants[1].adjustment = null));
+  breaks("START", (c) => (c.variants[1].adjustment = null));
+  breaks("GOAL", (c) => Object.assign(c.variants[1], { adjustment: null, startFacelets: c.diagram.facelets }));
   breaks("GOAL", (c) => (c.variants[1].goal = "EXACT_SOLVED"));
   breaks("DIAGRAM", (c) => (c.diagram.facelets = antiSune.revisions[0].content.diagram.facelets));
   breaks("GROUPS", (c) => (c.variants[0].groups = [[1, 3], [5, 7]]));
-  breaks("ORIENTATION", (c) => (c.orientation.frontColor = "GREEN"));
-  breaks("LOCALE_MISSING", (c) => delete c.texts.EN);
-  breaks("LOCALE_PARITY", (c) => c.texts.EN.variants.pop());
-  breaks("LOCALE_PARITY", (c) => c.texts.EN.sections.pop(), "GUIDE");
+  breaks("SHAPE content.orientation.frontColor", (c) => (c.orientation.frontColor = "GREEN"));
+  breaks("SHAPE content.texts.EN", (c) => delete c.texts.EN);
+  breaks("SHAPE content.texts.EN.variants", (c) => c.texts.EN.variants.pop());
+  breaks("SHAPE content.texts.EN.sections", (c) => c.texts.EN.sections.pop(), "GUIDE");
   for (const notation of ["(R U)99", "R  U", "x R", "M2", "R3", "<b>R</b>", "", Array(41).fill("R").join(" ")])
-    breaks("NOTATION", (c) => (c.variants[0].algorithm = notation));
+    breaks("SHAPE content.variants.0.algorithm", (c) => (c.variants[0].algorithm = notation));
 });
 
 test("published content is immutable and a correction is a new revision", () => {
@@ -176,8 +171,8 @@ test("LEARN-01 a tagged post opens one reviewed case in both languages", () => {
   assert.deepEqual([pt.locale, en.locale], ["PT_BR", "EN"]);
   const puzzle = ({ case: c }) => ({
     setup: c.setup, orientation: c.orientation, facelets: c.diagram.facelets,
-    variants: c.variants.map(({ key, adjustment, algorithm, goal, groups }) =>
-      ({ key, adjustment, algorithm, goal, groups: groups.map(({ from, to }) => [from, to]) })),
+    variants: c.variants.map(({ key, adjustment, startFacelets, algorithm, goal, groups }) =>
+      ({ key, adjustment, startFacelets, algorithm, goal, groups: groups.map(({ from, to }) => [from, to]) })),
   });
   assert.deepEqual(puzzle(pt), puzzle(en));
   assert.deepEqual([pt.case.setup, pt.case.variants[0].algorithm], [reviewed.setup, reviewed.solution]);
@@ -220,122 +215,98 @@ test("LEARN-03 view, theme and speed are not lesson data or progress", () => {
   assert.deepEqual(everything(learn), before);
 });
 
-test("LEARN-04 text and diagrams alone are enough to read and to practice", () => {
-  const { a } = setup();
+test("LEARN-04 text and diagrams alone are enough to read and to practice", async () => {
+  const { learn, a } = setup();
   // Through JSON, so nothing depends on code, images or a renderer.
   const lesson = JSON.parse(JSON.stringify(open(a, sune)));
-  const [variant] = lesson.case.variants;
-  const drawings = boundaries(lesson.case, variant);
-  assert.equal(drawings.length, variant.moveCount + 1);
-  assert.equal(drawings[0], lesson.case.diagram.facelets);
+  for (const variant of lesson.case.variants) {
+    const drawings = boundaries(lesson.case, variant);
+    assert.equal(drawings.length, variant.moveCount + 1);
+    assert.equal(drawings[0], variant.startFacelets);
+    assert.equal(variant.groups.at(-1).to, variant.moveCount);
+  }
   assert.ok(lesson.case.diagram.alt);
-  assert.equal(variant.groups.at(-1).to, variant.moveCount);
   assert.doesNotMatch(JSON.stringify(lesson), /https?:|<\w/);
-  const intent = drillIntent(lesson, { variantKey: variant.key, assisted: false, repetitions: null, context: { kind: "CATALOG" } });
+  const { intent } = await rig(learn).start();
   assert.equal(intent.setup, lesson.case.setup);
 });
 
-/** Stand-in for the Timer. It keeps drills on the device, outside training-v1. */
-function timer() {
-  const drills = [];
-  const trainingOperations = [];
-  const sessions = new Set();
-  let presentation = 0;
-  return {
-    drills, trainingOperations, sessions,
-    open(intent) {
-      if (intent.kind === "DRILL") sessions.add(intent.intentId);
-      return {
-        finish(rawMs) {
-          const presentationId = `40000000-0000-4000-8000-${String(++presentation).padStart(12, "0")}`;
-          if (intent.kind === "DRILL")
-            return drills.push({ presentationId, rawMs, notation: intent.setup, lessonId: intent.lessonId, revision: intent.revision, variantKey: intent.variantKey, assisted: intent.assisted });
-          const fresh = { presentationId, source: "GENERATED", notation: `FRESH-${presentation}`, generator: "fixture", version: "1" };
-          return trainingOperations.push({ kind: "ATTEMPT", payload: { event: intent.event, mode: "REGULAR", rawMs, setup: fresh } });
-        },
-      };
-    },
-  };
-}
+// --- Practice, on one device ------------------------------------------------
 
-test("LEARN-05 repeated drills never reach regular history", () => {
+test("LEARN-05 repeated drills never reach regular history", async () => {
   const { learn, a } = setup();
   const lesson = open(a, sune);
   const before = everything(learn);
-  const intent = drillIntent(lesson, { variantKey: "right-hand", assisted: true, repetitions: 5, context: { kind: "CATALOG" } });
-  const device = timer();
-  device.open(intent); // A double tap delivers the same intent twice.
-  const drill = device.open(intent);
-  for (const ms of [1900, 1840, 1840, 1700, 1520]) drill.finish(ms);
-  assert.equal(device.sessions.size, 1);
-  assert.equal(device.drills.length, 5); // Equal times stay separate.
-  assert.equal(new Set(device.drills.map((d) => d.presentationId)).size, 5);
-  assert.ok(device.drills.every((d) => d.notation === lesson.case.setup && d.assisted && d.revision === 1));
-  assert.deepEqual(device.trainingOperations, []);
+  const device = rig(learn);
+  const { intent, issued } = await device.start({ assisted: true, repetitions: 5 });
+  // A double tap delivers the same intent twice.
+  for (let i = 0; i < 2; i++) assert.equal(device.book.accept(intent, issued, device.session).state, "OPEN");
+  for (const ms of [1900, 1840, 1840, 1700, 1520]) assert.ok(await device.book.save(intent.intentId, ms, device.session));
+  // Five were asked for. The sixth and a late redelivery change nothing.
+  assert.equal(await device.book.save(intent.intentId, 1500, device.session), null);
+  assert.equal(device.book.accept(intent, issued, device.session).state, "ENDED");
+  const drills = await device.book.history(device.session);
+  assert.equal(drills.length, 5); // Equal times stay separate.
+  assert.equal(new Set(drills.map((drill) => drill.presentationId)).size, 5);
+  assert.ok(drills.every((drill) => drill.setup === lesson.case.setup && drill.assisted && drill.revision === 1));
 
-  const regular = regularIntent("333");
-  assert.deepEqual(Object.keys(regular).sort(), ["contract", "event", "kind"]);
-  device.open(regular).finish(12000);
-  const [{ payload }] = device.trainingOperations;
-  assert.notEqual(payload.setup.notation, lesson.case.setup);
-  assert.doesNotMatch(JSON.stringify(payload), /lesson|variant|drill/i);
+  // Regular timing says only which event. The Timer makes its own scramble.
+  assert.deepEqual(regularIntent("333"), { contract: "learn-v1", kind: "REGULAR", event: "333" });
   // training-v1 has no key for a lesson, so a drill cannot be disguised as one.
   assert.doesNotMatch(JSON.stringify(training.initial), /lesson|variant|drill/i);
   assert.deepEqual(everything(learn), before);
 });
 
-const issued = { memberId: A, generation: 1 };
-function trip(api, context, session = { ...issued }) {
-  const lesson = open(api, sune);
-  const intent = drillIntent(lesson, { variantKey: "right-hand", moveIndex: 3, assisted: false, repetitions: 10, context });
-  const net = { online: true, post: async () => ({ id: fixtures.post.id }) };
-  const back = () => returnFromTimer(intent.returnTo, issued, session, {
-    online: () => net.online,
-    lesson: async (id, revision) => api.learnLesson({ id, revision, locale: "PT_BR" }),
-    post: (id) => net.post(id),
-  });
-  return { intent, net, session, back };
-}
-const fromPost = { kind: "POST", postId: fixtures.post.id };
-const revoked = async () => { throw Object.assign(new Error(), { code: "UNAVAILABLE" }); };
-
 test("LEARN-06 a lesson withdrawn while offline closes on return and keeps drills", async () => {
   const { learn, a } = setup();
-  const { intent, net, back } = trip(a, { kind: "CATALOG" });
-  const device = timer();
-  net.online = false;
-  device.open(intent).finish(1840);
+  const device = rig(learn);
+  const { intent, issued } = await device.start();
+  device.book.accept(intent, issued, device.session);
+  device.session.mode = "LOCAL_ONLY";
+  assert.ok(await device.book.save(intent.intentId, 1840, device.session));
   learn.withdraw(sune.id, 1);
-  assert.deepEqual(await back(), { screen: "OFFLINE", lesson: null, moveIndex: 0, post: null });
-  net.online = true;
-  const result = await back();
+  assert.deepEqual(await device.back(intent, issued), closed("OFFLINE"));
+  assert.equal((await device.start()).outcome, "OFFLINE");
+  device.session.mode = "ONLINE";
+  const result = await device.back(intent, issued);
   assert.equal(result.screen, "WITHDRAWN");
   assert.equal(result.lesson.category, "OLL");
   // Nothing of the case itself is in the answer.
   for (const secret of [content.setup, content.variants[0].algorithm, content.texts.PT_BR.title, content.diagram.facelets])
     assert.ok(!JSON.stringify(result).includes(secret));
-  assert.equal(device.drills.length, 1);
-  assert.throws(() => drillIntent(result.lesson, { variantKey: "right-hand" }), { message: "NOT_PRACTICABLE" });
+  assert.equal((await device.book.history(device.session)).length, 1);
+  assert.equal((await device.start()).outcome, "WITHDRAWN");
   // The feed stops offering it, and Algorithms no longer lists it.
   assert.equal(learn.reviewed(sune.id, 1), false);
   assert.deepEqual(a.learnAlgorithms({ locale: "EN" }).nodes.map((n) => n.id), [antiSune.id]);
 });
 
 test("LEARN-06 a revoked post drops only its link", async () => {
-  const { a } = setup();
-  const post = trip(a, fromPost);
-  assert.deepEqual((await post.back()).post, { state: "AVAILABLE", postId: fixtures.post.id });
-  post.net.post = revoked;
-  const result = await post.back();
-  assert.deepEqual([result.screen, result.moveIndex, result.post], ["LESSON", 3, { state: "UNAVAILABLE", postId: null }]);
+  const { learn } = setup();
+  const device = rig(learn);
+  const { intent, issued } = await device.start({ context: fromPost });
+  const back = async () => {
+    const { screen, variantKey, moveIndex, postState, destination } = await device.back(intent, issued);
+    assert.deepEqual([screen, variantKey, moveIndex], ["LESSON", "right-hand", 3]);
+    return [postState, destination];
+  };
+  assert.deepEqual(await back(), ["AVAILABLE", { kind: "POST", postId: fixtures.post.id }]);
+  device.post = async () => answer("post revoked, deleted or missing");
+  assert.deepEqual(await back(), ["UNAVAILABLE", { kind: "ALGORITHMS" }]);
   // A failure is not a revocation: no link, and no claim either.
-  post.net.post = async () => { throw Object.assign(new Error(), { code: "RETRY_LATER" }); };
-  assert.deepEqual((await post.back()).post, { state: "UNKNOWN", postId: null });
+  device.post = async () => answer("outage inside GraphQL");
+  assert.deepEqual(await back(), ["UNKNOWN", { kind: "ALGORITHMS" }]);
   // An independent lesson never asks about a post.
-  const independent = trip(a, { kind: "PATH", pathId: cfop.id, stepId: cfop.steps[1].id });
-  independent.net.post = () => assert.fail("no post to check");
-  const own = await independent.back();
-  assert.deepEqual([own.screen, own.post], ["LESSON", null]);
+  device.post = () => assert.fail("no post to check");
+  const own = await device.start({ context: fromPath });
+  const result = await device.back(own.intent, own.issued);
+  assert.deepEqual([result.screen, result.postState, result.destination], ["LESSON", null, fromPath]);
+});
+
+test("each recorded HTTP answer has one reading", () => {
+  for (const { name, field, id, reads, ...response } of fixtures.answers)
+    assert.equal(readAnswer(field, id, response).state, reads, name);
+  assert.equal(readAnswer("post", fixtures.post.id, undefined).state, "FAILED");
 });
 
 // --- Two tabs and private progress ------------------------------------------
@@ -502,22 +473,15 @@ test("switching accounts isolates progress, receipts and the way back", async ()
   assert.deepEqual([theirs.appliedRevision, theirs.progress.position.moveIndex], [1, 1]);
   assert.equal(a.learnResume({ locale: "EN" }).position.moveIndex, 3);
 
-  const home = { screen: "LEARN_HOME", lesson: null, moveIndex: 0, post: null };
-  const switched = trip(a, fromPost);
-  Object.assign(switched.session, { memberId: B, generation: 2 });
-  switched.net.post = () => assert.fail("B must not ask about A's post");
-  assert.deepEqual(await switched.back(), home);
-  // The switch may also happen while the answers are on their way.
-  const late = trip(a, fromPost);
-  late.net.post = async () => { Object.assign(late.session, { memberId: B, generation: 2 }); return { id: fixtures.post.id }; };
-  assert.deepEqual(await late.back(), home);
-  // The same member after a new sign-in starts again too.
-  const renewed = trip(a, fromPost);
-  renewed.session.generation = 2;
-  assert.deepEqual(await renewed.back(), home);
-  const locked = trip(learn.as(A), fromPost);
-  locked.net.online = true;
-  assert.equal((await returnFromTimer(locked.intent.returnTo, issued, issued, {
-    online: () => true, lesson: async () => learn.as(null).learnLesson({}), post: revoked,
-  })).screen, "LOCKED");
+  // B on the same device sees none of A's drills and gets none of A's way back.
+  const device = rig(learn);
+  const { intent, issued } = await device.start({ context: fromPost });
+  device.book.accept(intent, issued, device.session);
+  await device.book.save(intent.intentId, 1840, device.session);
+  device.switchTo(B);
+  device.post = () => assert.fail("B must not ask about A's post");
+  assert.deepEqual(await device.back(intent, issued), closed("LEARN_HOME"));
+  assert.deepEqual(await device.book.history(device.session), []);
+  device.switchTo(A);
+  assert.equal((await device.book.history(device.session)).length, 1);
 });

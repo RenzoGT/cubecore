@@ -1,6 +1,8 @@
 // Executable reading of the learn-v1 proposal. It is not production code: the
 // storage is a few Maps, the member is a plain argument and nothing is served.
-// The tests use it to show that the written rules fit together.
+// The tests use it to show that the written rules fit together. Three parts
+// have different owners: LearnService is BE5, startDrill and returnFromTimer
+// are WEB5, and DrillBook is the Timer.
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 
 export const FACES = "URFDLB";
@@ -67,15 +69,17 @@ export function facelets(moves) {
   return slots.map((slot) => at.get(slot)).join("");
 }
 
-export function reaches(goal, state) {
-  if (goal === "EXACT_SOLVED") return state === facelets([]);
-  // Last layer facing up, first two layers intact. The top row of each side
-  // belongs to the last layer and may differ.
-  return [...FACES].every((face, f) =>
-    [...state.slice(f * 9, f * 9 + 9)].every(
-      (color, i) => color === face || ("RFLB".includes(face) && i < 3),
+// The top face and the top row of each side belong to the last layer.
+const lowerLayersIntact = (state) =>
+  [...FACES].every((face, f) =>
+    face === "U" || [...state.slice(f * 9, f * 9 + 9)].every(
+      (color, i) => color === face || (face !== "D" && i < 3),
     ),
   );
+
+export function reaches(goal, state) {
+  if (goal === "EXACT_SOLVED") return state === facelets([]);
+  return state.startsWith("UUUUUUUUU") && lowerLayersIntact(state);
 }
 
 const start = (lessonCase, variant) => [
@@ -93,41 +97,83 @@ export function boundaries(lessonCase, variant) {
 }
 
 // --- Publication gate -----------------------------------------------------
+// The only way into the catalog, for fixtures and for real content alike.
 
-/** Rejects a revision whose data is unsafe, wrong or not equal across locales. */
+const plain = (max) => (value) =>
+  typeof value === "string" && value.trim() !== "" && value.length <= max && !/\p{Cc}/u.test(value);
+const orNull = (check) => (value) => value === null || check(value);
+const oneOf = (...values) => (value) => values.includes(value);
+const count = (value) => Number.isInteger(value) && value > 0;
+const notation = (value) => { try { return parseMoves(value).length > 0; } catch { return false; } };
+const TITLE = plain(120);
+const BODY = plain(2000);
+
+/** Exact keys, exact lengths, a check per leaf. A missing key is never null. */
+function shape(spec, value, at = "content") {
+  const fail = () => { throw new Error(`SHAPE ${at}`); };
+  if (typeof spec === "function") return spec(value) || fail();
+  if (Array.isArray(spec)) {
+    if (!Array.isArray(value) || value.length !== spec.length) fail();
+    return spec.forEach((item, i) => shape(item, value[i], `${at}.${i}`));
+  }
+  if (value === null || typeof value !== "object" || Array.isArray(value)) fail();
+  for (const key of new Set([...Object.keys(spec), ...Object.keys(value)])) {
+    if (!(key in spec) || !(key in value)) throw new Error(`SHAPE ${at}.${key}`);
+    shape(spec[key], value[key], `${at}.${key}`);
+  }
+}
+const bilingual = (spec) => Object.fromEntries(LOCALES.map((locale) => [locale, spec]));
+const each = (list, item) => (Array.isArray(list) && list.length ? list.map(item) : () => false);
+
+/** Rejects a revision that is unsafe, wrong or unable to fill the SDL. */
 export function checkRevision(kind, content) {
   const fail = (reason) => { throw new Error(reason); };
-  const texts = LOCALES.map((locale) => content.texts[locale] ?? fail("LOCALE_MISSING"));
-  if (!content.credit?.author || !content.credit?.license) fail("CREDIT");
-  if (texts.some((text) => !text.title?.trim() || !text.summary?.trim())) fail("TEXT");
-  if (texts.some((text) => text.sections.length !== content.sections.length)) fail("LOCALE_PARITY");
-  for (const { algorithm } of content.sections) if (algorithm !== null) parseMoves(algorithm);
-  if (kind === "GUIDE") {
-    if (!content.sections.length || content.variants) fail("GUIDE_SHAPE");
-    return;
-  }
-  if (content.sections.length || !content.variants?.length) fail("CASE_SHAPE");
-  if (texts.some((t) => !t.recognition?.trim() || !t.grip?.trim() || !t.diagramAlt?.trim())) fail("TEXT");
-  const { up, front, upColor, frontColor } = content.orientation;
-  if (up !== "U" || front !== "F" || FACE_COLORS.U !== upColor || FACE_COLORS.F !== frontColor)
-    fail("ORIENTATION");
-  if (content.diagram.facelets !== facelets(parseMoves(content.setup))) fail("DIAGRAM");
-  const keys = content.variants.map((variant) => variant.key);
-  if (new Set(keys).size !== keys.length || keys.some((key) => !/^[a-z0-9-]{1,40}$/.test(key)))
-    fail("VARIANT_KEY");
-  content.variants.forEach((variant, v) => {
-    if (!GOALS.includes(variant.goal)) fail("GOAL");
-    if (!reaches(variant.goal, boundaries(content, variant).at(-1))) fail("GOAL");
+  const credit = { author: TITLE, license: TITLE };
+  if (kind === "GUIDE")
+    return shape({
+      credit,
+      sections: each(content.sections, () => ({ algorithm: orNull(notation) })),
+      texts: bilingual({ title: TITLE, summary: BODY, sections: each(content.sections, () => ({ title: TITLE, body: BODY })) }),
+    }, content);
+  if (kind !== "CASE") fail("KIND");
+  shape({
+    credit,
+    setup: notation,
+    // learn-v1 supports one grip. Another grip is another contract revision.
+    orientation: { up: oneOf("U"), front: oneOf("F"), upColor: oneOf(FACE_COLORS.U), frontColor: oneOf(FACE_COLORS.F) },
+    diagram: { kind: oneOf("LAST_LAYER", "FULL_CUBE"), facelets: plain(54) },
+    variants: each(content.variants, (variant) => ({
+      key: (key) => typeof key === "string" && /^[a-z0-9-]{1,40}$/.test(key),
+      adjustment: orNull(notation), algorithm: notation, goal: oneOf(...GOALS),
+      startFacelets: plain(54), groups: each(variant?.groups, () => [count, count]),
+    })),
+    sections: [],
+    texts: bilingual({
+      title: TITLE, summary: BODY, recognition: BODY, grip: BODY, diagramAlt: BODY, sections: [],
+      variants: each(content.variants, (variant) => ({
+        label: TITLE, fingerTip: orNull(BODY), groups: each(variant?.groups, () => ({ title: TITLE, body: BODY })),
+      })),
+    }),
+  }, content);
+  const pattern = facelets(parseMoves(content.setup));
+  if (content.diagram.facelets !== pattern) fail("DIAGRAM");
+  if (content.diagram.kind === "LAST_LAYER" && !lowerLayersIntact(pattern)) fail("DIAGRAM");
+  if (new Set(content.variants.map(({ key }) => key)).size !== content.variants.length) fail("VARIANT_KEY");
+  for (const variant of content.variants) {
+    const states = boundaries(content, variant);
+    if (variant.startFacelets !== states[0]) fail("START");
+    if (!reaches(variant.goal, states.at(-1))) fail("GOAL");
     let next = 1;
     for (const [from, to] of variant.groups) {
       if (from !== next || to < from) fail("GROUPS");
       next = to + 1;
     }
-    if (next !== parseMoves(variant.algorithm).length + 1) fail("GROUPS");
-    if (texts.some((t) => t.variants[v]?.groups.length !== variant.groups.length)) fail("LOCALE_PARITY");
-  });
-  if (texts.some((text) => text.variants.length !== keys.length)) fail("LOCALE_PARITY");
+    if (next !== states.length) fail("GROUPS");
+  }
 }
+
+const SLUG = (slug) => typeof slug === "string" && slug.length <= 80 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug);
+const uuid = (id) => typeof id === "string" && UUID.test(id);
 
 // --- Service --------------------------------------------------------------
 
@@ -135,6 +181,8 @@ export class LearnError extends Error {
   constructor(code, reason, extra = {}) {
     super(reason ?? code);
     Object.assign(this, { code, reason, ...extra });
+    // What the GraphQL error carries, at errors[n].extensions.
+    this.extensions = { code, ...(reason && { reason }), ...extra };
   }
 }
 const deny = (code, reason, extra) => { throw new LearnError(code, reason, extra); };
@@ -144,7 +192,7 @@ const canonical = (value) =>
   value && typeof value === "object" && !Array.isArray(value)
     ? `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`)}}`
     : Array.isArray(value) ? `[${value.map(canonical)}]` : JSON.stringify(value);
-const digest = (value) => createHash("sha256").update(canonical(value)).digest("hex");
+export const digest = (value) => createHash("sha256").update(canonical(value)).digest("hex");
 
 /** Case, accents, spaces and typographic primes never change a match. */
 const fold = (text) =>
@@ -152,43 +200,95 @@ const fold = (text) =>
 
 export class LearnService {
   constructor(fixtures, clock = () => "2026-12-23T12:00:00Z") {
-    const { lessons, paths } = structuredClone(fixtures);
-    for (const lesson of lessons)
-      for (const { content } of lesson.revisions) checkRevision(lesson.kind, content);
     this.clock = clock;
     this.key = randomBytes(32);
     this.db = {
-      lessons: new Map(lessons.map((lesson) => [lesson.id, lesson])),
-      paths: new Map(paths.map((path) => [path.id, path])),
+      lessons: new Map(),
+      paths: new Map(),
+      steps: new Map(), // step -> path and lesson, for life
       progress: new Map(), // member/path
       marks: new Map(), // member/lesson
       receipts: new Map(), // member/operation
     };
+    for (const { revisions, currentRevision, ...identity } of structuredClone(fixtures.lessons)) {
+      this.createLesson(identity);
+      for (const row of revisions) this.publish(identity.id, row.revision, row.content, row);
+      if (this.db.lessons.get(identity.id).currentRevision !== currentRevision) throw new Error("FIXTURE");
+    }
+    for (const { id, slug, position, revision, texts, steps } of structuredClone(fixtures.paths)) {
+      this.createPath({ id, slug, position });
+      this.publishPath(id, revision, { texts, steps });
+    }
   }
 
   // Internal editorial commands. No GraphQL field reaches them.
 
-  publish(lessonId, revision, content, at = this.clock()) {
+  createLesson(identity) {
+    shape({
+      id: uuid, slug: SLUG, kind: oneOf("GUIDE", "CASE"), event: oneOf("333"),
+      category: oneOf(...CATEGORIES), number: orNull(count), position: count,
+    }, identity, "lesson");
+    const others = [...this.db.lessons.values()];
+    if (others.some((row) => row.id === identity.id || row.slug === identity.slug)) throw new Error("IDENTITY_TAKEN");
+    // Everything a pinned revision shows from here is fixed. See tables.sql.
+    this.db.lessons.set(identity.id, { ...identity, currentRevision: null, revisions: [] });
+  }
+
+  publish(lessonId, revision, content, { reviewedAt, publishedAt } = {}) {
     const lesson = this.db.lessons.get(lessonId);
     const existing = lesson.revisions.find((row) => row.revision === revision);
     if (existing) {
       if (digest(existing.content) !== digest(content)) throw new Error("IMMUTABLE_REVISION");
       return;
     }
-    if (revision !== (lesson.revisions.at(-1)?.revision ?? 0) + 1) throw new Error("REVISION_ORDER");
+    if (revision !== lesson.revisions.length + 1) throw new Error("REVISION_ORDER");
     checkRevision(lesson.kind, content);
+    const at = publishedAt ?? this.clock();
     lesson.revisions.push({
-      revision, reviewedAt: at, publishedAt: at, withdrawnAt: null, content: structuredClone(content),
+      revision, reviewedAt: reviewedAt ?? at, publishedAt: at, withdrawnAt: null, content: structuredClone(content),
     });
     lesson.currentRevision = revision;
   }
 
   withdraw(lessonId, revision, at = this.clock()) {
     const lesson = this.db.lessons.get(lessonId);
-    const row = lesson.revisions.find((r) => r.revision === revision);
-    row.withdrawnAt ??= at;
+    lesson.revisions.find((row) => row.revision === revision).withdrawnAt ??= at;
     // Never falls back to an older revision, which may carry the same mistake.
     if (lesson.currentRevision === revision) lesson.currentRevision = null;
+  }
+
+  createPath(identity) {
+    shape({ id: uuid, slug: SLUG, position: count }, identity, "path");
+    this.db.paths.set(identity.id, { ...identity, revisions: [] });
+  }
+
+  publishPath(pathId, revision, content) {
+    const path = this.db.paths.get(pathId);
+    if (revision !== path.revisions.length + 1) throw new Error("REVISION_ORDER");
+    shape({
+      texts: bilingual({ title: TITLE, summary: BODY }),
+      steps: each(content.steps, () => ({ id: uuid, lessonId: uuid, minutes: orNull(count), titles: bilingual(TITLE) })),
+    }, content, "path");
+    if (content.steps.length > 50) throw new Error("STEPS");
+    if (new Set(content.steps.map((step) => step.id)).size !== content.steps.length) throw new Error("STEPS");
+    for (const { id, lessonId } of content.steps) {
+      const known = this.db.steps.get(id);
+      if (known && (known.pathId !== pathId || known.lessonId !== lessonId)) throw new Error("STEP_IDENTITY");
+      if (!this.db.lessons.get(lessonId)?.currentRevision) throw new Error("STEP_LESSON");
+    }
+    for (const { id, lessonId } of content.steps) this.db.steps.set(id, { pathId, lessonId });
+    path.revisions.push({ revision, ...structuredClone(content) });
+  }
+
+  /** A path with the content of its latest revision, or nothing. */
+  #pathView(id) {
+    const path = this.db.paths.get(id);
+    return path?.revisions.length ? { ...path, ...path.revisions.at(-1) } : undefined;
+  }
+
+  #pathViews() {
+    return [...this.db.paths.keys()].map((id) => this.#pathView(id)).filter(Boolean)
+      .sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1));
   }
 
   /** What BE4 asks before it shows a lesson on a post. */
@@ -265,7 +365,7 @@ export class LearnService {
       recognition: text.recognition, grip: text.grip,
       variants: content.variants.map((variant, v) => ({
         key: variant.key, label: text.variants[v].label,
-        adjustment: variant.adjustment, algorithm: variant.algorithm,
+        adjustment: variant.adjustment, startFacelets: variant.startFacelets, algorithm: variant.algorithm,
         moveCount: parseMoves(variant.algorithm).length, goal: variant.goal,
         groups: variant.groups.map(([from, to], g) => ({ from, to, ...text.variants[v].groups[g] })),
         fingerTip: text.variants[v].fingerTip,
@@ -273,7 +373,8 @@ export class LearnService {
     };
   }
 
-  #algorithms(member, { locale, category = null, search = null, first = 20, after = null }) {
+  #algorithms(member, { locale, category = null, search = null, first: size = null, after = null }) {
+    const first = size ?? 20;
     if (!Number.isInteger(first) || first < 1 || first > 50) bad("INVALID_PAGE");
     if (search !== null && search.length > 80) bad("INVALID_SEARCH");
     const needle = fold(search ?? "");
@@ -303,11 +404,13 @@ export class LearnService {
     return {
       nodes: page.map(({ lesson, content }) => {
         const view = this.#case(lesson, content, content.texts[locale]);
-        const [{ adjustment, algorithm, moveCount }] = view.variants;
+        // A search by notation shows the variant it found, otherwise the default.
+        const { key, adjustment, algorithm, moveCount } =
+          (needle && view.variants.find((variant) => fold(variant.algorithm).includes(needle))) || view.variants[0];
         return {
           id: lesson.id, slug: lesson.slug, revision: lesson.currentRevision,
           category: lesson.category, number: lesson.number, title: content.texts[locale].title,
-          diagram: view.diagram, adjustment, algorithm, moveCount, viewer: this.#markOf(member, lesson.id),
+          diagram: view.diagram, variantKey: key, adjustment, algorithm, moveCount, viewer: this.#markOf(member, lesson.id),
         };
       }),
       pageInfo: { endCursor: last ? `${last}.${seal(last)}` : null, hasNextPage: rows.length > first },
@@ -367,14 +470,12 @@ export class LearnService {
   }
 
   #paths(member, { locale }) {
-    return [...this.db.paths.values()]
-      .sort((a, b) => a.position - b.position)
-      .map((path) => this.#card(member, path, locale));
+    return this.#pathViews().map((path) => this.#card(member, path, locale));
   }
 
   #path(member, { id, locale }) {
     if (!UUID.test(id)) bad("INVALID_ID");
-    const path = this.db.paths.get(id) ?? deny("NOT_FOUND");
+    const path = this.#pathView(id) ?? deny("NOT_FOUND");
     return {
       id, slug: path.slug, revision: path.revision, locale, ...path.texts[locale],
       steps: this.#steps(member, path, locale), viewer: this.#progress(member, path),
@@ -382,13 +483,14 @@ export class LearnService {
   }
 
   #resume(member, { locale }) {
-    const [best] = [...this.db.paths.values()]
+    // Two saves at the same instant fall back to editorial order, then ID.
+    const [best] = this.#pathViews()
       .map((path) => {
         const row = this.db.progress.get(`${member}/${path.id}`);
         return { path, position: row ? this.#position(row, path) : null };
       })
       .filter(({ position }) => position)
-      .sort((a, b) => (a.position.savedAt < b.position.savedAt ? 1 : -1));
+      .sort((a, b) => Date.parse(b.position.savedAt) - Date.parse(a.position.savedAt));
     if (!best) return null;
     const { path, position } = best;
     const lesson = this.db.lessons.get(position.lessonId);
@@ -404,6 +506,8 @@ export class LearnService {
   }
 
   // Writes. Order: shape, receipt, target, availability, revision, commit.
+
+  // An omitted nullable field is null, before validation and before the digest.
 
   #write(member, operation, input, { read, check, apply }) {
     if (!UUID.test(input.operationId)) bad("INVALID_ID");
@@ -426,7 +530,7 @@ export class LearnService {
   #pathWrite(member, operation, input, check, apply) {
     if (!UUID.test(input.pathId) || !UUID.test(input.stepId)) bad("INVALID_ID");
     const key = `${member}/${input.pathId}`;
-    const path = this.db.paths.get(input.pathId);
+    const path = this.#pathView(input.pathId);
     const step = path?.steps.find((s) => s.id === input.stepId);
     const appliedRevision = this.#write(member, operation, input, {
       read: () => this.db.progress.get(key),
@@ -440,11 +544,14 @@ export class LearnService {
     return { operationId: input.operationId, appliedRevision, progress: this.#progress(member, path) };
   }
 
-  #savePosition(member, { input }) {
+  #savePosition(member, args) {
+    const input = { ...args.input, variantKey: args.input.variantKey ?? null };
     const { lessonRevision, variantKey, moveIndex, stepId } = input;
     return this.#pathWrite(member, "POSITION", input, (lesson) => {
+      // A path follows the current revision. A pin belongs to a post.
+      if (lesson.currentRevision === null) deny("CONFLICT", "LESSON_WITHDRAWN");
       const row = this.#revision(lesson, lessonRevision) ?? deny("NOT_FOUND");
-      if (row.withdrawnAt !== null) deny("CONFLICT", "LESSON_WITHDRAWN");
+      if (lessonRevision !== lesson.currentRevision) deny("CONFLICT", "LESSON_CHANGED");
       const variant = row.content.variants?.find((v) => v.key === variantKey);
       if (lesson.kind === "CASE" ? !variant : variantKey !== null) bad("INVALID_POSITION");
       const last = variant ? parseMoves(variant.algorithm).length : 0;
@@ -464,7 +571,8 @@ export class LearnService {
     });
   }
 
-  #setMark(member, { input }) {
+  #setMark(member, args) {
+    const input = { ...args.input, mark: args.input.mark ?? null };
     if (!UUID.test(input.lessonId)) bad("INVALID_ID");
     const key = `${member}/${input.lessonId}`;
     const appliedRevision = this.#write(member, "MARK", input, {
@@ -480,53 +588,216 @@ export class LearnService {
   }
 }
 
-// --- Client rules for the Timer handoff -------------------------------------
+// --- Session fence ----------------------------------------------------------
 
 /**
- * A drill for the Timer. Built from an authorized lesson, held in memory and
- * never sent to the server. `context` is CATALOG, PATH or POST.
+ * `session` is the live device state, shaped like the training access gate:
+ * memberId, generation, mode (ONLINE, LOCAL_ONLY or LOCKED) and until. `issued`
+ * is the member and generation that were active when the work began.
  */
-export function drillIntent(lesson, { variantKey, moveIndex = 0, assisted, repetitions, context }) {
-  if (lesson.__typename !== "LearnLesson" || !lesson.case) throw new Error("NOT_PRACTICABLE");
-  if (!lesson.case.variants.some((variant) => variant.key === variantKey)) throw new Error("VARIANT");
-  const { event, setup, orientation, diagram } = lesson.case;
-  const reference = { lessonId: lesson.id, revision: lesson.revision, variantKey };
+export const issuedBy = ({ memberId, generation }) => ({ memberId, generation });
+const holds = (issued, session, now) =>
+  session.mode !== "LOCKED" && now < session.until &&
+  session.memberId === issued.memberId && session.generation === issued.generation;
+
+// --- Reading GraphQL answers --------------------------------------------------
+
+const GONE = { learnLesson: "NOT_FOUND", learnPath: "NOT_FOUND", post: "UNAVAILABLE" };
+
+/**
+ * OK, GONE, AUTH or FAILED for one HTTP answer. Only a deliberate answer to
+ * this field counts as GONE. be4-posts-1 uses UNAVAILABLE for a revoked post,
+ * and the shared gate uses the same code with a requestId for an outage.
+ */
+export function readAnswer(field, id, response) {
+  const errors = response?.body?.errors ?? [];
+  if (response?.status === 401 || errors.some((e) => e.extensions?.code === "UNAUTHENTICATED"))
+    return { state: "AUTH" };
+  if (response?.status !== 200) return { state: "FAILED" };
+  if (errors.length) {
+    const [{ path, extensions }] = errors;
+    const confirmed = errors.length === 1 && path?.length === 1 && path[0] === field &&
+      extensions?.code === GONE[field] && extensions.requestId === undefined;
+    return { state: confirmed ? "GONE" : "FAILED" };
+  }
+  const value = response.body?.data?.[field];
+  // A null without an error, or another object, confirms nothing.
+  return value?.id === id ? { state: "OK", value } : { state: "FAILED" };
+}
+
+class SessionLost extends Error {}
+
+/** Reads together. One lost session rejects at once, whatever the others say. */
+const readAll = (reads) =>
+  Promise.all(reads.map(async (read) => {
+    if (!read) return null;
+    const [field, id, send] = read;
+    let answer;
+    try { answer = readAnswer(field, id, await send()); } catch { answer = { state: "FAILED" }; }
+    if (answer.state === "AUTH") throw new SessionLost();
+    return answer;
+  }));
+
+// --- Learn to Timer -----------------------------------------------------------
+
+export const REPETITIONS = [5, 10, 20, null];
+/** Longest wait between the authorization of a drill and the Timer taking it. */
+export const HANDOFF_MS = 60_000;
+
+/** A post pins its revision. Algorithms and paths follow the current one. */
+const revisionFor = ({ context, revision }) => (context.kind === "POST" ? revision : null);
+
+/**
+ * The authorization point of a new drill. It reads the lesson again when the
+ * member taps Start and builds the intent only from that answer, so a lesson
+ * kept on screen can never start one.
+ */
+export async function startDrill(request, issued, session, { clock, lesson }) {
+  const refuse = (outcome) => ({ outcome, intent: null });
+  if (!holds(issued, session, clock())) return refuse("LEARN_HOME");
+  if (session.mode !== "ONLINE") return refuse("OFFLINE");
+  if (!REPETITIONS.includes(request.repetitions) || typeof request.assisted !== "boolean")
+    throw new Error("INVALID_DRILL");
+  let answer;
+  try {
+    [answer] = await readAll([["learnLesson", request.lessonId, () => lesson(request.lessonId, revisionFor(request))]]);
+  } catch {
+    return refuse(holds(issued, session, clock()) ? "LOCKED" : "LEARN_HOME");
+  }
+  if (!holds(issued, session, clock())) return refuse("LEARN_HOME");
+  if (answer.state !== "OK") return refuse(answer.state === "GONE" ? "GONE" : "RETRY");
+  const { value } = answer;
+  if (value.__typename === "LearnWithdrawnLesson") return refuse("WITHDRAWN");
+  const variant = value.case?.variants.find(({ key }) => key === request.variantKey);
+  // The brief on screen described something else. Show the new one first.
+  if (value.revision !== request.revision || !variant) return refuse("CHANGED");
+  if (!(request.moveIndex >= 0 && request.moveIndex <= variant.moveCount)) throw new Error("INVALID_DRILL");
+  const { event, setup, orientation, diagram } = value.case;
+  const reference = { lessonId: value.id, revision: value.revision, variantKey: variant.key };
   return {
-    contract: "learn-v1", kind: "DRILL", intentId: randomUUID(), ...reference,
-    event, setup, orientation, diagram, assisted, repetitions,
-    returnTo: { ...reference, moveIndex, context },
+    outcome: "STARTED",
+    intent: {
+      contract: "learn-v1", kind: "DRILL", intentId: randomUUID(), authorizedAt: clock(), ...reference,
+      event, setup, adjustment: variant.adjustment, orientation, goal: variant.goal,
+      diagram, startFacelets: variant.startFacelets,
+      assisted: request.assisted, repetitions: request.repetitions,
+      returnTo: { ...reference, moveIndex: request.moveIndex, context: request.context },
+    },
   };
 }
 
 /** Regular timing takes nothing from the lesson. The Timer makes a scramble. */
 export const regularIntent = (event) => ({ contract: "learn-v1", kind: "REGULAR", event });
 
+// --- Timer side ---------------------------------------------------------------
+
 /**
- * Coming back from the Timer. Lesson and post are asked again, separately,
- * and an answer that belongs to another member or session is dropped.
+ * Drills on the device, owned by the Timer and partitioned by member. `disk`
+ * stands for the asynchronous part of a local transaction.
  */
-export async function returnFromTimer(returnTo, issued, session, { online, lesson, post }) {
-  const same = () =>
-    session.memberId === issued.memberId && session.generation === issued.generation;
-  const home = { screen: "LEARN_HOME", lesson: null, moveIndex: 0, post: null };
-  if (!same()) return home;
-  const { context } = returnTo;
-  if (!online()) return { ...home, screen: "OFFLINE" };
-  const settle = (promise) => promise.then((value) => ({ value }), (error) => ({ error }));
-  const [found, origin] = await Promise.all([
-    settle(lesson(returnTo.lessonId, returnTo.revision)),
-    context.kind === "POST" ? settle(post(context.postId)) : { value: null },
-  ]);
-  if (!same()) return home;
-  // The post never decides whether the lesson opens.
-  const link = context.kind !== "POST" ? null
-    : origin.value ? { state: "AVAILABLE", postId: context.postId }
-      // be4-posts-1 answers UNAVAILABLE for missing, foreign and revoked posts.
-      : !origin.error || origin.error.code === "UNAVAILABLE" ? { state: "UNAVAILABLE", postId: null }
-        : { state: "UNKNOWN", postId: null };
-  const failed = { NOT_FOUND: "GONE", UNAUTHENTICATED: "LOCKED" };
-  if (found.error) return { ...home, screen: failed[found.error.code] ?? "RETRY", post: link };
-  if (found.value.__typename === "LearnWithdrawnLesson")
-    return { ...home, screen: "WITHDRAWN", lesson: found.value, post: link };
-  return { screen: "LESSON", lesson: found.value, moveIndex: returnTo.moveIndex, post: link };
+export class DrillBook {
+  constructor({ clock, disk = async () => {} }) {
+    Object.assign(this, { clock, disk });
+    this.rows = [];
+    this.drills = new Map();
+  }
+
+  /** A redelivered intent finds its drill. It never opens a second one. */
+  accept(intent, issued, session) {
+    if (!holds(issued, session, this.clock())) return { state: "REFUSED" };
+    const known = this.drills.get(intent.intentId);
+    if (known) return { state: known.open ? "OPEN" : "ENDED" };
+    if (this.clock() - intent.authorizedAt > HANDOFF_MS) return { state: "REFUSED" };
+    this.drills.set(intent.intentId, { intent, issued, open: true, saved: 0 });
+    return { state: "OPEN" };
+  }
+
+  /**
+   * One repetition. The cube starts solved, takes `setup`, then `adjustment`
+   * once, and the clock starts on `startFacelets`. The fence is checked again
+   * in the step that writes, so a late save cannot cross a lock or a switch.
+   */
+  async save(intentId, rawMs, session) {
+    const drill = this.drills.get(intentId);
+    const usable = () => {
+      if (drill?.open && !holds(drill.issued, session, this.clock())) drill.open = false;
+      return drill?.open === true;
+    };
+    if (!usable()) return null;
+    const occurredAt = this.clock();
+    await this.disk();
+    if (!usable()) return null;
+    const { lessonId, revision, variantKey, event, setup, adjustment, orientation, goal, assisted, repetitions } = drill.intent;
+    const row = {
+      memberId: drill.issued.memberId, presentationId: randomUUID(), intentId, occurredAt, rawMs,
+      lessonId, revision, variantKey, event, setup, adjustment, orientation, goal, assisted,
+    };
+    this.rows.push(row);
+    drill.saved += 1;
+    if (drill.saved === repetitions) drill.open = false;
+    return row;
+  }
+
+  end(intentId) {
+    const drill = this.drills.get(intentId);
+    if (drill) drill.open = false;
+  }
+
+  /** The active member's own drills, or null when the device is locked. */
+  async history(session) {
+    const issued = issuedBy(session);
+    if (!holds(issued, session, this.clock())) return null;
+    await this.disk();
+    if (!holds(issued, session, this.clock())) return null;
+    return structuredClone(this.rows.filter((row) => row.memberId === issued.memberId));
+  }
+}
+
+// --- Timer back to Learn ------------------------------------------------------
+
+/**
+ * Lesson, post and path are asked again, separately. A lost session in any of
+ * them closes the whole return. An answer for another member or generation is
+ * dropped. The result is complete: the caller needs nothing from `returnTo`.
+ */
+export async function returnFromTimer(returnTo, issued, session, { clock, lesson, post, path }) {
+  const closed = (screen) => ({
+    screen, lesson: null, variantKey: null, moveIndex: 0, contentChanged: false, postState: null, destination: null,
+  });
+  if (!holds(issued, session, clock())) return closed("LEARN_HOME");
+  if (session.mode !== "ONLINE") return closed("OFFLINE");
+  const { lessonId, context } = returnTo;
+  let answers;
+  try {
+    answers = await readAll([
+      ["learnLesson", lessonId, () => lesson(lessonId, revisionFor(returnTo))],
+      context.kind === "POST" && ["post", context.postId, () => post(context.postId)],
+      context.kind === "PATH" && ["learnPath", context.pathId, () => path(context.pathId)],
+    ]);
+  } catch {
+    // Same member and generation after one renewal: call again. Else, home.
+    return closed(holds(issued, session, clock()) ? "LOCKED" : "LEARN_HOME");
+  }
+  if (!holds(issued, session, clock())) return closed("LEARN_HOME");
+  const [found, origin, trail] = answers;
+
+  const postState = origin && { OK: "AVAILABLE", GONE: "UNAVAILABLE", FAILED: "UNKNOWN" }[origin.state];
+  let destination = { kind: "ALGORITHMS" };
+  if (postState === "AVAILABLE") destination = { kind: "POST", postId: context.postId };
+  if (trail) {
+    const kept = trail.state !== "OK" ||
+      trail.value.steps.some((step) => step.id === context.stepId && step.lessonId === lessonId);
+    destination = trail.state === "GONE" ? { kind: "PATHS" }
+      : { kind: "PATH", pathId: context.pathId, stepId: kept ? context.stepId : null };
+  }
+  const result = { ...closed("RETRY"), postState, destination };
+  if (found.state !== "OK") return { ...result, screen: found.state === "GONE" ? "GONE" : "RETRY" };
+  const { value } = found;
+  if (value.__typename === "LearnWithdrawnLesson") return { ...result, screen: "WITHDRAWN", lesson: value };
+  const same = value.revision === returnTo.revision;
+  return {
+    ...result, screen: "LESSON", lesson: value, contentChanged: !same,
+    variantKey: same ? returnTo.variantKey : value.case.variants[0].key,
+    moveIndex: same ? returnTo.moveIndex : 0,
+  };
 }

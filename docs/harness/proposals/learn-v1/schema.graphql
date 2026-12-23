@@ -1,7 +1,8 @@
 # learn-v1 PROPOSAL. Not part of services/api/schema and not served anywhere.
 # It reuses DateTime, PageInfo and @authenticated from the live schema.
 # Every field derives the member from the session. None accepts a member ID.
-# Reads never write. See README.md in this directory.
+# Reads never write. An omitted nullable input or argument means null.
+# See README.md in this directory.
 
 enum LearnLocale {
   PT_BR
@@ -74,7 +75,7 @@ type LearnOrientation {
   frontColor: LearnColor!
 }
 
-"The start pattern as data. It needs no image, WebGL or script to be readable."
+"The pattern to recognize, after setup and before any adjustment, as data. It needs no image, WebGL or script to be readable."
 type LearnDiagram {
   kind: LearnDiagramKind!
   "54 letters in URFDLB order, row by row. A letter names the solved center of that color."
@@ -97,7 +98,10 @@ type LearnVariant {
   label: String!
   "Moves done once before the algorithm. They are not counted as steps. Null when none."
   adjustment: String
+  "54 letters after setup and adjustment. The player's move 0 and the start of a timed drill."
+  startFacelets: String!
   algorithm: String!
+  "Moves in algorithm alone."
   moveCount: Int!
   goal: LearnGoal!
   groups: [LearnMoveGroup!]!
@@ -179,6 +183,8 @@ type LearnCaseCard {
   number: Int
   title: String!
   diagram: LearnDiagram!
+  "The variant on this card: the one whose notation matched the search, otherwise the default."
+  variantKey: String!
   adjustment: String
   algorithm: String!
   moveCount: Int!
@@ -267,8 +273,9 @@ input LearnPositionInput {
   stepId: ID!
   "0 before the first write."
   expectedRevision: Int!
+  "Must be the current revision. A pinned older one is refused with LESSON_CHANGED."
   lessonRevision: Int!
-  "Required for a CASE, null for a GUIDE."
+  "Required for a CASE, null or omitted for a GUIDE."
   variantKey: String
   moveIndex: Int!
 }
@@ -285,7 +292,7 @@ input LearnMarkInput {
   operationId: ID!
   lessonId: ID!
   expectedRevision: Int!
-  "Null clears the mark."
+  "Null or omitted clears the mark."
   mark: LearnMark
 }
 

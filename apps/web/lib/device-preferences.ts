@@ -11,6 +11,12 @@ import type { PreferenceKey } from "./preference-cookies";
 
 type Change = Partial<Preferences>;
 type Versions = Partial<Record<PreferenceKey, number>>;
+type DeviceRecord = Change & {
+  /** The choice each value came from, in any tab of this device. */
+  versions: Versions;
+  /** The highest version given out, also to a choice not confirmed yet. */
+  reserved: number;
+};
 const recordKey = "cubecore-offline-preferences";
 
 function visibleCookies() {
@@ -20,9 +26,8 @@ function visibleCookies() {
   });
 }
 
-// The offline Timer shell has no server and starts from this record. The
-// versions say which choice each value came from, in any tab of this device.
-function readRecord(): Change & { versions: Versions } {
+// The offline Timer shell has no server and starts from this record.
+function readRecord(): DeviceRecord {
   const versions: Versions = {};
   try {
     const { locale, theme, ...stored } = JSON.parse(
@@ -35,13 +40,17 @@ function readRecord(): Change & { versions: Versions } {
       ...(isPreference.locale(locale) && { locale }),
       ...(isPreference.theme(theme) && { theme }),
       versions,
+      reserved: Math.max(
+        isVersion(stored.reserved) ? stored.reserved : 0,
+        ...Object.values(versions),
+      ),
     };
   } catch {
-    return { versions };
+    return { versions, reserved: 0 };
   }
 }
 
-function writeRecord(record: Change & { versions: Versions }) {
+function writeRecord(record: DeviceRecord) {
   try {
     localStorage.setItem(recordKey, JSON.stringify(record));
   } catch {
@@ -70,15 +79,17 @@ export function rememberChoice(change: Change, versions: Versions) {
 }
 
 /**
- * Versions above every earlier choice. Tabs share the device clock, and the
- * record covers a clock that was set back.
+ * Gives a choice a version above every earlier one. Call it when the choice is
+ * made, before anything waits: the reservation is what tells the other tabs
+ * about it, even when their clock reads the same instant or was set back.
  */
-export function nextVersions(change: Change) {
-  const { versions } = readRecord();
+export function reserveVersions(change: Change) {
+  const record = readRecord();
   const now = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+  const reserved = Math.max(now, record.reserved + 1);
+  writeRecord({ ...record, reserved });
   const next: Versions = {};
-  for (const key of preferenceKeys)
-    if (change[key]) next[key] = Math.max(now, (versions[key] ?? 0) + 1);
+  for (const key of preferenceKeys) if (change[key]) next[key] = reserved;
   return next;
 }
 
@@ -157,7 +168,7 @@ export function usePreferences(
   useLayoutEffect(() => show(values));
 
   function change(next: Change) {
-    const versions = nextVersions(next);
+    const versions = reserveVersions(next);
     rememberChoice(next, versions);
     writePending(next, versions);
     setChosen((current) => ({ ...current, ...next }));

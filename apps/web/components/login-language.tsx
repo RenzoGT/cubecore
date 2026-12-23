@@ -3,9 +3,9 @@
 import { useOptimistic, useState } from "react";
 import { updatePreferences } from "../app/preferences-action";
 import {
-  nextVersions,
   preferenceForm,
   rememberChoice,
+  reserveVersions,
 } from "../lib/device-preferences";
 import { messages, otherLocale } from "../lib/i18n";
 import type { Locale } from "../lib/i18n";
@@ -16,10 +16,9 @@ export function LoginLanguage({ locale }: { locale: Locale }) {
   const [failed, setFailed] = useState(false);
 
   async function change() {
-    const next = otherLocale(shown);
-    setShown(next);
-    const choice = { locale: next };
-    const versions = nextVersions(choice);
+    const choice = { locale: otherLocale(shown) };
+    const versions = reserveVersions(choice);
+    setShown(choice.locale);
     try {
       await updatePreferences(preferenceForm(choice, versions));
       rememberChoice(choice, versions);

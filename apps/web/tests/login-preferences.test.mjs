@@ -532,15 +532,17 @@ async function withTraining(options, run, url = app.url) {
     await run(page, context);
   });
 }
-// Records every background the page shows, from before its first frame.
+// Records every background and language shown, from before the first frame.
 const samplePaints = (page) =>
   page.addInitScript(() => {
     window.paints = [];
     const sample = () => {
       if (document.body) {
         const { backgroundColor: color } = getComputedStyle(document.body);
-        if (window.paints.at(-1)?.color !== color)
-          window.paints.push({ color, at: Math.round(performance.now()) });
+        const { lang } = document.documentElement;
+        const last = window.paints.at(-1);
+        if (last?.color !== color || last.lang !== lang)
+          window.paints.push({ color, lang, at: Math.round(performance.now()) });
       }
       window.requestAnimationFrame(sample);
     };
@@ -919,7 +921,11 @@ describe("two tabs", { concurrency: 1 }, () => {
   };
 
   /** The next page must be right in its HTML and from its first frame. */
-  async function nextVisit(context, { theme, color, lang = "en" }, label) {
+  async function nextVisit(
+    context,
+    { theme, color, lang = "en", path = "/training" },
+    label,
+  ) {
     for (const delay of [0, 1000]) {
       const page = await context.newPage();
       const slow = async (route) => {
@@ -928,10 +934,10 @@ describe("two tabs", { concurrency: 1 }, () => {
       };
       if (delay) await page.route("**/_next/static/**/*.js", slow);
       await samplePaints(page);
-      const reply = await page.goto(proxy.url + "/training");
+      const reply = await page.goto(proxy.url + path);
       const html = await reply.text();
       const root = /<html[^>]*>/u.exec(html)[0];
-      const name = `${label}, scripts +${delay} ms`;
+      const name = `${label}, ${path}, scripts +${delay} ms`;
       assert.equal(
         /data-theme="(\w+)"/u.exec(root)?.[1] ?? "system",
         theme,
@@ -945,14 +951,21 @@ describe("two tabs", { concurrency: 1 }, () => {
           "u",
         ),
       );
-      await page.locator(".settings-trigger").waitFor();
+      if (path === "/login")
+        await page
+          .getByRole("heading", {
+            name: lang === "en" ? "Sign in to CubeCore" : "Entre no CubeCore",
+          })
+          .waitFor();
+      else await page.locator(".settings-trigger").waitFor();
+      if (delay && path === "/login") await setTimeout(delay);
       await setTimeout(150);
       const paints = await page.evaluate(() => window.paints);
       console.log("Next visit", JSON.stringify({ name, paints }));
       assert.deepEqual(
-        paints.map((paint) => paint.color),
-        [color],
-        name + ": one color from the first frame",
+        paints.map((paint) => [paint.color, paint.lang]),
+        [[color, lang]],
+        name + ": one color and language from the first frame",
       );
       await page.close();
     }
@@ -1046,23 +1059,101 @@ describe("two tabs", { concurrency: 1 }, () => {
     });
   });
 
-  test("an older language press on the sign-in page cannot undo Settings", async () => {
+  const offlineRecord = (page) =>
+    page.evaluate(() =>
+      JSON.parse(localStorage.getItem("cubecore-offline-preferences")),
+    );
+  // The later choice reads the same instant with a lower offset, or a clock
+  // that went back. Neither may make it look older than the earlier choice.
+  const clocks = {
+    "a running clock": async () => {},
+    "a tied clock": async (earlier, later) => {
+      const now = Date.now();
+      for (const [page, offset] of [
+        [earlier, 0.9],
+        [later, 0.1],
+      ])
+        await page.evaluate(
+          ([now, offset]) => {
+            Date.now = () => now;
+            Math.random = () => offset;
+          },
+          [now, offset],
+        );
+    },
+    "a clock set back": (_earlier, later) =>
+      later.evaluate(() => {
+        const { now } = Date;
+        Date.now = () => now() - 120_000;
+      }),
+  };
+
+  for (const [clock, set] of Object.entries(clocks))
+    for (const status of [200, 503])
+      test(`a held language press on the sign-in page cannot undo Settings answered ${status}, ${clock}`, async () => {
+        await withTabs(async (first, second, context) => {
+          await saved(context, { locale: "pt-BR" });
+          await first.goto(proxy.url + "/login");
+          await set(first, second);
+          const older = proxy.next({ hold: "response" });
+          await button(first, toEnglish).click();
+          assert.match((await older.answered()).join("\n"), /=en;/u);
+
+          const newer = proxy.next(status === 503 ? { status } : {});
+          await speak(second, "Português");
+          await newer.arrived();
+          const waiting = status === 503 ? "pt-BR" : undefined;
+          if (status === 200)
+            await eventually(() => stored(context, "locale"), "pt-BR");
+          await settle(second);
+          assert.equal((await pending(context))[1], waiting);
+
+          older.release();
+          await until(first, "en");
+          await settle(first);
+          const jar = await cookies(context);
+          console.log("Jar", clock, status, JSON.stringify(jar));
+          assert.equal((await pending(context))[1], waiting);
+          if (status === 200)
+            assert.equal(await stored(context, "locale"), "pt-BR");
+          assert.equal((await offlineRecord(second)).locale, "pt-BR");
+          const next = { theme: "light", color: white, lang: "pt-BR" };
+          await nextVisit(context, { ...next, path: "/login" }, clock);
+          await nextVisit(context, next, clock);
+          await eventually(() => stored(context, "locale"), "pt-BR");
+          await eventually(async () => (await pending(context)).join(), ",");
+          assert.equal((await offlineRecord(second)).locale, "pt-BR");
+        });
+      });
+
+  test("a refused language press on the sign-in page changes no preference", async () => {
     await withTabs(async (first, second, context) => {
       await first.goto(proxy.url + "/login");
-      const older = proxy.next({ hold: "response" });
+      await button(first, "Recover your password").click();
+      const email = first.locator('input[name="email"]');
+      await email.fill("ada@cubecore.example");
+      const before = [await cookies(context), await offlineRecord(second)];
+      proxy.next({ status: 503 });
       await button(first, toPortuguese).click();
-      await older.answered();
-      await speak(second, "Português");
-      await until(second, "pt-BR");
-      await eventually(() => stored(context, "locale"), "pt-BR");
-      await speak(second, "English");
-      await until(second, "en");
-      await eventually(() => stored(context, "locale"), "en");
-      older.release();
+      await first
+        .getByText("Could not change the language. Try again.")
+        .waitFor();
+      assert.equal(await first.locator("html").getAttribute("lang"), "en");
+      assert.equal(await email.inputValue(), "ada@cubecore.example");
+      const record = await offlineRecord(second);
+      assert.deepEqual(
+        [await cookies(context), record.locale, record.theme, record.versions],
+        [before[0], before[1].locale, before[1].theme, before[1].versions],
+      );
+      // The version it reserved does not get in the way of the next choice.
+      await button(first, toPortuguese).click();
       await until(first, "pt-BR");
-      await settle(first);
-      assert.equal(await stored(context, "locale"), "en");
-      await nextVisit(context, { theme: "light", color: white }, "login");
+      await eventually(() => stored(context, "locale"), "pt-BR");
+      assert.equal(await email.inputValue(), "ada@cubecore.example");
+      await speak(second, "Português");
+      await speak(second, "English");
+      await eventually(() => stored(context, "locale"), "en");
+      assert.equal((await offlineRecord(second)).locale, "en");
     });
   });
 
@@ -1091,17 +1182,15 @@ describe("two tabs", { concurrency: 1 }, () => {
     });
   });
 
-  test("a device clock set back does not make a new choice look old", async () => {
-    await withTabs(async (first, second, context) => {
-      await choose(first, "dark");
-      await eventually(() => stored(context, "theme"), "dark");
-      await second.evaluate(() => {
-        const { now } = Date;
-        Date.now = () => now() - 86_400_000;
+  for (const [clock, set] of Object.entries(clocks).slice(1))
+    test(`${clock} does not make a new choice in Settings look old`, async () => {
+      await withTabs(async (first, second, context) => {
+        await set(first, second);
+        await choose(first, "dark");
+        await eventually(() => stored(context, "theme"), "dark");
+        await choose(second, "system");
+        await eventually(() => stored(context, "theme"), "system");
+        await nextVisit(context, { theme: "system", color: white }, clock);
       });
-      await choose(second, "system");
-      await eventually(() => stored(context, "theme"), "system");
-      await nextVisit(context, { theme: "system", color: white }, "clock");
     });
-  });
 });

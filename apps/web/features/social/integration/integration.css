@@ -78,3 +78,24 @@
 .si-shell[data-task] .cc-bottom-nav {
   display: none;
 }
+
+/* C's follow button inside A's post header: at narrow widths or large text
+   the actions move to their own line instead of squeezing the author. */
+.si-shell .sf-author {
+  flex-wrap: wrap;
+}
+
+.si-shell .sf-author-text {
+  flex: 1 1 6rem;
+}
+
+.si-shell .sf-author-end {
+  margin-inline-start: auto;
+}
+
+/* The sidebar already shows the brand on wide screens. */
+@media (min-width: 56rem) {
+  .si-shell .sf-home-header > :first-child {
+    visibility: hidden;
+  }
+}

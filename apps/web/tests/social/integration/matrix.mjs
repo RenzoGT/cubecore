@@ -772,6 +772,31 @@ await scenario("deletion-and-stale-pages", async (seen) => {
   await reader.context.close();
 });
 
+// PROFILE-06: a shared post opened without a session returns after another
+// member signs in, and access is decided for that member.
+await scenario("shared-link-sign-in", async (seen) => {
+  const a = await seed.actor("ha", nextSource());
+  const shared = await seed.textPost(a, "Shared with members");
+  const closed = await seed.textPost(a, "Approved only", "APPROVED_FOLLOWERS");
+  const { context, page } = await open(null);
+  await page.goto(app + "/post/" + shared.postId);
+  await page.waitForURL(/\/login\?returnTo=/u);
+  const returnTo = new URL(page.url()).searchParams.get("returnTo");
+  assert.equal(returnTo, "/post/" + shared.postId);
+  assert.equal(await page.getByText("Shared with members").count(), 0);
+  seen.destinationKept = true;
+  const visitor = await seed.actor("hv", nextSource());
+  await context.addCookies(visitor.cookies());
+  await page.goto(app + returnTo);
+  await page.getByText("Shared with members").waitFor();
+  await page.goto(app + "/post/" + closed.postId);
+  await page.getByText(unavailable).first().waitFor();
+  assert.equal(await page.getByText("Approved only").count(), 0);
+  seen.accessRechecked = true;
+  seen.pageErrors = page.errors.length;
+  await context.close();
+});
+
 await browser.close();
 await writeFile(
   join(out, "matrix.json"),

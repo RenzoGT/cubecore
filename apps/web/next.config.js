@@ -19,8 +19,23 @@ const socialRoutes = [
   "/compose/:path*",
 ];
 
+// Without a BE2 session cookie, a social route never serves its shell. This is
+// presence only: the API and the client gate still verify identity. A shared
+// post returns after sign-in (PROFILE-06), where access is checked again.
+const signedOut = [
+  { type: "cookie", key: "__Host-cubecore_access" },
+  { type: "cookie", key: "__Host-cubecore_refresh" },
+];
+const sharedPost = "/post/:id([0-9a-f-]{36})";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async redirects() {
+    return [
+      { source: sharedPost, missing: signedOut, destination: "/login?returnTo=/post/:id", permanent: false },
+      ...socialRoutes.map((source) => ({ source, missing: signedOut, destination: "/login", permanent: false })),
+    ];
+  },
   async rewrites() {
     return [
       { source: "/auth/:path*", destination: goOrigin + "/auth/:path*" },

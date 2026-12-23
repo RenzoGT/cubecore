@@ -1,5 +1,9 @@
 # CubeCore frontend visual standard
 
+The [R2.1 product atlas](../atlas/README.md) is the primary visual reference across the product. Keep Studio as a supporting reference. Cite the applicable [screen IDs](../atlas/inventory.md) in each frontend handoff and explain deviations. Follow current feature contracts for behavior and access.
+
+Use the [motion system](../motion/README.md) to bring the static frames to life. For changed interactions, compare normal and reduced motion in a production build. Show a short recording or reproducible walkthrough, including interruption or rapid taps. Check for jumps, blocked input and delayed feedback. Preserve immediate inspection and timing, avoid decorative work during measurement and report any untested device conditions.
+
 **Approved by Renzo on 18 December 2026.** Use this reference for new work and updates to existing screens. The [reference gallery](README.md) and [interactive prototype](index.html) were introduced in [4f39f28](https://github.com/RenzoGT/cubecore/commit/4f39f28ca89d338ba4022c85b6a96e9a650d7335). [WEB2-UI](../../harness/prompts/web2-ui.md) is the first implementation pass.
 
 ## Product UI rules

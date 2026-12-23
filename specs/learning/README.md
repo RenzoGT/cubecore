@@ -4,6 +4,15 @@ An author manually attaches a reviewed case revision. A viewer opens it, studies
 
 Resolve a lesson by ID, revision and locale. Keep the exact setup, variant and orientation on the practice session. Never infer physical execution from a timer. Preserve the original post as an optional return path.
 
+## Learn entry points
+
+This is a WEB5 requirement for the next iteration of Atlas L01–L07. The approved R2.1 artwork predates the two tabs.
+
+- **Trilhas / Learning paths** offers a guided sequence with a clear next lesson and a way to resume. Start with beginner 3×3 and CFOP. Reuse reviewed cases across paths.
+- **Algoritmos / Algorithms** opens directly from Learn regardless of progress. Show the case diagram, notation and sequence without requiring a lesson, quiz or practice session. Keep 3D playback and practice optional. Use the same reviewed revision as the guided path.
+
+Check that a member can pause a beginner lesson, switch to Algorithms, find Sune under OLL, read the moves and return to the same lesson and progress. Looking up a case cannot mark it learned, complete a step or create a training attempt.
+
 ## Acceptance tests
 
 | ID | Action | Observable result |

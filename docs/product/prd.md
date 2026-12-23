@@ -62,6 +62,8 @@ Let members choose which charts, personal bests and sessions other people can se
 
 ## Learn · Q23–29
 
+Give Learn two equally accessible tabs, **Trilhas** (Learning paths) and **Algoritmos** (Algorithms). A beginner can follow a sequence, starting with beginner 3×3 and CFOP paths. An experienced cuber can go straight to an algorithm without entering a lesson or enrolling in a path. See [Learn entry points](../../specs/learning/README.md#learn-entry-points).
+
 Combine curated lessons, an algorithm library, guided practice and community tutorials. Label reviewed material clearly. Members can share tips and tutorials without gaining editorial privileges. Start with a beginner-to-sub-30 journey and useful CFOP reference material for experienced solvers.
 
 1. Learn beginner 3×3, then the structure of CFOP.

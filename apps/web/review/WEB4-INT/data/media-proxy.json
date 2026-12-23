@@ -118,6 +118,20 @@
         "only the two media paths and their methods reach the upstream": "pass",
         "/server-clock is never cached and carries the upstream date": "pass"
       }
-    ]
+    ],
+    "windows": {
+      "platform": "Windows 10 Home 10.0.19045, Node 24.13.0, pnpm 9.11.0",
+      "3ba56a5": {
+        "complete": "12/13, ECONNRESET after 5.85 s",
+        "methodTestAlone": "1/1",
+        "afterLargeUpload": "1/2, ECONNRESET after 5.85 s",
+        "newSuite": "13/16"
+      },
+      "ff6986f": [
+        "16/16",
+        "16/16",
+        "16/16"
+      ]
+    }
   }
 }

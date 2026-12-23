@@ -27,18 +27,21 @@ On Windows the coordinator saw `media-proxy.test.mjs` fail 12/13 at `3ba56a5`: `
 
 **Fix.** `api-proxy.ts` reads and discards the rest of the body after an early answer or a failure. The status, `no-store` and the silent diagnostics do not change.
 
-**Tests.** Three regressions pin one connection per agent, send 1 and 32 MiB, and require the next request on it to answer 405 in under 3 s with nothing forwarded. The method test now asserts the exact status of eight rejections, each on a fresh connection and on the shared one, instead of "300 or above". A reset fails every one of them. There are no retries or skipped tests.
+**Tests.** Three regressions pin one connection per agent, send 1 and 32 MiB, and require the next request on it to answer 405 in under 3 s with nothing forwarded. The method test now asserts the exact status of eight rejections, each on a fresh connection and on the shared one, instead of "300 or above". The connection regressions are what detects this defect. The method test alone does not, because the shared connection may already be closed when it runs. A reset fails any of them. There are no retries or skipped tests.
 
-| Run at `ff6986f`                                         | Platform  | Result                                                |
-| -------------------------------------------------------- | --------- | ----------------------------------------------------- |
-| `media-proxy.test.mjs`, three complete runs              | Linux x64 | 16 of 16, three times, 7.0 s each                     |
-| The same file against the route of `3ba56a5`             | Linux x64 | 13 of 16. The three new regressions fail              |
-| `pnpm check:specs`, `pnpm test:harness`, `pnpm verify`   | Linux x64 | exit 0                                                |
-| `matrix.mjs`, real Go and PostgreSQL, SOCIAL-01 included | Linux x64 | 13 of 13                                              |
-| `skew-probe.mjs`, media through the proxy                | Linux x64 | Grants, Range 206 and expiry 404 at all three offsets |
-| `media-proxy.test.mjs`, three complete runs              | Windows   | Pending                                               |
+| Run at `ff6986f`                                                                     | Platform                         | Result                                                                    |
+| ------------------------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------------- |
+| `media-proxy.test.mjs`, three complete runs                                          | Linux x64                        | 16 of 16, three times, 7.0 s each                                         |
+| The same file against the route of `3ba56a5`                                         | Linux x64                        | 13 of 16. The three new regressions fail                                  |
+| `pnpm check:specs`, `pnpm test:harness`, `pnpm verify`                               | Linux x64                        | exit 0                                                                    |
+| `matrix.mjs`, real Go and PostgreSQL, SOCIAL-01 included                             | Linux x64                        | 13 of 13                                                                  |
+| `skew-probe.mjs`, media through the proxy                                            | Linux x64                        | Grants, Range 206 and expiry 404 at all three offsets                     |
+| `media-proxy.test.mjs`, three complete runs                                          | Windows 10 (19045), Node 24.13.0 | 16 of 16, three times, 8.2 s each, none skipped                           |
+| Integration units, `check:specs`, `test:harness`, `verify` without cache             | same                             | 9 of 9, exit 0                                                            |
+| Suite of `3ba56a5` at `3ba56a5`: complete, method test alone, after the large upload | same                             | 12 of 13, passes, fails. Both failures are `read ECONNRESET` after 5.85 s |
+| New suite against the route of `3ba56a5`                                             | same                             | 13 of 16. The three new regressions reset after 6.0 to 6.2 s              |
 
-Limits: the discard ends with the upload or with Node's own five minute limit for receiving a request. Next reads request bodies without back pressure, so a slow API can leave up to one upload in memory. No browser was used to provoke the refusal; the connection behavior was measured with Node's HTTP client.
+Limits: the discard ends with the upload or with Node's own five minute limit for receiving a request. Next reads request bodies without back pressure, so a slow API can leave up to one upload in memory. Windows ran on one machine with the synthetic API, without the acceptance matrix. No browser was used to provoke the refusal; the connection behavior was measured with Node's HTTP client.
 
 Rollback: revert `ff6986f`. Uploads that succeed do not change. A refused upload can again delay or reset the next request on its connection.
 
@@ -144,12 +147,12 @@ A grant already issued keeps working until its deadline of at most 60 s. That is
 
 ### DATA review f3c3834
 
-| Point                         | Result                                                                                                                                                                                                                                                          |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R3, cold feed with 20 posters | 20 grants, 24 `me` calls, never more than one GraphQL request in flight. No added latency: 20th poster at 0.7 s. With 150 ms per request: 8.1 s, median lock wait 2.7 s, maximum 6.1 s. [Data](data/r3-serialization.json)                                      |
-| Server-relative deadline      | With the device at +120 s, −120 s and 0: fresh grants opened, upload, preview and publication worked, and old grants returned 404. Buffered playback was cut between 0.9 s before and 0.2 s after the deadline, read every 250 ms. [Data](data/clock-skew.json) |
-| Followers past 20             | 22 accepted members over two pages, two pending requesters never listed, 21 after a removal. [Data](data/followers-past-20.json)                                                                                                                                |
-| Transfer progress             | The real client reports only 0 and the total. Intermediate percentages exist only in fixtures                                                                                                                                                                   |
+| Point                         | Result                                                                                                                                                                                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R3, cold feed with 20 posters | 20 grants, 24 `me` calls, never more than one GraphQL request in flight. No added latency: 20th poster at 0.7 s. With 150 ms per request: 8.1 s, median lock wait 2.7 s, maximum 6.1 s. [Data](data/r3-serialization.json)                              |
+| Server-relative deadline      | With the device at +120 s, −120 s and 0: fresh grants opened, upload, preview and publication worked, and old grants returned 404. Buffered playback was cut between 0.4 and 0.7 s before the deadline, read every 250 ms. [Data](data/clock-skew.json) |
+| Followers past 20             | 22 accepted members over two pages, two pending requesters never listed, 21 after a removal. [Data](data/followers-past-20.json)                                                                                                                        |
+| Transfer progress             | The real client reports only 0 and the total. Intermediate percentages exist only in fixtures                                                                                                                                                           |
 
 **R3 trade-off, not changed.** Each call takes the cross-tab identity lock and confirms the account first. That guarantees a renewal cannot race and a response cannot reach another account, but it makes the feed wait on slow networks. Two options for the DATA owner: request posters in a batch, or reuse one identity check for reads issued in the same short window. Both need a review of account isolation.
 
@@ -243,7 +246,7 @@ At `9e43d394e80a921080e939d149536783d495cfeb`. Its gateway (`tools/local-preview
 - Live identity providers, object storage and real network conditions. Latency was emulated.
 - Social routes other than drafts offline. They have no offline shell.
 - The deployed sign-in page with a real provider. It has none yet, so the return was tested with a synthetic one.
-- Windows, where the reviewer ran the first round.
+- The acceptance and interface matrices on Windows. Only the suites in [R2](#r2--reset-after-a-refused-upload) ran there.
 
 Versions: Node 24.24.0, pnpm 9.11.0, Go 1.27.5, PostgreSQL 17.12 (`postgres:17-alpine`), Playwright 1.63.0 with Chromium 159.0.8154.112, esbuild 0.25.12, axe-core 4.11.1, Linux x64.
 

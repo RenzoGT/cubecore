@@ -2,6 +2,8 @@
 
 **Next · [WEB4 parallel delivery](web4/README.md).** [DATA merged](https://github.com/RenzoGT/cubecore/pull/36). [B merged](https://github.com/RenzoGT/cubecore/pull/43). [A merged](https://github.com/RenzoGT/cubecore/pull/39). [C merged](https://github.com/RenzoGT/cubecore/pull/46). [Round handoff](round-handoff.md). [Parallel assignments and phone testing](parallel.md). [WEB-MOTION passed R2](reviews/web-motion-retest-2.md). WEB4-INT is ready on 863b4ee. Mobile experiments remain on hold.
 
+[Atlas R2.1 technical review](reviews/atlas-r21.md) passed. Founder visual acceptance is pending.
+
 ## Start here
 
 | Role | First action | Responsibility |

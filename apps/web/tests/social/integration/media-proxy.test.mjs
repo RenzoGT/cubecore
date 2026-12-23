@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { createServer, request } from "node:http";
+import { Agent, createServer, request } from "node:http";
 import { createServer as createTcpServer } from "node:net";
 import { createRequire } from "node:module";
 import process from "node:process";
@@ -73,10 +73,10 @@ async function peer(handler) {
 }
 
 /** Raw exchange: no fetch normalization of lengths, bodies or failures. */
-function exchange(path, { method = "GET", headers = {}, body } = {}) {
+function exchange(path, { method = "GET", headers = {}, body, agent } = {}) {
   return new Promise((resolve, reject) => {
     const req = request(
-      { host: "localhost", port, path, method, headers },
+      { host: "localhost", port, path, method, headers, agent },
       (res) => {
         const chunks = [];
         res.on("data", (chunk) => chunks.push(chunk));
@@ -86,6 +86,7 @@ function exchange(path, { method = "GET", headers = {}, body } = {}) {
             headers: res.headers,
             body: Buffer.concat(chunks),
             complete,
+            reused: req.reusedSocket,
           });
         res.on("end", () => finish(res.complete));
         res.on("error", () => finish(false));
@@ -336,20 +337,79 @@ test("upload: the largest approved file crosses whole, and an early refusal retu
   await silent(grant, refused);
 });
 
+// An unread request body stays on the connection: the next request on it is
+// never parsed and the server resets it when its keep-alive time ends, about
+// six seconds later. One socket per agent makes that reuse certain; a shared
+// agent reuses it only when the client had already sent the whole body, which
+// depends on the platform's socket buffers.
+for (const [failure, status, handler] of [
+  [
+    "answered early",
+    413,
+    (req, res) => {
+      req.pause();
+      res.writeHead(413, { "Content-Length": 0 }).end();
+      setTimeout(500).then(() => req.socket.destroy());
+    },
+  ],
+  ["dropped mid-body", 502, (req) => req.socket.destroy()],
+  ["refused by a closed upstream", 502, null],
+])
+  test(`upload: a body ${failure} leaves its connection usable`, async () => {
+    for (const size of [1024 * 1024, 32 * 1024 * 1024]) {
+      await peer(handler);
+      const agent = new Agent({ keepAlive: true, maxSockets: 1 });
+      const grant = sentinel();
+      try {
+        const upload = await exchange("/media/upload?grant=" + grant, {
+          agent,
+          method: "PUT",
+          headers: { "Content-Type": "video/mp4", "Content-Length": size },
+          body: randomBytes(size),
+        });
+        assert.equal(upload.status, status);
+        const received = seen.length;
+        const started = performance.now();
+        const next = await exchange("/media/upload?grant=" + grant, { agent });
+        const elapsed = performance.now() - started;
+        assert.equal(next.status, 405);
+        assert.ok(
+          elapsed < 3000,
+          `next request took ${Math.round(elapsed)} ms`,
+        );
+        assert.equal(seen.length, received);
+        await silent(grant, next);
+      } finally {
+        agent.destroy();
+      }
+    }
+  });
+
 test("only the two media paths and their methods reach the upstream", async () => {
   await peer((_, res) => res.writeHead(200).end());
   const grant = sentinel();
-  for (const [path, method] of [
-    ["/media/upload", "GET"],
-    ["/media/upload", "POST"],
-    ["/media/view", "PUT"],
-    ["/media/view", "POST"],
-    ["/media/other", "GET"],
-    ["/media/view/other", "GET"],
-  ]) {
-    const response = await exchange(path + "?grant=" + grant, { method });
-    assert.ok(response.status >= 300, method + " " + path);
-  }
+  // On a fresh connection, then on the one shared with the tests before.
+  for (const [path, method, status] of [
+    ["/media/upload", "GET", 405],
+    ["/media/upload", "HEAD", 405],
+    ["/media/upload", "POST", 405],
+    ["/media/upload", "DELETE", 405],
+    ["/media/view", "PUT", 405],
+    ["/media/view", "POST", 405],
+    ["/media/other", "GET", 307],
+    ["/media/view/other", "GET", 307],
+  ])
+    for (const agent of [false, undefined]) {
+      const response = await exchange(path + "?grant=" + grant, {
+        method,
+        agent,
+      });
+      assert.equal(response.status, status, method + " " + path);
+      // No media path: Next's redirect page repeats the requested address to
+      // the client that sent it. The destination and the diagnostics do not.
+      if (status === 307) assert.equal(response.headers.location, "/login");
+      await silent(grant, status === 307 ? undefined : response);
+    }
   assert.equal(seen.length, 0);
 });
 

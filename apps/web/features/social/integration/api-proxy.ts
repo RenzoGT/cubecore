@@ -52,9 +52,16 @@ function open(
     }
     const source = Readable.fromWeb(body);
     source.on("error", () => outgoing.destroy());
-    // The API may answer (413, 404) before it has read the whole body.
-    outgoing.on("close", () => source.destroy());
     source.pipe(outgoing);
+    // The API may answer (413, 404) or fail before it has read the whole body.
+    // Read and discard the rest: an unread body blocks the next request on the
+    // browser's connection until the server resets it.
+    const discard = () => {
+      source.unpipe(outgoing);
+      source.resume();
+    };
+    outgoing.on("response", discard);
+    outgoing.on("close", discard);
   });
 }
 

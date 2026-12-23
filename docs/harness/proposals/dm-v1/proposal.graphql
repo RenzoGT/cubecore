@@ -1,0 +1,153 @@
+# dm-v1 proposal. Not part of services/api/schema and not served by any endpoint.
+# Reuses MemberSummary, PageInfo, DateTime, @authenticated and setMemberBlocked.
+
+"Who may send the viewer a first message. Accepted conversations are unaffected."
+enum MessageRequestPolicy {
+  MEMBERS
+  FOLLOWERS
+  NOBODY
+}
+
+"Where text written to a member goes now."
+enum MessageRoute {
+  "An open conversation exists. Use sendMessage."
+  CONVERSATION
+  "startConversation opens a conversation at once."
+  DIRECT
+  "startConversation sends one request."
+  REQUEST
+  "The viewer already sent a request. Its answer is never disclosed unless accepted."
+  REQUEST_SENT
+  "A request from this member waits for the viewer."
+  REQUEST_RECEIVED
+  "No contact. One value for every cause, including an unknown member."
+  UNAVAILABLE
+}
+
+enum MessageRequestBox {
+  RECEIVED
+  SENT
+}
+
+"Provisional list. The policy review owns the final reasons."
+enum MessageReportReason {
+  HARASSMENT
+  SPAM_OR_SCAM
+  INAPPROPRIATE
+  INVOLVES_MINOR
+  OTHER
+}
+
+type MessageContact {
+  route: MessageRoute!
+  "Set only for CONVERSATION."
+  conversationId: ID
+  "Set only for REQUEST_SENT and REQUEST_RECEIVED."
+  requestId: ID
+}
+
+"One first message. It has no state field, so a sender cannot learn of a refusal."
+type MessageRequest {
+  id: ID!
+  "The other member."
+  member: MemberSummary!
+  "Plain text. Never linkified or previewed."
+  text: String!
+  sentAt: DateTime!
+}
+
+type MessageRequestConnection {
+  nodes: [MessageRequest!]!
+  pageInfo: PageInfo!
+}
+
+type Message {
+  "Equals the request ID when the text began as a request."
+  id: ID!
+  "Order within the conversation, from 1. Never reused."
+  position: Int!
+  sentByViewer: Boolean!
+  text: String!
+  sentAt: DateTime!
+}
+
+type Conversation {
+  id: ID!
+  "The other member."
+  member: MemberSummary!
+  canSend: Boolean!
+  "True only for the viewer's own block."
+  blockedByViewer: Boolean!
+  lastMessage: Message!
+  "Private to the viewer. The other member never receives read state."
+  unreadCount: Int!
+}
+
+type ConversationConnection {
+  nodes: [Conversation!]!
+  pageInfo: PageInfo!
+}
+
+"Newest first by default or with olderThan, oldest first with newerThan."
+type MessagePage {
+  nodes: [Message!]!
+  hasMore: Boolean!
+}
+
+type MessageSummary {
+  "Conversations with unread text, counted up to 100."
+  unreadConversations: Int!
+  "Received requests waiting, counted up to 100. Never added to the unread count."
+  pendingRequests: Int!
+  "Changes when something the viewer can see changes. Compare for equality only."
+  revision: String!
+}
+
+type MessageSettings {
+  requestPolicy: MessageRequestPolicy!
+}
+
+type MessageReportReceipt {
+  reportId: ID!
+}
+
+input StartConversationInput {
+  memberId: ID!
+  text: String!
+  "DIRECT or REQUEST, as shown to the member before writing."
+  expectedRoute: MessageRoute!
+  operationId: ID!
+}
+
+input ReportMessagesInput {
+  "The reported member."
+  memberId: ID!
+  "One to 20 message or request IDs chosen by the reporter."
+  messageIds: [ID!]!
+  reason: MessageReportReason!
+  note: String
+  operationId: ID!
+}
+
+extend type Query {
+  messageContact(memberId: ID!): MessageContact! @authenticated
+  messageRequests(box: MessageRequestBox!, first: Int = 20, after: String): MessageRequestConnection! @authenticated
+  conversations(first: Int = 20, after: String): ConversationConnection! @authenticated
+  conversation(id: ID!): Conversation! @authenticated
+  "Send at most one of olderThan and newerThan."
+  messages(conversationId: ID!, first: Int = 20, olderThan: Int, newerThan: Int): MessagePage! @authenticated
+  messageSummary: MessageSummary! @authenticated
+  messageSettings: MessageSettings! @authenticated
+}
+
+extend type Mutation {
+  startConversation(input: StartConversationInput!): MessageContact! @authenticated
+  acceptMessageRequest(requestId: ID!, operationId: ID!): Conversation! @authenticated
+  declineMessageRequest(requestId: ID!, operationId: ID!): Boolean! @authenticated
+  withdrawMessageRequest(requestId: ID!, operationId: ID!): Boolean! @authenticated
+  sendMessage(conversationId: ID!, text: String!, operationId: ID!): Message! @authenticated
+  "Moves the viewer's own read position forward. Lower values change nothing."
+  markConversationRead(conversationId: ID!, position: Int!): Conversation! @authenticated
+  updateMessageSettings(requestPolicy: MessageRequestPolicy!): MessageSettings! @authenticated
+  reportMessages(input: ReportMessagesInput!): MessageReportReceipt! @authenticated
+}

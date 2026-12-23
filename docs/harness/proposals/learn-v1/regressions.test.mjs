@@ -1,5 +1,6 @@
-// One pair per finding of the review of ee0b9dd. "before" runs the rejected
-// files from Git and shows the defect. "after" runs this directory.
+// One pair per finding. "before" runs the files that the review of ee0b9dd
+// rejected and "before R2" the ones that the retest of 22505eb rejected, both
+// from Git. "after" runs this directory.
 //   node --test docs/harness/proposals/learn-v1/regressions.test.mjs
 // LEARN-R4 also has tables.test.mjs, and LEARN-R3 graphql.test.mjs.
 import test from "node:test";
@@ -9,7 +10,7 @@ import {
   HANDOFF_MS, LearnService, checkRevision, issuedBy, regularIntent,
 } from "./reference.mjs";
 import {
-  answer, before, closed, fromPath, fromPost, json, noBefore, op, rig, ticking,
+  answer, before, beforeR2, closed, fromPath, fromPost, json, noBefore, noBeforeR2, op, rig, ticking,
 } from "./support.mjs";
 
 const fixtures = json("./fixtures.json");
@@ -20,6 +21,7 @@ const content = sune.revisions[0].content;
 const guide = secondLayer.revisions[0].content;
 
 const was = (name, fn) => test(`before · ${name}`, { skip: noBefore }, fn);
+const wasR2 = (name, fn) => test(`before R2 · ${name}`, { skip: noBeforeR2 }, fn);
 const now = (name, fn) => test(`after · ${name}`, fn);
 const old = () => new before.LearnService(before.fixtures, ticking());
 const fresh = () => new LearnService(fixtures, ticking());
@@ -226,6 +228,104 @@ now("R2 a drill in progress finishes offline and stops at lock, expiry and switc
   }
 });
 
+/** The gate loses the network and keeps member, generation and grant. */
+const disconnect = (device) => () => { device.session.mode = "LOCAL_ONLY"; };
+/** Holds each answer until `release`, which runs after `during`. */
+function deferred(device, ...reads) {
+  let release;
+  const gate = new Promise((done) => (release = done));
+  for (const name of reads) {
+    const send = device[name];
+    device[name] = async (...args) => { try { return await send(...args); } finally { await gate; } };
+  }
+  return (during) => { during(); release(); };
+}
+const contexts = [[{ kind: "CATALOG" }, "lesson"], [fromPost, "lesson", "post"], [fromPath, "lesson", "path"]];
+
+wasR2("R2 going local-only still releases a drill, a private link and a first acceptance", async () => {
+  const learn = () => new beforeR2.LearnService(beforeR2.fixtures, ticking());
+  const device = rig(learn(), beforeR2);
+  const { intent, issued } = await device.start({ context: fromPost });
+  let release = deferred(device, "lesson", "post");
+  const back = device.back(intent, issued);
+  release(disconnect(device));
+  const result = await back;
+  assert.deepEqual([result.screen, result.destination], ["LESSON", { kind: "POST", postId: fixtures.post.id }]);
+  assert.equal(device.book.accept(intent, issued, device.session).state, "OPEN");
+
+  const other = rig(learn(), beforeR2);
+  release = deferred(other, "lesson");
+  const starting = other.start();
+  release(disconnect(other));
+  assert.equal((await starting).outcome, "STARTED");
+});
+
+now("R2 an answer that arrives local-only starts no drill", async () => {
+  for (const response of [null, lost, answer("lesson unknown or never published")]) {
+    const device = rig(fresh());
+    if (response) device.lesson = async () => response;
+    const release = deferred(device, "lesson");
+    const starting = device.start({ context: fromPost });
+    release(disconnect(device));
+    const { outcome, intent } = await starting;
+    assert.deepEqual([outcome, intent], ["OFFLINE", null]);
+  }
+});
+
+now("R2 an answer that arrives local-only returns no content and no link", async () => {
+  for (const [context, ...reads] of contexts)
+    // Each read in turn is the late one, then all of them.
+    for (const late of [...reads.map((read) => [read]), reads])
+      for (const failing of [null, ...reads]) {
+        const device = rig(fresh());
+        const { intent, issued } = await device.start({ context });
+        const good = { ...device };
+        if (failing) device[failing] = async () => { throw new Error("network"); };
+        const release = deferred(device, ...late);
+        const back = device.back(intent, issued);
+        await new Promise((done) => setImmediate(done)); // The others have answered.
+        release(disconnect(device));
+        assert.deepEqual(await back, closed("OFFLINE"), `${context.kind} ${late} ${failing}`);
+        // Nothing was consumed: online again, the same way back opens.
+        Object.assign(device, { lesson: good.lesson, post: good.post, path: good.path });
+        device.session.mode = "ONLINE";
+        assert.equal((await device.back(intent, issued)).screen, "LESSON");
+      }
+});
+
+now("R2 the first acceptance needs to be online, and an accepted drill does not", async () => {
+  const device = rig(fresh());
+  const { intent, issued } = await device.start({ context: fromPost, repetitions: 5 });
+  const accept = () => device.book.accept(intent, issued, device.session).state;
+  disconnect(device)();
+  assert.equal(accept(), "REFUSED");
+  assert.equal(await device.book.save(intent.intentId, 1840, device.session), null);
+  assert.deepEqual(await device.book.history(device.session), []);
+  // The refusal opened nothing. Back online in time, the drill starts.
+  device.session.mode = "ONLINE";
+  assert.equal(accept(), "OPEN");
+
+  // The connection drops in the middle of a save, and the drill still finishes.
+  device.book.disk = async () => disconnect(device)();
+  assert.ok(await device.book.save(intent.intentId, 1900, device.session));
+  device.book.disk = async () => {};
+  assert.equal(accept(), "OPEN"); // A redelivery is not a first acceptance.
+  for (const ms of [1840, 1840, 1700, 1520]) assert.ok(await device.book.save(intent.intentId, ms, device.session));
+  assert.equal(accept(), "ENDED");
+  assert.equal((await device.book.history(device.session)).length, 5);
+  // Practicing again is a new start, so it waits for the network.
+  assert.equal((await device.start()).outcome, "OFFLINE");
+});
+
+now("R2 a redelivered intent answers only to the member who accepted it", async () => {
+  const device = rig(fresh());
+  const { intent, issued } = await device.start();
+  assert.equal(device.book.accept(intent, issued, device.session).state, "OPEN");
+  device.switchTo(B);
+  const { memberId, generation } = device.session;
+  assert.equal(device.book.accept(intent, { memberId, generation }, device.session).state, "REFUSED");
+});
+
 // --- LEARN-R3 · Publication gate ----------------------------------------------
 
 const incomplete = changed(content, (c) => {
@@ -334,6 +434,45 @@ now("R4 a step keeps its lesson, and leaving the path keeps its history", () => 
   assert.throws(() => a.setLearnStepDone({ input: { ...done.input, operationId: op(), expectedRevision: 2 } }), { code: "NOT_FOUND" });
   revise(cfop.steps);
   assert.deepEqual([view().viewer.doneSteps, view().viewer.position.moveIndex], [1, 3]);
+});
+
+const texts = { PT_BR: { title: "Outra", summary: "Outra" }, EN: { title: "Other", summary: "Other" } };
+
+wasR2("R4 creating a path again replaces the published one", () => {
+  const learn = new beforeR2.LearnService(beforeR2.fixtures, ticking());
+  const view = () => learn.as(A).learnPath({ id: cfop.id, locale: "EN" });
+  learn.createPath({ id: cfop.id, slug: "other", position: 9 });
+  assert.throws(view, { code: "NOT_FOUND" });
+  learn.publishPath(cfop.id, 1, { texts, steps: cfop.steps });
+  assert.deepEqual([view().slug, view().revision, view().title], ["other", 1, "Other"]);
+});
+
+now("R4 a refused creation leaves path, lesson, progress and replay as they were", () => {
+  const learn = fresh();
+  const a = learn.as(A);
+  const save = { input: position(cfop, 1, { variantKey: "right-hand", moveIndex: 3 }) };
+  const reply = a.saveLearnPosition(save);
+  const stored = structuredClone(learn.db);
+  const views = () => [a.learnPaths({ locale: "EN" }), a.learnPath({ id: cfop.id, locale: "PT_BR" }), a.learnResume({ locale: "EN" })];
+  const shown = views();
+
+  const path = { id: "80000000-0000-4000-8000-000000000099", slug: "free", position: 99 };
+  for (const taken of [{ id: cfop.id }, { slug: cfop.slug }, { position: cfop.position }, { id: cfop.id, slug: cfop.slug, position: cfop.position }])
+    fails(() => learn.createPath({ ...path, ...taken }), "IDENTITY_TAKEN");
+  fails(() => learn.publishPath(cfop.id, 1, { texts, steps: cfop.steps }), "REVISION_ORDER");
+  const { id, slug, kind, event, category, number, position: order } = sune;
+  const lesson = { id: "70000000-0000-4000-8000-000000000999", slug: "free", kind, event, category, number: 99, position: order };
+  for (const taken of [{ id }, { slug }, { number }]) fails(() => learn.createLesson({ ...lesson, ...taken }), "IDENTITY_TAKEN");
+
+  assert.deepEqual(learn.db, stored);
+  assert.deepEqual(views(), shown);
+  assert.deepEqual(a.saveLearnPosition(save), reply);
+  // Before its first revision a path is taken too, and free values still work.
+  learn.createPath(path);
+  fails(() => learn.createPath(path), "IDENTITY_TAKEN");
+  learn.createLesson(lesson);
+  learn.createLesson({ ...lesson, id: "70000000-0000-4000-8000-000000000998", slug: "free-too", number: null });
+  learn.createLesson({ ...lesson, id: "70000000-0000-4000-8000-000000000997", slug: "free-three", number: null });
 });
 
 // --- LEARN-R5 · Writes --------------------------------------------------------

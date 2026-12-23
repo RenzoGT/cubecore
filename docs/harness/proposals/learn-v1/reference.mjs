@@ -228,8 +228,11 @@ export class LearnService {
       id: uuid, slug: SLUG, kind: oneOf("GUIDE", "CASE"), event: oneOf("333"),
       category: oneOf(...CATEGORIES), number: orNull(count), position: count,
     }, identity, "lesson");
-    const others = [...this.db.lessons.values()];
-    if (others.some((row) => row.id === identity.id || row.slug === identity.slug)) throw new Error("IDENTITY_TAKEN");
+    // The same three keys that are unique in tables.sql.
+    if ([...this.db.lessons.values()].some((row) =>
+      row.id === identity.id || row.slug === identity.slug ||
+      (identity.number !== null && ["event", "category", "number"].every((key) => row[key] === identity[key]))))
+      throw new Error("IDENTITY_TAKEN");
     // Everything a pinned revision shows from here is fixed. See tables.sql.
     this.db.lessons.set(identity.id, { ...identity, currentRevision: null, revisions: [] });
   }
@@ -259,6 +262,9 @@ export class LearnService {
 
   createPath(identity) {
     shape({ id: uuid, slug: SLUG, position: count }, identity, "path");
+    // Creating is never replacing: a published path and its revisions stay.
+    if ([...this.db.paths.values()].some((row) => ["id", "slug", "position"].some((key) => row[key] === identity[key])))
+      throw new Error("IDENTITY_TAKEN");
     this.db.paths.set(identity.id, { ...identity, revisions: [] });
   }
 
@@ -600,6 +606,15 @@ const holds = (issued, session, now) =>
   session.mode !== "LOCKED" && now < session.until &&
   session.memberId === issued.memberId && session.generation === issued.generation;
 
+/**
+ * Null when this moment may use the network's authority, otherwise the closed
+ * screen. `holds` alone also accepts LOCAL_ONLY, which is enough to finish and
+ * list the member's own drills and nothing else. A gate can turn LOCAL_ONLY and
+ * keep its generation, so every answer is followed by this check again.
+ */
+const offlineOrGone = (issued, session, now) =>
+  !holds(issued, session, now) ? "LEARN_HOME" : session.mode !== "ONLINE" ? "OFFLINE" : null;
+
 // --- Reading GraphQL answers --------------------------------------------------
 
 const GONE = { learnLesson: "NOT_FOUND", learnPath: "NOT_FOUND", post: "UNAVAILABLE" };
@@ -654,17 +669,17 @@ const revisionFor = ({ context, revision }) => (context.kind === "POST" ? revisi
  */
 export async function startDrill(request, issued, session, { clock, lesson }) {
   const refuse = (outcome) => ({ outcome, intent: null });
-  if (!holds(issued, session, clock())) return refuse("LEARN_HOME");
-  if (session.mode !== "ONLINE") return refuse("OFFLINE");
+  const fence = () => offlineOrGone(issued, session, clock());
+  if (fence()) return refuse(fence());
   if (!REPETITIONS.includes(request.repetitions) || typeof request.assisted !== "boolean")
     throw new Error("INVALID_DRILL");
   let answer;
   try {
     [answer] = await readAll([["learnLesson", request.lessonId, () => lesson(request.lessonId, revisionFor(request))]]);
   } catch {
-    return refuse(holds(issued, session, clock()) ? "LOCKED" : "LEARN_HOME");
+    return refuse(fence() ?? "LOCKED");
   }
-  if (!holds(issued, session, clock())) return refuse("LEARN_HOME");
+  if (fence()) return refuse(fence());
   if (answer.state !== "OK") return refuse(answer.state === "GONE" ? "GONE" : "RETRY");
   const { value } = answer;
   if (value.__typename === "LearnWithdrawnLesson") return refuse("WITHDRAWN");
@@ -702,11 +717,16 @@ export class DrillBook {
     this.drills = new Map();
   }
 
-  /** A redelivered intent finds its drill. It never opens a second one. */
+  /**
+   * The first acceptance still spends the online authorization, so it needs to
+   * be online. From then on the drill is local: a redelivered intent finds it,
+   * offline too, and never opens a second one.
+   */
   accept(intent, issued, session) {
-    if (!holds(issued, session, this.clock())) return { state: "REFUSED" };
     const known = this.drills.get(intent.intentId);
+    if (!holds(known?.issued ?? issued, session, this.clock())) return { state: "REFUSED" };
     if (known) return { state: known.open ? "OPEN" : "ENDED" };
+    if (offlineOrGone(issued, session, this.clock())) return { state: "REFUSED" };
     if (this.clock() - intent.authorizedAt > HANDOFF_MS) return { state: "REFUSED" };
     this.drills.set(intent.intentId, { intent, issued, open: true, saved: 0 });
     return { state: "OPEN" };
@@ -757,15 +777,15 @@ export class DrillBook {
 
 /**
  * Lesson, post and path are asked again, separately. A lost session in any of
- * them closes the whole return. An answer for another member or generation is
- * dropped. The result is complete: the caller needs nothing from `returnTo`.
+ * them closes the whole return. An answer for another member or generation, or
+ * one that arrives after the device went local-only, is dropped. The result is complete: the caller needs nothing from `returnTo`.
  */
 export async function returnFromTimer(returnTo, issued, session, { clock, lesson, post, path }) {
   const closed = (screen) => ({
     screen, lesson: null, variantKey: null, moveIndex: 0, contentChanged: false, postState: null, destination: null,
   });
-  if (!holds(issued, session, clock())) return closed("LEARN_HOME");
-  if (session.mode !== "ONLINE") return closed("OFFLINE");
+  const fence = () => offlineOrGone(issued, session, clock());
+  if (fence()) return closed(fence());
   const { lessonId, context } = returnTo;
   let answers;
   try {
@@ -776,9 +796,9 @@ export async function returnFromTimer(returnTo, issued, session, { clock, lesson
     ]);
   } catch {
     // Same member and generation after one renewal: call again. Else, home.
-    return closed(holds(issued, session, clock()) ? "LOCKED" : "LEARN_HOME");
+    return closed(fence() ?? "LOCKED");
   }
-  if (!holds(issued, session, clock())) return closed("LEARN_HOME");
+  if (fence()) return closed(fence());
   const [found, origin, trail] = answers;
 
   const postState = origin && { OK: "AVAILABLE", GONE: "UNAVAILABLE", FAILED: "UNKNOWN" }[origin.state];

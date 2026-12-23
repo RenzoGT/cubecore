@@ -1,32 +1,35 @@
-// Shared by the tests. `before` loads the blocked revision of this proposal
-// from Git, so each finding is reproduced on the files the review rejected.
+// Shared by the tests. `before` and `beforeR2` load the two blocked revisions of
+// this proposal from Git, so each finding is reproduced on the rejected files.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { DrillBook, issuedBy, returnFromTimer, startDrill } from "./reference.mjs";
+import * as current from "./reference.mjs";
 
-export const BLOCKED = "ee0b9dd3b5494c5a5ff4894f719eaf283dca7b45";
+const BLOCKED = "ee0b9dd3b5494c5a5ff4894f719eaf283dca7b45";
+const BLOCKED_R1 = "22505eb1ccf02c0ba5342ab0bc591267247a69f1";
 const here = fileURLToPath(new URL(".", import.meta.url));
 
 /** Line endings are normalized, so a Windows checkout reads the same text. */
 export const text = (path) => readFileSync(new URL(path, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 export const json = (path) => JSON.parse(text(path));
 
-const show = (file) =>
-  execFileSync("git", ["show", `${BLOCKED}:docs/harness/proposals/learn-v1/${file}`], {
+const show = (commit, file) =>
+  execFileSync("git", ["show", `${commit}:docs/harness/proposals/learn-v1/${file}`], {
     cwd: here, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
   });
 
-async function load() {
+async function load(commit) {
   const dir = mkdtempSync(join(tmpdir(), "learn-v1-"));
   try {
     const file = join(dir, "reference.mjs");
-    writeFileSync(file, show("reference.mjs"));
+    writeFileSync(file, show(commit, "reference.mjs"));
     return {
       ...(await import(pathToFileURL(file))),
-      fixtures: JSON.parse(show("fixtures.json")), tables: show("tables.sql"),
+      fixtures: JSON.parse(show(commit, "fixtures.json")), tables: show(commit, "tables.sql"),
+      // The first revision had no grants.
+      grants: commit === BLOCKED ? null : show(commit, "grants.sql"),
     };
   } catch (error) {
     if (error.status) return null; // A shallow clone may not have the commit.
@@ -35,8 +38,10 @@ async function load() {
     rmSync(dir, { recursive: true });
   }
 }
-export const before = await load();
+export const before = await load(BLOCKED);
 export const noBefore = before ? false : `commit ${BLOCKED} is not in this clone`;
+export const beforeR2 = await load(BLOCKED_R1);
+export const noBeforeR2 = beforeR2 ? false : `commit ${BLOCKED_R1} is not in this clone`;
 
 let serial = 0;
 /** A fresh operation ID. */
@@ -59,7 +64,7 @@ export const fromPath = { kind: "PATH", pathId: cfop.id, stepId: cfop.steps[1].i
 export const answer = (name) => fixtures.answers.find((row) => row.name === name);
 
 /** One device: a session, a drill book and HTTP answers from the model. */
-export function rig(learn) {
+export function rig(learn, { DrillBook, issuedBy, returnFromTimer, startDrill } = current) {
   const http = (field, args) => {
     try {
       return { status: 200, body: { data: { [field]: learn.as(device.session.memberId)[field]({ locale: "PT_BR", ...args }) } } };

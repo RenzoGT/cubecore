@@ -1,8 +1,8 @@
 # learn-v1 · Learning contract proposal
 
-**Proposal, revision R1, for a second independent review · 23 December 2026** · Task LEARN-CONTRACT-R1 · Base `e7d0f12` · [SDL](schema.graphql) · [Fixtures](fixtures.json) · [Tables](tables.sql) · [Grants](grants.sql) · [Reference model](reference.mjs) · [Tests and evidence](#evidence)
+**Proposal, revision R2, for an independent retest · 23 December 2026** · Task BE5-LEARN-CONTRACT-R2 · Base `e7d0f12` · [SDL](schema.graphql) · [Fixtures](fixtures.json) · [Tables](tables.sql) · [Grants](grants.sql) · [Reference model](reference.mjs) · [Tests and evidence](#evidence)
 
-R1 answers the [review that blocked `ee0b9dd`](https://github.com/RenzoGT/cubecore/blob/4173c7d0be52036e1676d969df7a21f3649dc97e/docs/harness/reviews/learn-contract-review.md). [Evidence](#evidence) maps each finding to its rule and its tests. BE5 and WEB5 stay blocked until this revision is accepted.
+R1 answered the [review that blocked `ee0b9dd`](https://github.com/RenzoGT/cubecore/blob/4173c7d0be52036e1676d969df7a21f3649dc97e/docs/harness/reviews/learn-contract-review.md). R2 answers the [retest that blocked `22505eb`](https://github.com/RenzoGT/cubecore/blob/106c989b86fae92d568356fe5447285e0d83fef2/docs/harness/reviews/learn-contract-r1-retest.md) on LEARN-R2 and LEARN-R4 and leaves the rules it cleared unchanged. [Evidence](#evidence) maps each finding to its rule and its tests. BE5 and WEB5 stay blocked until this revision is accepted.
 
 This directory is the whole proposal. Nothing here is served, migrated, imported by an application or approved. It does not change [posts-v1](../../posts-v1/README.md), [training-v1](../../training-v1/README.md), the live SDL or the board. All data is synthetic and the lesson texts have had no editorial review.
 
@@ -75,6 +75,7 @@ A step title belongs to the path, because "Yellow face" and "OLL: Sune" may open
 - a missing or unknown key at any depth, a blank text, a wrong enum, or lists of different lengths between the two languages. Titles, labels, author and license have up to 120 characters, other texts up to 2,000, without control characters
 - a null anywhere except `adjustment`, `fingerTip`, a guide section's `algorithm` and a step's `minutes`. These four must still be written as null
 - a diagram, start state or goal that the moves do not produce, and move groups that skip or repeat a move
+- a new lesson or path that reuses an ID or slug, a lesson number within its set, or a path position. Creating never replaces what is published
 - a path without steps, with more than 50, with a repeated step, with a step that already belongs to another path or lesson, or with a lesson that is not open at that moment
 
 ## Reads
@@ -177,20 +178,21 @@ A stored repetition has its own presentation ID, the time, `lessonId`, `revision
 
 ### When a drill is authorized
 
-The authorization point is a fresh `learnLesson` at the tap on Start, never the lesson already on screen. The device must be online and unlocked, with the same member and generation before and after the answer.
+The authorization point is a fresh `learnLesson` at the tap on Start, never the lesson already on screen. The device must be online and unlocked, with the same member and generation, both before the request and after the answer. The training gate can turn local-only and keep its generation, so the generation alone does not prove that the device is still online.
 
 | Outcome | When |
 | --- | --- |
 | Started | The lesson is open at the revision and variant shown on the brief |
 | Changed | Another revision is current. Show the new brief first |
 | Withdrawn, gone | As the server says |
-| Offline, try again | `LOCAL_ONLY`, or the read failed. A saved lesson never authorizes a new drill |
+| Offline | `LOCAL_ONLY` before the request or by the time the answer arrives, whatever the answer says |
+| Try again | The read failed. A saved lesson never authorizes a new drill |
 | Locked | The server says the session was lost |
 | Learn home | The device is locked or expired, or belongs to another member or generation now |
 
-The Timer accepts an intent once, for the same session and within 60 seconds. That number is provisional. A redelivered intent finds the drill that exists.
+The Timer accepts an intent once, for the same session, within 60 seconds and while the device is still online. That number is provisional. An intent refused for being offline is not used up and may be delivered again in that time. After the first acceptance the drill is local: a redelivered intent finds it, offline too.
 
-**In progress** means from that acceptance until the member leaves, finishes the repetitions, or the session locks, expires, changes generation or reloads. Until then the drill may finish offline and even after a withdrawal, under the existing offline grant. "Practice again" is a new start. The session is checked again in the local transaction that writes, so a solve that stops after a lock or a switch is not saved. The generation is the one of the existing training gate, which changes on lock, switch and new sign-in.
+**In progress** means from that acceptance until the member leaves, finishes the repetitions, or the session locks, expires, changes generation or reloads. Until then an accepted drill may finish offline and even after a withdrawal, under the existing offline grant. Losing the connection during a save does not lose the repetition. "Practice again" is a new start. The session is checked again in the local transaction that writes, so a solve that stops after a lock or a switch is not saved. The generation is the one of the existing training gate, which changes on lock, switch and new sign-in.
 
 **Drill history on the device** belongs to the member who made it. The list asks for that member's rows only and is dropped if the session changes while it loads.
 
@@ -202,7 +204,7 @@ The Timer accepts an intent once, for the same session and within 60 seconds. Th
 | --- | --- |
 | A lost session in any of the reads, in any order | Closed: locked screen, no lesson, variant or link. One coordinated renewal, then a retry only for the same member and generation |
 | Another member or generation, or a device that is locked or past its offline limit, before or after an answer | Closed: Learn home. The answers are dropped |
-| Offline | Closed until access is confirmed |
+| Offline before the request, or local-only by the time the answers arrive | Closed: no lesson, variant or link, until access is confirmed. `returnTo` stays, so the same return can run again online |
 
 | Lesson | Screen | Post | Link |
 | --- | --- | --- | --- |
@@ -237,6 +239,7 @@ The result names the variant, move and destination, so the caller reads nothing 
 
 | Rule | Tables and triggers | Publication command | Member write |
 | --- | --- | --- | --- |
+| Creating a lesson or path never replaces one. ID, slug, lesson number and path position are unique | Enforced | Also checks | |
 | Lesson slug, kind, event, category and number never change. Only `position`, the editorial order, may | Enforced | | |
 | A revision is written once and in order. Its only change is one permanent withdrawal | Enforced | Sends it | |
 | The pointer is the latest revision, or null once that one is withdrawn | Moved and enforced in the same transaction | Never sends it | Reads it under lock |
@@ -250,7 +253,9 @@ The result names the variant, move and destination, so the caller reads nothing 
 | The claim is current, variant and move exist, CAS, receipts | Unique receipt key | | Enforced in the transaction |
 | Members never write the catalog. The publisher never reads member data | `grants.sql` | | |
 
-The API role cannot lock a catalog row by itself, because PostgreSQL asks for update rights even for a shared lock. `learn_lock_lesson` is the one function with definer rights and does only that. The owner of the tables can still drop a trigger, so no service should connect as owner. Today the API uses one database role, so splitting it is part of BE5-LEARN-A.
+The API role cannot lock a catalog row by itself, because PostgreSQL asks for update rights even for a shared lock. `learn_lock_lesson` is the one function with definer rights and does only that. The owner of the tables can still drop a trigger, so no service should connect as owner, and the owner should not be a superuser. Today the API uses one database role, so splitting it is part of BE5-LEARN-A.
+
+**What a function reads.** `learn_lock_lesson` names its table with the schema and runs with `search_path = pg_catalog, pg_temp`. The schema is written in at installation from `current_schema()`, which the Go migrator already pins, so it is `public` or the role's own schema and never depends on the caller. The trigger functions and `learn_localized` keep the caller's rights, and their path is `pg_catalog`, that schema, then `pg_temp`. Without this, a temporary table could stand in for a catalog table while a rule was being checked. That holds as long as only the owner can create objects in the schema. No function is executable by `PUBLIC`. The API may execute only the lock, and the publisher only `learn_localized`, which its inserts need. Goose needs `StatementBegin` around the function bodies and the two `DO` blocks.
 
 - `social_posts` keeps `lesson_id` as text and gets no foreign key. BE5 implements the existing `Lessons.Reviewed(id, revision)` port, which already hides an unavailable lesson from a post.
 - Search scans the current cases in one query. The Atlas plans about 125 CFOP lessons, so a text index waits for a measurement.
@@ -290,14 +295,25 @@ Proposed, pending review. L21 in the Atlas also gives a reason and promises a no
 
 ## Evidence
 
-"Before" tests load the rejected files with `git show ee0b9dd` and assert the defect. "After" tests run this directory.
+"Before" tests load the files rejected at `ee0b9dd`, and "before R2" the ones rejected at `22505eb`, both with `git show`, and assert the defect. "After" tests run this directory.
+
+| Retest finding | Before R2 | Rule now | After |
+| --- | --- | --- | --- |
+| LEARN-R2 · local-only while answers travel | A drill starts, a private post link comes back | [When a drill is authorized](#when-a-drill-is-authorized), [Coming back](#coming-back) | Start and return with deferred answers, for catalog, post and path, with each read late in turn and with a failed read. Closed result, and the same return works once online |
+| LEARN-R2 · first acceptance | The Timer accepts an intent while local-only | The same | Refused with nothing stored, accepted once back online, then finished, saved, listed and redelivered offline |
+| LEARN-R4 · duplicate path | Another slug and title replace revision 1 | [Publication gate](#publication-gate) | Same ID, slug or position refused in the model and in SQL, also from two connections. Path, progress and replay stay identical |
+| LEARN-R4 · elevated function | The path is `"$user", public`, and a temporary table changes the locked revision and lets the publisher clear a pointer | [Who enforces what](#who-enforces-what) | Settings, body, owner and callers read from `pg_proc`. The same temporary tables have no effect. Installation in another schema |
+| LEARN-R4 · permissions | Only chosen statements were tried | `grants.sql` | Every table, column, function, schema and membership privilege of API, publisher and an outside role compared with an exact list |
+| SQL harness · CRLF | Two tests fail with a client that ends lines with CRLF | `psql.mjs` | Output normalized once, for that pair only. A lone carriage return in data survives |
+
+The findings of the first review:
 
 | Finding | Before | Rule now | After |
 | --- | --- | --- | --- |
 | LEARN-R1 adjusted drill | The left-hand intent has no `U` and starts elsewhere | [One repetition](#one-repetition) | Both hands compared with the production cube model in `packages/ui`, which shares no code with this one. Adjustment forgotten and applied twice. Redelivery and equal times |
 | LEARN-R2 session and authorization | `LOCKED` with a post link, a lost session read as an open lesson, a drill from a withdrawn lesson | [When a drill is authorized](#when-a-drill-is-authorized), [Coming back](#coming-back) | Lost session in each read and both orders, switch during each step, withdrawal while starting, lock, expiry and switch before a delayed save, twelve recorded HTTP answers |
 | LEARN-R3 publication gate | A missing label, blank text, unknown diagram and untitled section are published | [Publication gate](#publication-gate) | Every key of a case and a guide removed, blanked, nulled or extended. Fixtures and paths through the same gate. Every field executed on the composed schema |
-| LEARN-R4 storage | Each statement of the review succeeds on PostgreSQL. A path shows an unpublished lesson | [Who enforces what](#who-enforces-what) | The same statements are refused. Withdrawal, publication and member writes from two connections, in both orders. Roles, removed steps, cascade |
+| LEARN-R4 storage | Each statement of the review succeeds on PostgreSQL. A path shows an unpublished lesson | [Who enforces what](#who-enforces-what) | The same statements are refused. Withdrawal, publication and all three member writes from two connections, in both orders. Roles, removed steps, cascade |
 | LEARN-R5 writes | Omitted and null differ. A path accepts an old pin | [Omitted and null](#omitted-and-null), [Writes](#writes-and-idempotency) | One receipt for both spellings, also through GraphQL. Revision 1 open while 2 is withdrawn. Path destination. Stale response body |
 | LEARN-R6 UUID | | [From slug to UUID](#from-slug-to-uuid) | The port and `learnLesson(id:)` refuse the slug |
 | LEARN-R7 resume and card | | [Reads](#reads) | Equal times, and a search by left-hand notation |
@@ -315,7 +331,7 @@ LEARN-01 to LEARN-06 are shown only at the contract level:
 
 ### Run it
 
-Node 24 and pnpm 9.11.0, from the repository root. `contract.test.mjs` and `regressions.test.mjs` need nothing installed. The "before" tests skip in a clone without `ee0b9dd`, `graphql.test.mjs` without the install, and `tables.test.mjs` without `LEARN_PSQL`. Each says why.
+Node 24 and pnpm 9.11.0, from the repository root. `contract.test.mjs` and `regressions.test.mjs` need nothing installed. The "before" tests skip in a clone without `ee0b9dd` or `22505eb`, `graphql.test.mjs` without the install, and `tables.test.mjs` without `LEARN_PSQL`. Each says why.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -325,21 +341,22 @@ node --test docs/harness/proposals/learn-v1/*.test.mjs
 docker rm -f learn-v1-pg
 ```
 
-The container publishes no port. The test creates its own databases and roles and drops them. It needs a superuser of a disposable server, never a shared one.
+The container publishes no port. A native client works the same way, with `LEARN_PSQL="psql -h 127.0.0.1 -p <port> -U postgres"`, or a JSON array of arguments when its path has spaces. The test creates its own databases and roles, drops them and checks that none is left. It needs a superuser of a disposable server, never a shared one.
 
-R1 ran on Node 24.24.0 and PostgreSQL 17.12: 58 tests, no skips. As a check of the tests, 34 rules were broken one at a time in copies of these files, and a test failed for each.
+R2 ran on Linux with Node 24.24.0 and PostgreSQL 17.12: 74 tests, no skips. `tables.test.mjs` also passed whole behind a wrapper that turned every line of psql into CRLF. That is a simulation and does not replace a run with native psql on Windows. As a check of the tests, 25 of the rules and settings changed in R2 were broken one at a time in copies of these files, and a test failed for each. R1 did the same with 34 others.
 
 ### Limits
 
 - The model and the SQL are separate readings of the same rules. No Go service, gqlgen binding, browser, IndexedDB or real Timer ran.
-- The lesson lock was tested through the position write. Done steps and marks use the same function and were not raced.
-- The SQL tests write the transaction in PL/pgSQL. BE5 has to repeat the races in Go, at its real isolation level and with session revocation.
+- Losing the connection is simulated by changing the mode of the session object. No browser went offline.
+- An answer already on screen when the connection drops is not covered here. WEB5 follows the rule of the page it belongs to.
+- PostgreSQL, its locks and its privileges are real, on a disposable server. The SQL tests write the transaction in PL/pgSQL or by hand. BE5 has to repeat the races in Go, at its real isolation level and with session revocation.
 - `DrillBook` stands for a local transaction. The real one is IndexedDB, across tabs.
 - The lesson texts are synthetic and no cuber reviewed them.
 
 ### Rollback
 
-Nothing is deployed. Revert the R1 commit to return to the blocked `ee0b9dd`. No migration, data or application state depends on it, and the test databases are disposable.
+Nothing is deployed. Revert the R2 commit to return to the blocked `22505eb`. No migration, data or application state depends on it, and the test databases are disposable.
 
 ## Implementation split
 

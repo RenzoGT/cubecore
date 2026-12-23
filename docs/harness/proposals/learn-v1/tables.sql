@@ -2,6 +2,7 @@
 -- no runner picks it up. BE5 turns the reviewed version into the next free one.
 -- Requires members (id uuid) from 00001_create_members.sql.
 -- README.md lists which rule lives here, in grants.sql or in a transaction.
+-- Everything lands in current_schema(), which the migrator already pins.
 
 -- Both languages, nothing else, and a nonblank string at every key. An empty
 -- list of keys checks the language values themselves. Never returns null,
@@ -144,11 +145,18 @@ CREATE TRIGGER learn_lesson_revisions_publish AFTER INSERT OR UPDATE ON learn_le
 -- revision a claim must match, and holds off a withdrawal or publication until
 -- the write ends. Definer rights, because the API role cannot update the
 -- catalog and PostgreSQL asks for that right even for a shared row lock.
-CREATE FUNCTION learn_lock_lesson(lesson uuid) RETURNS integer
-LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path FROM CURRENT AS $$
-    SELECT current_revision FROM learn_lessons WHERE id = lesson FOR SHARE
-$$;
-REVOKE ALL ON FUNCTION learn_lock_lesson(uuid) FROM PUBLIC;
+-- So it trusts no caller setting: the table is named with its schema, written
+-- in here once, and the path holds only pg_catalog, with pg_temp last.
+DO $install$
+BEGIN
+    EXECUTE format($create$
+CREATE FUNCTION %1$I.learn_lock_lesson(lesson uuid) RETURNS integer
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT l.current_revision FROM %1$I.learn_lessons AS l WHERE l.id = lesson FOR SHARE
+$$
+$create$, current_schema());
+END;
+$install$;
 
 CREATE TABLE learn_paths (
     id               uuid    PRIMARY KEY,
@@ -333,3 +341,21 @@ CREATE TABLE learn_receipts (
 );
 -- For the purge only.
 CREATE INDEX learn_receipts_purge_idx ON learn_receipts (created_at);
+
+-- The other functions run with the caller's rights, but they are the rules. A
+-- temporary table must not stand in for a catalog table while they check, so
+-- their path is fixed too, with pg_temp last. Nobody but the two writers in
+-- grants.sql executes any function.
+DO $install$
+DECLARE fn regprocedure;
+BEGIN
+    FOR fn IN SELECT p.oid FROM pg_catalog.pg_proc AS p JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+        WHERE n.nspname = current_schema() AND p.proname LIKE 'learn\_%'
+    LOOP
+        EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', fn);
+        IF NOT (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = fn) THEN
+            EXECUTE format('ALTER FUNCTION %s SET search_path = pg_catalog, %I, pg_temp', fn, current_schema());
+        END IF;
+    END LOOP;
+END;
+$install$;

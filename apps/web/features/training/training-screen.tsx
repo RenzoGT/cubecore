@@ -197,6 +197,7 @@ export function TrainingScreen({
   syncReadOnly = false,
   generate = generate333,
   clock = Date.now,
+  share,
 }: {
   locale: TrainingLocale;
   store: AccountStore;
@@ -209,6 +210,11 @@ export function TrainingScreen({
   syncReadOnly?: boolean;
   generate?: Generate;
   clock?: () => number;
+  /**
+   * WEB4-INT: after a regular attempt is saved on this device, offer to
+   * share it. Opens a private draft; nothing is published from the Timer.
+   */
+  share?: { label: string; open: (attemptId: string) => void };
 }) {
   const copy = trainingCopy[locale];
   const [records, setRecords] = useState(initial);
@@ -242,6 +248,7 @@ export function TrainingScreen({
   const [celebration, setCelebration] = useState<BestCelebration | null>(null);
   const celebrated = useRef(new Set<string>());
   const [last, setLast] = useState<number | null | undefined>();
+  const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [edit, setEdit] = useState<string | null>(null);
   const [deletion, setDeletion] = useState<string | null>(null);
   const [invalidTime, setInvalidTime] = useState(false);
@@ -356,6 +363,7 @@ export function TrainingScreen({
       setCandidate(null);
       setInterrupted(null);
       setLast(single(next.measurement));
+      setLastSaved(next.entityId);
       setStatus("saved");
       if (next.measurement.setup || !setup) {
         const parent = sessions.find(
@@ -459,6 +467,7 @@ export function TrainingScreen({
   function selectSession(id: string, previous?: Setup) {
     setSessionId(id);
     setLast(undefined);
+    setLastSaved(null);
     setStatus(null);
     setEdit(null);
     setDeletion(null);
@@ -825,6 +834,13 @@ export function TrainingScreen({
               )
             }
           />
+        )}
+        {share && status === "saved" && lastSaved && (
+          <div className="training-actions">
+            <Button variant="secondary" onClick={() => share.open(lastSaved)}>
+              {share.label}
+            </Button>
+          </div>
         )}
         {syncStatus && (
           <ActivityStatus

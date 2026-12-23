@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@repo/ui/button";
 import { Splash } from "@repo/ui/cube-loader";
@@ -62,6 +63,8 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
           logout: "Sair",
           logoutFailed:
             "A saída do treino foi registrada neste dispositivo. A sessão será encerrada quando a conexão voltar.",
+          home: "Início",
+          share: "Compartilhar",
         }
       : {
           loading: "Checking access…",
@@ -73,6 +76,8 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
           logout: "Sign out",
           logoutFailed:
             "Training is locked on this device. Sign-out will finish when the connection returns.",
+          home: "Home",
+          share: "Share",
         };
 
   useEffect(() => {
@@ -262,6 +267,9 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
         <Brand />
         {ready && (
           <div className="training-actions">
+            <Link className="training-home-link" href="/feed">
+              {message.home}
+            </Link>
             {ready.access.mode === "ONLINE" && offline !== "ready" && (
               <Button variant="secondary" disabled={working} onClick={enroll}>
                 {message.enroll}
@@ -282,6 +290,15 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
           offline={offline}
           onSync={ready.onSync}
           syncReadOnly={!trainingWritesEnabled}
+          share={{
+            label: message.share,
+            // WEB4-INT: a private draft bound to the saved attempt. The
+            // composer requires sync and an explicit preview before publishing.
+            open: (attemptId) =>
+              window.location.assign(
+                "/compose/attempt/" + encodeURIComponent(attemptId),
+              ),
+          }}
         />
       ) : (
         <main className="entry-main">

@@ -6,7 +6,7 @@ Community PR #46 merged as 863b4ee24743b43159b566576f37e5b2e66842b7. The coordin
 
 ## Dispatch after Atlas acceptance
 
-Use e7d0f128c81821e735d6e89002507c0cc2cd8503 for WEB4-INT and all disposable review combinations. Atlas #53 merged. The seven submitted revisions below still need independent review. Prioritize the connected publication path, #54 login and #58 preview. Recheck integration with both after acceptance, particularly Timer settings, account isolation and launcher compatibility. Neither is an implementation dependency. Review #55, #56, #57, #59 and #60 in parallel as capacity allows. Keep the author and reviewer separate. Save full device acceptance for the planned PWA milestone.
+Use e7d0f128c81821e735d6e89002507c0cc2cd8503 for WEB4-INT and all disposable review combinations. Atlas #53 merged. The submission list below is historical. Follow the current priority queue under WEB4-INT independent review. Keep authors and reviewers separate. Save full device acceptance for the planned PWA milestone.
 
 ## Independent review queue
 
@@ -31,13 +31,15 @@ These drafts are submissions. Author test reports do not establish integration r
 
 ## WEB4-INT independent review
 
-[WEB4-INT #62](https://github.com/RenzoGT/cubecore/pull/62) submitted 133fc9e for independent review. Verify the connected publish path, account isolation, media lifetime and offline limitations. Diagnose the BE3 conflict expectation and measure DATA serialization in separate worktrees. The other branches can proceed independently.
+[WEB4-INT #62](https://github.com/RenzoGT/cubecore/pull/62) is **blocked** at 133fc9e. The [independent review](https://github.com/RenzoGT/cubecore/blob/e8cccbc116687114d69934173ff16259fb59dd26/docs/harness/reviews/web4-int-review.md) confirmed connected publication with two accounts. Upstream failure can expose live grant URLs in logs. SOCIAL-01 failed because the offline Timer cannot start sharing. An online seed draft masked this gap.
+
+Only three assignments are active. Return #62 to its author for both P1s, uncached server time, preserved profile and post destinations and accessible Drafts navigation. Require independent retest after repair. Keep DATA performance, launcher upload compatibility and the existing BE3 baseline issue separate. Recheck social settings and the launcher before accepting integrated behavior. No release approval follows from an isolated test pass.
 
 | Packet | Evidence or scope | Next action |
 | --- | --- | --- |
-| WEB-LOGIN-R1 | [Review #63](https://github.com/RenzoGT/cubecore/pull/63) at 0db4cec | [R1 retest](https://github.com/RenzoGT/cubecore/blob/649b710b36fa91fbaf18cd0959a90de252f55f91/docs/harness/reviews/web-login-r1-retest.md) blocked #54 on concurrent saves. Return to author for R2. Recheck training-app.tsx with #62 before integration |
+| WEB-LOGIN-R2 | [Review #63](https://github.com/RenzoGT/cubecore/pull/63) at 0db4cec | [R1 retest](https://github.com/RenzoGT/cubecore/blob/649b710b36fa91fbaf18cd0959a90de252f55f91/docs/harness/reviews/web-login-r1-retest.md) blocked #54 on concurrent saves. Coordinator built [14a2ec3](https://github.com/RenzoGT/cubecore/commit/14a2ec34ef1ece6fa4ba5f669b06ddfba6c13164) on Windows and repeated login-preferences.test.mjs, 26/26 including delayed requests and responses with 503 and 200. Independent R2 retest pending. Recheck training-app.tsx with #62 before integration |
 | DEV-PREVIEW-R1 | [Review #64](https://github.com/RenzoGT/cubecore/pull/64) at 8e78015 | [R1 retest](https://github.com/RenzoGT/cubecore/blob/9fe81f81cfa7d51443e40572829fd8ad1c9a5fc7/docs/harness/reviews/dev-preview-r1-retest.md) approved 9e43d39. Coordinator repeated 17/17 Windows tests and matched the combined tree. GitHub checks and merge pending. Retest with integrated social routes. |
-| BE5-LEARN-CONTRACT | docs/learn-contract-draft | [Blocked](https://github.com/RenzoGT/cubecore/blob/4173c7d0be52036e1676d969df7a21f3649dc97e/docs/harness/reviews/learn-contract-review.md) at ee0b9dd. Resolve LEARN-R1–R5 and document R6 before implementation. |
+| BE5-LEARN-CONTRACT | docs/learn-contract-draft | [Blocked](https://github.com/RenzoGT/cubecore/blob/4173c7d0be52036e1676d969df7a21f3649dc97e/docs/harness/reviews/learn-contract-review.md) at ee0b9dd. Coordinator ran the proposal tests at [22505eb](https://github.com/RenzoGT/cubecore/commit/22505eb1ccf02c0ba5342ab0bc591267247a69f1) on Windows. 46 passed and 12 skipped without LEARN_PSQL. Independently retest R1–R6 including real PostgreSQL 17 before implementation. |
 | TRAINING-V2-DRAFT | docs/training-v2-draft | Propose import, replay and conflict examples under docs/harness/proposals/training-v2/ |
 | DM-CONTRACT | docs/dm-contract-draft | Coordinator verified e2a3b95 on Windows with LF and CRLF, 28/28 each. Independent contract review pending. |
 

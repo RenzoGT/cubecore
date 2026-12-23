@@ -3,7 +3,7 @@
     "offsetMs": 120000,
     "posterGranted": true,
     "playbackAttached": true,
-    "serverTtlMs": 59863,
+    "serverTtlMs": 59866,
     "rangeInsideLifetime": {
       "status": 206,
       "contentLength": "100",
@@ -11,18 +11,23 @@
       "cacheControl": "private, no-store",
       "encoding": null
     },
-    "detachAfterGrantMs": 58932,
+    "detachAfterGrantMs": 59008,
     "detachedByServerDeadline": true,
     "oldGrantAfterExpiry": 404,
     "viewerPageErrors": 0,
     "composerPublished": true,
-    "transferProgress": ["0/100", "0/1790", "100/100", "1790/1790"]
+    "transferProgress": [
+      "0/100",
+      "0/1790",
+      "100/100",
+      "1790/1790"
+    ]
   },
   {
     "offsetMs": -120000,
     "posterGranted": true,
     "playbackAttached": true,
-    "serverTtlMs": 59961,
+    "serverTtlMs": 59937,
     "rangeInsideLifetime": {
       "status": 206,
       "contentLength": "100",
@@ -30,18 +35,23 @@
       "cacheControl": "private, no-store",
       "encoding": null
     },
-    "detachAfterGrantMs": 60066,
+    "detachAfterGrantMs": 60127,
     "detachedByServerDeadline": true,
     "oldGrantAfterExpiry": 404,
     "viewerPageErrors": 0,
     "composerPublished": true,
-    "transferProgress": ["0/100", "0/1790", "100/100", "1790/1790"]
+    "transferProgress": [
+      "0/100",
+      "0/1790",
+      "100/100",
+      "1790/1790"
+    ]
   },
   {
     "offsetMs": 0,
     "posterGranted": true,
     "playbackAttached": true,
-    "serverTtlMs": 59958,
+    "serverTtlMs": 58998,
     "rangeInsideLifetime": {
       "status": 206,
       "contentLength": "100",
@@ -49,11 +59,16 @@
       "cacheControl": "private, no-store",
       "encoding": null
     },
-    "detachAfterGrantMs": 60036,
+    "detachAfterGrantMs": 59194,
     "detachedByServerDeadline": true,
     "oldGrantAfterExpiry": 404,
     "viewerPageErrors": 0,
     "composerPublished": true,
-    "transferProgress": ["0/100", "0/1790", "100/100", "1790/1790"]
+    "transferProgress": [
+      "0/100",
+      "0/1790",
+      "100/100",
+      "1790/1790"
+    ]
   }
 ]

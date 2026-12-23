@@ -1,6 +1,6 @@
 {
   "browser": "159.0.8154.112",
-  "checks": 384,
+  "checks": 512,
   "routes": [
     {
       "route": "feed",

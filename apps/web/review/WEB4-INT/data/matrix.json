@@ -11,7 +11,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 5.6
+    "seconds": 5.2
   },
   {
     "name": "social-05-follower-removal",
@@ -26,7 +26,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 62.1
+    "seconds": 62.2
   },
   {
     "name": "block-across-accounts",
@@ -37,7 +37,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 7.2
+    "seconds": 6.7
   },
   {
     "name": "delayed-edit",
@@ -48,7 +48,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 4.3
+    "seconds": 3.9
   },
   {
     "name": "lost-ack-publication",
@@ -58,7 +58,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 0.9
+    "seconds": 0.7
   },
   {
     "name": "account-switch-during-upload",
@@ -69,26 +69,42 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 6.3
+    "seconds": 6
   },
   {
-    "name": "social-01-cold-offline",
+    "name": "social-01-offline-draft",
     "observations": {
-      "offlineTimerShell": true,
-      "shareOfferedOffline": false,
-      "followerSeesPost": false
+      "draftsBefore": 0,
+      "attemptsAfterDraft": 1,
+      "draftsAfterColdStart": 1,
+      "publicationCallsAfterReconnect": 0,
+      "followerSeesPostAfterReconnect": false,
+      "otherMemberSeesDraft": false,
+      "followerSeesPostBeforeConfirm": false,
+      "followerPosts": 1,
+      "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 3.9
+    "seconds": 9.5
+  },
+  {
+    "name": "social-01-access-changes",
+    "observations": {
+      "expiry": "closed, and locked after a cold start",
+      "pageErrors": 0,
+      "generation": "closed, and locked after a cold start"
+    },
+    "result": "pass",
+    "seconds": 6.5
   },
   {
     "name": "social-03-projections",
     "observations": {
       "plusTwoWithVideo": {
         "source": "TIMER",
-        "rawMs": 912,
+        "rawMs": 909,
         "penalty": "PLUS_TWO",
-        "effectiveMs": 2910,
+        "effectiveMs": 2900,
         "scrambleShared": true,
         "methodShared": false,
         "video": true,
@@ -121,7 +137,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 10.3
+    "seconds": 7.9
   },
   {
     "name": "deletion-and-stale-pages",
@@ -135,7 +151,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 5.6
+    "seconds": 5
   },
   {
     "name": "shared-link-sign-in",
@@ -145,6 +161,28 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 0.7
+    "seconds": 0.4
+  },
+  {
+    "name": "sign-in-destinations",
+    "observations": {
+      "profileAfterSignIn": true,
+      "postAfterSignIn": true,
+      "destinationsRefused": 10,
+      "pageErrors": 0
+    },
+    "result": "pass",
+    "seconds": 4.6
+  },
+  {
+    "name": "drafts-back",
+    "observations": {
+      "directEntry": "/feed",
+      "fromProfile": "/profile",
+      "directEntryOffline": "/training",
+      "pageErrors": 0
+    },
+    "result": "pass",
+    "seconds": 2.5
   }
 ]

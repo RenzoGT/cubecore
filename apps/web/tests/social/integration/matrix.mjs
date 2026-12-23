@@ -1065,10 +1065,8 @@ await scenario("sign-in-destinations", async (seen) => {
   await arrive(profile + "?returnTo=https://evil.example/", profile);
   await signInAs(page, visitor);
   assert.equal(page.url(), app + profile);
-  await page
-    .getByText("@" + a.handle)
-    .first()
-    .waitFor();
+  // The name comes from the loaded profile; the header repeats the address.
+  await page.getByText("Synthetic da").first().waitFor();
   seen.profileAfterSignIn = true;
   await shot(page, "sign-in-returns-to-profile");
   await live.logout(page);

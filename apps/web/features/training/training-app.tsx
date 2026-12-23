@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ComponentProps } from "react";
 import { Button } from "@repo/ui/button";
 import { Splash } from "@repo/ui/cube-loader";
 import { Brand } from "../../components/brand";
@@ -25,7 +24,7 @@ import {
   logoutTraining,
   trainingSession,
 } from "./training-session.ts";
-import { TrainingScreen } from "./training-screen.tsx";
+import { SavedTimer } from "./saved-timer.tsx";
 import {
   LocalDrafts,
   useLocalView,
@@ -47,30 +46,6 @@ type Ready = {
 type State =
   | { kind: "loading" | "locked" | "failed" }
   | { kind: "ready"; data: Ready };
-
-/** Mount the Timer on the saved records, not on a copy read earlier. */
-function SavedTimer({
-  reread,
-  ...props
-}: ComponentProps<typeof TrainingScreen> & { reread: boolean }) {
-  const { store } = props;
-  const [initial, setInitial] = useState(reread ? null : props.initial);
-  useEffect(() => {
-    if (initial) return;
-    let mounted = true;
-    store.read().then(
-      (records) => {
-        if (mounted) setInitial(records);
-      },
-      // Access locked or storage failed; the next verified store retries.
-      () => {},
-    );
-    return () => {
-      mounted = false;
-    };
-  }, [initial, store]);
-  return initial && <TrainingScreen {...props} initial={initial} />;
-}
 
 export function TrainingApp({ locale, theme }: TrainingPreferences) {
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -292,6 +267,19 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
     }
   }
 
+  if (ready && local.view)
+    return (
+      <LocalDrafts
+        key={ready.access.member + ":" + ready.access.generation}
+        view={local.view}
+        db={ready.db}
+        access={ready.access}
+        locale={locale}
+        onOpen={local.open}
+        onBack={local.back}
+      />
+    );
+
   return (
     <>
       {/* Splash for a slow start: nothing before 400 ms; the cube lands in the header mark. */}
@@ -301,48 +289,36 @@ export function TrainingApp({ locale, theme }: TrainingPreferences) {
           document.querySelector("[data-training-toolbar] .brand-mark")
         }
       />
-      {!(ready && local.view) && (
-        <header className="entry-header" data-training-toolbar="">
-          <Brand />
-          {ready && (
-            <div className="training-actions">
-              {/* Offline, the social Home cannot open; private drafts can. */}
-              {ready.access.mode === "ONLINE" ? (
-                // A plain link: this component also runs in the offline shell.
-                <a className="training-home-link" href={"/feed"}>
-                  {message.home}
-                </a>
-              ) : (
-                <Button
-                  variant="quiet"
-                  onClick={() => local.open({ kind: "drafts" })}
-                >
-                  {message.drafts}
-                </Button>
-              )}
-              {ready.access.mode === "ONLINE" && offline !== "ready" && (
-                <Button variant="secondary" disabled={working} onClick={enroll}>
-                  {message.enroll}
-                </Button>
-              )}
-              <Button variant="quiet" disabled={working} onClick={logout}>
-                {message.logout}
+      <header className="entry-header" data-training-toolbar="">
+        <Brand />
+        {ready && (
+          <div className="training-actions">
+            {/* Offline, the social Home cannot open; private drafts can. */}
+            {ready.access.mode === "ONLINE" ? (
+              // A plain link: this component also runs in the offline shell.
+              <a className="training-home-link" href={"/feed"}>
+                {message.home}
+              </a>
+            ) : (
+              <Button
+                variant="quiet"
+                onClick={() => local.open({ kind: "drafts" })}
+              >
+                {message.drafts}
               </Button>
-            </div>
-          )}
-        </header>
-      )}
-      {ready && local.view ? (
-        <LocalDrafts
-          key={ready.access.member + ":" + ready.access.generation}
-          view={local.view}
-          db={ready.db}
-          access={ready.access}
-          locale={locale}
-          onOpen={local.open}
-          onBack={local.back}
-        />
-      ) : ready ? (
+            )}
+            {ready.access.mode === "ONLINE" && offline !== "ready" && (
+              <Button variant="secondary" disabled={working} onClick={enroll}>
+                {message.enroll}
+              </Button>
+            )}
+            <Button variant="quiet" disabled={working} onClick={logout}>
+              {message.logout}
+            </Button>
+          </div>
+        )}
+      </header>
+      {ready ? (
         <SavedTimer
           key={ready.access.generation}
           reread={reread}

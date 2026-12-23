@@ -11,7 +11,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 5.2
+    "seconds": 6.2
   },
   {
     "name": "social-05-follower-removal",
@@ -26,7 +26,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 62.2
+    "seconds": 62.4
   },
   {
     "name": "block-across-accounts",
@@ -37,7 +37,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 6.7
+    "seconds": 6.8
   },
   {
     "name": "delayed-edit",
@@ -48,7 +48,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 3.9
+    "seconds": 4.1
   },
   {
     "name": "lost-ack-publication",
@@ -69,7 +69,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 6
+    "seconds": 6.1
   },
   {
     "name": "social-01-offline-draft",
@@ -85,7 +85,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 9.5
+    "seconds": 10.4
   },
   {
     "name": "social-01-access-changes",
@@ -95,7 +95,7 @@
       "generation": "closed, and locked after a cold start"
     },
     "result": "pass",
-    "seconds": 6.5
+    "seconds": 6.8
   },
   {
     "name": "social-03-projections",
@@ -137,7 +137,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 7.9
+    "seconds": 8.6
   },
   {
     "name": "deletion-and-stale-pages",
@@ -151,7 +151,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 5
+    "seconds": 5.4
   },
   {
     "name": "shared-link-sign-in",
@@ -161,7 +161,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 0.4
+    "seconds": 0.6
   },
   {
     "name": "sign-in-destinations",
@@ -172,7 +172,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 4.6
+    "seconds": 5.4
   },
   {
     "name": "drafts-back",
@@ -183,6 +183,6 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 2.5
+    "seconds": 2.7
   }
 ]

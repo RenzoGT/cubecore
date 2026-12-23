@@ -1,6 +1,6 @@
 # WEB4-INT · Social integration
 
-Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verified identity and connects them to the Timer. R1 answers the review at `e8cccbc` and is ready for independent retest. This record does not declare G2 complete.
+Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verified identity and connects them to the Timer. R1 answers the review at `e8cccbc`. R2 fixes the connection reset that the coordinator found on Windows. Both need an independent retest. This record does not declare G2 complete.
 
 | Item                    | Value                                                                                                                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -8,9 +8,39 @@ Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verifi
 | Branch                  | `feat/social-integration`                                                                                                                                                       |
 | Base                    | `e7d0f128c81821e735d6e89002507c0cc2cd8503`, tree `9afdfe8ae01f5c0d41dc4b07fb24f92b94956a94`                                                                                     |
 | Reviewed head           | `133fc9e5e56a710d264c7c78db4ebc041fa15235`, [review](https://github.com/RenzoGT/cubecore/blob/e8cccbc116687114d69934173ff16259fb59dd26/docs/harness/reviews/web4-int-review.md) |
-| Application code tested | `c7153a6fb9ee931fe183a4ebbc0b20fc415e30b2`. Later commits change only tests and this folder                                                                                     |
+| Application code tested | `ff6986f8726da2d04a726c5ac68b902ae71670ad`. Later commits change only this folder                                                                                               |
 | Contracts               | be4-posts-1, be3-training-2, BE2 session contract, unchanged                                                                                                                    |
 | Accepted modules        | No change under `features/social/{data,feed,composer,community}`, `packages`, `services` or `docs`                                                                              |
+
+## R2 · Reset after a refused upload
+
+On Windows the coordinator saw `media-proxy.test.mjs` fail 12/13 at `3ba56a5`: `GET /media/upload` ended in `read ECONNRESET` after about 5.9 s.
+
+**Cause: the production route.** When the API answered or failed before reading a whole upload, the route stopped reading too. The rest of the body stayed on the browser's connection, which Next had already offered for reuse. A trace of the server showed the socket paused with 64 KB buffered and the request never completed. The next request on that connection was never parsed and was reset when the keep-alive time ended, at 6 s. The rejected GET was only the next in line, and it never reached the API.
+
+| Question                           | Answer                                                                                                                                                                             |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Method test alone                  | Passes on `3ba56a5`. The route answers 405 on a fresh connection                                                                                                                   |
+| Same test after the 32 MiB refusal | Depends on reuse. Node reuses a connection only when the client had already sent the whole body, and that depends on the platform's socket buffers. This is why Linux passed 13/13 |
+| One connection pinned, on Linux    | Fails on `3ba56a5` for 413, for a dropped connection and for a closed API: two resets and one reply delayed by 6 s                                                                 |
+| Test transport                     | Not the cause. The shared agent exposed the defect and is still used                                                                                                               |
+
+**Fix.** `api-proxy.ts` reads and discards the rest of the body after an early answer or a failure. The status, `no-store` and the silent diagnostics do not change.
+
+**Tests.** Three regressions pin one connection per agent, send 1 and 32 MiB, and require the next request on it to answer 405 in under 3 s with nothing forwarded. The method test now asserts the exact status of eight rejections, each on a fresh connection and on the shared one, instead of "300 or above". A reset fails every one of them. There are no retries or skipped tests.
+
+| Run at `ff6986f`                                         | Platform  | Result                                                |
+| -------------------------------------------------------- | --------- | ----------------------------------------------------- |
+| `media-proxy.test.mjs`, three complete runs              | Linux x64 | 16 of 16, three times, 7.0 s each                     |
+| The same file against the route of `3ba56a5`             | Linux x64 | 13 of 16. The three new regressions fail              |
+| `pnpm check:specs`, `pnpm test:harness`, `pnpm verify`   | Linux x64 | exit 0                                                |
+| `matrix.mjs`, real Go and PostgreSQL, SOCIAL-01 included | Linux x64 | 13 of 13                                              |
+| `skew-probe.mjs`, media through the proxy                | Linux x64 | Grants, Range 206 and expiry 404 at all three offsets |
+| `media-proxy.test.mjs`, three complete runs              | Windows   | Pending                                               |
+
+Limits: the discard ends with the upload or with Node's own five minute limit for receiving a request. Next reads request bodies without back pressure, so a slow API can leave up to one upload in memory. No browser was used to provoke the refusal; the connection behavior was measured with Node's HTTP client.
+
+Rollback: revert `ff6986f`. Uploads that succeed do not change. A refused upload can again delay or reset the next request on its connection.
 
 ## R1 · Review findings
 
@@ -131,12 +161,12 @@ A grant already issued keeps working until its deadline of at most 60 s. That is
 | `pnpm verify`                                                                                                             | exit 0                          |
 | `pnpm --filter web test:training`                                                                                         | 59 passed                       |
 | `node --test docs/harness/training-v1/contract.test.mjs`                                                                  | 4 passed                        |
-| Unit: integration 9, media proxy 13, DATA 14, feed 16, media scope 5, community 14, data binding 6, motion 10             | all passed                      |
+| Unit: integration 9, media proxy 16, DATA 14, feed 16, media scope 5, community 14, data binding 6, motion 10             | all passed                      |
 | Browser: feed 37, composer 18, community 54, post drafts 5, DATA 1, motion 23, Timer 7, BE2 2, WEB1 6, WEB2 11, WEB2-UI 9 | all passed                      |
 | `tests/social/data/local.test.mjs`, real Go and expiring media, on base and on the branch                                 | 2 passed on each                |
 | `tests/training/be3-local.test.mjs`, real Go, on base and on the branch                                                   | **fails on both**, see findings |
 
-`verify`, training, media proxy, integration, Timer browser, BE2, motion, WEB1 and WEB2 ran at `c7153a6`. Feed, composer, community, post drafts, DATA browser and WEB2-UI ran at `6479037`. The commit between them moves markup in `training-app.tsx`, which those harnesses do not load. The probes and both live tests also ran at `6479037`. The acceptance and interface matrices ran at `c7153a6`. Unit suites ran at `c7153a6`. BE2 needs a build with the default contract, which is what `pnpm verify` leaves behind.
+At `ff6986f`, `verify`, media proxy, the acceptance matrix and the clock probe ran again. That commit changes only the media route and its test, so the suites below were not repeated. `verify`, training, media proxy, integration, Timer browser, BE2, motion, WEB1 and WEB2 ran at `c7153a6`. Feed, composer, community, post drafts, DATA browser and WEB2-UI ran at `6479037`. The commit between them moves markup in `training-app.tsx`, which those harnesses do not load. The probes and both live tests also ran at `6479037`. The interface matrix ran at `c7153a6`. Unit suites ran at `c7153a6`. BE2 needs a build with the default contract, which is what `pnpm verify` leaves behind.
 
 WEB1 now expects `/login?returnTo=/profile/lu` for that one route. This is the deliberate change for PROFILE-06; every other expectation is the same.
 

@@ -42,5 +42,82 @@
       "only the two media paths and their methods reach the upstream": "pass",
       "/server-clock is never cached and carries the upstream date": "pass"
     }
+  },
+  "r2": {
+    "platform": "Linux x64, Node 24.24.0",
+    "routeOf3ba56a5": {
+      "upload: upstream refuses the connection without exposing the grant": "pass",
+      "upload: upstream drops the connection before replying without exposing the grant": "pass",
+      "upload: upstream replies with a malformed message without exposing the grant": "pass",
+      "view: upstream refuses the connection without exposing the grant": "pass",
+      "view: upstream drops the connection before replying without exposing the grant": "pass",
+      "view: upstream replies with a malformed message without exposing the grant": "pass",
+      "view: an upstream that dies mid-body truncates without exposing the grant": "pass",
+      "a client that leaves mid-transfer ends the upstream exchange quietly": "pass",
+      "view: Range, length, status and no-store pass through for GET and HEAD": "pass",
+      "upload: bytes, length and type arrive intact and each status returns": "pass",
+      "upload: the largest approved file crosses whole, and an early refusal returns": "pass",
+      "upload: a body answered early leaves its connection usable": "fail",
+      "upload: a body dropped mid-body leaves its connection usable": "fail",
+      "upload: a body refused by a closed upstream leaves its connection usable": "fail",
+      "only the two media paths and their methods reach the upstream": "pass",
+      "/server-clock is never cached and carries the upstream date": "pass"
+    },
+    "ff6986f": [
+      {
+        "upload: upstream refuses the connection without exposing the grant": "pass",
+        "upload: upstream drops the connection before replying without exposing the grant": "pass",
+        "upload: upstream replies with a malformed message without exposing the grant": "pass",
+        "view: upstream refuses the connection without exposing the grant": "pass",
+        "view: upstream drops the connection before replying without exposing the grant": "pass",
+        "view: upstream replies with a malformed message without exposing the grant": "pass",
+        "view: an upstream that dies mid-body truncates without exposing the grant": "pass",
+        "a client that leaves mid-transfer ends the upstream exchange quietly": "pass",
+        "view: Range, length, status and no-store pass through for GET and HEAD": "pass",
+        "upload: bytes, length and type arrive intact and each status returns": "pass",
+        "upload: the largest approved file crosses whole, and an early refusal returns": "pass",
+        "upload: a body answered early leaves its connection usable": "pass",
+        "upload: a body dropped mid-body leaves its connection usable": "pass",
+        "upload: a body refused by a closed upstream leaves its connection usable": "pass",
+        "only the two media paths and their methods reach the upstream": "pass",
+        "/server-clock is never cached and carries the upstream date": "pass"
+      },
+      {
+        "upload: upstream refuses the connection without exposing the grant": "pass",
+        "upload: upstream drops the connection before replying without exposing the grant": "pass",
+        "upload: upstream replies with a malformed message without exposing the grant": "pass",
+        "view: upstream refuses the connection without exposing the grant": "pass",
+        "view: upstream drops the connection before replying without exposing the grant": "pass",
+        "view: upstream replies with a malformed message without exposing the grant": "pass",
+        "view: an upstream that dies mid-body truncates without exposing the grant": "pass",
+        "a client that leaves mid-transfer ends the upstream exchange quietly": "pass",
+        "view: Range, length, status and no-store pass through for GET and HEAD": "pass",
+        "upload: bytes, length and type arrive intact and each status returns": "pass",
+        "upload: the largest approved file crosses whole, and an early refusal returns": "pass",
+        "upload: a body answered early leaves its connection usable": "pass",
+        "upload: a body dropped mid-body leaves its connection usable": "pass",
+        "upload: a body refused by a closed upstream leaves its connection usable": "pass",
+        "only the two media paths and their methods reach the upstream": "pass",
+        "/server-clock is never cached and carries the upstream date": "pass"
+      },
+      {
+        "upload: upstream refuses the connection without exposing the grant": "pass",
+        "upload: upstream drops the connection before replying without exposing the grant": "pass",
+        "upload: upstream replies with a malformed message without exposing the grant": "pass",
+        "view: upstream refuses the connection without exposing the grant": "pass",
+        "view: upstream drops the connection before replying without exposing the grant": "pass",
+        "view: upstream replies with a malformed message without exposing the grant": "pass",
+        "view: an upstream that dies mid-body truncates without exposing the grant": "pass",
+        "a client that leaves mid-transfer ends the upstream exchange quietly": "pass",
+        "view: Range, length, status and no-store pass through for GET and HEAD": "pass",
+        "upload: bytes, length and type arrive intact and each status returns": "pass",
+        "upload: the largest approved file crosses whole, and an early refusal returns": "pass",
+        "upload: a body answered early leaves its connection usable": "pass",
+        "upload: a body dropped mid-body leaves its connection usable": "pass",
+        "upload: a body refused by a closed upstream leaves its connection usable": "pass",
+        "only the two media paths and their methods reach the upstream": "pass",
+        "/server-clock is never cached and carries the upstream date": "pass"
+      }
+    ]
   }
 }

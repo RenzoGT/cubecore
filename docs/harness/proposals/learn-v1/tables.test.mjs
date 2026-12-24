@@ -77,9 +77,14 @@ const oldCatalog = () => [
 
 const migrations = "../../../../services/api/migrations/";
 const catalogMigration = "00006_learn_catalog.sql";
+const progressMigration = "00007_learn_progress.sql";
 const migrationFiles = readdirSync(new URL(migrations, import.meta.url)).filter((file) => file.endsWith(".sql")).sort();
 const up = (file) => text(migrations + file).split("-- +goose Down")[0];
-const live = () => migrationFiles.map(up).join("\n");
+const normalizedUp = (file) => up(file).replace(/^-- \+goose (?:Up|StatementBegin|StatementEnd)\n/gm, "").trim();
+function live() {
+  assertLearnMigrations();
+  return migrationFiles.map(up).join("\n");
+}
 // The historical controls install rejected Learn DDL on the schema before Learn.
 const preCatalog = () => {
   const index = migrationFiles.indexOf(catalogMigration);
@@ -87,29 +92,30 @@ const preCatalog = () => {
   return migrationFiles.slice(0, index).map(up).join("\n");
 };
 
-function pendingTables() {
+function assertLearnMigrations() {
   const proposal = text("./tables.sql");
   const catalogStart = proposal.indexOf("-- Both languages");
-  const pendingStart = proposal.indexOf("CREATE TABLE learn_paths (");
+  const progressStart = proposal.indexOf("CREATE TABLE learn_paths (");
   const hardeningStart = proposal.indexOf("-- The other functions run");
-  assert.ok(catalogStart >= 0 && catalogStart < pendingStart && pendingStart < hardeningStart,
+  assert.ok(catalogStart >= 0 && catalogStart < progressStart && progressStart < hardeningStart,
     "expected catalog, path and shared hardening sections");
 
   const hardening = proposal.slice(hardeningStart);
-  const approved = proposal.slice(catalogStart, pendingStart) + hardening;
-  const migrated = up(catalogMigration).replace(/^-- \+goose (?:Up|StatementBegin|StatementEnd)\n/gm, "");
-  assert.equal(migrated.trim(), approved.trim(), "catalog migration differs from the approved DDL");
+  const approved = proposal.slice(catalogStart, progressStart) + hardening;
+  assert.ok(migrationFiles.includes(catalogMigration), "expected the live catalog migration");
+  assert.equal(normalizedUp(catalogMigration), approved.trim(), "catalog migration differs from the approved DDL");
 
-  // Migration 00006 already hardens the catalog functions. Apply the shared
-  // rule only to functions installed by the remaining path/progress DDL so
-  // the proposal does not repair drift in the live catalog.
-  const pending = proposal.slice(pendingStart, hardeningStart);
-  const functions = [...pending.matchAll(/^CREATE FUNCTION (learn_\w+)\(/gm)].map(([, name]) => quote(name));
+  // The progress migration applies the shared hardening to its own functions.
+  // Verify the entire Up section without reapplying the proposal DDL.
+  const progress = proposal.slice(progressStart, hardeningStart);
+  const functions = [...progress.matchAll(/^CREATE FUNCTION (learn_\w+)\(/gm)].map(([, name]) => quote(name));
   assert.ok(functions.length > 0, "expected path functions to harden");
   const match = "p.proname LIKE 'learn\\_%'";
   const parts = hardening.split(match);
   assert.equal(parts.length, 2, "expected one function selector in the shared hardening");
-  return pending + parts.join(`p.proname IN (${functions.join(", ")})`);
+  const approvedProgress = progress + parts.join(`p.proname IN (${functions.join(", ")})`);
+  assert.ok(migrationFiles.includes(progressMigration), "expected the live progress migration");
+  assert.equal(normalizedUp(progressMigration), approvedProgress.trim(), "progress migration differs from the approved DDL");
 }
 
 const tag = `learn_v1_${process.pid}`;
@@ -136,7 +142,7 @@ async function database(name, ...scripts) {
 const grants = (sql) => `\\set api ${roles.api}\n\\set publisher ${roles.publisher}\n${sql}`;
 let current;
 /** The database under test, shared. Tests roll back or use their own rows. */
-const db = () => (current ??= database("after", live(), pendingTables(), grants(text("./grants.sql")), members.join("\n"), catalog, writer));
+const db = () => (current ??= database("after", live(), grants(text("./grants.sql")), members.join("\n"), catalog, writer));
 const connect = async () => { await db(); return new Session(psql, `${tag}_after`); };
 const as = async (role) => { const session = await connect(); await session.run(`SET ROLE ${roles[role]}`); return session; };
 
@@ -609,7 +615,7 @@ test("after · another schema gets functions bound to itself", { skip }, async (
   // The Go migrator pins current_schema(), which may be the role's own schema.
   const session = await database("schema");
   await session.run(`CREATE SCHEMA app AUTHORIZATION ${roles.owner}; SET ROLE ${roles.owner}; SET search_path = app`);
-  for (const sql of [live(), pendingTables(), grants(text("./grants.sql")), members.join("\n"), catalog]) await session.run(sql);
+  for (const sql of [live(), grants(text("./grants.sql")), members.join("\n"), catalog]) await session.run(sql);
   await session.run(`RESET ROLE; CREATE TABLE public.learn_lessons AS SELECT id, 99 AS current_revision FROM app.learn_lessons; SET search_path = public`);
   assert.equal(await session.run(`SELECT app.learn_lock_lesson('${sune.id}')`), "1");
   assert.equal(await session.run("SELECT DISTINCT array_to_string(proconfig, ';') FROM pg_proc WHERE pronamespace = 'app'::regnamespace AND proname LIKE 'learn%' ORDER BY 1"),

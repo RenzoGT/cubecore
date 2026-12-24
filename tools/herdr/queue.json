@@ -3,6 +3,30 @@
   "planning": "83e6eaad66f269641bbd23cb2a8d4c6171b1b79b",
   "jobs": [
     {
+      "id": "15",
+      "name": "WEB5-LEARN-A",
+      "branch": "feat/learn-web",
+      "executor": "codex",
+      "scope": "apps/web/ learning, matching screens and route, client generation scripts and types, related tests and learning evidence only",
+      "goal": "Implementation setup only: coordinator prepares #92 fix/sune-player-r1 at 7d905eb0f6ddaa69f52345ea8fd3716a2aef350e on main in this branch immediately after launch. Wait up to 120 seconds for that SHA to be an ancestor of HEAD before editing. Stop if missing. Do not merge yourself. Setup is inapplicable to reviews. Implement WEB5-LEARN-A on merged BE5-A per docs/harness/proposals/learn-v1/README.md and #96 git show a5943d7:docs/harness/reviews/herdr-12-review.md. Build both Learn tabs and case/player screen on generated API types per assigned split. Use real supported catalog reads, not fictitious path data. Respect the B/C boundaries. Paths that need B must present an honest unavailable state. Include right/left variants, goals, exact setup and step U adjustment, UUID vs slug, correct locale, accessibility, offline recheck, withdrawal, account changes and return focus. No Timer handoff or integration into posts, no WEB5 B or C, no new backend. Keep unproved actions disabled, document boundaries. Follow frontend standard and approved light/dark references. No shared navigation or auth refactor. Check generation twice, unit, types, lint and targeted installed Chrome flow on both themes. Ports 45150-45159, PG 55515 only if required. Local synthetic fixtures only. Share disk carefully, reuse existing tools and pnpm store, installed Chrome and ../web4-c-review-tools where relevant. No full duplicate clones. Preserve at least 3 GB free. On Windows PostgreSQL tools are in ../be4-tools/postgres17/bin and ../learn-r1-scratch/client if needed. Stop own processes and disposable database before handoff. Never delete shared or user files. No unrelated work, no changes to other worktrees. Commit and push only assigned branch. Return clean remote SHA, observed tests and unverified cases, do not delegate."
+    },
+    {
+      "id": "16",
+      "name": "DM-CONTRACT-R2",
+      "branch": "docs/dm-contract-r2",
+      "executor": "claude",
+      "scope": "docs/harness/proposals/dm-v1/ only",
+      "goal": "Implementation setup only: coordinator prepares #72 docs/dm-contract-draft at e2a3b9516882edc37f958e4e4e491544cc9d5bae on main in this branch immediately after launch. Wait up to 120 seconds for that SHA to be an ancestor of HEAD before editing. Stop if missing. Do not merge yourself. Setup is inapplicable to reviews. Revise #72 as a proposal only per #86 git show 8db1be8:docs/harness/reviews/dm-contract-review.md. Resolve both P1 and all P2 findings and clarify P3. Cover symmetric pauses, revocation and revisions, receipt replay with current authorization, direct-first budget, report selection and queued notification after renewed consent. Preserve prior cases, add focused negative and success tests, rerun LF/CRLF and disposable PostgreSQL as applicable. No product implementation or unapproved younger-member policy. Keep pending decisions explicit. No app ports. Local disposable PG 55516 only if required. Local synthetic fixtures only. Share disk carefully, reuse existing tools and pnpm store, installed Chrome and ../web4-c-review-tools where relevant. No full duplicate clones. Preserve at least 3 GB free. On Windows PostgreSQL tools are in ../be4-tools/postgres17/bin and ../learn-r1-scratch/client if needed. Stop own processes and disposable database before handoff. Never delete shared or user files. No unrelated work, no changes to other worktrees. Commit and push only assigned branch. Return clean remote SHA, observed tests and unverified cases, do not delegate."
+    },
+    {
+      "id": "17",
+      "name": "TIMER-IMPORT-R1",
+      "branch": "fix/timer-import-r1",
+      "executor": "claude",
+      "scope": "apps/web/features/training-import, apps/web/tests/training-import and apps/web/review/TIMER-IMPORT only",
+      "goal": "Implementation setup only: coordinator prepares #57 feat/timer-import-preview at e0c922eeda8b2b2635afea334e0a53f81a032f03 on main in this branch immediately after launch. Wait up to 120 seconds for that SHA to be an ancestor of HEAD before editing. Stop if missing. Do not merge yourself. Setup is inapplicable to reviews. Fix #57 in-memory preview per #83 git show 4506a7b:docs/harness/reviews/timer-import-review.md. Cover mixed sessions, event-aware repeats, Windows harness, duplicate labels, reused slot numbers, both global decisions and penalty edits in newer backups. Preserve legitimate solves and cancellation. Rerun focused unit and installed Chrome with synthetic fixtures in both themes. No durable import, storage, product routes, backend, timer or session changes. Keep training-v2 decisions explicit. Ports 45170-45179. No database. Local synthetic fixtures only. Share disk carefully, reuse existing tools and pnpm store, installed Chrome and ../web4-c-review-tools where relevant. No full duplicate clones. Preserve at least 3 GB free. On Windows PostgreSQL tools are in ../be4-tools/postgres17/bin and ../learn-r1-scratch/client if needed. Stop own processes and disposable database before handoff. Never delete shared or user files. No unrelated work, no changes to other worktrees. Commit and push only assigned branch. Return clean remote SHA, observed tests and unverified cases, do not delegate."
+    },
+    {
       "id": "10a",
       "name": "BE2-OWNER-R1",
       "branch": "docs/offline-owner-r1",

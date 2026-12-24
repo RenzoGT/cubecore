@@ -105,6 +105,22 @@ On #73 the coordinator added worker tabs in `0b04cde`. Claude t27 requested chan
 
 Each correction that includes an earlier PR is a separate candidate. Do not merge both copies. No wave 4 merge, deployment or new infrastructure was authorized.
 
+### Wave 5 and social integration R7
+
+Renzo decided to hide drafts until the account is confirmed. This applies to private drafts in the Timer and social surfaces, including offline renewal, restoration and ambiguous identity. Preserve drafts, queued solves and unrelated authorized training. No previous account's draft may enter the DOM while the current owner is unresolved. Check the same owner before reopening. Record both the earlier offline-open expectation and the new refusal and recovery tests.
+
+For R7, follow #91 I1a through I1c. Keep the verified account during human input to a non-issuing step. Before an issuing request, require prior closure, recheck the generation and pending sign-out while writes are excluded, and bound both waits. Fail closed when presentation, version or ownership is uncertain. Preserve the original R5 results and test the new timing at dispatch, including cancellation and competing sign-out. An assertion change alone cannot resolve #104.
+
+The original Claude author in t1t continues 11 on #103. The coordinator prepared `e24a8b1` from `8fa8cde` and #94 `75d77e5` with the exact tree reviewed in #104. This is the only writer on the combined web path. Keep #62, #94 and #103 in draft. Do not merge duplicate candidates. Require fresh Codex review of the pushed correction, full matrix on the actual head and combination with main, and CI. No approval carries over from R6.
+
+| ID | Assignment | Author | Branch | Prepared base |
+| --- | --- | --- | --- | --- |
+| 15 | WEB5-LEARN-A, catalog screens and player after #96 | Codex t2f | `feat/learn-web` | `1f3e978` includes #92 `7d905eb` |
+| 16 | DM-CONTRACT-R2, proposal corrections after #86 | Claude t2h | `docs/dm-contract-r2` | `0b6e946` includes #72 `e2a3b95` |
+| 17 | TIMER-IMPORT-R1, isolated preview after #83 | Claude t2k | `fix/timer-import-r1` | `d68d681` includes #57 `e0c922e` |
+
+All three new assignments were dispatched on `f8316be`. Keep WEB5-B/C, persistent import, messaging implementation, live providers and infrastructure outside this round. Check for new work and moving heads before any new assignment. The queue includes historical IDs for existing receipts. Do not replay them.
+
 ## Operating loop
 
 Examples below use the portable entry point. These illustrate the lifecycle only. Do not replay dispatched IDs. Verify author completion and the clean pushed revision before review.

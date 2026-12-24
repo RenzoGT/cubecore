@@ -1,6 +1,6 @@
 # dm-v1 · Private message contract proposal
 
-DM-CONTRACT-R3 · 24 December 2026 · Proposal for an independent retest. Base [f8316be](https://github.com/RenzoGT/cubecore/commit/f8316be6cbeb3c932c2150735a961a1407b70810). R2 answers the [review of e2a3b95](https://github.com/RenzoGT/cubecore/blob/8db1be8/docs/harness/reviews/dm-contract-review.md). R3 answers the [review of 37ca92d](https://github.com/RenzoGT/cubecore/blob/bc45071/docs/harness/reviews/herdr-16-review.md). See [R3](#r3--review-findings) and [R2](#r2--review-findings).
+DM-CONTRACT-R4 · 24 December 2026 · Proposal for an independent retest. Base [f8316be](https://github.com/RenzoGT/cubecore/commit/f8316be6cbeb3c932c2150735a961a1407b70810). R2 answers the [review of e2a3b95](https://github.com/RenzoGT/cubecore/blob/8db1be8/docs/harness/reviews/dm-contract-review.md). R3 answers the [review of 37ca92d](https://github.com/RenzoGT/cubecore/blob/bc45071/docs/harness/reviews/herdr-16-review.md). R4 answers the [retest of 2bc8d31](https://github.com/RenzoGT/cubecore/blob/2aee8ab/docs/harness/reviews/herdr-16-retest-r3.md). See [R4](#r4--status-revisions), [R3](#r3--review-findings) and [R2](#r2--review-findings).
 
 [Social](../../../../specs/social/README.md) · [Profiles](../../../../specs/profiles/README.md) · [Authentication](../../../../specs/authentication/README.md) · [posts-v1](../../posts-v1/README.md) · [Atlas messages](../../../design/atlas/inventory.md#i04) · [Atlas decisions](../../../design/atlas/coverage.md#d21)
 
@@ -341,6 +341,18 @@ node --test docs/harness/proposals/dm-v1/contract.test.mjs
 ```
 
 The tests exercise the in-memory model, one serial command at a time. They show that the rules are consistent, not that a service enforces them.
+
+### R4 · Status revisions
+
+**Finding.** The SQL status probe moved the revision of a counterpart whenever either side's view changed. If B had declined A's request, suspending or reactivating A also moved B's revision, which hinted at a change B could not see. The model was correct.
+
+**Change.** The probe judges each counterpart by its own view. The member's own revision moves when the status really changes. No rule, SDL, table or model changed.
+
+**Regression.** Eight cases in examples.json suspend and then reactivate each party, for a waiting, declined, withdrawn and accepted request. Both suites run them. The database suite also checks both views, a repeated status, and one suspension with a counterpart that declined beside one whose request waits.
+
+**Results.** On Windows with Node 24.13 and PostgreSQL 17.12, the LF and CRLF exports each passed 50 of 50 contract tests and 13 of 13 database tests. With the status probe of 2bc8d31 put back, only the new database test failed. The limits listed under R3 and R2 still apply.
+
+**Rollback.** Revert the R4 commits to return to R3.
 
 ### R3 · Review findings
 

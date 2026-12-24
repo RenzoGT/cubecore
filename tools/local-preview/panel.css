@@ -1,0 +1,148 @@
+:root {
+  color-scheme: light;
+  --surface: #fff;
+  --raised: #f1f5f7;
+  --ink: #102436;
+  --muted: #536574;
+  --border: #dce5ea;
+  --action: #00699d;
+  --on-action: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --surface: #0b121c;
+    --raised: #172634;
+    --ink: #f6f9fb;
+    --muted: #a3b3c2;
+    --border: #304253;
+    --action: #82d1fd;
+    --on-action: #102436;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #0b121c;
+  --raised: #172634;
+  --ink: #f6f9fb;
+  --muted: #a3b3c2;
+  --border: #304253;
+  --action: #82d1fd;
+  --on-action: #102436;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font:
+    1rem/1.55 system-ui,
+    sans-serif;
+}
+header {
+  border-bottom: 1px solid var(--border);
+}
+.brand,
+main {
+  max-width: 62rem;
+  margin: auto;
+  padding-inline: clamp(1rem, 4vw, 2rem);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4rem;
+  font-weight: 720;
+}
+.brand img {
+  width: 32px;
+  height: 32px;
+}
+main {
+  padding-block: 2rem 3rem;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(1.9rem, 5vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+h2 {
+  font-size: 1.15rem;
+}
+p {
+  color: var(--muted);
+}
+main > p {
+  margin-block: 0.75rem 1.5rem;
+}
+section,
+article {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--raised);
+  padding: 1rem;
+  min-width: 0;
+}
+section p,
+article p {
+  margin-block: 0.4rem 0.8rem;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.6rem;
+}
+form {
+  margin: 0;
+}
+button,
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--action);
+  border-radius: 0.65rem;
+  background: var(--surface);
+  color: var(--action);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:first-child {
+  background: var(--action);
+  color: var(--on-action);
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 3px;
+}
+.state {
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+.notice {
+  margin-block: 1rem;
+  border-left: 3px solid var(--action);
+  padding-left: 0.75rem;
+}

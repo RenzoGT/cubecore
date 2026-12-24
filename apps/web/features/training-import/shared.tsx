@@ -1,10 +1,13 @@
 import { Notice } from "@repo/ui/feedback";
+import { Icon } from "@repo/ui/icon";
 import type { Locale } from "../../lib/i18n.ts";
 import { formatTime } from "../training/format.ts";
 import type { ImportController, ImportState } from "./controller.ts";
 import type { ImportCopy } from "./copy.ts";
+import { events } from "./events.ts";
 import type { Occurrence, SourceSolve } from "./model.ts";
 import { resultOf } from "./plan.ts";
+import styles from "./import.module.css";
 
 export type StepProps = {
   controller: ImportController;
@@ -36,13 +39,42 @@ export const counter = (locale: Locale) => {
   return (value: number) => format.format(value);
 };
 
-export function sessionName(
-  { number, name }: { number: number | null; name: string | null },
-  copy: ImportCopy,
-) {
-  // csTimer names a new session after its own number.
-  if (name && name !== String(number)) return name;
-  return number === null ? copy.unnamed : copy.session(number);
+export function EventOptions({ copy }: { copy: ImportCopy }) {
+  return (
+    <>
+      <option value="">{copy.chooseEvent}</option>
+      {events.map((event) => (
+        <option key={event} value={event}>
+          {copy.events[event]}
+        </option>
+      ))}
+    </>
+  );
+}
+
+export function SolveLine({
+  solve,
+  copy,
+  locale,
+}: {
+  solve: SourceSolve;
+  copy: ImportCopy;
+  locale: Locale;
+}) {
+  return (
+    <span className={styles.solve}>
+      <strong>{writtenTime(solve)}</strong>
+      <span className={styles.muted}>
+        {solve.occurredAt ? writtenDate(solve.occurredAt, locale) : copy.noDate}
+      </span>
+      {solve.note && (
+        <span className={styles.note} title={copy.hasNote}>
+          <Icon name="lock" />
+          <span className="cc-sr-only">{copy.hasNote}</span>
+        </span>
+      )}
+    </span>
+  );
 }
 
 export function writtenDate({ precision, at }: Occurrence, locale: Locale) {

@@ -9,7 +9,7 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { startImportHarness } from "./server.mjs";
 
-const tools = process.argv[2];
+const [tools, port = "0"] = process.argv.slice(2);
 if (!tools) throw new Error("Provide the isolated browser tools directory.");
 const require = createRequire(join(resolve(tools), "package.json"));
 const { chromium } = require("playwright");
@@ -21,7 +21,7 @@ const phone = { width: 390, height: 844 };
 let server;
 let browser;
 before(async () => {
-  server = await startImportHarness();
+  server = await startImportHarness({ port: Number(port) });
   browser = await chromium.launch({
     channel: "chrome",
     args: ["--disable-background-networking"],
@@ -88,6 +88,8 @@ async function review(page, name = "cstimer-synthetic.txt") {
   await heading(page, "Confira antes de importar");
 }
 async function resolveSample(page) {
+  await button(page, "Todos são 3×3").click();
+  await button(page, "Todos são 3×3 com uma mão").click();
   await page.getByLabel("Modalidade de Sessão 3").selectOption("333");
   await page.getByText("Importar também", { exact: true }).click();
 }
@@ -96,18 +98,22 @@ test("csTimer preview shows counts, rejections and repeats before one save", asy
   const page = await open(t);
   await review(page);
   assert.equal(await count(page, "Lidos no arquivo"), "14");
-  assert.equal(await count(page, "Esperando sua escolha"), "3");
+  // A type stated once per session is only a hint, so all three are asked.
+  assert.equal(await count(page, "Esperando sua escolha"), "12");
   assert.equal(await count(page, "Recusados"), "2");
   await page.getByText("sessão 3, item 4").waitFor();
   assert.deepEqual(await stored(page), []);
 
-  await button(page, "Resolver 3 pendentes").click();
-  await page.getByText("Escolha uma modalidade ou “Não importar”.").waitFor();
+  await button(page, "Resolver 12 pendentes").click();
+  assert.equal(
+    await page.getByText("Escolha uma modalidade ou “Não importar”.").count(),
+    3,
+  );
   assert.equal(
     await page.evaluate(() =>
       document.activeElement.getAttribute("aria-label"),
     ),
-    "Modalidade de Sessão 3",
+    "Modalidade de Treino diário",
   );
   await resolveSample(page);
   await button(page, "Importar 12 tempos").click();
@@ -157,6 +163,7 @@ test("notes stay out of the page and file text is never treated as markup", asyn
   await page.getByRole("heading", { name, exact: true }).waitFor();
   await page.getByText("Ver primeiros tempos").click();
   await page.getByText("<b>R</b>", { exact: true }).waitFor();
+  await button(page, "Todos são 3×3").click();
   await page.getByText("1 nota será guardada como privada.").waitFor();
   assert.ok(!(await page.content()).includes("SEGREDO"));
   assert.equal(await page.locator("main img").count(), 0);
@@ -372,12 +379,21 @@ test("the whole import works from the keyboard", async (t) => {
     }
     assert.fail(`${name} is not reachable`);
   };
+  // Chrome hands choosers over only once a listener is registered, which takes
+  // a round trip. Registering it next to the key press loses that race at times.
+  page.on("filechooser", () => {});
   await tabTo("Escolher arquivo");
   const chooser = page.waitForEvent("filechooser");
   await keyboard.press("Enter");
   await (await chooser).setFiles(sample("cstimer-synthetic.txt"));
   await heading(page, "Confira antes de importar");
   assert.equal(await focused(), "Confira antes de importar");
+  await tabTo("Todos são 3×3");
+  await keyboard.press("Enter");
+  // The button is gone, so the focus moves to the choice it made.
+  assert.equal(await focused(), "Modalidade de Treino diário");
+  await tabTo("Todos são 3×3 com uma mão");
+  await keyboard.press("Enter");
   await tabTo("Modalidade de Sessão 3");
   await keyboard.type("Não");
   assert.equal(
@@ -394,6 +410,132 @@ test("the whole import works from the keyboard", async (t) => {
   await keyboard.press("Escape");
   assert.equal(await focused(), "Desfazer importação");
   assert.equal((await stored(page)).length, 9);
+});
+
+test("a mixed session is separated by stretch and by solve", async (t) => {
+  const page = await open(t);
+  await review(page, "cstimer-mixed.txt");
+  // Two sessions are called Treino, so each one carries its number.
+  for (const number of [1, 2])
+    await page
+      .getByRole("heading", { name: `Treino · Sessão ${number}`, exact: true })
+      .waitFor();
+  const session = page.getByLabel("Modalidade de Treino · Sessão 1");
+  await session.selectOption("mixed");
+  await button(page, "Todos são 2×2").click();
+  await page.getByLabel("Modalidade de Revisão").selectOption("skip");
+  await button(page, "Resolver 6 pendentes").click();
+  await page.getByText("Escolha a modalidade dos tempos que faltam.").waitFor();
+  const stretch = page.getByLabel("Modalidade deste trecho");
+  const isFocused = (locator) =>
+    locator.evaluate((element) => element === document.activeElement);
+  assert.ok(await isFocused(stretch));
+
+  await page.getByLabel("Do item").fill("3");
+  await page.getByLabel("Até o item").fill("4");
+  assert.equal(await page.getByLabel(/^Modalidade: item/u).count(), 2);
+  await stretch.selectOption("666");
+  await button(page, "Aplicar a 2 tempos").click();
+  // The next stretch covers what is left, and the focus is back on its event.
+  assert.ok(await isFocused(stretch));
+  assert.equal(await page.getByLabel("Do item").inputValue(), "1");
+  assert.equal(await page.getByLabel("Até o item").inputValue(), "6");
+  await stretch.selectOption("333");
+  await button(page, "Aplicar a 4 tempos").click();
+  const done = page.getByText("Todos os tempos têm uma escolha.");
+  assert.ok(await isFocused(done));
+  await page
+    .getByLabel("Modalidade: item 6 de Treino · Sessão 1")
+    .selectOption("skip");
+  assert.equal(await count(page, "Fora por sua escolha"), "3");
+  await button(page, "Importar 7 tempos").click();
+  await heading(page, "Importação concluída");
+  assert.deepEqual(
+    (await stored(page)).map(({ ref, event }) => [ref, event]),
+    [
+      ["session1/1", "333"],
+      ["session1/2", "333"],
+      ["session1/3", "666"],
+      ["session1/4", "666"],
+      ["session1/5", "333"],
+      ["session2/1", "222"],
+      ["session2/2", "222"],
+    ],
+  );
+  assert.equal(
+    await page.getByText("Treino · Sessão 1", { exact: true }).count(),
+    2,
+  );
+});
+
+test("repeats follow the chosen events and a new one asks again", async (t) => {
+  const page = await open(t);
+  await review(page, "cstimer-mixed.txt");
+  const event = (name) => page.getByLabel(`Modalidade de ${name}`);
+  await event("Treino · Sessão 1").selectOption("333");
+  await event("Treino · Sessão 2").selectOption("222");
+  assert.equal(await page.getByText(/^Possíveis repetidos ·/u).count(), 0);
+  await event("Revisão").selectOption("333");
+  await page.getByText("Possíveis repetidos · 1").waitFor();
+  await page.getByText("Deixar de fora", { exact: true }).click();
+  await button(page, "Importar 9 tempos").waitFor();
+  await event("Treino · Sessão 2").selectOption("333");
+  await page.getByText("Possíveis repetidos · 2").waitFor();
+  await button(page, "Resolver 2 pendentes").click();
+  await page
+    .getByText("Escolha o que fazer com os possíveis repetidos.")
+    .waitFor();
+  await event("Treino · Sessão 2").selectOption("222");
+  await page.getByText("Importar também", { exact: true }).click();
+  await button(page, "Importar 10 tempos").click();
+  await heading(page, "Importação concluída");
+  assert.equal((await stored(page)).length, 10);
+});
+
+for (const [choice, label, total] of [
+  ["Deixar de fora", "Importar 2 tempos", 2],
+  ["Importar também", "Importar 11 tempos", 11],
+])
+  test(`a newer backup never edits a saved penalty · ${choice}`, async (t) => {
+    const page = await open(t);
+    await review(page);
+    await resolveSample(page);
+    await button(page, "Importar 12 tempos").click();
+    await heading(page, "Importação concluída");
+    const before = await stored(page);
+    await button(page, "Importar outro arquivo").click();
+    await review(page, "cstimer-newer-backup.txt");
+    await button(page, "Todos são 3×3").click();
+    await button(page, "Todos são 3×3 com uma mão").click();
+    await page.getByText("Possíveis repetidos · 9").waitFor();
+    await page
+      .getByText("1 tempo tem penalidade diferente da que está salva.")
+      .waitFor();
+    await page.getByText(choice, { exact: true }).click();
+    await button(page, label).click();
+    await heading(page, "Importação concluída");
+    const after = await stored(page);
+    assert.deepEqual(after.slice(0, before.length), before);
+    assert.equal(after.length - before.length, total);
+  });
+
+test("a reused slot number brings nothing over from the older file", async (t) => {
+  const page = await open(t);
+  await review(page);
+  await resolveSample(page);
+  await button(page, "Importar 12 tempos").click();
+  await heading(page, "Importação concluída");
+  await button(page, "Importar outro arquivo").click();
+  await review(page, "cstimer-reused-slot.txt");
+  assert.equal(await page.getByText("Já importados deste arquivo").count(), 0);
+  assert.equal(
+    await page.getByLabel("Modalidade de Pyraminx").inputValue(),
+    "",
+  );
+  await button(page, "Todos são Pyraminx").click();
+  await button(page, "Importar 2 tempos").click();
+  await heading(page, "Importação concluída");
+  assert.equal((await stored(page)).length, 14);
 });
 
 for (const [lang, theme] of [
@@ -435,14 +577,40 @@ for (const [lang, theme] of [
         await pick(page, sample("cstimer-synthetic.txt"));
         await button(
           page,
-          pt ? "Resolver 3 pendentes" : "Resolve 3 pending",
+          pt ? "Resolver 12 pendentes" : "Resolve 12 pending",
         ).click();
         await page
           .getByText(pt ? "Ver primeiros tempos" : "See first times")
           .first()
           .click();
       },
+      split: async () => {
+        await button(page, pt ? "Cancelar" : "Cancel").click();
+        await pick(page, sample("cstimer-mixed.txt"));
+        const session = pt ? "Treino · Sessão 1" : "Treino · Session 1";
+        await page
+          .getByLabel(pt ? `Modalidade de ${session}` : `Event for ${session}`)
+          .selectOption("mixed");
+        await page
+          .getByLabel(
+            pt
+              ? `Modalidade: item 3 de ${session}`
+              : `Event: item 3 of ${session}`,
+          )
+          .selectOption("666");
+        await button(
+          page,
+          pt ? "Resolver 9 pendentes" : "Resolve 9 pending",
+        ).click();
+      },
       done: async () => {
+        await button(page, pt ? "Cancelar" : "Cancel").click();
+        await pick(page, sample("cstimer-synthetic.txt"));
+        await button(page, pt ? "Todos são 3×3" : "All are 3×3").click();
+        await button(
+          page,
+          pt ? "Todos são 3×3 com uma mão" : "All are 3×3 one-handed",
+        ).click();
         await page.locator("select").last().selectOption("333");
         await page
           .getByText(pt ? "Deixar de fora" : "Leave out", { exact: true })

@@ -25,6 +25,8 @@ const parser = createWorkerParser(
 const samples = [
   ["cstimer", "cstimer-synthetic.txt"],
   ["cstimer", "cstimer-newer-backup.txt"],
+  ["cstimer", "cstimer-mixed.txt"],
+  ["cstimer", "cstimer-reused-slot.txt"],
   ["csv", "times-pt.csv"],
   ["cstimer", "broken.txt"],
 ] as const;

@@ -13,7 +13,8 @@ import { importCopy } from "./copy.ts";
 import { importLimits } from "./model.ts";
 import { MappingStep } from "./mapping-step.tsx";
 import { ReviewStep } from "./review-step.tsx";
-import { FileProblem, counter, sessionName } from "./shared.tsx";
+import { sessionNames } from "./session-names.ts";
+import { FileProblem, counter } from "./shared.tsx";
 import type { StepProps } from "./shared.tsx";
 import styles from "./import.module.css";
 
@@ -210,7 +211,7 @@ function DoneStep({ controller, state, copy, locale }: StepProps) {
   const receipt = state.receipt!;
   const count = counter(locale);
   const { groups = [] } = state.plan ?? {};
-  const saved = groups.filter(({ importing }) => importing > 0);
+  const names = sessionNames(groups, copy);
   return (
     <>
       <p className={styles.total} role="status">
@@ -226,21 +227,23 @@ function DoneStep({ controller, state, copy, locale }: StepProps) {
         </p>
       )}
       <ul className={styles.results}>
-        {saved.map(({ key, number, name, event, importing, bestMs }) => (
-          <li key={key}>
-            <span>
-              <strong>{sessionName({ number, name }, copy)}</strong>
-              <span className={styles.muted}>
-                {event && event !== "skip" ? copy.events[event] : ""} ·{" "}
-                {copy.found(count(importing), importing === 1)}
+        {groups.flatMap(({ key, parts }) =>
+          parts.map(({ event, importing, bestMs }) => (
+            <li key={`${event}/${key}`}>
+              <span>
+                <strong>{names.get(key)}</strong>
+                <span className={styles.muted}>
+                  {copy.events[event]} ·{" "}
+                  {copy.found(count(importing), importing === 1)}
+                </span>
               </span>
-            </span>
-            <span className={styles.metric}>
-              <span className={styles.muted}>{copy.best}</span>
-              <strong>{formatTime(bestMs)}</strong>
-            </span>
-          </li>
-        ))}
+              <span className={styles.metric}>
+                <span className={styles.muted}>{copy.best}</span>
+                <strong>{formatTime(bestMs)}</strong>
+              </span>
+            </li>
+          )),
+        )}
       </ul>
       <p className={styles.muted}>{copy.notOfficial}</p>
       <Button onClick={controller.cancel} disabled={state.busy !== null}>

@@ -1,0 +1,1 @@
+{"session1":[[[0,8429],"U L' R B' l b","",1767722400],[[0,5210],"R' L U' B r u'","",1767722460]],"properties":{"sessionData":"{\"1\": {\"name\": \"Pyraminx\", \"opt\": {\"scrType\": \"pyrso\"}, \"rank\": 1}}"}}

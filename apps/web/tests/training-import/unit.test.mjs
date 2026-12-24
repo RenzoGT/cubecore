@@ -25,6 +25,7 @@ import {
   resultOf,
   toBatch,
 } from "../../features/training-import/plan.ts";
+import { sessionNames } from "../../features/training-import/session-names.ts";
 import { decodeText } from "../../features/training-import/text.ts";
 
 const encode = (text) => new TextEncoder().encode(text).buffer;
@@ -50,9 +51,10 @@ const code =
     error.code === expected &&
     (line === null || error.line === line);
 
-const none = { imported: new Set(), similar: new Map() };
+const none = { imported: new Map(), similar: new Map() };
 const decide = (patch = {}) => ({
   events: {},
+  rows: new Map(),
   similar: null,
   exceptions: new Set(),
   ...patch,
@@ -61,7 +63,7 @@ const accounted = ({ counts }) =>
   counts.importing +
   counts.replayed +
   counts.similarSkipped +
-  counts.sessionSkipped +
+  counts.excluded +
   counts.rejected +
   counts.waiting;
 
@@ -594,7 +596,7 @@ test("sessions without an event block the save and skipped ones are counted", ()
     importing: 1,
     replayed: 0,
     similarSkipped: 0,
-    sessionSkipped: 1,
+    excluded: 1,
     rejected: 1,
     waiting: 0,
     undated: 0,
@@ -709,7 +711,10 @@ test("a slow lookup for a closed file cannot affect the next one", async () => {
   await lookups(2);
   waiting[1](none);
   await second;
-  waiting[0]({ imported: new Set(["session1/1"]), similar: new Map() });
+  waiting[0]({
+    imported: new Map([["session1/1", "333"]]),
+    similar: new Map(),
+  });
   await first;
   settleEvents(controller);
   const { fileName, plan } = controller.getSnapshot();
@@ -744,6 +749,7 @@ test("a newer backup brings new solves and flags the overlap, including a change
   await controller.open(
     file("b.txt", await fixture("cstimer-newer-backup.txt")),
   );
+  settleEvents(controller);
   const { plan } = controller.getSnapshot();
   assert.equal(plan.similar.length, 9);
   assert.deepEqual(
@@ -757,6 +763,408 @@ test("a newer backup brings new solves and flags the overlap, including a change
   await controller.confirm();
   assert.equal(controller.getSnapshot().receipt.imported, 2);
   assert.deepEqual(memory.stored("A").slice(0, before.length), before);
+});
+
+const openFixture = async (controller, name, events) => {
+  if (controller.getSnapshot().step === "done") controller.cancel();
+  await controller.open(file(name, await fixture(name)));
+  for (const [key, event] of Object.entries(events))
+    controller.setEvent(key, event);
+};
+const flagged = (controller) =>
+  controller
+    .getSnapshot()
+    .plan.similar.map(({ solve: { ref }, event, origin }) => [
+      ref,
+      event,
+      origin,
+    ]);
+
+test("a csTimer hint covers a whole slot, so it never decides alone", async () => {
+  const memory = createMemoryLedger();
+  const controller = start(memory);
+  await openFixture(controller, "cstimer-mixed.txt", {});
+  const { plan, parsed } = controller.getSnapshot();
+  assert.deepEqual(
+    parsed.groups.map(({ suggested }) => suggested),
+    ["333", "222", "333"],
+  );
+  assert.deepEqual(plan.unmapped, ["session1", "session2", "session3"]);
+  assert.deepEqual([plan.counts.importing, plan.counts.waiting], [0, 10]);
+  await controller.confirm();
+  assert.equal(controller.getSnapshot().step, "review");
+  assert.equal(memory.stored("A").length, 0);
+});
+
+test("a CSV event column still fills its suggestion, because it is per line", async () => {
+  const controller = start(createMemoryLedger());
+  controller.chooseFormat("csv");
+  await controller.open(file("t.csv", "time,event\n10.00,3x3\n40.00,4x4\n"));
+  controller.editMapping({ unit: "seconds", decimal: ".", penalties: "none" });
+  await controller.applyMapping();
+  const { counts, groups } = controller.getSnapshot().plan;
+  assert.deepEqual(
+    groups.map(({ event }) => event),
+    ["333", "444"],
+  );
+  assert.deepEqual([counts.importing, counts.waiting], [2, 0]);
+});
+
+test("a mixed session is split by solve and keeps slot, row and order", async () => {
+  const memory = createMemoryLedger();
+  const controller = start(memory);
+  await openFixture(controller, "cstimer-mixed.txt", {
+    session1: "mixed",
+    session2: "222",
+    session3: "skip",
+  });
+  controller.setRows(["session1/3", "session1/4"], "666");
+  controller.setRows(["session1/1", "session1/2"], "333");
+  controller.setRows(["session1/6"], "skip");
+  // One undecided solve is enough to hold the whole save.
+  const held = controller.getSnapshot().plan;
+  assert.deepEqual(held.unmapped, ["session1"]);
+  assert.deepEqual([held.counts.waiting, held.counts.excluded], [1, 3]);
+  assert.equal(accounted(held), 10);
+  await controller.confirm();
+  assert.equal(memory.stored("A").length, 0);
+
+  controller.setRows(["session1/5"], "333");
+  const { plan } = controller.getSnapshot();
+  assert.deepEqual(
+    plan.groups[0].parts.map(({ event, importing, plusTwo, bestMs }) => [
+      event,
+      importing,
+      plusTwo,
+      bestMs,
+    ]),
+    [
+      ["333", 3, 0, 8420],
+      ["666", 2, 1, 95000],
+    ],
+  );
+  const batch = toBatch(controller.getSnapshot().parsed, plan);
+  assert.deepEqual(batch.sessions, [
+    { key: "session1", name: "Treino", event: "333" },
+    { key: "session1", name: "Treino", event: "666" },
+    { key: "session2", name: "Treino", event: "222" },
+  ]);
+  await controller.confirm();
+  assert.deepEqual(
+    memory
+      .stored("A")
+      .map(({ ref, group, position, sourceOrder, event }) => [
+        ref,
+        group,
+        position,
+        sourceOrder,
+        event,
+      ]),
+    [
+      ["session1/1", "session1", 1, 1, "333"],
+      ["session1/2", "session1", 2, 2, "333"],
+      ["session1/3", "session1", 3, 3, "666"],
+      ["session1/4", "session1", 4, 4, "666"],
+      ["session1/5", "session1", 5, 5, "333"],
+      ["session2/1", "session2", 1, 1, "222"],
+      ["session2/2", "session2", 2, 2, "222"],
+    ],
+  );
+
+  // The same file again offers only what was left out, still row by row.
+  await openFixture(controller, "cstimer-mixed.txt", { session1: "mixed" });
+  const again = controller.getSnapshot().plan;
+  assert.equal(again.counts.replayed, 7);
+  assert.deepEqual(
+    again.groups[0].rows.map(({ solve: { ref }, event }) => [ref, event]),
+    [["session1/6", null]],
+  );
+});
+
+test("cancelling a half-split session writes nothing and forgets the split", async () => {
+  const memory = createMemoryLedger();
+  const controller = start(memory);
+  await openFixture(controller, "cstimer-mixed.txt", { session1: "mixed" });
+  controller.setRows(["session1/1"], "333");
+  controller.cancel();
+  assert.equal(controller.getSnapshot().notice, "cancelled");
+  assert.equal(memory.stored("A").length, 0);
+  await openFixture(controller, "cstimer-mixed.txt", { session1: "mixed" });
+  assert.equal(controller.getSnapshot().plan.counts.waiting, 10);
+});
+
+test("repeats are compared inside one event, under both choices for all", async () => {
+  for (const [choice, imported, refs] of [
+    ["import", 10, ["session1/1", "session2/1", "session3/1"]],
+    ["skip", 9, ["session1/1", "session2/1"]],
+  ]) {
+    const memory = createMemoryLedger();
+    const controller = start(memory);
+    await openFixture(controller, "cstimer-mixed.txt", {
+      session1: "333",
+      session2: "222",
+      session3: "333",
+    });
+    // The 2x2 row is identical to a 3x3 one and is not a repeat of it.
+    assert.deepEqual(flagged(controller), [["session3/1", "333", "file"]]);
+    controller.decideSimilar(choice);
+    assert.equal(accounted(controller.getSnapshot().plan), 10);
+    await controller.confirm();
+    const stored = memory.stored("A");
+    assert.equal(stored.length, imported);
+    assert.deepEqual(
+      stored.filter(({ rawMs }) => rawMs === 8429).map(({ ref }) => ref),
+      refs,
+    );
+    // Equal times with different scrambles survive either way.
+    assert.equal(stored.filter(({ rawMs }) => rawMs === 8700).length, 2);
+  }
+});
+
+test("remapping recomputes repeats and reopens the choice only for new ones", async () => {
+  const controller = start(createMemoryLedger());
+  await openFixture(controller, "cstimer-mixed.txt", {
+    session1: "333",
+    session2: "222",
+    session3: "333",
+  });
+  controller.decideSimilar("skip");
+  controller.toggleSimilar("session3/1");
+  const decisions = () => {
+    const { similar, exceptions } = controller.getSnapshot().decisions;
+    return [similar, [...exceptions]];
+  };
+  // Nothing new is flagged, so the answer stands.
+  controller.setEvent("session2", "pyram");
+  assert.deepEqual(decisions(), ["skip", ["session3/1"]]);
+  // Now the row of session 2 is a repeat that nobody has decided on.
+  controller.setEvent("session2", "333");
+  assert.deepEqual(flagged(controller), [
+    ["session2/1", "333", "file"],
+    ["session3/1", "333", "file"],
+  ]);
+  assert.deepEqual(decisions(), [null, []]);
+  assert.equal(controller.getSnapshot().plan.counts.waiting, 2);
+  controller.decideSimilar("skip");
+  controller.setEvent("session3", "444");
+  controller.setEvent("session2", "222");
+  assert.deepEqual(flagged(controller), []);
+  assert.equal(controller.getSnapshot().plan.counts.importing, 10);
+});
+
+test("earlier imports are compared by the event they were saved under", async () => {
+  const memory = createMemoryLedger();
+  const controller = start(memory);
+  const row = solve(8429, "R U");
+  const save = async (name, sessions, event) => {
+    if (controller.getSnapshot().step === "done") controller.cancel();
+    await controller.open(file(name, cstimer(sessions)));
+    controller.setEvent("session1", event);
+  };
+  await save("a.txt", { session1: [row] }, "333");
+  await controller.confirm();
+  await save("b.txt", { session1: [row, solve(5000, "L")] }, "222");
+  assert.deepEqual(flagged(controller), []);
+  controller.setEvent("session1", "333");
+  assert.deepEqual(flagged(controller), [["session1/1", "333", "earlier"]]);
+  controller.setEvent("session1", "mixed");
+  controller.setRows(["session1/1"], "222");
+  controller.setRows(["session1/2"], "333");
+  assert.deepEqual(flagged(controller), []);
+  await controller.confirm();
+  assert.equal(memory.stored("A").length, 3);
+});
+
+test("sessions with one name stay apart and get different labels", async () => {
+  const { groups } = parseCstimer(
+    decodeText(new Uint8Array(await fixture("cstimer-mixed.txt"))),
+  );
+  assert.deepEqual(
+    [...sessionNames(groups, importCopy.en)],
+    [
+      ["session1", "Treino · Session 1"],
+      ["session2", "Treino · Session 2"],
+      ["session3", "Revisão"],
+    ],
+  );
+  const label = (key, number, name, hint = null) => ({
+    key,
+    number,
+    name,
+    hint,
+  });
+  assert.deepEqual(
+    [
+      ...sessionNames(
+        // A session named like the default name of another one.
+        [label("session1", 1, "Session 2"), label("session2", 2, "2")],
+        importCopy.en,
+      ).values(),
+    ],
+    ["Session 2 · Session 1", "Session 2 · Session 2"],
+  );
+  const csv = parseCsv(
+    "1.00,Night,3x3\n2.00,Night,4x4\n3.00,Night,",
+    mapping({ columns: { session: 1, event: 2 } }),
+  );
+  assert.deepEqual(
+    [...sessionNames(csv.groups, importCopy.en).values()],
+    ["Night · 3x3", "Night · 4x4", "Night · no event"],
+  );
+});
+
+test("a slot number reused by another backup is a different session", async () => {
+  const memory = createMemoryLedger();
+  const controller = start(memory);
+  await openFixture(controller, "cstimer-mixed.txt", {
+    session1: "333",
+    session2: "222",
+    session3: "skip",
+  });
+  await controller.confirm();
+  const before = memory.stored("A");
+  await openFixture(controller, "cstimer-reused-slot.txt", {});
+  const { plan, decisions } = controller.getSnapshot();
+  // Neither the saved rows nor the event of the old slot 1 carry over.
+  assert.equal(plan.counts.replayed, 0);
+  assert.equal(decisions.events.session1, null);
+  for (const event of ["333", "pyram"]) {
+    controller.setEvent("session1", event);
+    assert.deepEqual(flagged(controller), []);
+  }
+  await controller.confirm();
+  const added = memory.stored("A").slice(before.length);
+  assert.deepEqual(memory.stored("A").slice(0, before.length), before);
+  assert.deepEqual(
+    added.map(({ ref, sourceOrder, event }) => [ref, sourceOrder, event]),
+    [
+      ["session1/1", 1, "pyram"],
+      ["session1/2", 2, "pyram"],
+    ],
+  );
+  assert.ok(added.every(({ batchId }) => batchId !== before[0].batchId));
+  await controller.undo();
+  assert.deepEqual(memory.stored("A"), before);
+});
+
+test("penalty edits in a newer backup never change what is saved", async () => {
+  const older = [
+    solve([0, 9000], "R", "", 1_700_000_000),
+    solve([2000, 9100], "U", "", 1_700_000_060),
+    solve([-1, 9200], "F", "", 1_700_000_120),
+    solve([0, 9300], "L", "", 1_700_000_180),
+  ];
+  const newer = [
+    solve([2000, 9000], "R", "", 1_700_000_000),
+    solve([-1, 9100], "U", "", 1_700_000_060),
+    solve([0, 9200], "F", "", 1_700_000_120),
+    solve([0, 9300], "L", "", 1_700_000_180),
+    solve([0, 9000], "D", "", 1_700_000_240),
+  ];
+  for (const [choice, exception, expected] of [
+    ["skip", null, ["session1/5"]],
+    ["skip", "session1/2", ["session1/2", "session1/5"]],
+    ["import", null, [1, 2, 3, 4, 5].map((n) => `session1/${n}`)],
+    [
+      "import",
+      "session1/4",
+      ["session1/1", "session1/2", "session1/3", "session1/5"],
+    ],
+  ]) {
+    const memory = createMemoryLedger();
+    const controller = start(memory);
+    await controller.open(file("a.txt", cstimer({ session1: older })));
+    settleEvents(controller);
+    await controller.confirm();
+    const before = memory.stored("A");
+    controller.cancel();
+    await controller.open(file("b.txt", cstimer({ session1: newer })));
+    settleEvents(controller);
+    assert.deepEqual(
+      controller
+        .getSnapshot()
+        .plan.similar.map(({ solve: { position }, samePenalty }) => [
+          position,
+          samePenalty,
+        ]),
+      [
+        [1, false],
+        [2, false],
+        [3, false],
+        [4, true],
+      ],
+    );
+    controller.decideSimilar(choice);
+    if (exception) controller.toggleSimilar(exception);
+    await controller.confirm();
+    const stored = memory.stored("A");
+    assert.deepEqual(stored.slice(0, 4), before);
+    assert.deepEqual(
+      stored.slice(4).map(({ ref }) => ref),
+      expected,
+    );
+  }
+});
+
+test("an undone batch stays undone while a new import of the file works", async () => {
+  const memory = createMemoryLedger();
+  const ledger = memory.signIn("A");
+  const parsed = await runJob({
+    task: "cstimer",
+    bytes: encode(cstimer({ session1: [solve(1000), solve(2000)] })),
+  });
+  const plan = buildPlan(parsed, none, decide({ events: { session1: "333" } }));
+  const batch = toBatch(parsed, plan);
+  const options = { signal: new AbortController().signal };
+  await ledger.commit(batch, options);
+  assert.equal(await ledger.undo(batch.batchId), 2);
+  for (let attempt = 0; attempt < 2; attempt++)
+    await assert.rejects(
+      ledger.commit(batch, options),
+      ({ code: value }) => value === "BATCH_UNDONE",
+    );
+  assert.equal(memory.stored("A").length, 0);
+  assert.equal(
+    (await ledger.known(parsed.digest, parsed.solves)).imported.size,
+    0,
+  );
+  assert.equal(
+    (await ledger.commit(toBatch(parsed, plan), options)).imported,
+    2,
+  );
+  assert.equal(await ledger.undo(batch.batchId), 0);
+  assert.equal(memory.stored("A").length, 2);
+});
+
+test("a retry that finds its batch undone needs a new confirmation", async () => {
+  const memory = createMemoryLedger();
+  const ledger = memory.signIn("A");
+  const batches = [];
+  const controller = createImportController({
+    parser: inlineParser,
+    ledger: {
+      ...ledger,
+      commit: (batch, options) => {
+        batches.push(batch.batchId);
+        return ledger.commit(batch, options);
+      },
+    },
+  });
+  await controller.open(file("a.txt", cstimer({ session1: [solve(1000)] })));
+  settleEvents(controller);
+  memory.faults.loseReply = true;
+  await controller.confirm();
+  memory.faults.loseReply = false;
+  // Another tab of the same login undoes it before the retry.
+  await ledger.undo(batches[0]);
+  await controller.confirm();
+  const { failure, uncertain } = controller.getSnapshot();
+  assert.deepEqual([failure, uncertain], ["BATCH_UNDONE", false]);
+  assert.equal(memory.stored("A").length, 0);
+  await controller.confirm();
+  assert.equal(memory.stored("A").length, 1);
+  assert.equal(batches[0], batches[1]);
+  assert.notEqual(batches[1], batches[2]);
 });
 
 test("undo removes one batch and lets the file be imported again", async () => {

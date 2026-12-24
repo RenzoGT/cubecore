@@ -152,7 +152,7 @@ const ptBR = {
     waiting: "Esperando sua escolha",
     replayed: "Já importados deste arquivo",
     similarSkipped: "Possíveis repetidos fora",
-    sessionSkipped: "Em sessões não importadas",
+    excluded: "Fora por sua escolha",
     rejected: "Recusados",
   },
   nothingLeft: "Não há tempos novos para importar",
@@ -179,8 +179,14 @@ const ptBR = {
   eventFor: (name: string) => `Modalidade de ${name}`,
   chooseEvent: "Escolha a modalidade",
   skipSession: "Não importar",
+  skipSolve: "Não importar",
+  mixedSession: "Misturada: separar tempos",
+  useSuggested: (event: string) => `Todos são ${event}`,
+  noEvent: "sem modalidade",
   hintSuggested: (hint: string) =>
     `Sugerida por “${hint}” no arquivo. Confira.`,
+  hintSession: (hint: string) =>
+    `O arquivo diz “${hint}” para a sessão inteira, não para cada tempo. Confirme ou separe.`,
   hintUnknown: (hint: string) =>
     `O arquivo diz “${hint}”, que não indica uma modalidade.`,
   hintUntimed: (event: string) =>
@@ -188,6 +194,22 @@ const ptBR = {
   hintNone: "O arquivo não informa a modalidade.",
   sessionReplayed: "Já importada deste arquivo.",
   eventNeeded: "Escolha uma modalidade ou “Não importar”.",
+  splitTitle: (name: string) => `Separar ${name}`,
+  splitLeft: (count: string, one: boolean) =>
+    one ? "Falta decidir 1 tempo." : `Falta decidir ${count} tempos.`,
+  splitDone: "Todos os tempos têm uma escolha.",
+  splitNeeded: "Escolha a modalidade dos tempos que faltam.",
+  splitItems: { from: "Do item", to: "Até o item" },
+  splitLines: { from: "Da linha", to: "Até a linha" },
+  splitEvent: "Modalidade deste trecho",
+  splitHelp:
+    "Vale para os tempos do trecho que ainda não têm escolha. Você pode mudar cada tempo na lista.",
+  splitApply: (count: string, one: boolean) =>
+    one ? "Aplicar a 1 tempo" : `Aplicar a ${count} tempos`,
+  splitClear: "Limpar escolhas",
+  itemPlace: (item: number) => `item ${item}`,
+  eventForSolve: (place: string, name: string) =>
+    `Modalidade: ${place} de ${name}`,
   found: (count: string, one: boolean) => (one ? "1 tempo" : `${count} tempos`),
   best: "Melhor",
   firstSolves: "Ver primeiros tempos",
@@ -195,7 +217,7 @@ const ptBR = {
   hasNote: "Tem nota privada",
   similarTitle: "Possíveis repetidos",
   similarDetail:
-    "Têm o mesmo tempo e também a mesma data ou o mesmo embaralhamento de outro. Tempos apenas iguais não entram aqui.",
+    "Têm a mesma modalidade, o mesmo tempo e também a mesma data ou o mesmo embaralhamento de outro. Tempos apenas iguais não entram aqui.",
   similarChoice: "O que fazer com eles",
   similarSkip: "Deixar de fora",
   similarImport: "Importar também",
@@ -205,6 +227,8 @@ const ptBR = {
     file: "Repetido neste arquivo",
   },
   otherPenalty: "com outra penalidade",
+  penaltyChanged: (count: string, one: boolean) =>
+    `${one ? "1 tempo tem" : `${count} tempos têm`} penalidade diferente da que está salva. O que já está salvo não muda. Importar também cria outra cópia.`,
   importThis: "Importar",
   rejectedTitle: "Recusados",
   rejectedDetail:
@@ -244,6 +268,10 @@ const ptBR = {
     BATCH_REUSED: [
       "Não foi possível salvar",
       "Cancele e abra o arquivo de novo.",
+    ],
+    BATCH_UNDONE: [
+      "Esta importação já foi desfeita",
+      "Nada foi salvo agora. Confirme de novo para fazer outra importação.",
     ],
     LOCKED: ["Sua sessão terminou", "Entre de novo para continuar."],
   } satisfies Record<LedgerFailure, [string, string]>,
@@ -429,7 +457,7 @@ const en: ImportCopy = {
     waiting: "Waiting for your choice",
     replayed: "Already imported from this file",
     similarSkipped: "Possible repeats left out",
-    sessionSkipped: "In sessions not imported",
+    excluded: "Left out by you",
     rejected: "Rejected",
   },
   nothingLeft: "There are no new times to import",
@@ -456,7 +484,13 @@ const en: ImportCopy = {
   eventFor: (name) => `Event for ${name}`,
   chooseEvent: "Choose the event",
   skipSession: "Do not import",
+  skipSolve: "Do not import",
+  mixedSession: "Mixed: separate the times",
+  useSuggested: (event) => `All are ${event}`,
+  noEvent: "no event",
   hintSuggested: (hint) => `Suggested by “${hint}” in the file. Please check.`,
+  hintSession: (hint) =>
+    `The file says “${hint}” for the whole session, not for each time. Confirm or separate.`,
   hintUnknown: (hint) =>
     `The file says “${hint}”, which does not identify an event.`,
   hintUntimed: (event) =>
@@ -464,6 +498,21 @@ const en: ImportCopy = {
   hintNone: "The file does not state the event.",
   sessionReplayed: "Already imported from this file.",
   eventNeeded: "Choose an event or “Do not import”.",
+  splitTitle: (name) => `Separate ${name}`,
+  splitLeft: (count, one) =>
+    one ? "1 time left to decide." : `${count} times left to decide.`,
+  splitDone: "Every time has a choice.",
+  splitNeeded: "Choose the event of the remaining times.",
+  splitItems: { from: "From item", to: "To item" },
+  splitLines: { from: "From line", to: "To line" },
+  splitEvent: "Event for this stretch",
+  splitHelp:
+    "Applies to the times in the stretch that have no choice yet. You can change each time in the list.",
+  splitApply: (count, one) =>
+    one ? "Apply to 1 time" : `Apply to ${count} times`,
+  splitClear: "Clear choices",
+  itemPlace: (item) => `item ${item}`,
+  eventForSolve: (place, name) => `Event: ${place} of ${name}`,
   found: (count, one) => (one ? "1 time" : `${count} times`),
   best: "Best",
   firstSolves: "See first times",
@@ -471,7 +520,7 @@ const en: ImportCopy = {
   hasNote: "Has a private note",
   similarTitle: "Possible repeats",
   similarDetail:
-    "They share the time and also the date or the scramble with another one. Times that are merely equal are not listed here.",
+    "They share the event, the time and also the date or the scramble with another one. Times that are merely equal are not listed here.",
   similarChoice: "What to do with them",
   similarSkip: "Leave out",
   similarImport: "Import too",
@@ -481,6 +530,8 @@ const en: ImportCopy = {
     file: "Repeated in this file",
   },
   otherPenalty: "with another penalty",
+  penaltyChanged: (count, one) =>
+    `${one ? "1 time has" : `${count} times have`} a different penalty from the saved one. What is saved does not change. Importing too creates another copy.`,
   importThis: "Import",
   rejectedTitle: "Rejected",
   rejectedDetail:
@@ -513,6 +564,10 @@ const en: ImportCopy = {
       "Try again. No time will be saved twice.",
     ],
     BATCH_REUSED: ["Could not save", "Cancel and open the file again."],
+    BATCH_UNDONE: [
+      "This import was already undone",
+      "Nothing was saved now. Confirm again to make another import.",
+    ],
     LOCKED: ["Your session ended", "Sign in again to continue."],
   },
   imported: (one) => (one ? "time imported" : "times imported"),

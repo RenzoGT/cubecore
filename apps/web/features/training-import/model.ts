@@ -104,6 +104,10 @@ export class ImportError extends Error {
   }
 }
 
+/**
+ * One source session under one event. A session split by the member yields one
+ * entry per event, all with the key of the slot they came from.
+ */
 export type ImportedSession = {
   key: string;
   name: string | null;
@@ -112,7 +116,7 @@ export type ImportedSession = {
 export type ImportedSolve = SourceSolve & {
   id: string;
   event: EventId;
-  /** Order within the source session, starting at 1. */
+  /** Order within the source session, starting at 1. A split keeps it. */
   sourceOrder: number;
 };
 export type ImportBatch = {

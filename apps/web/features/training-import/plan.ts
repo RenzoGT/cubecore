@@ -7,19 +7,26 @@ import type {
   SourceSolve,
 } from "./model.ts";
 import { SolveIndex } from "./similar.ts";
-import type { Match } from "./similar.ts";
+import type { Matches } from "./similar.ts";
 
 /** What the account already holds that concerns this file. */
 export type KnownSolves = {
-  /** Refs of this exact file that an earlier import saved. */
-  imported: ReadonlySet<string>;
-  /** Refs that resemble a solve saved from another file. */
-  similar: ReadonlyMap<string, Match>;
+  /** Refs of this exact file that an earlier import saved, with their event. */
+  imported: ReadonlyMap<string, EventId>;
+  /** Refs that resemble solves saved from another file, by saved event. */
+  similar: ReadonlyMap<string, Matches>;
 };
 
+/** "skip" leaves the solve out. */
+export type SolveEvent = EventId | "skip";
+/** "mixed" asks for the event of each solve instead of one for the session. */
+export type SessionEvent = SolveEvent | "mixed";
+
 export type Decisions = {
-  /** Event per source session. "skip" leaves the whole session out. */
-  events: Readonly<Record<string, EventId | "skip" | null>>;
+  /** Event per source session, null until the member chooses. */
+  events: Readonly<Record<string, SessionEvent | null>>;
+  /** Event per ref, used only in the sessions marked as mixed. */
+  rows: ReadonlyMap<string, SolveEvent>;
   /** Default for possible duplicates, null until the member chooses. */
   similar: "import" | "skip" | null;
   /** Refs that take the opposite of the default. */
@@ -28,27 +35,37 @@ export type Decisions = {
 
 export type SimilarSolve = {
   solve: SourceSolve;
+  event: EventId;
   origin: "earlier" | "file";
   samePenalty: boolean;
   importing: boolean;
 };
 
-export type PlanGroup = SourceGroup & {
-  event: EventId | "skip" | null;
-  found: number;
-  replayed: number;
+/** The solves of one session being imported under one event. */
+export type PlanPart = {
+  event: EventId;
   importing: number;
   plusTwo: number;
   dnf: number;
-  /** Best result among the solves being imported, with penalties applied. */
+  /** Best result with penalties applied. */
   bestMs: number | null;
+};
+
+export type PlanGroup = SourceGroup & {
+  event: SessionEvent | null;
+  found: number;
+  replayed: number;
+  /** At most one, except in a mixed session. */
+  parts: PlanPart[];
+  /** In a mixed session, every solve still to import and its event. */
+  rows: { solve: SourceSolve; event: SolveEvent | null }[];
   /** The first solves of the session, to check how they were read. */
   sample: SourceSolve[];
 };
 
 export type ImportPlan = {
   groups: PlanGroup[];
-  importing: SourceSolve[];
+  importing: { solve: SourceSolve; event: EventId }[];
   similar: SimilarSolve[];
   counts: {
     read: number;
@@ -56,14 +73,15 @@ export type ImportPlan = {
     /** Saved before from this same file. */
     replayed: number;
     similarSkipped: number;
-    sessionSkipped: number;
+    /** Left out by the member, as a whole session or one by one. */
+    excluded: number;
     rejected: number;
     /** Waiting for an event or for the decision about possible duplicates. */
     waiting: number;
     undated: number;
     notes: number;
   };
-  /** Sessions that still need an event. */
+  /** Sessions where some solve still needs an event. */
   unmapped: string[];
   needsSimilarDecision: boolean;
 };
@@ -92,7 +110,7 @@ export function resultOf({
 export function buildPlan(
   file: ParsedFile,
   known: KnownSolves,
-  { events, similar: similarDefault, exceptions }: Decisions,
+  { events, rows, similar: similarDefault, exceptions }: Decisions,
 ): ImportPlan {
   const groups = new Map<string, PlanGroup>(
     file.groups.map((group) => [
@@ -102,10 +120,8 @@ export function buildPlan(
         event: events[group.key] ?? null,
         found: 0,
         replayed: 0,
-        importing: 0,
-        plusTwo: 0,
-        dnf: 0,
-        bestMs: null,
+        parts: [],
+        rows: [],
         sample: [],
       },
     ]),
@@ -115,13 +131,13 @@ export function buildPlan(
     importing: 0,
     replayed: 0,
     similarSkipped: 0,
-    sessionSkipped: 0,
+    excluded: 0,
     rejected: file.rejects.length,
     waiting: 0,
     undated: 0,
     notes: 0,
   };
-  const importing: SourceSolve[] = [];
+  const importing: ImportPlan["importing"] = [];
   const similar: SimilarSolve[] = [];
   const unmapped = new Set<string>();
   const seen = new SolveIndex();
@@ -129,19 +145,31 @@ export function buildPlan(
   for (const solve of file.solves) {
     const group = groups.get(solve.group)!;
     if (group.found++ < 5) group.sample.push(solve);
-    if (known.imported.has(solve.ref)) {
+    const saved = known.imported.get(solve.ref);
+    if (saved) {
       counts.replayed++;
       group.replayed++;
-      seen.add(solve);
+      seen.add(solve, saved);
       continue;
     }
-    if (group.event === "skip") {
-      counts.sessionSkipped++;
+    let event: SolveEvent | null;
+    if (group.event === "mixed") {
+      event = rows.get(solve.ref) ?? null;
+      group.rows.push({ solve, event });
+    } else event = group.event;
+    if (event === "skip") {
+      counts.excluded++;
       continue;
     }
-    const earlier = known.similar.get(solve.ref);
-    const match = earlier ?? seen.find(solve);
-    seen.add(solve);
+    // Without an event there is nothing to compare it with yet.
+    if (!event) {
+      unmapped.add(group.key);
+      counts.waiting++;
+      continue;
+    }
+    const earlier = known.similar.get(solve.ref)?.get(event);
+    const match = earlier ?? seen.find(solve).get(event);
+    seen.add(solve, event);
     let wanted = true;
     if (match) {
       wanted =
@@ -149,13 +177,13 @@ export function buildPlan(
         (similarDefault === "import") !== exceptions.has(solve.ref);
       similar.push({
         solve,
+        event,
         origin: earlier ? "earlier" : "file",
         samePenalty: match.samePenalty,
         importing: wanted,
       });
     }
-    if (!group.event) unmapped.add(group.key);
-    if (!group.event || (match && similarDefault === null)) {
+    if (match && similarDefault === null) {
       counts.waiting++;
       continue;
     }
@@ -163,16 +191,21 @@ export function buildPlan(
       counts.similarSkipped++;
       continue;
     }
-    importing.push(solve);
+    importing.push({ solve, event });
     counts.importing++;
     if (!solve.occurredAt) counts.undated++;
     if (solve.note) counts.notes++;
-    group.importing++;
-    if (solve.penalty === "PLUS_TWO") group.plusTwo++;
-    if (solve.penalty === "DNF") group.dnf++;
+    let part = group.parts.find((other) => other.event === event);
+    if (!part) {
+      part = { event, importing: 0, plusTwo: 0, dnf: 0, bestMs: null };
+      group.parts.push(part);
+    }
+    part.importing++;
+    if (solve.penalty === "PLUS_TWO") part.plusTwo++;
+    if (solve.penalty === "DNF") part.dnf++;
     const result = resultOf(solve);
-    if (result !== null && (group.bestMs === null || result < group.bestMs))
-      group.bestMs = result;
+    if (result !== null && (part.bestMs === null || result < part.bestMs))
+      part.bestMs = result;
   }
   return {
     groups: [...groups.values()],
@@ -182,6 +215,38 @@ export function buildPlan(
     unmapped: [...unmapped],
     needsSimilarDecision: similar.length > 0 && similarDefault === null,
   };
+}
+
+/**
+ * Decides again under another event mapping. Which solves are possible repeats
+ * depends on their events. If the new mapping flags any that the member has not
+ * seen, the earlier answer does not cover them and the question reopens.
+ */
+export function remap(
+  file: ParsedFile,
+  known: KnownSolves,
+  previous: { decisions: Decisions; plan: ImportPlan },
+  mapping: Partial<Pick<Decisions, "events" | "rows">>,
+): { decisions: Decisions; plan: ImportPlan } {
+  const mark = ({ solve, event }: SimilarSolve) => `${event}/${solve.ref}`;
+  const answered = new Set(previous.plan.similar.map(mark));
+  const draft = { ...previous.decisions, ...mapping };
+  const plan = buildPlan(file, known, draft);
+  if (!plan.similar.every((item) => answered.has(mark(item)))) {
+    const decisions = {
+      ...draft,
+      similar: null,
+      exceptions: new Set<string>(),
+    };
+    return { decisions, plan: buildPlan(file, known, decisions) };
+  }
+  // An exception to a repeat that is gone must not apply if it ever returns.
+  const exceptions = new Set(
+    plan.similar
+      .map(({ solve }) => solve.ref)
+      .filter((ref) => draft.exceptions.has(ref)),
+  );
+  return { decisions: { ...draft, exceptions }, plan };
 }
 
 /**
@@ -195,29 +260,19 @@ export function toBatch(
 ): ImportBatch {
   if (plan.counts.waiting || !plan.importing.length)
     throw new Error("PLAN_INCOMPLETE");
-  const chosen = new Map(
-    plan.groups.flatMap(({ key, name, event }) =>
-      event && event !== "skip" ? [[key, { key, name, event }]] : [],
-    ),
-  );
   const order = new Map<string, number>();
-  const used = new Set<string>();
-  const solves = plan.importing.map((solve) => {
+  const solves = plan.importing.map(({ solve, event }) => {
     const sourceOrder = (order.get(solve.group) ?? 0) + 1;
     order.set(solve.group, sourceOrder);
-    used.add(solve.group);
-    return {
-      ...solve,
-      id: newId(),
-      event: chosen.get(solve.group)!.event,
-      sourceOrder,
-    };
+    return { ...solve, id: newId(), event, sourceOrder };
   });
   return {
     batchId: newId(),
     format: file.format,
     digest: file.digest,
-    sessions: [...chosen.values()].filter(({ key }) => used.has(key)),
+    sessions: plan.groups.flatMap(({ key, name, parts }) =>
+      parts.map(({ event }) => ({ key, name, event })),
+    ),
     solves,
   };
 }

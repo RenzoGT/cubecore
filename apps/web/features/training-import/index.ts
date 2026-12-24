@@ -15,7 +15,7 @@ export type {
   LedgerFailure,
 } from "./ledger.ts";
 export type { KnownSolves } from "./plan.ts";
-export type { Probe } from "./similar.ts";
+export type { Matches, Probe } from "./similar.ts";
 export type {
   ImportBatch,
   ImportedSession,

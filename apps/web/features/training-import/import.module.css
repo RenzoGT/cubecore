@@ -230,6 +230,33 @@
   justify-content: space-between;
   gap: var(--space-4) var(--space-12);
 }
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  padding: var(--space-16);
+  border-radius: var(--radius-card);
+  background: var(--raised);
+}
+.split h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: var(--type-action);
+}
+.split > [role="status"]:focus {
+  outline: none;
+}
+.split :global(.cc-field) input {
+  background: var(--surface);
+}
+.split :global(.cc-picker) {
+  display: flex;
+}
+.splitActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
 .metrics {
   display: flex;
   flex-wrap: wrap;

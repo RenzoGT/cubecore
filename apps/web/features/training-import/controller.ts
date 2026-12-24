@@ -1,6 +1,5 @@
 import { completeMapping, draftFor, openQuestions } from "./csv.ts";
 import type { CsvDraft, CsvInspection, Delimiter } from "./csv.ts";
-import type { EventId } from "./events.ts";
 import { LedgerError } from "./ledger.ts";
 import type { ImportLedger, ImportReceipt, LedgerFailure } from "./ledger.ts";
 import { ImportError, importLimits } from "./model.ts";
@@ -11,8 +10,14 @@ import type {
   SourceFormat,
 } from "./model.ts";
 import type { ImportParser } from "./parser.ts";
-import { buildPlan, toBatch } from "./plan.ts";
-import type { Decisions, ImportPlan, KnownSolves } from "./plan.ts";
+import { buildPlan, remap, toBatch } from "./plan.ts";
+import type {
+  Decisions,
+  ImportPlan,
+  KnownSolves,
+  SessionEvent,
+  SolveEvent,
+} from "./plan.ts";
 import type { Encoding } from "./text.ts";
 
 export type ImportNotice =
@@ -51,6 +56,7 @@ export type ImportState = {
 
 const noDecisions = (): Decisions => ({
   events: {},
+  rows: new Map(),
   similar: null,
   exceptions: new Set(),
 });
@@ -139,8 +145,13 @@ export function createImportController(services: {
     signal.throwIfAborted();
     const decisions: Decisions = {
       ...noDecisions(),
+      // A CSV states the event on every line. csTimer states one scramble type
+      // per session, which says nothing about a session that mixes events.
       events: Object.fromEntries(
-        parsed.groups.map(({ key, suggested }) => [key, suggested]),
+        parsed.groups.map(({ key, suggested }) => [
+          key,
+          parsed.format === "csv" ? suggested : null,
+        ]),
       ),
     };
     known = facts;
@@ -187,14 +198,16 @@ export function createImportController(services: {
   };
 
   function decide(patch: Partial<Decisions>) {
-    if (!state.parsed || !known || state.busy) return;
+    const { parsed, plan, decisions: previous } = state;
+    if (!parsed || !plan || !known || state.busy) return;
     // A changed plan is a new batch, which an unanswered save cannot become.
     if (state.uncertain) return;
     batch = null;
-    const decisions = { ...state.decisions, ...patch };
+    const decisions = { ...previous, ...patch };
     set({
-      decisions,
-      plan: buildPlan(state.parsed, known, decisions),
+      ...(patch.events || patch.rows
+        ? remap(parsed, known, { decisions: previous, plan }, patch)
+        : { decisions, plan: buildPlan(parsed, known, decisions) }),
       failure: null,
     });
   }
@@ -267,8 +280,16 @@ export function createImportController(services: {
       }
     },
 
-    setEvent(group: string, event: EventId | "skip" | null) {
+    setEvent(group: string, event: SessionEvent | null) {
       decide({ events: { ...state.decisions.events, [group]: event } });
+    },
+    /** Decides solves of a mixed session one by one. Null asks again. */
+    setRows(refs: Iterable<string>, event: SolveEvent | null) {
+      const rows = new Map(state.decisions.rows);
+      for (const ref of refs)
+        if (event) rows.set(ref, event);
+        else rows.delete(ref);
+      decide({ rows });
     },
     decideSimilar(similar: "import" | "skip") {
       decide({ similar, exceptions: new Set() });
@@ -305,10 +326,14 @@ export function createImportController(services: {
         if (code === "LOCKED") return clear("locked");
         if (signal.aborted && code !== "UNKNOWN")
           return clear(state.uncertain ? "uncertain" : "cancelled");
+        // An undone batch stays undone. Confirming again is a new import.
+        const undone = code === "BATCH_UNDONE";
+        if (undone) batch = null;
         set({
           busy: null,
           failure: code ?? "UNKNOWN",
-          uncertain: state.uncertain || !code || code === "UNKNOWN",
+          uncertain:
+            !undone && (state.uncertain || !code || code === "UNKNOWN"),
         });
       }
     },

@@ -25,7 +25,10 @@ export type ImportLedger = {
    * Aborting before the final step leaves no trace.
    */
   commit(batch: ImportBatch, options: CommitOptions): Promise<ImportReceipt>;
-  /** Removes exactly the solves a batch created. */
+  /**
+   * Removes exactly the solves a batch created and closes that batch for good.
+   * A late retry of it fails. Importing the file again takes a new batch.
+   */
   undo(batchId: string): Promise<number>;
 };
 
@@ -37,7 +40,9 @@ export type LedgerFailure =
   /** The save may have happened. Repeat the same batch to find out. */
   | "UNKNOWN"
   /** The batch ID was used before with other contents. */
-  | "BATCH_REUSED";
+  | "BATCH_REUSED"
+  /** The batch was saved and then undone. Nothing was saved again. */
+  | "BATCH_UNDONE";
 
 export class LedgerError extends Error {
   readonly code: LedgerFailure;

@@ -1,19 +1,18 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { Fragment, useId, useMemo, useRef, useState } from "react";
 import { Button } from "@repo/ui/button";
 import { Choice, Picker } from "@repo/ui/choice";
 import { Notice } from "@repo/ui/feedback";
-import { Icon } from "@repo/ui/icon";
 import { formatTime } from "../training/format.ts";
 import type { Locale } from "../../lib/i18n.ts";
 import type { ImportCopy } from "./copy.ts";
-import { events } from "./events.ts";
-import type { EventId } from "./events.ts";
 import type { Reject, SourceSolve } from "./model.ts";
-import type { PlanGroup } from "./plan.ts";
-import { counter, sessionName, writtenDate, writtenTime } from "./shared.tsx";
+import type { PlanGroup, SessionEvent, SolveEvent } from "./plan.ts";
+import { sessionNames } from "./session-names.ts";
+import { EventOptions, SolveLine, counter } from "./shared.tsx";
 import type { StepProps } from "./shared.tsx";
+import { SplitSession } from "./split-session.tsx";
 import styles from "./import.module.css";
 
 const page = 20;
@@ -25,6 +24,13 @@ export function ReviewStep({ controller, state, copy, locale }: StepProps) {
   const plan = state.plan!;
   const parsed = state.parsed!;
   const { counts, groups, similar } = plan;
+  const names = useMemo(
+    () => sessionNames(parsed.groups, copy),
+    [parsed.groups, copy],
+  );
+  const changed = similar.filter(
+    ({ origin, samePenalty }) => origin === "earlier" && !samePenalty,
+  ).length;
   const frozen = state.uncertain;
   const finished = !counts.waiting && !counts.importing;
   const failure = state.failure && copy.failures[state.failure];
@@ -34,7 +40,7 @@ export function ReviewStep({ controller, state, copy, locale }: StepProps) {
       "waiting",
       "replayed",
       "similarSkipped",
-      "sessionSkipped",
+      "excluded",
       "rejected",
     ] as const
   ).filter((key) => key === "read" || counts[key] > 0);
@@ -43,9 +49,7 @@ export function ReviewStep({ controller, state, copy, locale }: StepProps) {
     void controller.confirm();
     if (!counts.waiting) return;
     root.current
-      ?.querySelector<HTMLElement>(
-        "[data-unmapped] select, [data-undecided] input",
-      )
+      ?.querySelector<HTMLElement>("[data-pending], [data-undecided] input")
       ?.focus();
   }
 
@@ -87,12 +91,14 @@ export function ReviewStep({ controller, state, copy, locale }: StepProps) {
             <Session
               key={group.key}
               group={group}
+              name={names.get(group.key)!}
               copy={copy}
               locale={locale}
               frozen={frozen}
               missing={plan.unmapped.includes(group.key)}
               checked={state.checked}
               onEvent={(event) => controller.setEvent(group.key, event)}
+              onRows={controller.setRows}
             />
           ))}
       </ul>
@@ -106,6 +112,9 @@ export function ReviewStep({ controller, state, copy, locale }: StepProps) {
             {copy.similarTitle} · {count(similar.length)}
           </h2>
           <p className={styles.muted}>{copy.similarDetail}</p>
+          {changed > 0 && (
+            <p>{copy.penaltyChanged(count(changed), changed === 1)}</p>
+          )}
           <Choice
             label={copy.similarChoice}
             items={[
@@ -124,11 +133,11 @@ export function ReviewStep({ controller, state, copy, locale }: StepProps) {
           <ul className={styles.solves}>
             {similar
               .slice(0, visible)
-              .map(({ solve, origin, samePenalty, importing }) => (
+              .map(({ solve, event, origin, samePenalty, importing }) => (
                 <li key={solve.ref}>
                   <SolveLine solve={solve} copy={copy} locale={locale} />
                   <span className={styles.muted}>
-                    {copy.similarOrigin[origin]}
+                    {copy.events[event]} · {copy.similarOrigin[origin]}
                     {samePenalty ? "" : `, ${copy.otherPenalty}`} ·{" "}
                     {place(
                       {
@@ -176,7 +185,7 @@ export function ReviewStep({ controller, state, copy, locale }: StepProps) {
       <div className={styles.actions}>
         {!finished && (
           <Button onClick={confirm}>
-            {failure
+            {failure && state.failure !== "BATCH_UNDONE"
               ? copy.retry
               : counts.waiting
                 ? copy.resolve(count(counts.waiting), counts.waiting === 1)
@@ -231,30 +240,38 @@ function Remarks({
 
 function Session({
   group,
+  name,
   copy,
   locale,
   frozen,
   missing,
   checked,
   onEvent,
+  onRows,
 }: {
   group: PlanGroup;
+  name: string;
   copy: ImportCopy;
   locale: Locale;
   frozen: boolean;
   missing: boolean;
   checked: boolean;
-  onEvent: (event: EventId | "skip" | null) => void;
+  onEvent: (event: SessionEvent | null) => void;
+  onRows: (refs: string[], event: SolveEvent | null) => void;
 }) {
   const id = useId();
+  const picker = useRef<HTMLSelectElement>(null);
   const count = counter(locale);
-  const name = sessionName(group, copy);
+  const { event, suggested, parts } = group;
+  const undecided = checked && !event;
   const hint = group.untimed
     ? copy.hintUntimed(copy.untimed[group.untimed])
     : !group.hint
       ? copy.hintNone
-      : group.suggested
-        ? copy.hintSuggested(group.hint)
+      : suggested
+        ? group.number === null
+          ? copy.hintSuggested(group.hint)
+          : copy.hintSession(group.hint)
         : copy.hintUnknown(group.hint);
   return (
     <li className={styles.session} data-unmapped={missing || undefined}>
@@ -269,49 +286,71 @@ function Session({
       ) : (
         <>
           <Picker
+            ref={picker}
             aria-label={copy.eventFor(name)}
             aria-describedby={`${id}-hint`}
-            aria-invalid={(checked && missing) || undefined}
-            value={group.event ?? ""}
+            aria-invalid={undecided || undefined}
+            data-pending={!event || undefined}
+            value={event ?? ""}
             disabled={frozen}
             onChange={({ target }) =>
-              onEvent((target.value || null) as EventId | "skip" | null)
+              onEvent((target.value || null) as SessionEvent | null)
             }
           >
-            <option value="">{copy.chooseEvent}</option>
-            {events.map((event) => (
-              <option key={event} value={event}>
-                {copy.events[event]}
-              </option>
-            ))}
+            <EventOptions copy={copy} />
+            <option value="mixed">{copy.mixedSession}</option>
             <option value="skip">{copy.skipSession}</option>
           </Picker>
           <p className={styles.muted} id={`${id}-hint`}>
             {hint}
           </p>
+          {!event && suggested && !frozen && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                onEvent(suggested);
+                picker.current?.focus();
+              }}
+            >
+              {copy.useSuggested(copy.events[suggested])}
+            </Button>
+          )}
         </>
       )}
-      {checked && missing && (
+      {undecided && missing && (
         <p className={styles.missing} role="alert">
           {copy.eventNeeded}
         </p>
       )}
-      {group.importing > 0 && (
-        <dl className={styles.metrics}>
-          <div>
-            <dt>{copy.best}</dt>
-            <dd>{formatTime(group.bestMs)}</dd>
-          </div>
-          <div>
-            <dt>+2</dt>
-            <dd>{count(group.plusTwo)}</dd>
-          </div>
-          <div>
-            <dt>DNF</dt>
-            <dd>{count(group.dnf)}</dd>
-          </div>
-        </dl>
+      {event === "mixed" && group.rows.length > 0 && (
+        <SplitSession
+          {...{ group, name, copy, locale, frozen, checked, onRows }}
+        />
       )}
+      {parts.map((part) => (
+        <Fragment key={part.event}>
+          {event === "mixed" && (
+            <p>
+              <strong>{copy.events[part.event]}</strong> ·{" "}
+              {copy.found(count(part.importing), part.importing === 1)}
+            </p>
+          )}
+          <dl className={styles.metrics}>
+            <div>
+              <dt>{copy.best}</dt>
+              <dd>{formatTime(part.bestMs)}</dd>
+            </div>
+            <div>
+              <dt>+2</dt>
+              <dd>{count(part.plusTwo)}</dd>
+            </div>
+            <div>
+              <dt>DNF</dt>
+              <dd>{count(part.dnf)}</dd>
+            </div>
+          </dl>
+        </Fragment>
+      ))}
       <details>
         <summary>{copy.firstSolves}</summary>
         <ul className={styles.solves}>
@@ -326,31 +365,6 @@ function Session({
         </ul>
       </details>
     </li>
-  );
-}
-
-function SolveLine({
-  solve,
-  copy,
-  locale,
-}: {
-  solve: SourceSolve;
-  copy: ImportCopy;
-  locale: Locale;
-}) {
-  return (
-    <span className={styles.solve}>
-      <strong>{writtenTime(solve)}</strong>
-      <span className={styles.muted}>
-        {solve.occurredAt ? writtenDate(solve.occurredAt, locale) : copy.noDate}
-      </span>
-      {solve.note && (
-        <span className={styles.note} title={copy.hasNote}>
-          <Icon name="lock" />
-          <span className="cc-sr-only">{copy.hasNote}</span>
-        </span>
-      )}
-    </span>
   );
 }
 

@@ -7,7 +7,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { startImportHarness } from "./server.mjs";
 
-const [tools, target] = process.argv.slice(2);
+const [tools, target, port = "0"] = process.argv.slice(2);
 if (!tools || !target)
   throw new Error(
     "Supply the browser tools directory and an output directory.",
@@ -18,7 +18,7 @@ const { chromium } = createRequire(join(resolve(tools), "package.json"))(
 const sample = (name) =>
   fileURLToPath(new URL(`fixtures/${name}`, import.meta.url));
 const size = { width: 390, height: 844 };
-const server = await startImportHarness();
+const server = await startImportHarness({ port: Number(port) });
 const scratch = await mkdtemp(join(tmpdir(), "cubecore-import-"));
 await mkdir(target, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome" });
@@ -51,9 +51,11 @@ async function walk(page, at) {
   await at("4-cancelled");
   await choose("csTimer").click();
   await file("cstimer-synthetic.txt");
-  await button("Resolver 3 pendentes").click();
+  await button("Resolver 12 pendentes").click();
   await page.getByText("Ver primeiros tempos").first().click();
   await at("5-cstimer-review");
+  await button("Todos são 3×3").click();
+  await button("Todos são 3×3 com uma mão").click();
   await page.getByLabel("Modalidade de Sessão 3").selectOption("333");
   await choose("Importar também").click();
   await button("Importar 12 tempos").click();
@@ -65,10 +67,26 @@ async function walk(page, at) {
     .getByText("Todos os tempos deste arquivo já foram importados.")
     .waitFor();
   await at("7-same-file-again");
+  await button("Cancelar").click();
+  await file("cstimer-newer-backup.txt");
+  await button("Todos são 3×3").click();
+  await button("Todos são 3×3 com uma mão").click();
+  await choose("Deixar de fora").click();
+  await at("8-newer-backup");
+  await button("Cancelar").click();
+  await file("cstimer-mixed.txt");
+  await page
+    .getByLabel("Modalidade de Treino · Sessão 1")
+    .selectOption("mixed");
+  await page.getByLabel("Do item").fill("3");
+  await page.getByLabel("Até o item").fill("4");
+  await page.getByLabel("Modalidade deste trecho").selectOption("666");
+  await button("Aplicar a 2 tempos").click();
+  await at("9-mixed-session");
 }
 
 try {
-  for (const theme of ["light", "dark"]) {
+  const film = async (theme) => {
     const base = {
       viewport: size,
       timezoneId: "America/Sao_Paulo",
@@ -111,7 +129,8 @@ try {
     const video = filmed.video();
     await context.close();
     await video.saveAs(join(target, `flow-${theme}.webm`));
-  }
+  };
+  await Promise.all(["light", "dark"].map(film));
 } finally {
   await browser.close();
   await server.close();

@@ -73,7 +73,10 @@ const eventNames: Record<string, EventId | UntimedEvent> = {
 };
 
 export type EventHint = {
-  /** The text found in the file, shown to the member as it was written. */
+  /**
+   * The text found in the file, shown to the member as it was written. csTimer
+   * states it once per session, a CSV on every line.
+   */
   hint: string | null;
   suggested: EventId | null;
   untimed: UntimedEvent | null;

@@ -1,13 +1,19 @@
+import type { EventId } from "./events.ts";
 import { LedgerError } from "./ledger.ts";
 import type { ImportLedger, ImportReceipt, StoredSolve } from "./ledger.ts";
 import type { ImportBatch } from "./model.ts";
 import { SolveIndex } from "./similar.ts";
+import type { Matches } from "./similar.ts";
 
 type Account = {
   solves: Map<string, StoredSolve>;
   /** One entry per file digest and ref, for exact replays. */
   refs: Map<string, string>;
-  batches: Map<string, { contents: string; receipt: ImportReceipt }>;
+  /** Undone batches stay, so that a late retry cannot restore them. */
+  batches: Map<
+    string,
+    { contents: string; receipt: ImportReceipt; undone: boolean }
+  >;
 };
 export type MemoryFaults = {
   /** Fail before anything is applied. */
@@ -56,14 +62,15 @@ export function createMemoryLedger() {
         const { refs, solves } = account(owner);
         const index = new SolveIndex();
         for (const solve of solves.values())
-          if (solve.digest !== digest) index.add(solve);
-        const imported = new Set<string>();
-        const similar = new Map<string, { samePenalty: boolean }>();
+          if (solve.digest !== digest) index.add(solve, solve.event);
+        const imported = new Map<string, EventId>();
+        const similar = new Map<string, Matches>();
         for (const probe of probes) {
-          if (refs.has(refKey(digest, probe.ref))) imported.add(probe.ref);
+          const saved = refs.get(refKey(digest, probe.ref));
+          if (saved) imported.set(probe.ref, solves.get(saved)!.event);
           else {
-            const match = index.find(probe);
-            if (match) similar.set(probe.ref, match);
+            const matches = index.find(probe);
+            if (matches.size) similar.set(probe.ref, matches);
           }
         }
         return { imported, similar };
@@ -89,6 +96,7 @@ export function createMemoryLedger() {
         let earlier = batches.get(batch.batchId);
         if (earlier && earlier.contents !== contents)
           throw new LedgerError("BATCH_REUSED");
+        if (earlier?.undone) throw new LedgerError("BATCH_UNDONE");
         if (!earlier) {
           const fresh = staged.filter(
             ({ ref }) => !refs.has(refKey(batch.digest, ref)),
@@ -103,6 +111,7 @@ export function createMemoryLedger() {
           }
           earlier = {
             contents,
+            undone: false,
             receipt: {
               batchId: batch.batchId,
               imported: fresh.length,
@@ -125,7 +134,8 @@ export function createMemoryLedger() {
           refs.delete(refKey(solve.digest, solve.ref));
           removed++;
         }
-        batches.delete(batchId);
+        const batch = batches.get(batchId);
+        if (batch) batch.undone = true;
         return removed;
       },
     };

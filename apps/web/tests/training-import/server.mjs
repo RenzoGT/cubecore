@@ -1,5 +1,6 @@
 import { readFile, readdir } from "node:fs/promises";
 import { createServer } from "node:http";
+import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -20,19 +21,20 @@ export async function startImportHarness({ port = 0 } = {}) {
     define: { "process.env.NODE_ENV": '"production"' },
     write: false,
   });
+  // The bundler answers with native paths, which use backslashes on Windows.
   const output = (name) =>
-    outputFiles.find(({ path }) => path.endsWith(name)).text;
+    outputFiles.find(({ path }) => basename(path) === name).text;
   const read = (path) => readFile(new URL(path, import.meta.url));
   const page =
     '<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>CubeCore · TIMER-IMPORT</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/preview.css"><body><div id="app"></div><script type="module" src="/preview.js"></script></body></html>';
   const assets = new Map([
     ["/", ["text/html; charset=utf-8", page]],
-    ["/preview.js", ["text/javascript; charset=utf-8", output("/preview.js")]],
+    ["/preview.js", ["text/javascript; charset=utf-8", output("preview.js")]],
     [
       "/parse-worker.js",
-      ["text/javascript; charset=utf-8", output("/parse-worker.js")],
+      ["text/javascript; charset=utf-8", output("parse-worker.js")],
     ],
-    ["/preview.css", ["text/css; charset=utf-8", output("/preview.css")]],
+    ["/preview.css", ["text/css; charset=utf-8", output("preview.css")]],
     [
       "/fonts/inter-latin.woff2",
       ["font/woff2", await read("../../public/fonts/inter-latin.woff2")],

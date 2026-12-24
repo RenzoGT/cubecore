@@ -195,8 +195,9 @@ export function createModel({
       unreadCount: last.position - c.read[viewer],
     };
   };
-  // Records on the server that a text was returned to the member it was sent
-  // to. Only then may that member report it. Never exposed to anyone.
+  // Records on the server that a query returned a text to the member it was
+  // sent to. Only then may that member report it. Never exposed to anyone.
+  // Mutations never call this, so a replay cannot change what is reportable.
   const show = (viewer, rows) =>
     rows.forEach((r) => {
       if (r.sender !== viewer) r.shown = true;
@@ -539,7 +540,7 @@ export function createModel({
       },
       acceptMessageRequest: ({ requestId, operationId }) =>
         write(viewer, "dm-accept", operationId, [checkId(requestId)], {
-          replayed: (id) => showConversation(viewer, readable(id)),
+          replayed: (id) => conversationView(viewer, readable(id)),
           run: () => {
             const r = answer(requestId, false);
             if (r.state === "WITHDRAWN") unavailable();
@@ -550,7 +551,7 @@ export function createModel({
               c.read[viewer] = messagesOf(c).at(-1).position;
               bump(...r.pair);
             }
-            return { entity: c.id, result: showConversation(viewer, c) };
+            return { entity: c.id, result: conversationView(viewer, c) };
           },
         }),
       // true says that this command was committed, not what the state is now.
@@ -627,7 +628,7 @@ export function createModel({
           c.read[viewer] = next;
           bump(viewer);
         }
-        return showConversation(viewer, c);
+        return conversationView(viewer, c);
       },
       // Sets a whole value, so repeating it is harmless and it has no receipt.
       // It governs new contact only. A waiting request stays answerable.

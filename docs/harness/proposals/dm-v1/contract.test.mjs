@@ -118,6 +118,7 @@ const actions = {
   "B declines": (w, r) => w.decline(B, r),
   "A withdraws": (w, r) => w.withdraw(A, r),
   "B withdraws": (w, r) => w.withdraw(B, r),
+  "A writes to B": (w) => w.direct(A, B),
   "A blocks B": (w) => w.block(A, B),
   "A unblocks B": (w) => w.block(A, B, false),
   "B blocks A": (w) => w.block(B, A),
@@ -704,6 +705,21 @@ test("a withdrawal pauses its own direction until a conversation opens", () => {
   }
 });
 
+// The database suite runs the same rows against its SQL transactions.
+test("a block moves the revision of each member whose view it changes", () => {
+  for (const [steps, a, b, state] of examples.blockRevisions.rows) {
+    const w = world();
+    let before;
+    for (const step of steps) {
+      before = [A, B].map(w.revision);
+      actions[step](w, w.snapshot().requests[0]?.id);
+    }
+    const added = [A, B].map((id, i) => w.revision(id) - before[i]);
+    assert.deepEqual(added, [a, b], steps.join());
+    assert.equal(w.snapshot().requests[0].state, state, steps.join());
+  }
+});
+
 test("time, follows and authorization do not end a pause, but contact from the other side does", () => {
   const w = world({ authorized: [[P, A]] });
   w.withdraw(A, w.ask(A, P).requestId);
@@ -1248,6 +1264,28 @@ test("message evidence follows the same rule for each text", () => {
     w.snapshot().reports[0].evidence.map((e) => e.text),
     ["One", "Three"],
   );
+});
+
+test("only a query makes a text reportable, never an acceptance or its replay", () => {
+  const w = world();
+  const { requestId } = w.ask(A, B);
+  const key = op();
+  const { id } = w.accept(B, requestId, key);
+  denied(() => w.report(B, A, [requestId]));
+  const later = w.send(A, id, "Later line");
+  denied(() => w.report(B, A, [later.id]));
+  // The replay projects the later text and still writes nothing at all.
+  const before = [w.snapshot(), w.spent(B)];
+  assert.equal(w.accept(B, requestId, key).lastMessage.id, later.id);
+  assert.deepEqual([w.snapshot(), w.spent(B)], before);
+  denied(() => w.report(B, A, [later.id]));
+  // Moving the read position proves nothing about the text either.
+  w.as(B).markConversationRead({ conversationId: id, position: 2 });
+  denied(() => w.report(B, A, [later.id]));
+  // The client loads the messages before it displays them.
+  w.read(B, id);
+  assert.ok(w.report(B, A, [requestId, later.id]).reportId);
+  assert.equal(w.accept(B, requestId, key).lastMessage.id, later.id);
 });
 
 test("a waiting notice dies with the consent it was created under", () => {

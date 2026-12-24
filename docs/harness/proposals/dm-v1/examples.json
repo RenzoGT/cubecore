@@ -145,6 +145,8 @@
     [["A requests B", "A withdraws", "B requests A", "B withdraws"], "UNAVAILABLE", "UNAVAILABLE"],
     [["B requests A", "B withdraws", "A requests B", "A withdraws"], "UNAVAILABLE", "UNAVAILABLE"],
     [["A requests B", "A withdraws", "B requests A"], "REQUEST_RECEIVED", "REQUEST_SENT"],
+    [["A requests B", "A withdraws", "B requests A", "A declines"], "DIRECT", "REQUEST_SENT"],
+    [["A requests B", "A withdraws", "B requests A", "A declines", "A writes to B"], "CONVERSATION", "CONVERSATION"],
     [["A requests B", "A withdraws", "B requests A", "A declines", "B withdraws"], "UNAVAILABLE", "UNAVAILABLE"],
     [["A requests B", "A withdraws", "B blocks A", "B unblocks A"], "UNAVAILABLE", "REQUEST"],
     [["A requests B", "A withdraws", "A blocks B", "A unblocks B"], "UNAVAILABLE", "REQUEST"],
@@ -153,6 +155,20 @@
     [["A requests B", "A withdraws", "B requests A", "A accepts"], "CONVERSATION", "CONVERSATION"],
     [["A requests B", "A withdraws", "B requests A", "A accepts", "B blocks A", "B unblocks A"], "REQUEST", "REQUEST"]
   ],
+  "blockRevisions": {
+    "note": "Steps, revisions added by the last step for A and for B, and the final state of the request.",
+    "rows": [
+      [["A requests B", "A blocks B"], 1, 1, "WITHDRAWN"],
+      [["A requests B", "B blocks A"], 1, 1, "DECLINED"],
+      [["A requests B", "B declines", "A blocks B"], 1, 0, "WITHDRAWN"],
+      [["A requests B", "B declines", "B blocks A"], 1, 0, "DECLINED"],
+      [["A requests B", "B blocks A", "B unblocks A"], 1, 0, "DECLINED"],
+      [["A requests B", "A blocks B", "A unblocks B"], 0, 0, "WITHDRAWN"],
+      [["A requests B", "A blocks B", "A blocks B"], 0, 0, "WITHDRAWN"],
+      [["A requests B", "B accepts", "A blocks B"], 1, 1, "ACCEPTED"],
+      [["A requests B", "B accepts", "A blocks B", "A unblocks B"], 1, 1, "ACCEPTED"]
+    ]
+  },
   "copy": {
     "contactUnavailable": {
       "screen": "I12 I17",

@@ -1,6 +1,6 @@
 # dm-v1 · Private message contract proposal
 
-DM-CONTRACT-R2 · 24 December 2026 · Proposal for an independent retest. Base [f8316be](https://github.com/RenzoGT/cubecore/commit/f8316be6cbeb3c932c2150735a961a1407b70810). R2 answers the [review of e2a3b95](https://github.com/RenzoGT/cubecore/blob/8db1be8/docs/harness/reviews/dm-contract-review.md). See [findings and tests](#r2--review-findings).
+DM-CONTRACT-R3 · 24 December 2026 · Proposal for an independent retest. Base [f8316be](https://github.com/RenzoGT/cubecore/commit/f8316be6cbeb3c932c2150735a961a1407b70810). R2 answers the [review of e2a3b95](https://github.com/RenzoGT/cubecore/blob/8db1be8/docs/harness/reviews/dm-contract-review.md). R3 answers the [review of 37ca92d](https://github.com/RenzoGT/cubecore/blob/bc45071/docs/harness/reviews/herdr-16-review.md). See [R3](#r3--review-findings) and [R2](#r2--review-findings).
 
 [Social](../../../../specs/social/README.md) · [Profiles](../../../../specs/profiles/README.md) · [Authentication](../../../../specs/authentication/README.md) · [posts-v1](../../posts-v1/README.md) · [Atlas messages](../../../design/atlas/inventory.md#i04) · [Atlas decisions](../../../design/atlas/coverage.md#d21)
 
@@ -64,7 +64,13 @@ Any failure gives the single answer UNAVAILABLE, including for a member who does
 
 A pause belongs to one direction. If A withdraws a request to B, A cannot start contact with B. B is free to write to A. A withdrawal by B adds B's own pause and leaves A's in place.
 
-Only an opened conversation ends a pause, and it ends both directions. That takes the side that is not paused: B sends a request and A accepts, or B writes directly under mutual follows. A request that B withdraws, a refusal, a block, an unblock, a new follow, a restored authorization and elapsed time change nothing.
+Only an opened conversation ends a pause, and it ends both directions. While A is paused, three paths open it, and each needs B to have made contact.
+
+- B sends a request and A accepts it.
+- B sends a request, A declines it and later writes to B. This is the [decline](#states) rule that already existed. B's request still stands, and A's own text is the consent on A's side. The refusal alone does not end the pause, and the path closes if B withdraws first.
+- B writes directly under mutual follows.
+
+A request that B withdraws, a refusal, a block, an unblock, a new follow, a restored authorization and elapsed time change nothing.
 
 If both sides are paused, neither can start and the pair stays closed. The missing piece is the length of the pause, which is [undecided](#open-decisions). Storing each direction with its date lets a length be added later without changing these rules. Either member sees only UNAVAILABLE.
 
@@ -74,6 +80,8 @@ If both sides are paused, neither can start and the pair stays closed. The missi
 | A requests B, A withdraws, B requests A, B withdraws | UNAVAILABLE | UNAVAILABLE |
 | B requests A, B withdraws, A requests B, A withdraws | UNAVAILABLE | UNAVAILABLE |
 | A requests B, A withdraws, B requests A | REQUEST_RECEIVED | REQUEST_SENT |
+| A requests B, A withdraws, B requests A, A declines | DIRECT | REQUEST_SENT |
+| A requests B, A withdraws, B requests A, A declines, A writes to B | CONVERSATION | CONVERSATION |
 | A requests B, A withdraws, B requests A, A declines, B withdraws | UNAVAILABLE | UNAVAILABLE |
 | A requests B, A withdraws, B blocks A, B unblocks A | UNAVAILABLE | REQUEST |
 | A requests B, A withdraws, A blocks B, A unblocks B | UNAVAILABLE | REQUEST |
@@ -128,7 +136,7 @@ Use the BE2 session, same-origin and CSRF rules, one social root field per docum
 
 Every mutation except markConversationRead and updateMessageSettings carries an operationId. Receipts are unique by member, operation and ID with a digest of the normalized input, as in social_receipts. They store the affected entity, never a result or text.
 
-A repeat with the same input checks the session and the access that its answer needs, as they are now. It returns the current projection, writes nothing and spends no limit. Without that access it gives UNAVAILABLE, like a new operation. Different input gives IDEMPOTENCY_CONFLICT.
+A repeat with the same input checks the session and the access that its answer needs, as they are now. It returns the current projection, writes nothing and spends no limit. It also leaves shown_at alone, whichever fields the client selects. Without that access it gives UNAVAILABLE, like a new operation. Different input gives IDEMPOTENCY_CONFLICT.
 
 | Repeated operation | Access needed now | Answer |
 | --- | --- | --- |
@@ -149,9 +157,11 @@ messageSummary.revision changes for a member when that member's lists, counters,
 
 | Change | Owner | Mailboxes updated |
 | --- | --- | --- |
-| Block or unblock | setMemberBlocked | Both members, if their lists change |
-| Contact authorization granted or removed | The future authorization operation | Both members, if they share a conversation or an outstanding request |
-| Eligibility, suspension, reactivation or deletion in progress | Login, onboarding and account operations | The member and each counterpart with a conversation or an outstanding request |
+| Block or unblock | setMemberBlocked | Each of the two whose lists change |
+| Contact authorization granted or removed | The future authorization operation | Each of the two whose lists change |
+| Eligibility, suspension, reactivation or deletion in progress | Login, onboarding and account operations | The member and each counterpart, where their lists change |
+
+The step reads what each side sees of the pair before the change and compares it afterwards. Looking only afterwards misses a request that the change itself closed. When A blocks B with a request waiting, both revisions move. If B had declined it, only A's moves, because B's list did not contain it. Sharing nothing moves neither.
 
 The step also cancels [waiting notices](#notices). It only updates the counterparts' mailboxes, which exist since the first request, so it needs no lock on those members. An authorization that ends by date needs its owner to commit that end, because a clock changes no revision. Reads check access on their own and deny at once, even if an owner forgets the step.
 
@@ -194,7 +204,7 @@ Three separate budgets per member. Their values are open and the service must re
 ## Reports
 
 - The reporter selects 1 to 20 texts. The server copies those rows and nothing else, ignoring any client copy.
-- **Selection.** An incoming text counts only if the server already returned it to the reporter. The read that first returns a request or a message records it in shown_at, in the same transaction. A counter or a notice does not. Acceptance copies the mark with the text. The reporter's own texts are always eligible, together with at least one incoming text.
+- **Selection.** An incoming text counts only if a query already returned it to the reporter. messageRequests, conversations, conversation and messages record it in shown_at the first time, in the same transaction, when the text field was selected. A counter, a notice and a mutation do not, even when the mutation returns the text. Clients therefore display text only from queries, and load messages after accepting. Acceptance copies the mark with the text. The reporter's own texts are always eligible, together with at least one incoming text.
 - A text that was never shown answers UNAVAILABLE, like a foreign or unknown ID, and one such ID rejects the whole report. A request withdrawn before the recipient saw it therefore stays private. One withdrawn after that can still be reported.
 - shown_at says that the text was delivered, not that someone read it. It is internal and never reaches the sender, the reviewer or the SDL.
 - One open report per reporter and reported member. A repeat returns the same report and adds newly selected texts.
@@ -211,7 +221,7 @@ Each command is one transaction with no network call. Take locks in this order.
 3. The outstanding request of the pair or the conversation row, FOR UPDATE.
 4. Write the message, conversation position, participants, pauses, mailbox revisions by ascending member ID, outbox events, cancelled notices, budget debit and receipt.
 
-A change to one member, such as a suspension, locks that member FOR UPDATE and then follows step 4. The received list marks new rows with one UPDATE that repeats the PENDING condition, then returns only marked rows that still wait. A withdrawal that commits first is neither marked nor returned.
+A change to one member, such as a suspension, locks that member FOR UPDATE and then follows step 4. The received list chooses its page after checking contact access, marks that page and returns it in one statement. A row outside the page, or whose contact closed first, is neither marked nor returned. The marking repeats the PENDING condition, so neither is a request whose withdrawal committed first.
 
 Outcomes follow commit order. The route is what A sees at the end.
 
@@ -311,6 +321,7 @@ Do not enable messaging before reports work and someone can review them.
 | Limits and length of the pause, D23 | Choose values before the first beta. Include what reopens a pair in which both sides are paused | Service does not open. A pause does not end by itself |
 | Direct first texts count as new contacts | Approve, so mutual follows cannot be used for mass messages | As modeled |
 | Preference change and waiting requests | Keep them answerable. Hiding them is possible, but the sender must not notice | As modeled |
+| Writing after declining also ends the writer's own pause | Confirm with D23. It follows from the existing decline rule | As modeled |
 | Report only texts that were shown | Approve with the safety review | As modeled |
 | Mutual follows skip the request, S22 | Keep for adults. Under NOBODY this proposal still refuses, which S22 does not say | As modeled |
 | Crossed requests | Require an explicit accept | As modeled |
@@ -331,11 +342,28 @@ node --test docs/harness/proposals/dm-v1/contract.test.mjs
 
 The tests exercise the in-memory model, one serial command at a time. They show that the rules are consistent, not that a service enforces them.
 
+### R3 · Review findings
+
+| Finding | Change | Counterexamples |
+| --- | --- | --- |
+| P1 · The SQL block moved no revision | The database transactions compare each view before and after a block, authorization or status change | Nine sequences in examples.json, run by both suites, with the sender or recipient blocking, before and after a refusal, and with no conversation |
+| P2 · The SQL list marked a revoked request | Access, page, mark and result share one statement | Revocation, a block by either side and suspension, each before and after the list, with a page of one. An uncommitted revocation |
+| P2 · An accepted replay made a later text reportable | Only queries record shown_at | The model state is identical after the replay. The first acceptance and markConversationRead record nothing either |
+| P3 · Undocumented route after declining a reverse request | [Third path](#pause-after-a-withdrawal) described. The model did not change | Two more ordered sequences |
+
+The first two were defects of the database tests, not of the model. The third changed the model. All earlier cases remain.
+
+**Results.** On Windows with Node 24.13 and PostgreSQL 17.12, the LF and CRLF exports each passed 49 of 49 contract tests and 12 of 12 database tests. Four altered SQL transactions and one altered model, which bring back the reviewed defects or move a revision without cause, were all detected.
+
+**Not verified in R3.** Selecting or omitting the text field needs a real resolver, because the model always returns every field. The SQL covers marking for requests, not for messages. Writing after declining has no SQL counterpart. The limits listed under R2 still apply.
+
+**Rollback.** Revert the R3 commit to return to R2.
+
 ### R2 · Review findings
 
 | Finding | Rule | Tests |
 | --- | --- | --- |
-| P1 · An opposite withdrawal resets the pause | [One pause per direction](#pause-after-a-withdrawal) | 11 ordered sequences in examples.json, plus time, follows and authorization. Both orders in PostgreSQL |
+| P1 · An opposite withdrawal resets the pause | [One pause per direction](#pause-after-a-withdrawal) | Ordered sequences in examples.json, plus time, follows and authorization. Both orders in PostgreSQL |
 | P1 · Revocation without a new revision | [accessChanged](#revision-and-revoked-access) in the owner's transaction | A client that already fetched lists and text, for four kinds of revocation. 3,000 pseudorandom steps check that a revision changes exactly when that member's view does |
 | P2 · Repeated operations | [Current access, current projection](#repeated-operations) | Lost acknowledgements across accept, decline, withdraw, block and revocation. The two exemptions are read from the SDL |
 | P2 · Direct first texts | [Three budgets](#limits) | Fan-out by minute and by window, acceptance, answers, repeats, lookups and refused attempts |
@@ -354,11 +382,11 @@ DM_DATABASE_URL=postgres://postgres@127.0.0.1:55516/postgres DM_PSQL=/path/to/ps
   node --test docs/harness/proposals/dm-v1/database.test.mjs
 ```
 
-On native Windows PostgreSQL 17.12 with migrations 1 to 6, 9 of 9 passed. Five cases hold one transaction open and continue only after PostgreSQL reports the second connection waiting for a lock. The last runs eight connections with sends, blocks, suspensions and revocations. Replacing the ascending order in the block with the current actor-first order made that case fail with a deadlock.
+At R2, on native Windows PostgreSQL 17.12 with migrations 1 to 6, 9 of 9 passed. Five cases hold one transaction open and continue only after PostgreSQL reports the second connection waiting for a lock. The last runs eight connections with sends, blocks, suspensions and revocations. Replacing the ascending order in the block with the current actor-first order made that case fail with a deadlock.
 
 **Not verified.** There is no service, resolver, session check, notice worker, browser or device behind these results. The contact port in the database tests is a synthetic table. The storage estimate was not measured again with the budget rows and marks. Realistic volume was not tried.
 
-**Rollback.** Revert the R2 commit. Nothing outside this folder reads it, and no migration, service or stored data depends on it.
+**Rollback.** Revert the R3 and R2 commits. Nothing outside this folder reads it, and no migration, service or stored data depends on it.
 
 ### R1 · CRLF checkouts
 

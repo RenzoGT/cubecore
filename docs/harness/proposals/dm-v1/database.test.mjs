@@ -93,10 +93,22 @@ const next = () => id(++events);
 const probe = `
 CREATE TABLE probe_contacts (low uuid, high uuid, PRIMARY KEY (low, high));
 
-CREATE FUNCTION probe_open(a uuid, b uuid) RETURNS boolean LANGUAGE sql AS $$
+CREATE FUNCTION probe_eligible(a uuid, b uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
   SELECT EXISTS (SELECT 1 FROM probe_contacts WHERE low = least(a, b) AND high = greatest(a, b))
     AND (SELECT count(*) = 2 FROM members WHERE id IN (a, b) AND status = 'active')
+$$;
+CREATE FUNCTION probe_open(a uuid, b uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT probe_eligible(a, b)
     AND NOT EXISTS (SELECT 1 FROM social_blocks WHERE (blocker_id, blocked_id) IN ((a, b), (b, a)))
+$$;
+-- What an access change can add to or remove from the viewer's lists for one pair.
+CREATE FUNCTION probe_view(viewer uuid, peer uuid) RETURNS text LANGUAGE sql STABLE AS $$
+  SELECT concat_ws(' ',
+    (SELECT r.id::text FROM dm_requests r WHERE r.member_low = least(viewer, peer) AND r.member_high = greatest(viewer, peer)
+      AND (r.state = 'PENDING' OR (r.state = 'DECLINED' AND r.sender_id = viewer)) AND probe_open(viewer, peer)),
+    (SELECT c.id || c.state || EXISTS (SELECT 1 FROM social_blocks WHERE blocker_id = viewer AND blocked_id = peer)
+      FROM dm_conversations c WHERE c.member_low = least(viewer, peer) AND c.member_high = greatest(viewer, peer)
+      AND probe_eligible(viewer, peer) AND NOT EXISTS (SELECT 1 FROM social_blocks WHERE blocker_id = peer AND blocked_id = viewer)))
 $$;
 CREATE FUNCTION probe_lock(a uuid, b uuid) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN PERFORM 1 FROM members WHERE id IN (a, b) ORDER BY id FOR UPDATE; END $$;
@@ -185,46 +197,60 @@ BEGIN
   PERFORM probe_emit(event, b, 'MESSAGE', c.id);
   RETURN 'OK';
 END $$;
--- The access step. Only shared rows give either side something to invalidate.
-CREATE FUNCTION probe_closed(a uuid, b uuid) RETURNS void LANGUAGE plpgsql AS $$
+-- The access step. was_a and was_b are the views read before the change, because
+-- the change itself may close the only request that shows something was lost.
+CREATE FUNCTION probe_changed(a uuid, b uuid, was_a text, was_b text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE lost uuid[] := '{}';
 BEGIN
-  IF EXISTS (SELECT 1 FROM dm_conversations WHERE member_low = least(a, b) AND member_high = greatest(a, b))
-    OR EXISTS (SELECT 1 FROM dm_requests WHERE member_low = least(a, b) AND member_high = greatest(a, b) AND state IN ('PENDING', 'DECLINED'))
-  THEN PERFORM probe_bump(a, b); END IF;
-  PERFORM probe_cancel(a, b);
+  IF probe_view(a, b) <> was_a THEN lost := lost || a; END IF;
+  IF probe_view(b, a) <> was_b THEN lost := lost || b; END IF;
+  PERFORM probe_bump(VARIADIC lost);
+  IF NOT probe_open(a, b) THEN PERFORM probe_cancel(a, b); END IF;
 END $$;
 CREATE FUNCTION probe_authorize(a uuid, b uuid, allowed boolean) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE was_a text; was_b text;
 BEGIN
   PERFORM probe_lock(a, b);
+  was_a := probe_view(a, b); was_b := probe_view(b, a);
   IF allowed THEN INSERT INTO probe_contacts VALUES (least(a, b), greatest(a, b)) ON CONFLICT DO NOTHING;
   ELSE DELETE FROM probe_contacts WHERE low = least(a, b) AND high = greatest(a, b); END IF;
-  IF allowed THEN PERFORM probe_bump(a, b); ELSE PERFORM probe_closed(a, b); END IF;
+  PERFORM probe_changed(a, b, was_a, was_b);
   RETURN 'OK';
 END $$;
 CREATE FUNCTION probe_block(a uuid, b uuid, blocked boolean) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE was_a text; was_b text;
 BEGIN
   PERFORM probe_lock(a, b);
-  IF NOT blocked THEN DELETE FROM social_blocks WHERE blocker_id = a AND blocked_id = b; PERFORM probe_bump(a, b); RETURN 'OK'; END IF;
+  was_a := probe_view(a, b); was_b := probe_view(b, a);
+  IF NOT blocked THEN
+    DELETE FROM social_blocks WHERE blocker_id = a AND blocked_id = b;
+    PERFORM probe_changed(a, b, was_a, was_b);
+    RETURN 'OK';
+  END IF;
   INSERT INTO social_blocks (blocker_id, blocked_id) VALUES (a, b) ON CONFLICT DO NOTHING;
   UPDATE dm_conversations SET state = 'ENDED' WHERE member_low = least(a, b) AND member_high = greatest(a, b);
   WITH own AS (UPDATE dm_requests SET state = 'WITHDRAWN' WHERE member_low = least(a, b) AND member_high = greatest(a, b)
       AND sender_id = a AND state IN ('PENDING', 'DECLINED') RETURNING 1)
     INSERT INTO dm_contact_pauses SELECT a, b, clock_timestamp() FROM own ON CONFLICT DO NOTHING;
   UPDATE dm_requests SET state = 'DECLINED' WHERE member_low = least(a, b) AND member_high = greatest(a, b) AND sender_id = b AND state = 'PENDING';
-  PERFORM probe_closed(a, b);
+  PERFORM probe_changed(a, b, was_a, was_b);
   RETURN 'OK';
 END $$;
 -- One member changes for all counterparts. Their mailboxes exist already, so
 -- this only updates them and needs no lock on another member.
 CREATE FUNCTION probe_status(m uuid, value text) RETURNS text LANGUAGE plpgsql AS $$
-DECLARE peers uuid[]; p uuid;
+DECLARE peers uuid[]; mine text[]; theirs text[]; changed uuid[]; p uuid;
 BEGIN
   PERFORM 1 FROM members WHERE id = m FOR UPDATE;
-  UPDATE members SET status = value WHERE id = m;
   SELECT array_agg(DISTINCT CASE WHEN member_low = m THEN member_high ELSE member_low END) INTO peers FROM (
     SELECT member_low, member_high FROM dm_conversations WHERE m IN (member_low, member_high)
     UNION SELECT member_low, member_high FROM dm_requests WHERE m IN (member_low, member_high) AND state IN ('PENDING', 'DECLINED')) shared;
-  FOR p IN SELECT i FROM unnest(peers || m) i ORDER BY i LOOP
+  SELECT array_agg(probe_view(m, i) ORDER BY n), array_agg(probe_view(i, m) ORDER BY n)
+    INTO mine, theirs FROM unnest(peers) WITH ORDINALITY x(i, n);
+  UPDATE members SET status = value WHERE id = m;
+  SELECT array_agg(i) || array_agg(m) FILTER (WHERE probe_view(m, i) <> mine[n]) INTO changed
+    FROM unnest(peers) WITH ORDINALITY x(i, n) WHERE probe_view(i, m) <> theirs[n] OR probe_view(m, i) <> mine[n];
+  FOR p IN SELECT DISTINCT i FROM unnest(changed) i ORDER BY i LOOP
     UPDATE dm_mailboxes SET revision = revision + 1 WHERE member_id = p;
   END LOOP;
   IF value <> 'active' AND peers IS NOT NULL THEN
@@ -232,12 +258,19 @@ BEGIN
   END IF;
   RETURN 'OK';
 END $$;
--- Received list: mark first, then return only marked rows that still wait.
-CREATE FUNCTION probe_received(m uuid) RETURNS SETOF uuid LANGUAGE plpgsql AS $$
-BEGIN
-  UPDATE dm_requests SET shown_at = clock_timestamp() WHERE recipient_id = m AND state = 'PENDING' AND shown_at IS NULL;
-  RETURN QUERY SELECT id FROM dm_requests WHERE recipient_id = m AND state = 'PENDING' AND shown_at IS NOT NULL ORDER BY sent_at DESC;
-END $$;
+-- Received list. One statement and one snapshot choose the visible page, mark it
+-- and return it, so no row is marked without being returned or the reverse.
+CREATE FUNCTION probe_received(m uuid, page_size int DEFAULT 20) RETURNS SETOF uuid LANGUAGE sql AS $$
+  WITH page AS MATERIALIZED (
+    SELECT id, sent_at, shown_at FROM dm_requests
+    WHERE recipient_id = m AND state = 'PENDING' AND probe_open(m, sender_id)
+    ORDER BY sent_at DESC, id DESC LIMIT page_size
+  ), marked AS (
+    UPDATE dm_requests r SET shown_at = coalesce(r.shown_at, clock_timestamp()) FROM page
+    WHERE r.id = page.id AND page.shown_at IS NULL AND r.state = 'PENDING' RETURNING r.id
+  )
+  SELECT id FROM page WHERE shown_at IS NOT NULL OR id IN (SELECT id FROM marked) ORDER BY sent_at DESC, id DESC
+$$;
 CREATE FUNCTION probe_report(who uuid, about uuid, VARIADIC ids uuid[]) RETURNS text LANGUAGE plpgsql AS $$
 DECLARE target uuid; found int;
 BEGIN
@@ -503,6 +536,133 @@ test(
       ),
       `1|${late}`,
     );
+  },
+);
+
+test(
+  "a block moves each revision whose view it changes, with or without a conversation",
+  options,
+  async () => {
+    const { rows } = JSON.parse(read("./examples.json")).blockRevisions;
+    const steps = {
+      "B accepts": (r) => answer(one, B, r, "ACCEPTED"),
+      "B declines": (r) => answer(one, B, r, "DECLINED"),
+      "A blocks B": () => call(one, "block", A, B, true),
+      "A unblocks B": () => call(one, "block", A, B, false),
+      "B blocks A": () => call(one, "block", B, A, true),
+      "B unblocks A": () => call(one, "block", B, A, false),
+    };
+    for (const [[first, ...rest], a, b, state] of rows) {
+      const label = [first, ...rest].join();
+      await reset();
+      assert.equal(first, "A requests B");
+      const { request, event } = await ask(one, A, B);
+      let before;
+      for (const step of rest) {
+        before = await revisions(A, B);
+        assert.equal(await steps[step](request), "OK", step);
+      }
+      const after = await revisions(A, B);
+      assert.deepEqual(
+        [after[0] - before[0], after[1] - before[1]],
+        [a, b],
+        label,
+      );
+      assert.equal(
+        await one.run("SELECT state FROM dm_requests"),
+        state,
+        label,
+      );
+      assert.equal(await call(one, "ack", event), "CANCELLED", label);
+      if (label === "A requests B,A blocks B") {
+        assert.equal(
+          await one.run("SELECT count(*) FROM dm_conversations"),
+          "0",
+        );
+        assert.equal(await call(one, "received", B), "");
+        assert.equal(await call(one, "view", A, B), "");
+      }
+    }
+    // Members who share nothing learn nothing.
+    await call(one, "block", C, D, true);
+    assert.deepEqual(await revisions(C, D), [0, 0]);
+  },
+);
+
+test(
+  "the received list marks exactly the visible page that it returns",
+  options,
+  async () => {
+    const closes = {
+      revocation: (s) => call(s, "authorize", C, B, false),
+      "block by the sender": (s) => call(s, "block", C, B, true),
+      "block by the recipient": (s) => call(s, "block", B, C, true),
+      suspension: (s) => call(s, "status", C, "suspended"),
+    };
+    const marks = "SELECT count(*) FROM dm_requests WHERE shown_at IS NOT NULL";
+    for (const [cause, close] of Object.entries(closes)) {
+      // Closed before the list. Nothing is returned, marked or reportable.
+      await reset();
+      const hidden = (await ask(one, C, B)).request;
+      await close(one);
+      assert.equal(await call(one, "received", B), "", cause);
+      assert.equal(await one.run(marks), "0", cause);
+      assert.equal(await call(one, "report", B, C, hidden), "SQLSTATE P0002");
+      assert.equal(
+        await one.run("SELECT count(*) FROM dm_report_evidence"),
+        "0",
+      );
+
+      // Listed before closing, one row per page. Only the returned text counts.
+      await reset();
+      const unlisted = (await ask(one, A, B)).request;
+      const listed = (await ask(one, C, B)).request;
+      assert.equal(await call(one, "received", B, 1), listed, cause);
+      assert.equal(await one.run(marks), "1", cause);
+      await close(one);
+      await call(one, "authorize", A, B, false);
+      assert.equal(await call(one, "received", B), "", cause);
+      assert.equal(await one.run(marks), "1", cause);
+      assert.equal(await call(one, "report", B, A, unlisted), "SQLSTATE P0002");
+      assert.equal(await call(one, "report", B, C, listed), "OK", cause);
+      assert.equal(
+        await one.run("SELECT source_id FROM dm_report_evidence"),
+        listed,
+      );
+    }
+
+    // A list that reads before a revocation commits is ordered before it.
+    await reset();
+    const { request } = await ask(one, C, B);
+    await one.run("BEGIN");
+    await closes.revocation(one);
+    assert.equal(await call(two, "received", B), request);
+    await one.run("COMMIT");
+    assert.equal(await call(two, "received", B), "");
+    assert.equal(await call(two, "report", B, C, request), "OK");
+  },
+);
+
+test(
+  "a restored contact returns the lists and moves only the views that change",
+  options,
+  async () => {
+    await reset();
+    await ask(one, A, B);
+    await call(one, "authorize", A, B, false);
+    let before = await revisions(A, B);
+    // Repeating the same state changes nothing.
+    await call(one, "authorize", A, B, false);
+    assert.deepEqual(await revisions(A, B), before);
+    await call(one, "authorize", A, B, true);
+    assert.deepEqual(
+      await revisions(A, B),
+      before.map((r) => r + 1),
+    );
+    before = await revisions(A, B);
+    await call(one, "authorize", A, B, true);
+    await call(one, "status", B, "active");
+    assert.deepEqual(await revisions(A, B), before);
   },
 );
 

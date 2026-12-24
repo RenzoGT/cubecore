@@ -19,7 +19,7 @@ CREATE TABLE dm_requests (
     body         text        NOT NULL CHECK (char_length(body) BETWEEN 1 AND 300),
     state        text        NOT NULL CHECK (state IN ('PENDING', 'ACCEPTED', 'DECLINED', 'WITHDRAWN')),
     sent_at      timestamptz NOT NULL,
-    -- First time the server returned the text to the recipient. Internal proof for
+    -- First time a query returned the text to the recipient. Internal proof for
     -- reports, copied on acceptance. Never exposed, not even to the sender.
     shown_at     timestamptz,
     CHECK (member_low < member_high),

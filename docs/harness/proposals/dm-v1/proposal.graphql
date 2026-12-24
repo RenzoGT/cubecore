@@ -126,7 +126,7 @@ input StartConversationInput {
 input ReportMessagesInput {
   "The reported member."
   memberId: ID!
-  "One to 20 message or request IDs. An incoming text counts only if the server returned it to the reporter."
+  "One to 20 message or request IDs. An incoming text counts only if a query returned it to the reporter."
   messageIds: [ID!]!
   reason: MessageReportReason!
   note: String
@@ -147,6 +147,8 @@ extend type Query {
 
 # Repeating an operationId checks current access, returns the current projection
 # and writes nothing. Without access the answer is UNAVAILABLE.
+# No mutation makes a text reportable, even if its result contains the text.
+# Load it with a query before displaying it.
 extend type Mutation {
   "Never returns the route UNAVAILABLE. That case is the UNAVAILABLE error."
   startConversation(input: StartConversationInput!): MessageContact! @authenticated

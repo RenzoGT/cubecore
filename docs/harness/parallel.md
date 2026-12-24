@@ -10,7 +10,7 @@ These decisions supersede older conflicting mockups, preference defaults and log
 - Keep the 3×3 mark left. At the far right on its baseline show one compact flag button for the current language. Toggle between Brazil (pt-BR) and US (en) with one action. Localize the accessible action name, preserve the form and preference, provide keyboard focus and a 44 px hit area. Use consistent local artwork.
 - No visible pause button on decorative login art. Proposed implementation is a single short sequence ending in a stable pose within five seconds. Retain valid moves, reduced motion and power-saving fallbacks. Lesson controls remain interactive.
 - Prioritize Google and Sign in with Apple. Returning members with a valid federated proof should not routinely type email, set a password or enter an emailed code. Collect required onboarding information once. Keep password as a separate fallback, preserve account protections and require verified explicit linking. WCA remains a separate connection. Other providers are undecided. Do not display unusable provider buttons.
-- Defer PWA installation work and founder device evaluation until roughly 80–90% MVP readiness. Continue mobile-first design and responsive checks now. Collect broader polish feedback during MVP use. Native framework evaluation remains deferred.
+- Defer PWA installation work and founder device evaluation until roughly 80–90% MVP readiness. Continue mobile-first design and responsive checks now. Collect broader polish feedback during MVP use. [React Native](../adr/0007-mobile.md) is selected. Prepare the reuse map now. Keep the production app after web beta.
 
 ## Dispatch now
 

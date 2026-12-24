@@ -34,12 +34,12 @@ The coordinator breaks each item into scoped packets and acceptance cases before
 
 ## Decision register
 
-| Decision | Evidence to collect | Until resolved |
+| Decision | Evidence to collect | Current direction |
 | --- | --- | --- |
 | Credentials and offline grant | [Identity trial](../adr/0004-identity.md), delivery limits, expiry, reset and revocation | Use test adapters. Keep provider and grant lifetime provisional |
 | Hosting and encoding | [Nine cost scenarios](../infrastructure/costs.md), peak RAM, disk, database growth, WCA staging, clip throughput and restore time | Local services only. Review monthly total with Renzo before provisioning. Prefer Terraform after selection |
 | WCA access | [Official sources and attribution](../architecture/wca.md), registration, callbacks and import coverage | Label fixtures. Keep CubeCore sign-in independent |
 | External beta | Privacy, abuse handling, retention, consent, quotas and support owner | No outreach or publication from the work packets |
-| Native mobile | Measure PWA usage, storage reliability, touch timing, background sync and secure session needs | Evaluate framework during month one. Reuse GraphQL and scoring fixtures. Prioritize native work after web beta |
+| Native mobile | Measure PWA usage, storage reliability, touch timing, background sync and secure session needs | [React Native selected](../adr/0007-mobile.md). Map reuse now. Prioritize Android and iOS delivery after web beta |
 
 Revisit paid coaching and advanced analysis, expanded equipment collection and competitive experiences after the core loop is validated. Keep billing, group messaging and broader rollout out of the initial demo.

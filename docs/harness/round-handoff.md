@@ -31,9 +31,13 @@ These drafts are submissions. Author test reports do not establish integration r
 
 ## WEB4-INT independent review
 
+**R5 decision.** Keep [#62](https://github.com/RenzoGT/cubecore/pull/62) at 9601171 in draft. [#71](https://github.com/RenzoGT/cubecore/pull/71) at 507cfa1 proposes prior local retirement for each supported session replacement. R5 also closes the local scope when the second read reports session termination. The synthetic unresolved-owner assertion still fails. The stored matrix contains 23 passes and one unmet observation including the separately added unheld switch. Combined tree with f0aca83 is 2616ec5618766af80d1ddab23fab7acede6764f8. [General CI](https://github.com/RenzoGT/cubecore/actions/runs/51603715543) passed. Reconcile supported transitions and the remaining unmet case in a single independent review before a merge decision.
+
+**Current queue.** [Parallel assignments](prompts/parallel-after-r5.md) include BE5-LEARN-A and the review of [DM proposal #72](https://github.com/RenzoGT/cubecore/pull/72). [React Native](../adr/0007-mobile.md) replaces the comparison. Mobile planning only this round.
+
 [WEB4-INT #62](https://github.com/RenzoGT/cubecore/pull/62) was blocked at 133fc9e. The [independent review](https://github.com/RenzoGT/cubecore/blob/e8cccbc116687114d69934173ff16259fb59dd26/docs/harness/reviews/web4-int-review.md) confirmed connected publication with two accounts. Upstream failure can expose live grant URLs in logs. SOCIAL-01 failed because the offline Timer cannot start sharing. An online seed draft masked this gap.
 
-**Hold #62 after [R4 retest](https://github.com/RenzoGT/cubecore/pull/70) at 3df9eea.** The original identified-owner P1 and ordinary login passed. The independent reviewer confirmed the outstanding synthetic unresolved-owner display on both trees. The matrix went from 16/17 to 17/17 on a clean repeat in both builds. That score excludes the unresolved-owner assertion. Media passed 18/18. Start [BE2-OWNER and WEB4-INT-R5](prompts/web4-int-r5.md) in parallel. Reconcile the supported paths before choosing any shared contract change. G2 remains pending.
+**Historical R4 hold after [R4 retest](https://github.com/RenzoGT/cubecore/pull/70) at 3df9eea.** The original identified-owner P1 and ordinary login passed. The independent reviewer confirmed the outstanding synthetic unresolved-owner display on both trees. The matrix went from 16/17 to 17/17 on a clean repeat in both builds. That score excludes the unresolved-owner assertion. Media passed 18/18. Both [R5 assignments](prompts/web4-int-r5.md) have returned. Reconcile the supported paths before choosing any shared contract change. G2 remains pending.
 
 Coordinator on Windows tested only the combined tree. Frozen install and production build passed with NEXT_PUBLIC_CUBECORE_TRAINING_CONTRACT=be3-training-2. Integration unit tests passed 9/9, media proxy 18/18 and five selected Drafts scenarios 5/5 using installed Chrome, Go and disposable PostgreSQL 17. Observed one insertion for the authorized owner and zero for B in the product switch and all four mixed-owner checks with an identified member. A retained the draft. Back, connectivity loss and delayed responses passed.
 
@@ -49,4 +53,4 @@ Main at f0aca83259307758ca22a7bf52a93de529a10227 contains both approved revision
 | TRAINING-V2-DRAFT | docs/training-v2-draft | Propose import, replay and conflict examples under docs/harness/proposals/training-v2/ |
 | DM-CONTRACT | docs/dm-contract-draft | Coordinator verified e2a3b95 on Windows with LF and CRLF, 28/28 each. Independent contract review pending. |
 
-The last three are isolated proposals based on e7d0f12 with no live API changes. Reconcile with pending reviews before implementation. Retrieve the existing reports for #55, #56, #57, #59 and #60 from the original reviewers before assigning more work on those PRs.
+The contract proposals alone do not ship API changes. The current assignments supersede the earlier queue. Check existing evidence before repeating work.

@@ -6,7 +6,7 @@
 
 ## Release plan
 
-Four independent starts. Use the exact code base [488cbe3](https://github.com/RenzoGT/cubecore/commit/488cbe3bce7ba502245e564cc97547424740cbe2) for DATA, A, B and C. Read this planning revision separately. It includes no app changes. Use one isolated checkout per lane and never switch the root workspace. [WEB-MOTION passed R2](../reviews/web-motion-retest-2.md) and merged in a31eb22. Keep the module bases unchanged. Mobile experiments remain on hold.
+Four independent starts. Use the exact code base [488cbe3](https://github.com/RenzoGT/cubecore/commit/488cbe3bce7ba502245e564cc97547424740cbe2) for DATA, A, B and C. Read this planning revision separately. It includes no app changes. Use one isolated checkout per lane and never switch the root workspace. [WEB-MOTION passed R2](../reviews/web-motion-retest-2.md) and merged in a31eb22. Keep the module bases unchanged. The [React Native decision](../../adr/0007-mobile.md) retires the framework comparison.
 
 | Task | Branch | Feature folder | Work | State |
 | --- | --- | --- | --- | --- |

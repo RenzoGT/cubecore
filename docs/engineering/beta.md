@@ -25,7 +25,7 @@ Use the web/PWA beta to expand event coverage, timer statistics, imports, profil
 
 **Private messaging belongs to the MVP.** Ship an initial one-to-one experience with safe contact defaults and moderation. Complete reporting, blocking, review and privacy checks before exposing it to testers who do not know each other. Confirm the age and consent policy for beta markets, data deletion, support, retention and media quotas before opening access widely. The earlier 13+ target needs review.
 
-Use the first month to decide the mobile framework, storage and secure session strategy. Share the API contract, statistics test cases and product rules across devices. Avoid coupling mobile delivery to a web-specific auth or persistence mechanism.
+Use [React Native](../adr/0007-mobile.md) for Android and iOS. Evaluate storage and session strategy separately. Share the API contract, statistics test cases and product rules across devices. Avoid coupling mobile delivery to a web-specific auth or persistence mechanism.
 
 ## Technology direction · Q47–56
 

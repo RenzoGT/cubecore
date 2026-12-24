@@ -1,6 +1,6 @@
 # CubeCore delivery harness
 
-**Next · [WEB4 parallel delivery](web4/README.md).** [DATA merged](https://github.com/RenzoGT/cubecore/pull/36). [B merged](https://github.com/RenzoGT/cubecore/pull/43). [A merged](https://github.com/RenzoGT/cubecore/pull/39). [C merged](https://github.com/RenzoGT/cubecore/pull/46). [Round handoff](round-handoff.md). [Parallel assignments and phone testing](parallel.md). [WEB-MOTION passed R2](reviews/web-motion-retest-2.md). [WEB4-INT #62](https://github.com/RenzoGT/cubecore/pull/62) is blocked after R4 at 3df9eea. See [parallel follow-ups](round-handoff.md#web4-int-independent-review). Login #54 and the learn-v1 proposal #65 merged. Run [BE2-OWNER and WEB4-INT-R5](prompts/web4-int-r5.md) in parallel. Mobile experiments remain on hold.
+**Next · [WEB4 parallel delivery](web4/README.md).** [DATA merged](https://github.com/RenzoGT/cubecore/pull/36). [B merged](https://github.com/RenzoGT/cubecore/pull/43). [A merged](https://github.com/RenzoGT/cubecore/pull/39). [C merged](https://github.com/RenzoGT/cubecore/pull/46). [Round handoff](round-handoff.md). [Parallel assignments and phone testing](parallel.md). [WEB-MOTION passed R2](reviews/web-motion-retest-2.md). [WEB4-INT #62](https://github.com/RenzoGT/cubecore/pull/62) is held at R5 pending joint review with #71. See [parallel follow-ups](round-handoff.md#web4-int-independent-review). Login #54 and the learn-v1 proposal #65 merged. Start the [parallel assignments](prompts/parallel-after-r5.md). [React Native](../adr/0007-mobile.md) is selected for Android and iOS.
 
 [Atlas R2.1 technical review](reviews/atlas-r21.md) passed. Renzo approved the visual direction. [Atlas #53](https://github.com/RenzoGT/cubecore/pull/53) merged at e7d0f12. [WEB5 learning paths, direct algorithm lookup and motion checks](https://github.com/RenzoGT/cubecore/pull/61).
 
@@ -41,7 +41,7 @@ The coordinator updates this table after receiving a start, block, review or acc
 | WEB4-C | Web | Profiles, follows and interactions | 488cbe3, approved BE4 and design | Merged | [PR #46](https://github.com/RenzoGT/cubecore/pull/46) · [Review #47](https://github.com/RenzoGT/cubecore/pull/47) · [Retest #50](https://github.com/RenzoGT/cubecore/pull/50) · [R2 report #51](https://github.com/RenzoGT/cubecore/pull/51) · [R3 · P1 late profile writes](prompts/web4-c-fix-r3.md) |
 | WEB4-INT | Web | Authenticated app integration and end-to-end proof | DATA, A, B, C and WEB-MOTION | Blocked | [Packet](prompts/web4-int.md) |
 | WEB4 | Coordinator | Integrated social release | WEB4-INT | Waiting | [Acceptance matrix](web4/README.md#acceptance-and-risk) |
-| BE5 | Backend | Reviewed lesson projection and WCA source adapter | BE2, scheduling after BE4 for demo | Waiting | — |
+| BE5 | Backend | Learning catalog and WCA source adapter | BE2, BE4, #65 | Catalog A ready, WCA under review | [Assignments](prompts/parallel-after-r5.md) |
 | WEB5 | Web | Trilhas and Algoritmos tabs, Sune, practice return and WCA presentation | WEB4, BE5 contract | Waiting | — |
 | G2 | Coordinator | Review connected demo and identify release blockers | BE4, WEB4, BE5, WEB5 | Waiting | — |
 

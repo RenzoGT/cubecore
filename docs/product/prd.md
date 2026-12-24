@@ -111,7 +111,7 @@ The Learn player should show a physical-looking 3×3 with rounded pieces and fac
 | Mobile web and PWA | Home · Explore · Timer · Learn · Profile. Provide direct access to inbox and notifications |
 | Desktop | Home · Explore · Timer · Performance · Learn · Competitions · Rankings · Notifications · Profile · Create, plus inbox |
 
-Start with web. Schedule the installable PWA by MVP readiness. Prepare native mobile work early and prioritize it immediately after that beta. The native framework remains open.
+Start with web. Schedule the installable PWA by MVP readiness. Prepare native mobile work early and prioritize it immediately after that beta. Use [React Native](../adr/0007-mobile.md) for Android and iOS. Retire the three-framework comparison.
 
 **Access rule** · Require login for the product. For now, treat public profiles as visible to signed-in members. A shared link should resume at its destination after login and recheck authorization. Public indexing of member content from the older plan needs a separate decision. Keep private posts, statistics, messages and media out of public caches and metadata.
 

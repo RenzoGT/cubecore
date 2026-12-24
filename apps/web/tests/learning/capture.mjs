@@ -1,6 +1,7 @@
 /* global window */
 // LEARN-3D stills and clips from the isolated harness, with a stepped clock.
-// node apps/web/tests/learning/capture.mjs <tools> <out> <ffmpeg> [stills|clips]
+// node apps/web/tests/learning/capture.mjs <tools> <out> <ffmpeg> [stills|clips|name] [port]
+// A name, such as solution, takes only the stills that start with it.
 import { spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -8,19 +9,20 @@ import { join, resolve } from "node:path";
 import process from "node:process";
 import { startLearningHarness } from "./server.mjs";
 
-const [, , tools, out, ffmpeg, only] = process.argv;
+const [, , tools, out, ffmpeg, only, port] = process.argv;
 if (!tools || !out || !ffmpeg)
   throw new Error("Pass the tools directory, the output and ffmpeg.");
 const { chromium } = createRequire(join(resolve(tools), "package.json"))(
   "playwright",
 );
 await mkdir(out, { recursive: true });
-const harness = await startLearningHarness();
-const browser = await chromium.launch();
+const harness = await startLearningHarness(Number(port ?? 0));
+const browser = await chromium.launch({ channel: "chrome" });
 const ready = (page, state = "ready") =>
   page.locator(`.learn-stage[data-renderer="${state}"]`).waitFor();
 
 async function still(name, query, prepare, options = {}) {
+  if (only && only !== "stills" && !name.startsWith(only)) return;
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -119,6 +121,17 @@ if (only !== "clips")
         }),
       () => still(`practice-${theme}`, query, practice),
       () =>
+        still(
+          `solution-${theme}`,
+          query,
+          async (page) => {
+            await practice(page);
+            await page.getByRole("button", { name: "Ver a solução" }).focus();
+            await page.keyboard.press("Enter");
+          },
+          { fullPage: true },
+        ),
+      () =>
         still(`revoked-${theme}`, query, async (page) => {
           await practice(page);
           await page.evaluate(() => {
@@ -141,7 +154,7 @@ if (only !== "clips")
         }),
     );
   }
-if (only !== "stills")
+if (!only || only === "clips")
   jobs.push(
     () => clip("light"),
     () => clip("dark"),

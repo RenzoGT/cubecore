@@ -1,7 +1,9 @@
 /* global window, document, getComputedStyle, HTMLCanvasElement, HTMLInputElement, localStorage, sessionStorage */
 // LEARN-3D browser checks against the production feature in the isolated
 // harness. Pass a directory that has playwright and axe-core installed:
-// node apps/web/tests/learning/browser.test.mjs <tools>
+// node apps/web/tests/learning/browser.test.mjs <tools> [port]
+// It drives the installed Chrome. A port reserves that loopback port and the
+// next one. Without it the system picks free ports.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -10,9 +12,10 @@ import process from "node:process";
 import { after, before, describe, test } from "node:test";
 import { startLearningHarness } from "./server.mjs";
 
-const [, , toolsDirectory] = process.argv;
+const [, , toolsDirectory, firstPort] = process.argv;
 if (!toolsDirectory)
   throw new Error("Pass the isolated browser tools directory.");
+const port = Number(firstPort ?? 0);
 const requireTools = createRequire(
   join(resolve(toolsDirectory), "package.json"),
 );
@@ -61,9 +64,9 @@ const expected = reference.states.map((state) =>
 let harness;
 let browser;
 before(async () => {
-  harness = await startLearningHarness();
-  browser = await chromium.launch();
-  console.log("Chromium " + browser.version());
+  harness = await startLearningHarness(port);
+  browser = await chromium.launch({ channel: "chrome" });
+  console.log("Chrome " + browser.version());
 });
 after(async () => {
   await browser?.close();
@@ -686,7 +689,9 @@ describe("LEARN-3D", { concurrency: 3 }, () => {
     }));
 
   test("development double mounting keeps a single cube", async () => {
-    const development = await startLearningHarness(0, { mode: "development" });
+    const development = await startLearningHarness(port && port + 1, {
+      mode: "development",
+    });
     try {
       await withPage(
         async (page) => {
@@ -853,6 +858,193 @@ describe("LEARN-3D", { concurrency: 3 }, () => {
       await button(page, "Tentar de novo").click();
       await ready(page);
     }));
+
+  for (const from of ["brief", "Timer"])
+    test(`LEARN-06: an offline return from the ${from} keeps the current move`, () =>
+      withPage(
+        async (page) => {
+          const change = (values) =>
+            page.evaluate(
+              (next) => Object.assign(window.learnFixture.server, next),
+              values,
+            );
+          const requests = () =>
+            page.evaluate(() => window.learnFixture.server.requests.length);
+          const active = () =>
+            page.locator(".learn-moves [aria-current=step]").textContent();
+          await ready(page, "off");
+          assert.equal(await active(), "U2");
+          await button(page, "Practice this case").click();
+          if (from === "Timer") await button(page, "Start drill").click();
+          await change({ offline: true });
+          await button(
+            page,
+            from === "Timer" ? "Return to the lesson" : "Back to the lesson",
+          ).click();
+          await page
+            .getByRole("heading", { name: "You are offline" })
+            .waitFor();
+          assert.equal(await page.locator(".learn-player").count(), 0);
+          assert.doesNotMatch(
+            await page.locator(".learn-screen").textContent(),
+            /Sune|R U|U2/u,
+          );
+          // A second refusal, of another kind, must not forget the move.
+          await change({ offline: false, failing: true });
+          await button(page, "Try again").click();
+          await page
+            .getByRole("heading", { name: "The lesson could not be opened" })
+            .waitFor();
+          await change({ failing: false });
+          const asked = await requests();
+          await button(page, "Try again").click();
+          await ready(page, "off");
+          assert.equal(await active(), "U2");
+          assert.equal(await caption(page), "Step 6 of 7");
+          assert.equal(await requests(), asked + 1, "only a fresh answer");
+        },
+        { query: "locale=en&webgl=off&step=5" },
+      ));
+
+  test("LEARN-06: going online restores a move chosen in the lesson, in 3D", () =>
+    withPage(async (page) => {
+      await ready(page);
+      await page.getByRole("button", { name: /Passo 4 de 7/u }).click();
+      await button(page, "Praticar este caso").click();
+      await page.evaluate(() => {
+        window.learnFixture.server.offline = true;
+      });
+      await button(page, "Voltar à aula").click();
+      await page
+        .getByRole("heading", { name: "Você está sem conexão" })
+        .waitFor();
+      await page.evaluate(() => {
+        window.learnFixture.server.offline = false;
+        window.dispatchEvent(new Event("online"));
+      });
+      await ready(page);
+      assert.equal(await caption(page), "Passo 4 de 7");
+      await assertBoundary(page, 3);
+    }));
+
+  test("LEARN-06: a kept move never crosses to another post, source or a withdrawn visit", () =>
+    withPage(
+      async (page) => {
+        const set = (key, value) =>
+          page.evaluate(
+            ([name, next]) => {
+              window.learnFixture.server[name] = next;
+            },
+            [key, value],
+          );
+        const refuse = async () => {
+          await button(page, "Step 6 of 7, U2").click();
+          await button(page, "Practice this case").click();
+          await set("offline", true);
+          await button(page, "Back to the lesson").click();
+          await page
+            .getByRole("heading", { name: "You are offline" })
+            .waitFor();
+          await set("offline", false);
+        };
+        await ready(page, "off");
+        for (const change of ["changePost", "changeSource"]) {
+          await refuse();
+          await page.evaluate((name) => window.learnFixture[name](), change);
+          await ready(page, "off");
+          assert.equal(await caption(page), "Step 1 of 7", change);
+        }
+        await refuse();
+        await set("withdrawn", true);
+        await button(page, "Try again").click();
+        await page
+          .getByRole("heading", { name: "Lesson unavailable" })
+          .waitFor();
+        await set("withdrawn", false);
+        await page.evaluate(() => window.learnFixture.setLocale("pt-BR"));
+        await ready(page, "off");
+        assert.equal(await caption(page), "Passo 1 de 7");
+      },
+      { query: "locale=en&webgl=off" },
+    ));
+
+  for (const [locale, practice, reveal, solution, begin, translated] of [
+    [
+      "en",
+      "Practice this case",
+      "Show the solution",
+      "Solution",
+      "Start drill",
+      "Começar treino",
+    ],
+    [
+      "pt-BR",
+      "Praticar este caso",
+      "Ver a solução",
+      "Solução",
+      "Começar treino",
+      "Start drill",
+    ],
+  ])
+    test(`LEARN-04: revealing the solution keeps keyboard focus in ${locale}`, () =>
+      withPage(
+        async (page) => {
+          const focused = (locator) =>
+            locator.evaluate((el) => el === document.activeElement);
+          await ready(page, "off");
+          await button(page, practice).focus();
+          await page.keyboard.press("Enter");
+          await button(page, reveal).waitFor();
+          // The heading has focus here, so the hint is the next stop.
+          await page.keyboard.press("Tab");
+          assert.ok(await focused(button(page, reveal)));
+          await page.keyboard.press("Enter");
+          await button(page, reveal).waitFor({ state: "detached" });
+          assert.notEqual(
+            await page.evaluate(() => document.activeElement.tagName),
+            "BODY",
+          );
+          const region = page.getByRole("group", {
+            name: solution,
+            exact: true,
+          });
+          assert.ok(await focused(region), "focus moves to the solution");
+          assert.notEqual(
+            await region.evaluate((el) => getComputedStyle(el).outlineStyle),
+            "none",
+            "focus is visible",
+          );
+          // What assistive technology receives along with that focus.
+          const cdp = await page.context().newCDPSession(page);
+          const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+          const node = nodes.find(
+            ({ role, name }) =>
+              role?.value === "group" && name?.value === solution,
+          );
+          assert.match(
+            node.description.value,
+            /R U R′ U R U2 R′.*(Assisted drill|Treino com ajuda)/u,
+          );
+          await page.keyboard.press("Tab");
+          assert.ok(await focused(button(page, begin)), "next stop");
+          // Another language must not pull focus back to the solution.
+          await page.evaluate(
+            (next) => window.learnFixture.setLocale(next),
+            locale === "en" ? "pt-BR" : "en",
+          );
+          await button(page, translated).waitFor();
+          assert.ok(await focused(button(page, translated)));
+          await page.keyboard.press("Enter");
+          await page.locator(".demo-page").waitFor();
+          assert.equal(
+            await page.evaluate(
+              () => window.learnFixture.intents.at(-1).assisted,
+            ),
+            true,
+          );
+        },
+        { query: `locale=${locale}&webgl=off` },
+      ));
 
   test("LEARN-01: changing language keeps the case, the step and drops late answers", () =>
     withPage(async (page) => {

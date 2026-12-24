@@ -20,6 +20,12 @@ import { createPlayer } from "./player.ts";
 import type { Player } from "./player.ts";
 import { PracticeBrief } from "./practice-brief.tsx";
 
+/** What a kept move belongs to. Another post or source starts over. */
+type Visit = {
+  key: string;
+  originPostId: string | null;
+  source: LessonSource;
+};
 type Opened = {
   /** Same case content keeps the same player, so language changes keep the step. */
   key: string;
@@ -27,6 +33,7 @@ type Opened = {
   playable: PlayableCase;
   player: Player;
   originPostId: string | null;
+  visit: Visit;
 };
 type View =
   | { kind: "checking" }
@@ -47,6 +54,9 @@ export type LessonScreenProps = PlayerOptions & {
   onOpenPost: (postId: string) => void;
   onPractice: (intent: PracticeIntent, resume: { step: number }) => void;
 };
+
+const sameVisit = (a: Visit, b: Visit) =>
+  a.key === b.key && a.originPostId === b.originPostId && a.source === b.source;
 
 export function LessonScreen({
   lessonId,
@@ -71,7 +81,12 @@ export function LessonScreen({
       : shown;
   const opened = useRef<Opened | null>(null);
   const pending = useRef<AbortController | null>(null);
-  const startStep = useRef(initialStep);
+  // Only a move number. It waits here, apart from the lesson, until a fresh
+  // answer for the same visit.
+  const resume = useRef<{ visit: Visit; step: number } | null>({
+    visit: { key, originPostId, source },
+    step: initialStep,
+  });
   const heading = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
 
@@ -91,13 +106,12 @@ export function LessonScreen({
       // A late answer never replaces a newer request.
       if (signal.aborted) return;
       if (access.status !== "available") {
-        opened.current?.player.release();
-        // Nothing from an unconfirmed lesson stays in memory.
-        opened.current = null;
+        close(access.status === "gone");
         setView({ kind: access.status });
         return;
       }
       const { lesson } = access;
+      const visit = { key, originPostId, source };
       try {
         if (
           lesson.id !== lessonId ||
@@ -108,20 +122,34 @@ export function LessonScreen({
         const playable = prepareLesson(lesson);
         const kept = opened.current?.key === key ? opened.current : null;
         const player = kept?.player ?? createPlayer(playable);
-        if (!kept) player.seek(Math.trunc(startStep.current));
-        startStep.current = 0;
+        if (!kept && resume.current && sameVisit(resume.current.visit, visit))
+          player.seek(Math.trunc(resume.current.step));
+        resume.current = null;
         opened.current = {
           key,
           lesson,
           playable: kept?.playable ?? playable,
           player,
           originPostId: access.originPostId,
+          visit,
         };
         setView({ kind: next, opened: opened.current });
       } catch {
-        opened.current?.player.release();
-        opened.current = null;
+        close(false);
         setView({ kind: "failed" });
+      }
+
+      /** Drops all lesson content. A retry may still need the move number. */
+      function close(ended: boolean) {
+        const last = opened.current;
+        last?.player.release();
+        opened.current = null;
+        if (ended) resume.current = null;
+        else if (last)
+          resume.current = {
+            visit: last.visit,
+            step: last.player.getState().index,
+          };
       }
     },
     [key, lessonId, locale, originPostId, revision, source],

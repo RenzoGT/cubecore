@@ -360,8 +360,13 @@
   display: grid;
   gap: var(--space-12);
 }
-.learn-hint:empty {
-  display: none;
+.learn-hint:focus {
+  outline: none;
+}
+.learn-hint:focus-visible {
+  border-radius: var(--radius-control);
+  outline: 2px solid var(--link);
+  outline-offset: 4px;
 }
 .learn-pattern {
   display: grid;

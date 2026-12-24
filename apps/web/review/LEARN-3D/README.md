@@ -2,9 +2,23 @@
 
 Task: LEARN-3D, first isolated slice of LEARN-01 to LEARN-06 (`specs/learning/README.md`).
 Branch `feat/sune-player`, base `13ae4f7dbd5b3f1107df2aeb222c8816a28593da`. Planning was read at `60cb5b3f7251d2d25ab2238734317df226b0bc1b` and not merged.
-Head: the commit that adds this file. Run `git log -1 feat/sune-player` and compare it with the head in the handoff.
+First delivery: `4ea41924b8c40262242152c86778636e5ee55fd8` ([#55](https://github.com/RenzoGT/cubecore/pull/55)).
+Corrections: LEARN-3D-R1 on branch `fix/sune-player-r1`, prepared by the coordinator at `f9c60ed46c92a0eeb908d6d3d54d1f4db7a2870d` on main `f8316be6cbeb3c932c2150735a961a1407b70810`. See [R1 corrections](#r1-corrections).
 
 Status: delivered for independent review. Nothing is mounted in a product route, merged or deployed.
+
+## R1 corrections
+
+The [independent review](https://github.com/RenzoGT/cubecore/blob/b22c644/docs/harness/reviews/sune-player-review.md) held `4ea4192` for two P2 defects. Both are fixed here. The case, its setup, its seven moves, the grip, the intents and the public API did not change.
+
+| Finding                                        | Before                                                              | Now                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An offline return from the brief lost the move | The move lived only in the player, which is dropped with the lesson | The screen keeps the move number apart from the lesson content. It is applied only after a fresh `available` answer for the same lesson, revision, origin post and source object. It survives repeated offline or failed answers, and the automatic retry when the connection returns. `gone` clears it |
+| Revealing the solution dropped keyboard focus  | The button that had focus was removed, and focus fell to `BODY`     | Focus moves to the revealed solution, a group named **Solução** / **Solution** and described by the moves and the assisted note. The next Tab stop is **Começar treino** / **Start drill**. The group replaces the live region, so a screen reader should not hear the same text twice                  |
+
+The regressions ran on the original feature code first. The brief return, the automatic retry and the focus test in both languages failed there. The Timer return passed there too and stays as a control.
+
+To see them by hand, open `/?locale=en&webgl=off&step=5`, choose **Practice this case**, turn on **Offline** in the demo controls, choose **Back to the lesson**, turn it off and choose **Try again**. `U2` is still the active move. On the brief, press Enter on **Show the solution** and then Tab.
 
 ## What it is
 
@@ -49,12 +63,12 @@ The panel **Controles da demonstração** (Demo controls) at the end of each pag
 | `U2`                     | Choose **U2** in the strip                                                                                                                | One step, 6 of 7, with the text "Gire 180°. Conta como um movimento só."                                                                                    |
 | Orbit                    | Drag the cube with touch or mouse. Choose **Girar a vista 90°**, then **Restaurar a vista**                                               | Only the view moves. The step and the colors stay                                                                                                           |
 | Keyboard                 | Tab to the cube. Use the arrows, Space, Home, End and Shift with the arrows                                                               | Moves, playback, start, end and orbit, with visible focus                                                                                                   |
-| Practice brief           | Choose **Praticar este caso**. Optionally choose **Ver a solução**                                                                        | Start pattern, setup moves and hidden solution. Revealing it marks the drill as assisted                                                                    |
+| Practice brief           | Choose **Praticar este caso**. Optionally choose **Ver a solução**                                                                        | Start pattern, setup moves and hidden solution. Revealing it marks the drill as assisted and moves focus to the solution                                    |
 | Drill intent             | Choose **Começar treino**                                                                                                                 | A simulated Timer shows the received intent. **Registrar uma repetição simulada** raises only the demo's drill count. 3×3 solves and bests stay at 0        |
 | Regular 3×3              | On the brief, choose **Treinar 3×3 normal**                                                                                               | The intent carries only the event. No setup, lesson or post goes with it                                                                                    |
 | Return, post revoked     | From the simulated Timer, turn on **Publicação revogada**, choose **Voltar para a aula**                                                  | The lesson reopens on the same step. The link to the post is replaced by a notice                                                                           |
 | Return, lesson withdrawn | Record a repetition, turn on **Aula retirada**, choose **Voltar para a aula**                                                             | **Aula indisponível**. No lesson content stays on screen. The line about drills kept on this device remains                                                 |
-| Return, offline          | Turn on **Sem conexão**, choose **Voltar para a aula**. Turn it off and choose **Tentar de novo**                                         | **Você está sem conexão**, then the lesson on the same visit                                                                                                |
+| Return, offline          | Turn on **Sem conexão**, choose **Voltar para a aula** or, from the brief, **Voltar à aula**. Turn it off and choose **Tentar de novo**   | **Você está sem conexão**, then the lesson on the same move                                                                                                 |
 | No 3D                    | Open `/?webgl=off`, or turn on **Desligar o cubo 3D**                                                                                     | A drawing with an arrow for the next move. Every control and practice still work. **Ver todos os passos em desenhos** lists all eight states                |
 | Lost 3D context          | Choose **Simular perda de contexto 3D**                                                                                                   | The drawing of the same step and **Tentar o 3D de novo**                                                                                                    |
 | Reduced motion           | Turn on reduced motion in the system, or emulate `prefers-reduced-motion` in DevTools                                                     | Moves jump between steps without animation. Play becomes **Avançar um movimento**                                                                           |
@@ -68,14 +82,14 @@ The panel **Controles da demonstração** (Demo controls) at the end of each pag
 
 ## Acceptance
 
-| ID       | Status in this slice                                                                                     | Left for integration                                                                    |
-| -------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| LEARN-01 | Both languages share one case, locale and grip text are shown, and a language change keeps the step      | Opening from a real tagged post                                                         |
-| LEARN-02 | All 54 facelets match at the eight boundaries, forward and back, in state and in rendered pixels         | None                                                                                    |
-| LEARN-03 | Orbit, reset, theme and speed keep the step and the colors                                               | Physical devices                                                                        |
-| LEARN-04 | Without WebGL, with a lost context or with reduced motion, notation, drawings and practice remain        | Screen reader pass                                                                      |
-| LEARN-05 | The drill and regular intents are separate types and the regular one carries nothing from the lesson     | Drill storage, its separation from PBs and the new scramble belong to Training and WEB5 |
-| LEARN-06 | Access is asked again on every return. Offline, withdrawn and revoked are covered with simulated answers | The real authorization, local history and catalog                                       |
+| ID       | Status in this slice                                                                                                                                                            | Left for integration                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| LEARN-01 | Both languages share one case, locale and grip text are shown, and a language change keeps the step                                                                             | Opening from a real tagged post                                                                  |
+| LEARN-02 | All 54 facelets match at the eight boundaries, forward and back, in state and in rendered pixels, for the right-hand case                                                       | The left-hand case and its adjustment. See [WEB5 adapter obligations](#web5-adapter-obligations) |
+| LEARN-03 | Orbit, reset, theme and speed keep the step and the colors                                                                                                                      | Physical devices                                                                                 |
+| LEARN-04 | Without WebGL, with a lost context or with reduced motion, notation, drawings and practice remain                                                                               | Screen reader pass                                                                               |
+| LEARN-05 | The drill and regular intents are separate types and the regular one carries nothing from the lesson                                                                            | Drill storage, its separation from PBs and the new scramble belong to Training and WEB5          |
+| LEARN-06 | Access is asked again on every return. Offline, withdrawn and revoked are covered with simulated answers. The move survives an offline return from the brief and from the Timer | The real authorization, local history and catalog                                                |
 
 ## API for WEB5
 
@@ -96,14 +110,14 @@ Import from `apps/web/features/learning/index.ts`, and import `features/learning
 />
 ```
 
-| Prop                                  | Contract                                                                                                                                                                                |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source.load(request, signal)`        | Must authorize on every call. Answers `available`, `gone`, `offline` or `failed`. A rejection counts as `failed`. Keep the object stable between renders, because a new one loads again |
-| `available.originPostId`              | The post the viewer may still open, or `null` when it is revoked. Return `null` rather than an error                                                                                    |
-| `gone`                                | One answer for withdrawn, revoked and unknown lessons, so the screen cannot reveal which one happened                                                                                   |
-| `onPractice(intent, { step })`        | `drill` carries lesson, revision, variant, setup, orientation, assisted and origin. `regular` carries only the event. Keep `step` and pass it back as `initialStep`                     |
-| `localDrills`                         | Count of drills kept on this device. It is shown even when the lesson is gone                                                                                                           |
-| `renderer`, `loadRenderer`, `onStage` | `renderer="diagram"` skips 3D. The other two exist for tests and diagnostics                                                                                                            |
+| Prop                                  | Contract                                                                                                                                                                                                                               |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source.load(request, signal)`        | Must authorize on every call. Answers `available`, `gone`, `offline` or `failed`. A rejection counts as `failed`. Keep the object stable between renders. A new one loads again, and after a refused answer it also starts at move one |
+| `available.originPostId`              | The post the viewer may still open, or `null` when it is revoked. Return `null` rather than an error                                                                                                                                   |
+| `gone`                                | One answer for withdrawn, revoked and unknown lessons, so the screen cannot reveal which one happened                                                                                                                                  |
+| `onPractice(intent, { step })`        | `drill` carries lesson, revision, variant, setup, orientation, assisted and origin. `regular` carries only the event. Keep `step` and pass it back as `initialStep`                                                                    |
+| `localDrills`                         | Count of drills kept on this device. It is shown even when the lesson is gone                                                                                                                                                          |
+| `renderer`, `loadRenderer`, `onStage` | `renderer="diagram"` skips 3D. The other two exist for tests and diagnostics                                                                                                                                                           |
 
 Rules the host must keep:
 
@@ -114,9 +128,35 @@ Rules the host must keep:
 
 The accepted content is limited on purpose: outer turns of a 3×3, up to 40 moves, plain text, and the goal `exact-solved`. Anything else is rejected before it is drawn.
 
+## WEB5 adapter obligations
+
+The two P1 findings of the review are **open**. They block the WEB5 binding, not this isolated demo, and R1 does not implement them. The [learn-v1 practice contract](../../../../docs/harness/proposals/learn-v1/README.md#practice-and-return) is the reference. The WEB5 owner and the player author need to agree on these points before mounting the screen.
+
+**Both hands and both goals**
+
+- The player accepts only `exact-solved`, so it can show the right-hand Sune only. The shared setup `R U2 R' U' R U' R'` stays the same for both hands.
+- The left-hand case needs one `U` after that setup, then `L' U2 L U L' U L`. It ends with the last layer oriented, not solved. Do not fold the `U` into the setup and do not force `exact-solved`.
+- Carry `diagram.facelets`, `setup`, `adjustment`, `startFacelets`, `goal` and `variantKey` as separate fields. Check the 54 facelets after the setup and again after the adjustment.
+- Show the adjustment once, before move 1, outside the seven numbered moves and outside the timed part.
+- Validate `LAST_LAYER_ORIENTED` with intact lower layers. The completion text and the last drawing say "Case solved" today and need their own copy for that goal.
+- A left-hand repetition ends unsolved, so each new one starts again from a solved cube.
+- Reuse a player by lesson UUID, resolved revision and variant. The current key is ID and revision. The kept move uses the same key and needs the variant too.
+- Test both hands through replay, fallback, practice and return.
+
+**Start and return belong to the host**
+
+- `onPractice` is a request, not an authorization. A brief left open can still emit it after a withdrawal. Read the lesson again at Start, with the same member, session generation and online gate before and after the answer, and show a changed brief before starting.
+- Hand the Timer the full `DRILL` intent, with `intentId` and `authorizedAt`, and accept it once within the contract window. `REGULAR` carries only the event.
+- On return, read the lesson and the post or path separately. A lost session in either closes the return. A revoked post removes only its link.
+- Distinguish withdrawn, unknown, offline, failed and lost session. `gone` groups the first two today.
+- Keep the variant and the move for the same revision, also across offline retries. A new revision opens the default variant at move zero with a change notice. The kept move of R1 lives only while the screen is mounted, so the host still keeps `step` during practice and passes it as `initialStep`.
+- Mount a new screen when the member or the session generation changes. The screen does not know either of them.
+- Use the catalog UUID for identity and keep the slug for addresses.
+- Keep drills per member and out of `training-v1` attempts and personal bests.
+
 ## Cost and performance
 
-From `measurements.json`, minified production build, without React:
+These numbers are from the first delivery and were not measured again for R1. From `measurements.json`, minified production build, without React:
 
 | Part                                  | Raw       | Gzip     | When                    |
 | ------------------------------------- | --------- | -------- | ----------------------- |
@@ -140,30 +180,36 @@ Measure again with `node apps/web/tests/learning/measure.mjs <tools>`.
 
 In `captures/`, each as `-light` and `-dark`. Phone captures are 390×844 at 2x.
 
-| File                | Shows                                                 |
-| ------------------- | ----------------------------------------------------- |
-| `lesson-*.webm`     | About 12 s: playback, orbit, reset, steps back, brief |
-| `lesson-*.png`      | The lesson on its start pattern                       |
-| `turning-*.png`     | Paused in the middle of `U2`                          |
-| `practice-*.png`    | Practice brief                                        |
-| `revoked-*.png`     | Lesson unavailable                                    |
-| `drawings-*.png`    | All steps as drawings, without 3D                     |
-| `english-320-*.png` | English at 320 px                                     |
-| `desktop-*.png`     | Wide layout                                           |
+| File                | Shows                                                                          |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `lesson-*.webm`     | About 12 s: playback, orbit, reset, steps back, brief                          |
+| `lesson-*.png`      | The lesson on its start pattern                                                |
+| `turning-*.png`     | Paused in the middle of `U2`                                                   |
+| `practice-*.png`    | Practice brief                                                                 |
+| `solution-*.png`    | R1. The solution after pressing Enter on **Ver a solução**, with visible focus |
+| `revoked-*.png`     | Lesson unavailable                                                             |
+| `drawings-*.png`    | All steps as drawings, without 3D                                              |
+| `english-320-*.png` | English at 320 px                                                              |
+| `desktop-*.png`     | Wide layout                                                                    |
 
-They were taken with Mesa's lavapipe software driver: `CHROMIUM_WEBGL_RENDERER=lavapipe node apps/web/tests/learning/capture.mjs <tools> <out> <ffmpeg>`. PNGs were reduced to 256 colors, so smooth gradients may show slight banding that the product does not have. Chromium's default SwiftShader driver leaves a few dark pinholes along sticker edges. They almost disappear with lavapipe, so they are treated as an effect of that driver. A real GPU still has to confirm it.
+The `solution-*` stills were taken for R1 with installed Chrome 159 on Windows: `node apps/web/tests/learning/capture.mjs <tools> <out> <ffmpeg> solution`. The script now uses installed Chrome. The others are from the first delivery and were taken with Mesa's lavapipe software driver. PNGs were reduced to 256 colors, so smooth gradients may show slight banding that the product does not have. Chromium's default SwiftShader driver leaves a few dark pinholes along sticker edges. They almost disappear with lavapipe, so they are treated as an effect of that driver. A real GPU still has to confirm it.
 
 ## Checks
 
 `<tools>` is a directory outside the repository with `playwright` and `axe-core` installed. No manifest or lockfile changed.
 
-| Command                                                 | Result                                      |
-| ------------------------------------------------------- | ------------------------------------------- |
-| `node --test apps/web/tests/learning/unit.test.mjs`     | 20 pass, 0 fail                             |
-| `node apps/web/tests/learning/browser.test.mjs <tools>` | 27 pass, 0 fail (Chromium 159, SwiftShader) |
-| `pnpm verify`                                           | Exit 0                                      |
+R1, on Windows 10 with Node 24.13.0, pnpm 9.11.0, installed Chrome 159.0.8154.113 and the cached Playwright and axe:
 
-The browser suite covers pixels against the fixture, interrupted turns, touch, mouse, keyboard, a cancelled touch, reduced motion, context loss and recovery, release after 20 visits, a renderer that arrives late, hidden tabs, access changes, layouts at 320, 390, 430 and desktop, 200% text and axe in both themes.
+| Command                                                                            | Result                                                                                   |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `node --test apps/web/tests/learning/unit.test.mjs`                                | 20 pass, 0 fail                                                                          |
+| `node apps/web/tests/learning/browser.test.mjs <tools> [port]`                     | 33 pass, 0 fail. Run as two complementary parts, 5 and 28 tests, on ports 45120 to 45123 |
+| ESLint without warnings on both learning folders, `pnpm check-types` in `apps/web` | Exit 0                                                                                   |
+| `pnpm check:specs`, `pnpm test:harness`                                            | Exit 0                                                                                   |
+
+The full `pnpm verify` was not repeated for R1. It exited 0 on the first delivery. The browser suite now opens installed Chrome instead of the bundled Chromium.
+
+The browser suite covers pixels against the fixture, interrupted turns, touch, mouse, keyboard, a cancelled touch, reduced motion, context loss and recovery, release after 20 visits, a renderer that arrives late, hidden tabs, access changes, the move kept across offline returns, focus after revealing the solution, layouts at 320, 390, 430 and desktop, 200% text and axe in both themes.
 
 One browser test (touch and mouse orbit) failed once in an earlier run on a loaded machine, because it waited a fixed 600 ms. It now waits for the cube to be still, and passed three simultaneous runs before the final one.
 
@@ -182,7 +228,9 @@ Not run:
 5. If the renderer chunk fails to download, some browsers cache the failure. **Tentar o 3D de novo** may then need a reload. The drawings keep working.
 6. Not in this slice: catalog, bookmarks, full screen, bottom navigation, alternative algorithms, finger tricks, video, wide or slice turns, rotations and other puzzles.
 7. No PWA installation or worker change.
+8. When the connection returns by itself while the offline screen has focus, the lesson reopens on the right move but focus falls to `BODY`. Choosing **Tentar de novo** moves it to the title. The first delivery already did this. It is outside the two assigned findings.
+9. The focus change was checked in Chrome and in its accessibility tree. No screen reader has confirmed how it is read.
 
 ## Rollback
 
-Revert the single commit, or delete `apps/web/features/learning/`, `apps/web/tests/learning/` and `apps/web/review/LEARN-3D/`. No route, dependency, worker, database or stored data depends on them.
+To undo only R1, revert its commit. The feature returns to `4ea4192` with both P2 defects. To remove everything, revert R1 and the first delivery, or delete `apps/web/features/learning/`, `apps/web/tests/learning/` and `apps/web/review/LEARN-3D/`. No route, dependency, worker, database or stored data depends on them.

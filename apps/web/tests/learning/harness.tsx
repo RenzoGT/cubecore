@@ -62,6 +62,9 @@ declare global {
       stage(): Stage | null;
       release(): void;
       setLocale(locale: LessonLocale): void;
+      /** The same lesson opened from another post, or through another source. */
+      changePost(): void;
+      changeSource(): void;
       unmount(): void;
     };
   }
@@ -156,6 +159,8 @@ function Demo() {
       : { at: "lesson", step: Number(query.get("step") ?? 0) },
   );
   const [drills, setDrills] = useState(0);
+  const [post, setPost] = useState(POST);
+  const [access, setAccess] = useState(source);
   const [, refresh] = useState(0);
   const t = words[locale];
 
@@ -176,6 +181,8 @@ function Demo() {
         for (const done of held) done();
       },
       setLocale,
+      changePost: () => setPost("post-fixture-2"),
+      changeSource: () => setAccess({ ...source }),
       unmount: () => root.unmount(),
     };
   }, []);
@@ -227,8 +234,8 @@ function Demo() {
           lessonId={suneCase.id}
           revision={suneCase.revision}
           locale={locale}
-          originPostId={POST}
-          source={source}
+          originPostId={post}
+          source={access}
           initialStep={place.step}
           localDrills={drills}
           renderer={diagram ? "diagram" : "auto"}

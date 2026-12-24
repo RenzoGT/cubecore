@@ -39,7 +39,7 @@ flowchart LR
 
 ## Fields and nullability
 
-[schema.graphql](schema.graphql) is the authority. Tests run every response of the reference model through the real composed schema, which is the live SDL plus this file. The rules that types cannot express:
+[schema.graphql](schema.graphql) is the authority. Tests execute reference model responses against the live API SDL and the proposal definitions for the remaining Learn operations. The rules that types cannot express:
 
 | Field | Rule |
 | --- | --- |
@@ -344,6 +344,20 @@ docker rm -f learn-v1-pg
 The container publishes no port. A native client works the same way, with `LEARN_PSQL="psql -h 127.0.0.1 -p <port> -U postgres"`, or a JSON array of arguments when its path has spaces. The test creates its own databases and roles, drops them and checks that none is left. It needs a superuser of a disposable server, never a shared one.
 
 R2 ran on Linux with Node 24.24.0 and PostgreSQL 17.12: 74 tests, no skips. `tables.test.mjs` also passed whole behind a wrapper that turned every line of psql into CRLF. That is a simulation and does not replace a run with native psql on Windows. As a check of the tests, 25 of the rules and settings changed in R2 were broken one at a time in copies of these files, and a test failed for each. R1 did the same with 34 others.
+
+### BE5-LEARN-A composition retest
+
+LEARN-A-2 was retested from `ad94e4b47d1990d6835bf1b5bc24c901811eeaed` after the independent review at `8a96b65886e261406a8174be4c004b6ebbbc0058` found duplicate catalog definitions. The GraphQL tests compare the two catalog queries and all their proposal types with the live catalog SDL before adding the remaining proposal definitions. The schema is built from the live catalog and includes the pending path, resume and write operations. [Live catalog SDL](../../../../services/api/schema/learn.graphql)
+
+The SQL tests apply the live migration Up sections and add the proposal tables and functions for paths, progress, marks and receipts. The live catalog migration is checked against the approved catalog DDL after removing Goose markers. The additional hardening only targets the pending functions, so the catalog's installed function settings and privileges are exercised. The tests retain the approved combined grants and the exact role assertions. The historical controls use the pre-catalog migrations and their original rejected DDL. [Catalog migration](../../../../services/api/migrations/00006_learn_catalog.sql)
+
+Windows amd64, Node 24.13.0, pnpm 9.11.0, GraphQL 16.11.0 and native psql and PostgreSQL 17.12. `LEARN_PSQL` pointed to a fresh loopback cluster on port 55492 with relaxed durability. The existing locked GraphQL install was resolved through `NODE_PATH`. The first command could not load the psql DLLs. Adding the local PostgreSQL binaries directory to that command's `PATH` resolved it.
+
+| Check | Observed |
+| --- | --- |
+| `node --test docs/harness/proposals/learn-v1/*.test.mjs` | 74 passed, with zero skips. This includes the 4 GraphQL tests, 21 PostgreSQL and harness tests and 49 reference and regression tests. |
+| In-memory drift probes | Making a live SDL revision nullable and relaxing the catalog's SQL case-number check each caused the corresponding composition assertion to fail. |
+| `pnpm check:specs` and `pnpm test:harness` | Both exited 0. The checker read 121 files and 43 case IDs. Four harness tests passed. |
 
 ### Limits
 

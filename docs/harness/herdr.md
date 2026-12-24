@@ -125,12 +125,16 @@ All three new assignments were dispatched on `f8316be`. Keep WEB5-B/C, persisten
 
 | Task | Candidate | Review | Outcome |
 | --- | --- | --- | --- |
+| 11 R7 | #103 `bc7330f` | Codex t37 #117 `6c8b779` | Hold head and the identical main combination. Both runs passed 38/38. Two P1 issues remain outside those schedules. The author stopped services and removed 31 temporary Chrome profiles. |
 | 15 | #109 `61b224d` | Claude t2z #114 `f0e75f6` | Changes requested for location after focus and hand selection across revisions. |
+| 15 R1 | #109 `e157327` | Claude t35 #116 `3d7c5bf` | Accepted for A on head and the identical combination with `f8316be`. All five earlier findings closed. 16 independent probes, 9 connected cases twice, 38 player and 25 unit checks. Three P3 items remain for loading feedback, paths copy and focus recovery. B, C and G2 remain open. The reviewer retired temporary copies and the coordinator removed the 63,958,028-byte ignored Next.js output after shutdown. |
 | 16 | #105 `37ca92d` | Codex t2n #107 `bc45071` | Changes requested for revocation, mailbox revisions and acceptance replay. |
 | 16 R3 | #105 `2bc8d31` | Codex t2x #111 `2aee8ab` | Prior cases pass. Hold for asymmetric status invalidation. |
 | 16 R4 | #105 `34c4b01` | Codex t33 #115 `1b03981` | Proposal correction accepted. Author checks passed 50/50 contract and 13/13 PostgreSQL with LF and CRLF. Keep the Go implementation, protected contact policy and operational limits open. |
 | 17 | #106 `39838d4` | Codex t2q #108 `5cf9373` | Changes requested for separately dated solves and duplicate event control labels. |
 | 17 R2 | #106 `aa9e8b7` | Codex t2v #110 `4c200e8` | Standalone preview accepted. Author checks passed 41/41 import units and 25/25 Chrome. Keep persistent import behind training-v2. A time zone mismatch can leave two timestamps for the same attempt. |
+
+R8 returned to t1t for first presentation of a busy hidden private view after standalone logout and safe adoption or refusal when an external account change meets an older page. Check the second viewer renewal and preserve pending sign-out. Require fresh independent review of the final matrix and added schedules. True navigation cache restoration and older issuers remain rollout gates. When reconciling #91 with the integrated web tree, remove the obsolete logout entry in `identity-flow.ts`, update the SSR hint reference and document fresh online confirmation for private drafts. The inventory difference is outside the two P1 findings.
 
 Renzo authorized normal exit of old completed CubeCore terminals with no pending input even before their PRs merge. Verify project, address, job, path, status and empty input first. This does not authorize removing their worktrees. Preserve active sessions, queued input, saved conversations, data, branches and receipts. Serialize disk-heavy builds when Windows memory pressure rises.
 

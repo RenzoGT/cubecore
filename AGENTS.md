@@ -2,7 +2,7 @@
 
 ## Start every handoff here
 
-For Herdr coordination, follow the [manager runbook](docs/harness/herdr.md). Codex manages. Claude reviews Codex work and Codex reviews Claude work in separate sessions. Only confirmed Claude quota exhaustion permits a fresh Codex reviewer as an exception.
+For Herdr coordination, follow the [manager runbook](docs/harness/herdr.md). Use GPT-6.3 Astra High for the Codex manager. For implementation and review, use GPT-6.2 Sol High on Codex and Claude Opus 5.6 High on Claude Code. Claude reviews Codex work and Codex reviews Claude work in separate sessions. Only confirmed Claude quota exhaustion permits a fresh Codex reviewer as an exception.
 
 Read the [delivery board](docs/harness/README.md), [shared boundaries](docs/harness/contracts.md) and [review procedure](docs/harness/review.md). The coordinator manages scope, planning, reviews, evidence and Git integration. Renzo assigns [backend work](docs/harness/backend.md) and [web work](docs/harness/web.md) by role. Follow the assigned role. Return fixes to the owning executor. Only the coordinator updates shared task status.
 

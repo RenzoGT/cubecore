@@ -17,7 +17,15 @@ Use Node 24, Git and Herdr Core. Run from this control checkout. In a Windows Co
 
 ## Provider rule and initial queue
 
-Claude delivery → new Codex reviewer. Codex delivery → new Claude reviewer. This applies to code, proposals and corrections. Preserve the author on corrections. The manager reconciles findings and never acts as the independent reviewer. Record the actual provider, not just the Git account. If multiple providers contributed separate deliverables, split the verdicts. No mandated model version. Use the owner's existing CLI model settings.
+Claude delivery → new Codex reviewer. Codex delivery → new Claude reviewer. This applies to code, proposals and corrections. Preserve the author on corrections. The manager reconciles findings and never acts as the independent reviewer. Record the actual provider, not just the Git account. If multiple providers contributed separate deliverables, split the verdicts. Use these defaults for every new Herdr session.
+
+| Role | Model | Effort |
+| --- | --- | --- |
+| Codex coordinator | GPT-6.3 Astra (`gpt-6.3-astra`) | high |
+| Codex implementation, review or quota replacement | GPT-6.2 Sol (`gpt-6.2-sol`) | high |
+| Claude implementation or review | Claude Opus 5.6 (`claude-opus-5-6`) | high |
+
+The [launcher](../../tools/herdr/cc.mjs) passes [model and reasoning options](../../tools/herdr/lib.mjs) to the CLI for each launch. These settings are local to CubeCore. Existing terminals keep their current choices. Check the requested worker profile in `plan` and `status`. Records and labels document the launch request, not later interactive changes. If the provider rejects a model, report the error and do not silently select another model.
 
 Only confirmed exhaustion of Claude usage permits a new Codex session as a substitute. Record the reason. Missing login, provider availability, permissions, timeouts and transient errors do not count as exhaustion. Never continue an author's Codex chat as its own reviewer. Use a fresh terminal, worktree and report for the exception. Never select fallback silently.
 

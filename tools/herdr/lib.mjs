@@ -73,6 +73,26 @@ export function validate(job) {
   return job;
 }
 
+// These are process-local options. Reattaching a live terminal never changes its model.
+export function modelProfile(provider, manager = false) {
+  if (provider === "codex")
+    return { model: manager ? "gpt-6.3-astra" : "gpt-6.2-sol", effort: "high" };
+  if (provider === "claude" && !manager)
+    return { model: "claude-opus-5-6", effort: "high" };
+  throw Error("Unsupported Herdr provider or role");
+}
+
+export function modelArgs(provider, manager = false) {
+  const { model, effort } = modelProfile(provider, manager);
+  return [
+    "--model",
+    model,
+    ...(provider === "claude"
+      ? ["--effort", effort]
+      : ["--config", "model_reasoning_effort=" + JSON.stringify(effort)]),
+  ];
+}
+
 export function route(job, quota = false) {
   validate(job);
   const normal = job.review

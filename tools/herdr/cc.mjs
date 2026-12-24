@@ -10,6 +10,8 @@ import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   findTool,
+  modelProfile,
+  modelArgs,
   readQueue,
   route,
   verifyPins,
@@ -176,9 +178,14 @@ function launch(name, dir, provider, prompt, labels = []) {
     "--label",
     "provider=" + provider,
   ];
-  if (name === "cc-manager") args.push("--no-parent");
+  const manager = name === "cc-manager";
+  const { model, effort } = modelProfile(provider, manager);
+  if (manager) args.push("--no-parent");
+  args.push("--label", "model=" + model, "--label", "effort=" + effort);
   for (const l of labels) args.push("--label", l);
-  const t = JSON.parse(hc(...args, "--", bin(provider), prompt));
+  const t = JSON.parse(
+    hc(...args, "--", bin(provider), ...modelArgs(provider, manager), prompt),
+  );
   if (!t.address)
     throw Error("No terminal address. Inspect hc ls before retrying.");
   if (t.first_message?.sent === false)
@@ -239,10 +246,15 @@ function control() {
     for (const j of all) {
       const entry = records.find((r) => r.id === j.id);
       const t = terms.find((x) => x.name === terminalName(j.id));
+      const provider = entry?.provider || route(j);
+      const profile = entry ?? (t ? {} : modelProfile(provider));
       console.log(
         j.id,
         j.name,
-        entry?.provider || route(j),
+        provider,
+        profile.model
+          ? profile.model + " " + profile.effort
+          : "model unrecorded",
         t
           ? t.address + " " + t.state
           : entry
@@ -359,6 +371,7 @@ function control() {
     return console.log({
       name,
       provider,
+      ...modelProfile(provider),
       worktree,
       branch: job.branch,
       prompt,
@@ -376,6 +389,7 @@ function control() {
     id: job.id,
     job,
     provider,
+    ...modelProfile(provider),
     quota,
     worktree,
     base: queue.base,

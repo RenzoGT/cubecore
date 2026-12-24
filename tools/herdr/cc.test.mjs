@@ -13,7 +13,7 @@ import { join, dirname } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { syncBuiltinESMExports } from "node:module";
 import child from "node:child_process";
-import { readQueue, route, verifyPins } from "./lib.mjs";
+import { modelArgs, readQueue, route, verifyPins } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const queue = readQueue(join(here, "queue.json"));
@@ -26,6 +26,27 @@ const sample = {
   review: { author: "claude", ref: "feat/test", sha: "a".repeat(40) },
 };
 const opposite = { ...sample, review: { ...sample.review, author: "codex" } };
+const high = ["--config", 'model_reasoning_effort="high"'];
+const sol = ["--model", "gpt-6.2-sol", ...high];
+const astra = ["--model", "gpt-6.3-astra", ...high];
+const opus = ["--model", "claude-opus-5-6", "--effort", "high"];
+test("implementation and review use the same worker profiles in both directions", () => {
+  assert.deepEqual(modelArgs("codex", true), astra);
+  assert.throws(() => modelArgs("claude", true));
+  for (const [provider, args, reviewer] of [
+    ["codex", sol, opus],
+    ["claude", opus, sol],
+  ]) {
+    const author = { ...sample, review: undefined, executor: provider };
+    const review = {
+      ...sample,
+      review: { ...sample.review, author: provider },
+    };
+    assert.deepEqual(modelArgs(route(author)), args);
+    assert.deepEqual(modelArgs(route(review)), reviewer);
+  }
+  assert.deepEqual(modelArgs(route(opposite, true)), sol);
+});
 test("queue pins and split ownership", () => {
   assert.ok(queue.jobs.length > 0);
   for (const j of queue.jobs) {
@@ -187,7 +208,10 @@ test("manager, worktrees, exact-head review, duplicate prevention and quota take
   assert.equal(selections, 1);
   assert.equal(space.tabs.length, 1);
   assert.equal(terms.length, 1);
+  const flags = (i) => launches[i].slice(launches[i].indexOf("--") + 2, -1);
+  assert.deepEqual(flags(0), astra);
   assert.equal(await cmd("run", "dev"), 0);
+  assert.deepEqual(flags(1), sol);
   assert.equal(await cmd("run", "dev"), 1);
   const worker = terms[1].cwd;
   assert.notEqual(worker, repo);
@@ -201,11 +225,13 @@ test("manager, worktrees, exact-head review, duplicate prevention and quota take
   online = true;
   assert.equal(await cmd("review", "dev"), 0);
   assert.ok(launches[2].includes("provider=claude"));
+  assert.deepEqual(flags(2), opus);
   assert.ok(launches[2].at(-1).includes(git(worker, "rev-parse", "HEAD")));
   assert.equal(await cmd("fallback", "dev-review", "--claude-quota"), 1);
   const prev = terms.pop();
   assert.equal(await cmd("fallback", "dev-review", "--claude-quota"), 0);
   assert.ok(launches[3].includes("provider=codex"));
+  assert.deepEqual(flags(3), sol);
   assert.notEqual(terms.at(-1).cwd, prev.cwd);
   assert.notEqual(terms.at(-1).cwd, worker);
   const receipt = JSON.parse(
@@ -215,5 +241,7 @@ test("manager, worktrees, exact-head review, duplicate prevention and quota take
     ),
   );
   assert.equal(receipt.quota, true);
+  assert.equal(receipt.model, "gpt-6.2-sol");
+  assert.equal(receipt.effort, "high");
   assert.equal(git(repo, "branch", "--show-current"), "main");
 });

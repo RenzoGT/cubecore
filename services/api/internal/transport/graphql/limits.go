@@ -78,7 +78,10 @@ func countTrainingFields(set ast.SelectionSet) int {
 	return n
 }
 
-var learnFields = map[string]bool{"learnAlgorithms": true, "learnLesson": true}
+var learnFields = map[string]bool{
+	"learnAlgorithms": true, "learnLesson": true, "learnPaths": true, "learnPath": true,
+	"learnResume": true, "saveLearnPosition": true, "setLearnStepDone": true, "setLearnMark": true,
+}
 
 type learnFieldLimit struct{}
 

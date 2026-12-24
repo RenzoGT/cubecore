@@ -18,7 +18,7 @@ func learnCards(page learn.Page) *model.LearnCaseConnection {
 			},
 			VariantKey: card.Variant.Key, Adjustment: card.Variant.Adjustment, Algorithm: card.Variant.Algorithm,
 			MoveCount: strings.Count(card.Variant.Algorithm, " ") + 1,
-			Viewer:    &model.LearnLessonViewer{},
+			Viewer:    lessonViewer(card.Viewer),
 		})
 	}
 	return &model.LearnCaseConnection{
@@ -27,7 +27,7 @@ func learnCards(page learn.Page) *model.LearnCaseConnection {
 }
 
 func learnLesson(lesson learn.Lesson, locale model.LearnLocale) model.LearnLessonResult {
-	viewer := &model.LearnLessonViewer{}
+	viewer := lessonViewer(lesson.Viewer)
 	if lesson.WithdrawnAt != nil {
 		return &model.LearnWithdrawnLesson{
 			ID: lesson.ID.String(), Revision: lesson.Revision, CurrentRevision: lesson.CurrentRevision,

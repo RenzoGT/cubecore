@@ -28,13 +28,19 @@ type Reader interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }
 
-type Service struct {
-	db  Reader
-	key []byte
+type Store interface {
+	Reader
+	BeginTx(context.Context, pgx.TxOptions) (pgx.Tx, error)
 }
 
-func New(db Reader, key []byte) *Service {
-	return &Service{db: db, key: key}
+type Service struct {
+	db  Store
+	key []byte
+	now func() time.Time
+}
+
+func New(db Store, key []byte, now func() time.Time) *Service {
+	return &Service{db: db, key: key, now: now}
 }
 
 type Lesson struct {
@@ -49,6 +55,7 @@ type Lesson struct {
 	ReviewedAt      time.Time
 	WithdrawnAt     *time.Time
 	Content         content
+	Viewer          LessonViewer
 }
 
 type Card struct {
@@ -59,6 +66,7 @@ type Card struct {
 	Title, Alt     string
 	Diagram        diagram
 	Variant        variant
+	Viewer         LessonViewer
 }
 
 type Page struct {
@@ -90,7 +98,8 @@ func readError(err error) error {
 }
 
 func (s *Service) Lesson(ctx context.Context, id, slug *string, revision *int) (Lesson, error) {
-	if _, ok := identity.PrincipalFrom(ctx); !ok {
+	member, ok := identity.PrincipalFrom(ctx)
+	if !ok {
 		return Lesson{}, identity.ErrUnauthenticated
 	}
 	if (id == nil) == (slug == nil) {
@@ -114,7 +123,7 @@ func (s *Service) Lesson(ctx context.Context, id, slug *string, revision *int) (
 	err := s.db.QueryRow(ctx, `
 		SELECT l.id, l.slug, l.kind, l.event, l.category, l.case_number, l.current_revision,
 		       r.revision, r.reviewed_at, r.withdrawn_at,
-		       CASE WHEN r.withdrawn_at IS NULL THEN r.content END
+		       CASE WHEN r.withdrawn_at IS NULL THEN r.content END, m.mark, coalesce(m.revision, 0)
 		  FROM learn_lessons l
 		  JOIN LATERAL (
 		        SELECT revision, reviewed_at, withdrawn_at, content
@@ -124,9 +133,10 @@ func (s *Service) Lesson(ctx context.Context, id, slug *string, revision *int) (
 		                OR revision = coalesce($3::integer, l.current_revision))
 		         ORDER BY revision DESC LIMIT 1
 		  ) r ON true
+		 LEFT JOIN learn_marks m ON (m.member_id, m.lesson_id) = ($4, l.id)
 		 WHERE l.id = $1::uuid OR l.slug = $2::text
-	`, key, slug, revision).Scan(&row.ID, &row.Slug, &row.Kind, &row.Event, &row.Category, &row.Number,
-		&row.CurrentRevision, &row.Revision, &row.ReviewedAt, &row.WithdrawnAt, &body)
+	`, key, slug, revision, member.MemberID).Scan(&row.ID, &row.Slug, &row.Kind, &row.Event, &row.Category, &row.Number,
+		&row.CurrentRevision, &row.Revision, &row.ReviewedAt, &row.WithdrawnAt, &body, &row.Viewer.Mark, &row.Viewer.Revision)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Lesson{}, apperror.New(apperror.NotFound, "lesson unavailable")
 	}
@@ -227,14 +237,15 @@ func (s *Service) Algorithms(ctx context.Context, locale string, category, searc
 		return Page{}, bad("INVALID_CURSOR")
 	}
 	rows, err := s.db.Query(ctx, `
-		SELECT l.id, l.slug, l.category, l.case_number, r.revision, l.category_order, l.position, r.content
+		SELECT l.id, l.slug, l.category, l.case_number, r.revision, l.category_order, l.position, r.content, m.mark, coalesce(m.revision, 0)
 		  FROM learn_lessons l
 		  JOIN learn_lesson_revisions r ON (r.lesson_id, r.revision) = (l.id, l.current_revision)
+		 LEFT JOIN learn_marks m ON (m.member_id, m.lesson_id) = ($5, l.id)
 		 WHERE l.event = '333' AND l.kind = 'CASE' AND l.current_revision IS NOT NULL
 		   AND ($1::text IS NULL OR l.category = $1)
 		   AND (l.category_order, l.position, l.id) > ($2, $3, $4::uuid)
 		 ORDER BY l.category_order, l.position, l.id
-	`, category, from.Category, from.Order, from.ID)
+	`, category, from.Category, from.Order, from.ID, member.MemberID)
 	if err != nil {
 		return Page{}, readError(err)
 	}
@@ -245,7 +256,7 @@ func (s *Service) Algorithms(ctx context.Context, locale string, category, searc
 		var card Card
 		var at position
 		var body []byte
-		if err := rows.Scan(&at.ID, &card.Slug, &card.Category, &card.Number, &card.Revision, &at.Category, &at.Order, &body); err != nil {
+		if err := rows.Scan(&at.ID, &card.Slug, &card.Category, &card.Number, &card.Revision, &at.Category, &at.Order, &body, &card.Viewer.Mark, &card.Viewer.Revision); err != nil {
 			return Page{}, readError(err)
 		}
 		card.ID = at.ID

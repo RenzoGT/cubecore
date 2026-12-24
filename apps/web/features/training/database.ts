@@ -62,9 +62,10 @@ function transact<T>(
     finish: (value: T) => void,
     fail: (error: unknown) => void,
   ) => void,
+  options?: IDBTransactionOptions,
 ) {
   return new Promise<T>((resolve, reject) => {
-    const transaction = db.transaction(stores, "readwrite");
+    const transaction = db.transaction(stores, "readwrite", options);
     let result: T;
     let failure: unknown;
     const fail = (error: unknown) => {
@@ -98,6 +99,7 @@ export function changeGate(
   installation: string,
   now: number,
   logoutPending = false,
+  expectedGeneration?: string | null,
 ) {
   const gate = {
     member,
@@ -107,10 +109,27 @@ export function changeGate(
     logoutPending,
   };
   return writeGate(() =>
-    transact<Gate>(db, ["gate"], (tx, finish) => {
-      tx.objectStore("gate").put(gate, gateKey);
-      finish(gate);
-    }),
+    transact<Gate | null>(
+      db,
+      ["gate"],
+      (tx, finish) => {
+        const gates = tx.objectStore("gate");
+        const read = gates.get(gateKey);
+        read.onsuccess = () => {
+          const current: Gate | undefined = read.result;
+          if (
+            expectedGeneration !== undefined &&
+            (current?.generation ?? null) !== expectedGeneration
+          ) {
+            finish(null);
+            return;
+          }
+          gates.put(gate, gateKey);
+          finish(gate);
+        };
+      },
+      logoutPending ? { durability: "strict" } : undefined,
+    ),
   );
 }
 
@@ -232,19 +251,31 @@ export function accountStore(
   return { read: () => run(), update: (write) => run(write) };
 }
 
-export function installationRecord(db: IDBDatabase, member: string, proposed?: Installation) {
-  return transact<Installation | undefined>(db, ["installations"], (tx, finish) => {
-    const installations = tx.objectStore("installations");
-    const request = installations.get(member);
-    request.onsuccess = () => {
-      const current: Installation | undefined = request.result;
-      if (!current && proposed) installations.add(proposed, member);
-      finish(current ?? proposed);
-    };
-  });
+export function installationRecord(
+  db: IDBDatabase,
+  member: string,
+  proposed?: Installation,
+) {
+  return transact<Installation | undefined>(
+    db,
+    ["installations"],
+    (tx, finish) => {
+      const installations = tx.objectStore("installations");
+      const request = installations.get(member);
+      request.onsuccess = () => {
+        const current: Installation | undefined = request.result;
+        if (!current && proposed) installations.add(proposed, member);
+        finish(current ?? proposed);
+      };
+    },
+  );
 }
 
-export function setInstallationGrant(db: IDBDatabase, gate: Gate, enrollment: Installation["enrollment"]) {
+export function setInstallationGrant(
+  db: IDBDatabase,
+  gate: Gate,
+  enrollment: Installation["enrollment"],
+) {
   return transact<void>(db, ["gate", "installations"], (tx, finish, fail) => {
     const current = tx.objectStore("gate").get(gateKey);
     const installations = tx.objectStore("installations");

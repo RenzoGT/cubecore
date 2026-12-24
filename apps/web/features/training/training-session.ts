@@ -14,15 +14,29 @@ import {
   updateVerificationKeys,
 } from "./enrollment.ts";
 
-async function finishLogout(db: IDBDatabase) {
+// Call under the session lock. A newer logout can commit while the request runs.
+export async function settleTrainingLogout(db: IDBDatabase) {
+  const gate = await readGate(db);
+  if (!gate?.logoutPending) return gate;
   await identityRequest("/auth/logout", {});
-  await transitionAccess(db, null, "", Date.now());
+  return (
+    (await transitionAccess(
+      db,
+      null,
+      "",
+      Date.now(),
+      false,
+      gate.generation,
+    )) ?? readGate(db)
+  );
 }
 
-export function logoutTraining(db: IDBDatabase) {
+export async function logoutTraining(db: IDBDatabase) {
+  // Retire local access before joining the queue for network session operations.
+  await transitionAccess(db, null, "", Date.now(), true);
   return withSessionLock(async () => {
-    await transitionAccess(db, null, "", Date.now(), true);
-    await finishLogout(db);
+    if ((await settleTrainingLogout(db))?.logoutPending)
+      throw new Error("ACCESS_LOCKED");
   });
 }
 
@@ -48,14 +62,21 @@ async function restoreLocal(db: IDBDatabase, gate: Gate | null) {
 }
 
 export async function trainingSession(db: IDBDatabase, signal: AbortSignal) {
-  if (!navigator.onLine) return restoreLocal(db, await readGate(db));
+  try {
+    if (!navigator.onLine) return await restoreLocal(db, await readGate(db));
+    return await onlineTrainingSession(db, signal);
+  } catch (error) {
+    if (error instanceof Error && error.message === "ACCESS_LOCKED")
+      return null;
+    throw error;
+  }
+}
+
+function onlineTrainingSession(db: IDBDatabase, signal: AbortSignal) {
   return withSessionLock(async () => {
     signal.throwIfAborted();
-    let existing = await readGate(db);
-    if (existing?.logoutPending) {
-      await finishLogout(db);
-      existing = await readGate(db);
-    }
+    const existing = await settleTrainingLogout(db);
+    if (existing?.logoutPending) return null;
     let result;
     try {
       result = await viewerUnderLock(signal);
@@ -69,14 +90,22 @@ export async function trainingSession(db: IDBDatabase, signal: AbortSignal) {
     signal.throwIfAborted();
     if (result.kind !== "ready") {
       if (result.kind === "expired" || result.kind === "invalid") {
-        if (existing?.member) await transitionAccess(db, null, "", Date.now());
+        if (existing?.member)
+          await transitionAccess(
+            db,
+            null,
+            "",
+            Date.now(),
+            false,
+            existing.generation,
+          );
         return null;
       }
       throw new Error("IDENTITY_UNAVAILABLE");
     }
     const now = Date.now();
     if (existing?.member && now < existing.observedAt) {
-      await transitionAccess(db, null, "", now);
+      await transitionAccess(db, null, "", now, false, existing.generation);
       return null;
     }
     const member = result.viewer.id;
@@ -84,14 +113,22 @@ export async function trainingSession(db: IDBDatabase, signal: AbortSignal) {
     const gate =
       existing?.member === member && existing.installation === id
         ? existing
-        : await transitionAccess(db, member, id, now);
+        : await transitionAccess(
+            db,
+            member,
+            id,
+            now,
+            false,
+            existing?.generation ?? null,
+          );
+    if (!gate) return null;
     const previouslyEnrolled = await restoreEnrollment(db, gate);
     if (previouslyEnrolled) await updateVerificationKeys(db, gate);
     const checked =
       previouslyEnrolled &&
       localAccess(gate, await restoreEnrollment(db, gate), Date.now());
     if (previouslyEnrolled && !checked) {
-      await transitionAccess(db, null, "", Date.now());
+      await transitionAccess(db, null, "", Date.now(), false, gate.generation);
       return null;
     }
     const access: Access = {

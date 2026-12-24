@@ -1,7 +1,8 @@
-import { readGate, openTrainingDatabase } from "../training/database.ts";
+import { openTrainingDatabase } from "../training/database.ts";
 import { transitionAccess } from "../training/browser-access.ts";
+import { settleTrainingLogout } from "../training/training-session.ts";
 import { safeDestination } from "./viewer.ts";
-import { identityRequest, withSessionLock } from "./session.ts";
+import { IdentityError, identityRequest, withSessionLock } from "./session.ts";
 
 export type PrimaryProof = (request: {
   method: "PASSWORD" | "GOOGLE";
@@ -22,29 +23,43 @@ export type LoginReply =
   | { step: "CHOOSE_HANDLE" }
   | { step: "SIGNED_IN"; returnTo: string };
 
-async function closeCurrentTrainingGate() {
-  const db = await openTrainingDatabase();
-  try {
-    const gate = await readGate(db);
-    if (gate?.logoutPending) await identityRequest("/auth/logout", {});
-    if (gate?.member || gate?.logoutPending)
-      await transitionAccess(db, null, "", Date.now());
-  } finally {
-    db.close();
-  }
+function withTrainingGate<T>(
+  request: (retire: () => Promise<void>) => Promise<T>,
+) {
+  return withSessionLock(async () => {
+    const db = await openTrainingDatabase();
+    try {
+      const gate = await settleTrainingLogout(db);
+      if (gate?.logoutPending) throw new IdentityError("UNAVAILABLE");
+      return await request(async () => {
+        const retired = await transitionAccess(
+          db,
+          null,
+          "",
+          Date.now(),
+          false,
+          gate?.generation ?? null,
+        );
+        if (!retired) throw new IdentityError("UNAVAILABLE");
+      });
+    } finally {
+      db.close();
+    }
+  });
 }
 
-export function startIdentity(
+export async function startIdentity(
   provider: PrimaryProof,
   request: Parameters<PrimaryProof>[0],
   returnTo?: string,
 ) {
-  return withSessionLock(async () => {
-    await closeCurrentTrainingGate();
+  // Provider interaction can wait for the person. Keep it outside the session lock.
+  const proof = await provider(request);
+  return withTrainingGate(async (retire) => {
     await identityRequest("/auth/login/start", {
       returnTo: safeDestination(returnTo) ?? "/training",
     });
-    const proof = await provider(request);
+    if (request.method === "GOOGLE") await retire();
     return identityRequest<LoginReply>("/auth/login/exchange", {
       method: request.method,
       proof,
@@ -57,12 +72,16 @@ export function verifyIdentity(
   challengeId: string,
   code: string,
 ) {
-  return withSessionLock(async () => {
-    if (step === "SIGN_IN_CODE") await closeCurrentTrainingGate();
-    return identityRequest<LoginReply>(
-      step === "SIGN_IN_CODE" ? "/auth/login/verify" : "/auth/signup/verify",
-      { challengeId, code },
+  if (step === "VERIFY_EMAIL")
+    return withSessionLock(() =>
+      identityRequest<LoginReply>("/auth/signup/verify", { challengeId, code }),
     );
+  return withTrainingGate(async (retire) => {
+    await retire();
+    return identityRequest<LoginReply>("/auth/login/verify", {
+      challengeId,
+      code,
+    });
   });
 }
 
@@ -77,8 +96,8 @@ export function completeIdentity(fields: {
   displayName: string;
   ageConfirmed: boolean;
 }) {
-  return withSessionLock(async () => {
-    await closeCurrentTrainingGate();
+  return withTrainingGate(async (retire) => {
+    await retire();
     return identityRequest<LoginReply>("/auth/signup/complete", fields);
   });
 }

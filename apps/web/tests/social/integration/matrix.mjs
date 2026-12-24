@@ -602,7 +602,10 @@ await scenario("social-01-offline-draft", async (seen) => {
   await context.setOffline(false);
   const field = direct.getByRole("textbox", { name: "Caption" });
   await field.waitFor({ timeout: 20_000 });
-  assert.equal(await direct.getByText("3×3 · Timer").count(), 1);
+  // The solve is read after the caption field is there.
+  const solve = direct.getByText("3×3 · Timer");
+  await solve.first().waitFor();
+  assert.equal(await solve.count(), 1);
   await field.fill(text);
   await direct.getByText("Draft saved on this device").waitFor();
   // Another drop hides it at once, and the text is kept.
@@ -2320,7 +2323,7 @@ const contains = ({ text, selector }) =>
  * `resume` returns what its document held in the task that continued and in
  * the first animation callback after it.
  */
-async function pauseTab(page, sentinel) {
+async function pauseTab(page, sentinel, { idle = false } = {}) {
   await page.bringToFront();
   const debug = await page.context().newCDPSession(page);
   await debug.send("Debugger.enable");
@@ -2328,8 +2331,18 @@ async function pauseTab(page, sentinel) {
     debug.once("Debugger.paused", resolve),
   );
   const samples = page.evaluate(
-    ([sentinel, source]) => {
+    async ([sentinel, source, idle]) => {
       const contains = new Function("return " + source)();
+      // Stopped during its own check, the tab also keeps the session lock. The
+      // sign-in then gives up at that lock, which has a scenario of its own.
+      const checking = async () => {
+        const { held, pending } = await navigator.locks.query();
+        return [...held, ...pending].some(
+          ({ name }) => name === "cubecore-identity-session",
+        );
+      };
+      while (idle && (await checking()))
+        await new Promise((resolve) => setTimeout(resolve, 20));
       // eslint-disable-next-line no-debugger
       debugger;
       const task = contains(sentinel);
@@ -2339,7 +2352,7 @@ async function pauseTab(page, sentinel) {
         ),
       );
     },
-    [sentinel, contains.toString()],
+    [sentinel, contains.toString(), idle],
   );
   // A failed scenario closes the page while it is still stopped.
   samples.catch(() => {});
@@ -2353,6 +2366,15 @@ async function pauseTab(page, sentinel) {
       return result;
     },
   };
+}
+
+/** How many private views the browser still counts as open. */
+function openViews(page) {
+  return page.evaluate(async () => {
+    const { held } = await navigator.locks.query();
+    return held.filter(({ name }) => name.startsWith("cubecore-open-view-v1:"))
+      .length;
+  });
 }
 
 /** Whose session the browser has, asked from a page that opens nothing. */
@@ -2413,7 +2435,7 @@ for (const [name, { path, sentinel, prepare }] of Object.entries(pausedViews))
     context.on("request", (request) => {
       if (request.url().endsWith("/auth/login/exchange")) issuing++;
     });
-    const stopped = await pauseTab(tab, sentinel);
+    const stopped = await pauseTab(tab, sentinel, { idle: true });
     const started = Date.now();
     await login.getByRole("button", { name: "Google", exact: true }).click();
     await login.getByText(refusal).waitFor({ timeout: 10_000 });
@@ -2434,8 +2456,12 @@ for (const [name, { path, sentinel, prepare }] of Object.entries(pausedViews))
     await stopped.resume();
     await settle(async () => assert.equal(await visible(tab, sentinel), false));
 
+    // It confirms with its next frame. Stopped before that, it would still
+    // count as open, and the retry would be refused again.
+    await settle(async () => assert.equal(await openViews(login), 0));
+
     // Closed and stopped again. This time the switch completes meanwhile.
-    const again = await pauseTab(tab, sentinel);
+    const again = await pauseTab(tab, sentinel, { idle: true });
     await googleSignIn(login);
     seen.sessionAfterRetry = await sessionOwner(login, a, b);
     assert.equal(seen.sessionAfterRetry, "b");
@@ -3472,7 +3498,9 @@ for (const old of ["none", "locks"])
       }
 
       const stopped =
-        state === "stopped" ? await pauseTab(tab.page, { text }) : null;
+        state === "stopped"
+          ? await pauseTab(tab.page, { text }, { idle: true })
+          : null;
       const started = Date.now();
       await press();
       await login.getByText(refusal).waitFor({ timeout: 10_000 });

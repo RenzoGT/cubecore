@@ -211,7 +211,7 @@ export function HeldDrafts({
   const waiting = attempt !== null && result === null;
   return (
     <main className="si-local" ref={main} tabIndex={-1}>
-      <div className="si-drafts">
+      <div className="si-drafts si-held">
         <button
           type="button"
           className="si-back"
@@ -220,9 +220,11 @@ export function HeldDrafts({
         >
           <Icon name="back" />
         </button>
+        <h1 className="si-held-title">{copy.drafts}</h1>
         {!waiting && (
           <Notice
-            tone="info"
+            live
+            tone={result === "failed" ? "error" : "info"}
             title={
               result === "saved"
                 ? copy.heldSavedTitle

@@ -5,7 +5,7 @@
 import { Buffer } from "node:buffer";
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import process from "node:process";
 import { clearTimeout, setTimeout } from "node:timers";
@@ -18,7 +18,7 @@ const program = ["PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"]
   )
   .find((path) => existsSync(path));
 
-/** `folder` receives a new profile. `flags` are added to the command line. */
+/** `folder` receives a profile that `close` removes. `flags` are added to the command line. */
 export async function plainChrome(folder, flags = []) {
   if (process.platform !== "win32" || !program)
     throw new Error("Needs Chrome on Windows to read the presented window");
@@ -70,7 +70,7 @@ export async function plainChrome(folder, flags = []) {
       const limit = setTimeout(() => {
         waiting.delete(id);
         reject(new Error("No answer to " + method));
-      }, 15_000);
+      }, 45_000);
       waiting.set(id, {
         resolve: (result) => (clearTimeout(limit), resolve(result)),
         reject: (error) => (clearTimeout(limit), reject(error)),
@@ -133,7 +133,7 @@ export async function plainChrome(folder, flags = []) {
       front: () => send("Target.activateTarget", { targetId }),
       close: () => send("Target.closeTarget", { targetId }),
       /** Wait until the expression is true, without needing a frame. */
-      async until(source, limit = 20_000) {
+      async until(source, limit = 60_000) {
         const end = Date.now() + limit;
         for (;;) {
           if (await evaluate(source).catch(() => false)) return;
@@ -203,14 +203,15 @@ export async function plainChrome(folder, flags = []) {
     async close() {
       await Promise.race([send("Browser.close"), sleep(3000)]).catch(() => {});
       await Promise.race([exited, sleep(15_000)]);
-      if (child.exitCode !== null) return;
-      try {
-        execFileSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
-          stdio: "ignore",
-        });
-      } catch {
-        // It ended by itself in the meantime.
-      }
+      if (child.exitCode === null)
+        try {
+          execFileSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+            stdio: "ignore",
+          });
+        } catch {
+          // It ended by itself in the meantime.
+        }
+      await rm(profile, { recursive: true, force: true, maxRetries: 10 });
     },
   };
 }

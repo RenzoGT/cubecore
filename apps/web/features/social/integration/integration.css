@@ -144,6 +144,28 @@
   outline: none;
 }
 
+/* The notice in place of a draft, under the title and Back of the list. */
+.si-held {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: max(var(--space-16), env(safe-area-inset-top))
+    max(var(--gutter), env(safe-area-inset-right)) var(--space-24)
+    max(var(--gutter), env(safe-area-inset-left));
+}
+
+.si-held-title {
+  display: grid;
+  place-items: center;
+  min-block-size: var(--target-min);
+  margin: 0;
+  padding-inline: var(--target-min);
+  color: var(--ink);
+  font: var(--type-subtitle);
+  letter-spacing: var(--tracking-subtitle);
+  text-align: center;
+}
+
 .si-online {
   display: flex;
   flex-wrap: wrap;

@@ -1,6 +1,6 @@
 # WEB4-INT · Social integration
 
-Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verified identity and connects them to the Timer. R1 answers the review at `e8cccbc`. R2 fixes the connection reset that the coordinator found on Windows, and its media correction was accepted. R3 fixes the Drafts finding that kept R2 on hold, and its connectivity correction was accepted. R4 fixes the account boundary that kept R3 on hold, and its retest kept the hold for the transitions it had not shown. R5 covers every client transition and fixes one more case. One synthetic state stays **unmet** and depends on the shared session contract, so R5 does not declare the P1 resolved. This record does not declare G2 complete.
+Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verified identity and connects them to the Timer. R1 answers the review at `e8cccbc`. R2 fixes the connection reset that the coordinator found on Windows, and its media correction was accepted. R3 fixes the Drafts finding that kept R2 on hold, and its connectivity correction was accepted. R4 fixes the account boundary that kept R3 on hold, and its retest kept the hold for the transitions it had not shown. R5 covers every client transition and fixes one more case. One synthetic state stays **unmet** and depends on the shared session contract, so R5 does not declare the P1 resolved. R6 closes private views before an account change. R7 proves that closure before a session is issued, and hides drafts until the account is confirmed online. This record does not declare G2 complete.
 
 | Item                    | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -12,6 +12,126 @@ Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verifi
 | Combination tested      | The same code with main `f0aca83259307758ca22a7bf52a93de529a10227`, merged without conflicts in a disposable copy, tree `d1ace325f277bd241e3f77933e97d7e23a119959`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Contracts               | be4-posts-1, be3-training-2, BE2 session contract, unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Accepted modules        | No change under `features/social/{data,feed,composer,community}`, `packages`, `services` or `docs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+## R7 · Closure proven before a session is issued, drafts hidden until confirmed
+
+**Held candidate for review. It claims no G2 and does not accept itself.** Sign-in stays disabled in production: the deployed page has no provider.
+
+| Item            | Value                                                                                                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Answers         | [R6 review](https://github.com/RenzoGT/cubecore/blob/c0983c7/docs/harness/reviews/herdr-11-review.md), both P1 and the P2, under the rules at `e846554`                       |
+| Decisions       | Private drafts stay hidden until the account is confirmed online, in the Timer too (Renzo). The timing of I1a to I1c replaces R5's closure at the password step (coordinator) |
+| Branch and base | `fix/social-integration-r6` on `e24a8b1`, tree `7f89f74`, which is #104 with 10b at `75d77e5`                                                                                 |
+| Raw results     | [r7-matrix.json](data/r7-matrix.json), every run, failures included                                                                                                           |
+
+### What changed
+
+**One way to issue a session.** `issueSession` in `web2/identity-flow.ts` sends all three requests that can issue one. In order:
+
+1. The person finishes typing, or the provider answers. A stays open and keeps offline training.
+2. The session lock, 5 s at most. If it is not free, nothing has changed and the page says that another tab is using the session.
+3. A pending sign-out finishes first.
+4. The device permission closes. From here 2 s cover everything up to the request.
+5. Every private view confirms that it closed, and every open document must be of this version.
+6. The request leaves while the gate write lock is held, only if the permission is still the one closed in step 4, no sign-out was stored, nobody cancelled and the time has not passed.
+
+After step 4 the permission stays closed whatever happens. Any failure then also says: "Offline training is now off on this device. Your solves and drafts are kept. Sign in, then enable offline training again."
+
+**A view closes when it cannot be seen.** Removing the content was not enough. Chrome keeps the last frame of a background tab and shows it when the tab returns, until the page draws. With R6's release rule A's content came back for about 580 ms in a busy tab, after B's session was issued. A view now confirms only after a new frame. A background tab draws none, so it reloads, and its claim ends with the old document.
+
+**Other versions.** An older document holds no lock, so its absence proves nothing. Every page of this version now holds a lock for itself. A small worker, `/session-documents.js`, counts the open documents, and any document without that lock refuses the sign-in. This adds to the closure of each view and does not replace it.
+
+**Account found by a check.** When the server names another member, the Timer closes A's permission and waits for A's views before it opens B's.
+
+**Drafts.** Social pages and the Timer show drafts only after an online answer named the same member. Losing the connection hides them at once, and a new answer brings them back without a click. Offline, Share still saves one draft for the solve and says so without opening it. Solves and offline training are unchanged. The server no longer reads the session to name a page's member, so `session-member.ts` is gone.
+
+### Findings
+
+| Finding                  | Result                                                                                                                                                                                                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| P1, unresolved owner     | `timer-unresolved-owner` and `drafts-unresolved-owner`: 0 insertions while the answer is pending, after it is lost and after B is confirmed. Training stays open for the enrolled member, by decision                                                                                                              |
+| P1, fence at the request | `issuing-boundary.test.mjs`: a sign-out stored while the views close stops the request, 0 sent, and is finished. A sign-out during the request wins and revokes the new session                                                                                                                                    |
+| P1, first presentation   | `account-switch-first-presentation`, below                                                                                                                                                                                                                                                                         |
+| P1, older versions       | `mixed-versions-none` (`762b7fa`, no locks) and `mixed-versions-locks` (R6 with 10b): a real older build stays open while this one is deployed. Refused with 0 issuing requests while its tab runs or is stopped, and also after that tab has closed its own content. The switch succeeds once the tab is reloaded |
+| P2, session lock         | `account-switch-paused-session-lock`: refused after 5.5 s with 0 requests, and A keeps offline training                                                                                                                                                                                                            |
+| P2, notice               | `account-switch-refused-after-retirement`: a wrong code and a taken username show the reason and the notice. Offline stays locked until A enables it again, with the solve and the draft kept                                                                                                                      |
+
+### First presentation
+
+The other scenarios run in a test driver that makes every tab report `visible`. This one starts plain Chrome, so the tab is really `hidden`, and another process reads the window about every 13 ms. The page turns magenta while A's content is in its document. "Busy" stops it from drawing for 600 ms after its return.
+
+| Case                                                    | R6 release rule on an interim R7 build | R7                                                            |
+| ------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------- |
+| Control: a view that is open                            | Seen                                   | Seen                                                          |
+| Control: content removed in the background, busy return | Seen for about 600 ms                  | Seen for about 600 ms                                         |
+| Drafts and Timer in the background, quick return        | Not seen (Drafts)                      | Not seen                                                      |
+| Drafts and Timer in the background, busy return         | **Seen for 577 ms** (Drafts)           | Not seen                                                      |
+| Stopped in the background: refused, then retried        | Not reached                            | Not seen                                                      |
+| Back to `/drafts` and `/training`                       | Not reached                            | Not seen. Chrome loaded the page again and did not restore it |
+
+A frame shorter than the longest interval between two samples, 15 to 18 ms in the last run, could be missed. The busy case exists for that reason.
+
+### Changed expectations
+
+R6's results stay in [r6-matrix.json](data/r6-matrix.json).
+
+| Scenario                                                                                                                                                                     | R5 and R6                                                 | R7                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `drafts-renewal-opens-offline`, now `drafts-renewal-stays-closed`                                                                                                            | A's list opens offline right after a renewal. Unmet in R6 | 0 insertions after the renewal, and the list returns after reconnecting. It contradicted `drafts-unresolved-owner`                                                                     |
+| `timer-unresolved-owner`                                                                                                                                                     | 0 insertions. Unmet in R6 with 1                          | The same 0, now met                                                                                                                                                                    |
+| `account-switch-race`, password step                                                                                                                                         | A closes when the password is sent                        | A stays open and signed in until the code. At the code: permission closed, tab closed first, 0 insertions after it                                                                     |
+| `account-switch-sign-in`                                                                                                                                                     | Closure at the start recorded only                        | A must stay open until the last step, then close before the request                                                                                                                    |
+| `account-switch-paused-session-lock`                                                                                                                                         | A message within 10 s. Unmet in R6                        | A refusal between 4.9 and 7 s, then a successful retry                                                                                                                                 |
+| `social-01-offline-draft`                                                                                                                                                    | The draft opens and is edited offline                     | Saved once and hidden offline, also after a cold start and by its address. Opens after reconnecting, and publishes once, explicitly                                                    |
+| `social-01-access-changes`                                                                                                                                                   | An open offline draft closes                              | An open online draft and the offline notice both close                                                                                                                                 |
+| `drafts-back`, `drafts-lost-connection`, `drafts-late-answers`, `drafts-access-fences`, `account-switch-after-close`, `account-switch-return`, `session-ended-between-reads` | Drafts visible offline for A                              | Closed offline, open after reconnecting                                                                                                                                                |
+| `account-switch-paused-*`                                                                                                                                                    | Any moment                                                | Stopped while the tab is not in its own check. Stopped during one, it also keeps the session lock and the refusal is the other one. That was R6's unexplained failure of `-attachment` |
+| `media-proxy.test.mjs`, 2 tests                                                                                                                                              | A page names its session's member                         | Replaced by one: a social page asks the API nothing and passes no cookie on                                                                                                            |
+
+![Draft saved offline, drafts hidden, and the same draft after the account was confirmed](screens/r7-hidden-drafts.webp)
+
+### Checks
+
+All on the last build of this tree, unless a row says otherwise.
+
+| Check                                                                                                                        | Result                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Matrix, one complete run, fresh databases                                                                                    | **38 of 38 scenarios**                                                                                                                                                                                                                                 |
+| F1, F2 and F4 of the [10b review](https://github.com/RenzoGT/cubecore/blob/06bb48c/docs/harness/reviews/herdr-10b-review.md) | Pass, now in `offline-logout.test.mjs`. F1: three closures at the moment "locked" appears, each with an offline restart. F2: a failed write, then the retry. F4: a silent gate change at the subscription, 0 Timer pads, with a control that shows one |
+| `offline-logout.test.mjs`, `issuing-boundary.test.mjs`                                                                       | 9, 11 passed                                                                                                                                                                                                                                           |
+| `ui.mjs`                                                                                                                     | 512 checks, no finding, [r7-ui.json](data/r7-ui.json)                                                                                                                                                                                                  |
+| `login-preferences`, WEB2-UI, `media-proxy`                                                                                  | 33, 9, 17 passed                                                                                                                                                                                                                                       |
+| Motion                                                                                                                       | 10 units and 23 browser tests passed. Two of the browser tests first failed because my setup gave them a port in use, and passed when run again                                                                                                        |
+| BE2 browser on a read-only build of this tree                                                                                | 2 passed                                                                                                                                                                                                                                               |
+| Timer browser, WEB2, WEB1, post drafts twice                                                                                 | 7, 12, 6, 5 and 5 passed, on the build before the last one. The only application change since is the layout of the hidden-drafts notice                                                                                                                |
+| Integration units, `test:training`                                                                                           | 14, 59 passed                                                                                                                                                                                                                                          |
+| `check:specs`, `test:harness`, `lint`, `check-types`                                                                         | exit 0                                                                                                                                                                                                                                                 |
+| Inventory test at `e846554`                                                                                                  | Fails on one line, as expected: `identity-flow.ts /auth/logout` is still listed. Sign-out is now sent only from `training-session.ts`. The list belongs to its owner                                                                                   |
+
+`pnpm verify` was not run as one command. Its API tests and the Go tests were not run: nothing changed there.
+
+**Failures on the way, all in the raw results.** Runs `mv1` to `fp5` failed on the new test code. `paused-attachment` failed three times: twice stopped during its own check, once stopped again before it had confirmed. Each time the sign-in was refused with nothing sent. `busy-and-restored` met the limit of 20 sign-ins per database once, from how the runs were grouped. `social-01-offline-draft` once counted the solve before it had loaded. `first-presentation` failed twice in its setup, on a page that opened too slowly. Thirty-seven more openings of that page all finished, while the disk stalled for up to 2.6 s.
+
+To repeat: `mixed-versions-*` needs older builds behind `deploy-proxy.mjs` and `CUBECORE_TEST_DEPLOY`. `account-switch-first-presentation` needs Chrome on Windows. Without them these scenarios fail, they are not skipped.
+
+### Limits
+
+- **Sign-in must stay disabled until older versions are gone.** This version refuses while an older page is open. An older page that signs in by itself makes no such check.
+- A provider redirect or SDK that sets the session cookies by itself skips this boundary and must stay disabled.
+- When a check finds another member without a sign-in here, it waits for views that hold a lock. It does not count older documents.
+- Signing in needs Web Locks and a service worker. Where the browser blocks them it is refused, and offline training stays on.
+- After a sign-out alone, a busy background tab can still show its last frame when it returns. The next sign-in waits for that tab.
+- With B's cookies put in place by hand, the Timer still opens A's solves offline. That is the enrolled offline training kept by decision. No drafts are shown.
+- Views of the same member from before a new sign-in do not block it.
+- Chrome did not restore any page from its page cache, so a real restore stays unproven. The synthetic events remain as a control.
+- A stop by the debugger is not a suspension by the system. Safari, Firefox, phones, screen readers and real providers were not tested.
+
+### For other owners
+
+- Inventory at `e846554`: remove `identity-flow.ts /auth/logout`.
+- 10b's files changed here on the coordinator's instruction: `identity-flow.ts`, `database.ts`, `browser-access.ts`, `training-session.ts` and `offline-logout.test.mjs`. Its six tests pass. One expects the code `NETWORK` instead of the browser's own message, because a failure after the permission closed now has a code.
+
+**Rollback:** keep sign-in disabled, then revert the R7 commits. There is no storage, API or cookie change. Drafts, solves and pending sign-outs stay. Drafts show offline again, and the two P1 and the P2 are open again. The unused worker at `/session-documents/` controls no page and can stay registered.
 
 ## R6 · No account change while a tab still shows the last one
 
@@ -65,7 +185,7 @@ The full matrix has 34 scenarios on this head: 29 passed in every run, 2 failed 
 | `drafts-renewal-opens-offline`, **unmet**: the list stays closed       | This is R5's own expectation, kept unchanged. It asks a social page to open for A with the same information that the control above requires to keep closed. `762b7fa` passes it. A sees these drafts in the Timer offline, or here after reconnecting |
 | `account-switch-paused-session-lock`, **unmet**: no message after 10 s | A stopped tab that also owns the session lock makes the sign-in wait without a limit. Nothing is sent, so nothing leaks. The limit belongs to `identity-flow.ts`, owned by 10b                                                                        |
 | `account-switch-paused-attachment`, 1 failure in 2 runs on this head   | The sign-in form stayed disabled for 10 s instead of refusing. It fits the row above, but that was not confirmed                                                                                                                                      |
-| `drafts-product-switch`, 1 failure in 2 runs on this head              | B's return to A was refused although A's earlier tabs were closed. Twenty more returns with traces did not repeat it. Cause unknown. The refusal is safe, but a person may have to try again                                                         |
+| `drafts-product-switch`, 1 failure in 2 runs on this head              | B's return to A was refused although A's earlier tabs were closed. Twenty more returns with traces did not repeat it. Cause unknown. The refusal is safe, but a person may have to try again                                                          |
 | `web1.test.mjs`, 5 of 6                                                | "keyboard tabs and confirmation…" timed out waiting for the gallery's demo video to play. This branch does not change the gallery. It ran beside other suites and was not repeated or compared with the base                                          |
 
 ### Changed expectations since R5
@@ -362,6 +482,8 @@ Rollback: revert `ff6986f`. Uploads that succeed do not change. A refused upload
 
 ### SOCIAL-01
 
+**This is the R1 to R6 behavior.** Since [R7](#r7--closure-proven-before-a-session-is-issued-drafts-hidden-until-confirmed) steps 2 and 3 save the draft offline without showing it. It opens at step 4, once the account is confirmed.
+
 `social-01-offline-draft` starts with the Timer enrolled, a cold offline start and no earlier draft:
 
 1. Solve and save. The scenario fails when Share is missing. It fails that way on `133fc9e`.
@@ -383,7 +505,7 @@ The service worker answers only `/training`, so the views live in its fragment: 
 - `features/social/integration` holds the account scope, typed adapters without casts, the change bus, the server clock, strict route parsing, localized shell copy and the slots between modules. There is no second sign-in, global viewer cache or sample data.
 - On session loss, the scope emits the session event, aborts requests, closes the bus, disposes interactions and then the clock, all in the same call and before React receives new props.
 - `/media/upload`, `/media/view` and `/server-clock` are route handlers that call the API origin fixed at build time. No other media path is served. Social routes send `private, no-store` and `no-referrer`. Without a BE2 session cookie they redirect to sign-in. Only a canonical post or profile is kept as the return destination.
-- The Timer offers Share after a save, and still does after a penalty edit. It is hidden during inspection and solving and for a deleted attempt. Offline it opens a local draft. Nothing is added to the recording path.
+- The Timer offers Share after a save, and still does after a penalty edit. It is hidden during inspection and solving and for a deleted attempt. Offline it saves a local draft without showing it (R7). Nothing is added to the recording path.
 
 ## Try it on a loopback machine
 
@@ -556,10 +678,10 @@ G2 stays pending on these limits, on the items above and on the lesson-to-practi
 - Live identity providers, object storage and real network conditions. Latency was emulated.
 - Social routes other than drafts offline. They have no offline shell.
 - The deployed sign-in page with a real provider. It has none yet, so the return was tested with a synthetic one.
-- The R5 acceptance and interface matrices on Windows. The R6 ones ran only there.
+- The R5 acceptance and interface matrices on Windows. The R6 and R7 ones ran only there.
 
 Versions: Node 24.24.0, pnpm 9.11.0, Go 1.27.5, PostgreSQL 17.12 (`postgres:17-alpine`), Playwright 1.63.0 with Chromium 159.0.8154.112, esbuild 0.25.12, axe-core 4.11.1, Linux x64.
 
 ## Rollback
 
-To undo a single round, see the end of R6, R5, R4, R3 and R2. Reverting the R1 commits restores the reviewed head, including the URL in proxy diagnostics. Drafts made offline stay in the same store and open at `/drafts`. To remove the integration, close the entry points first: remove `share` and the Home link from `training-app.tsx`, then the `app/(social)` pages. The catch-all route sends those addresses to sign-in again. Do not delete IndexedDB: drafts and pending publications live there and the Timer uses the same database. Published posts are not affected.
+To undo a single round, see the end of R7, R6, R5, R4, R3 and R2. Reverting the R1 commits restores the reviewed head, including the URL in proxy diagnostics. Drafts made offline stay in the same store and open at `/drafts`. To remove the integration, close the entry points first: remove `share` and the Home link from `training-app.tsx`, then the `app/(social)` pages. The catch-all route sends those addresses to sign-in again. Do not delete IndexedDB: drafts and pending publications live there and the Timer uses the same database. Published posts are not affected.

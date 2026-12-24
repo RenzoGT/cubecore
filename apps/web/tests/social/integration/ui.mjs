@@ -205,8 +205,8 @@ for (const locale of ["pt-BR", "en"])
       await cover(route, ready, atlas);
     }
 
-    // SOCIAL-01 screens: the cached Timer offline and its private drafts,
-    // then the same draft after the connection returns.
+    // SOCIAL-01 screens: the cached Timer offline, a solve saved as a draft
+    // that stays hidden, then the same draft once the account is confirmed.
     const button = (name) => page.getByRole("button", { name, exact: true });
     await page.goto(app + "/training");
     await button(
@@ -223,10 +223,13 @@ for (const locale of ["pt-BR", "en"])
     await share.waitFor();
     await cover("offline-timer", "[data-timer-pad]", "T01");
     await share.click();
-    await cover("offline-draft", ".si-local textarea", "C01");
+    await page.waitForFunction(() => location.hash.startsWith("#draft/"));
+    const draft = page.url();
+    await cover("offline-draft-saved", ".si-held .cc-notice", "C01");
     await page.goto(app + "/training#drafts");
-    await cover("offline-drafts", ".si-local li", "C19");
-    await page.locator(".si-local li button").first().click();
+    await cover("offline-drafts-hidden", ".si-held .cc-notice", "C19");
+    await page.goto(draft);
+    await page.locator(".si-held .cc-notice").waitFor();
     await value.setOffline(false);
     await cover("offline-draft-reconnected", ".si-online button", "C01");
     await value.close();

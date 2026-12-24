@@ -8,13 +8,13 @@ import (
 )
 
 const (
-	ExportFormatVersion = "2.0.2"
+	ExportFormatVersion = "v2.0.2"
 	WCAFormatURL        = "https://www.worldcubeassociation.org/export/results"
 	CoverageFixture     = "synthetic_fixture"
 )
 
 // SnapshotInfo describes an import, including the upstream-format date carried
-// by the fixture and the separate local time of successful publication.
+// by the fixture and the caller's clock reading for the publishing attempt.
 type SnapshotInfo struct {
 	SourceURL     string
 	Coverage      string

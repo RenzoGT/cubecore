@@ -1,4 +1,4 @@
-id	pos	best	average	competition_id	round_type_id	event_id	person_name	person_id	format_id	regional_single_record	regional_average_record	country_id
+id	pos	best	average	competition_id	round_type_id	event_id	person_name	person_id	format_id	regional_single_record	regional_average_record	person_country_id
 1	1	842	900	FIXTURE-OPEN	f	333	Fictional competitor A	FIXTURE-A	a	NULL	NULL	ZZ
 2	2	842	-1	FIXTURE-OPEN	f	333	Fictional competitor B	FIXTURE-B	a	NULL	NULL	ZZ
 3	1	842	0	FIXTURE-OPEN	1	333	Fictional competitor A	FIXTURE-A	3	NULL	NULL	ZZ

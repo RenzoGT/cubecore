@@ -13,7 +13,7 @@ import (
 	"unicode/utf8"
 )
 
-func readSnapshot(ctx context.Context, files map[string]*zip.File, info SnapshotInfo) (Snapshot, error) {
+func readSnapshot(ctx context.Context, files map[string]*zip.File, info SnapshotInfo, expected FixtureCounts) (Snapshot, error) {
 	snapshot := Snapshot{Info: info}
 	eventFormats := make(map[string]EventFormat)
 	err := readTable(ctx, files[eventsFile], []string{"id", "name", "format"}, func(fields []string) error {
@@ -110,16 +110,21 @@ func readSnapshot(ctx context.Context, files map[string]*zip.File, info Snapshot
 		return Snapshot{}, err
 	}
 
+	actual := FixtureCounts{Events: len(snapshot.Events), Results: len(snapshot.Results)}
 	for _, result := range snapshot.Results {
 		if len(result.Attempts) == 0 {
 			return Snapshot{}, errors.New("fixture result has no attempt rows")
 		}
+		actual.Attempts += len(result.Attempts)
 		slices.SortFunc(result.Attempts, func(a, b Attempt) int { return int(a.Number) - int(b.Number) })
 		for i := 1; i < len(result.Attempts); i++ {
 			if result.Attempts[i].Number == result.Attempts[i-1].Number {
 				return Snapshot{}, errors.New("duplicate attempt number for result")
 			}
 		}
+	}
+	if actual != expected {
+		return Snapshot{}, fmt.Errorf("%w: got %+v, expected %+v", ErrFixtureCounts, actual, expected)
 	}
 	return snapshot, nil
 }
@@ -133,7 +138,7 @@ func parseValue(field string, format EventFormat, average bool) (Value, error) {
 }
 
 func validKey(value string) bool {
-	if len(value) == 0 || len(value) > 64 {
+	if len(value) == 0 || len(value) > 64 || value == "NULL" {
 		return false
 	}
 	for _, c := range value {

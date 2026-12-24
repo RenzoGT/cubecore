@@ -30,6 +30,7 @@ const (
 var (
 	ErrLimit              = errors.New("WCA fixture limit exceeded")
 	ErrUnsupportedVersion = errors.New("unsupported WCA export format")
+	ErrFixtureCounts      = errors.New("WCA fixture row counts do not match expectations")
 	ErrOlderSnapshot      = errors.New("WCA fixture is older than the active snapshot")
 	ErrConflictingDate    = errors.New("different WCA fixtures have the same export date")
 )
@@ -37,6 +38,14 @@ var (
 type Publication struct {
 	Active  SnapshotInfo
 	Changed bool
+}
+
+// FixtureCounts specifies the exact data row totals for a synthetic fixture.
+// The caller must obtain these totals independently of the ZIP being validated.
+type FixtureCounts struct {
+	Events   int
+	Results  int
+	Attempts int
 }
 
 // Store atomically stages and activates a complete fixture snapshot. Compare
@@ -52,8 +61,9 @@ type Store interface {
 
 // ImportFixture accepts a bounded ZIP built for this fixture profile. Its
 // provenance is synthetic even if its shape matches the public WCA export.
+// Publication requires the archive to match the caller's trusted row counts.
 // importedAt is a caller-supplied clock reading for this import attempt.
-func ImportFixture(ctx context.Context, input io.Reader, store Store, importedAt time.Time) (Publication, error) {
+func ImportFixture(ctx context.Context, input io.Reader, expected FixtureCounts, store Store, importedAt time.Time) (Publication, error) {
 	if err := ctx.Err(); err != nil {
 		return Publication{}, err
 	}
@@ -74,7 +84,7 @@ func ImportFixture(ctx context.Context, input io.Reader, store Store, importedAt
 		return Publication{}, err
 	}
 	info.Digest = sha256.Sum256(archive)
-	snapshot, err := readSnapshot(ctx, files, info)
+	snapshot, err := readSnapshot(ctx, files, info, expected)
 	if err != nil {
 		return Publication{}, err
 	}

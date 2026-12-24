@@ -6,7 +6,7 @@
 
 | Revision | Verdict |
 | --- | --- |
-| Head `75d77e55d486cf92923ed237ed5503e193447a98`, tree `c62c616846cccbb2e29f059d3b2c404d196f6f2b` | Accepted within the assigned scope. No regression against the base was found |
+| Head `75d77e55d486cf92923ed237ed5503e193447a98`, tree `c62c616846cccbb2e29f059d3b2c404d196f6f2b` | Accepted within the assigned scope. No blocking regression against the base. F6 and F7 are minor changes it introduced |
 | Combined with base `f8316be6cbeb3c932c2150735a961a1407b70810` | Same verdict. The head is one commit on the base. A real merge in a disposable clone gave the identical tree, so checks ran once |
 | #77 R1 and AUTH-07 as a whole | **Open** until F1 and F2 are corrected in `training-app.tsx` and retested |
 | Combination with task 11 | Not reviewed here. Its owner and reviewer verify the correction and the composition |

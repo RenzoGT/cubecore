@@ -40,7 +40,7 @@ before(async () => {
     write: false,
   });
   probe = outputFiles[0].text;
-  app = await nextServer(45210);
+  app = await nextServer();
   route = app.url + "/training";
 });
 
@@ -542,7 +542,7 @@ test(
                 ageConfirmed: true,
               });
             }, google),
-            /Failed to fetch/u,
+            /NETWORK/u,
           );
           await context.setOffline(true);
           const reopened = await context.newPage();
@@ -607,6 +607,178 @@ test(
         }),
         true,
       );
+    } finally {
+      await browser.close();
+    }
+  },
+);
+
+// Review #98 F1: the confirmation used to come before the stored gate.
+test(
+  "F1: closing the tab as soon as it says locked keeps the device locked",
+  { timeout: 60_000 },
+  async () => {
+    for (let round = 0; round < 3; round++) {
+      const profile = await mkdtemp(join(tmpdir(), "cubecore-logout-f1-"));
+      let context;
+      try {
+        context = await chromium.launchPersistentContext(profile, chrome);
+        await syntheticIdentity(context);
+        const page = context.pages()[0];
+        await page.goto(route);
+        await enroll(page);
+        await saveSolve(page);
+        const seen = page.waitForFunction(() =>
+          window.document.body.innerText.includes("Training locked"),
+        );
+        await page.getByRole("button", { name: "Sign out" }).click();
+        await seen;
+        await page.close();
+        await context.close();
+
+        context = await chromium.launchPersistentContext(profile, {
+          ...chrome,
+          offline: true,
+        });
+        const restarted = context.pages()[0];
+        await restarted.goto(route);
+        await locked(restarted).or(ready(restarted)).waitFor();
+        assert.equal(await locked(restarted).isVisible(), true);
+        assert.equal(await solves(restarted).count(), 0);
+        assert.equal(await restarted.locator("[data-timer-pad]").count(), 0);
+      } finally {
+        await context?.close();
+        await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+      }
+    }
+  },
+);
+
+// Review #98 F2: a failed local write is not a completed sign-out.
+test(
+  "F2: a failed local write says so and locks only after the retry",
+  { timeout: 30_000 },
+  async () => {
+    const browser = await chromium.launch({
+      channel: chrome.channel,
+      args: chrome.args,
+    });
+    try {
+      const context = await browser.newContext(chrome);
+      const identity = await syntheticIdentity(context);
+      const page = await context.newPage();
+      await page.goto(route);
+      await enroll(page);
+      await saveSolve(page);
+      await openProbe(page);
+      await page.evaluate(() => {
+        const { put } = window.IDBObjectStore.prototype;
+        window.restorePut = () => (window.IDBObjectStore.prototype.put = put);
+        window.IDBObjectStore.prototype.put = function (...values) {
+          if (this.name === "gate") throw new Error("synthetic write failure");
+          return put.apply(this, values);
+        };
+      });
+      await page.getByRole("button", { name: "Sign out" }).click();
+      await page.getByText(/Could not sign out on this device/u).waitFor();
+      assert.equal(await locked(page).count(), 0);
+      assert.equal(await solves(page).count(), 0);
+      assert.equal(await page.locator("[data-timer-pad]").count(), 0);
+      assert.equal((await gate(page)).member, memberA);
+      assert.equal(identity.logouts(), 0);
+
+      await page.evaluate(() => window.restorePut());
+      await page.getByRole("button", { name: "Try again" }).click();
+      await page.waitForURL(/\/login/u);
+      assert.equal(identity.logouts(), 1);
+      await context.setOffline(true);
+      const cold = await context.newPage();
+      await cold.goto(route);
+      await locked(cold).waitFor();
+      assert.equal(await solves(cold).count(), 0);
+    } finally {
+      await browser.close();
+    }
+  },
+);
+
+// Review #98 F4: the gate changes without a notice when the Timer subscribes.
+test(
+  "F4: a gate that changes at the subscription shows no Timer content",
+  { timeout: 30_000 },
+  async () => {
+    const browser = await chromium.launch({
+      channel: chrome.channel,
+      args: chrome.args,
+    });
+    try {
+      for (const change of [false, true]) {
+        const context = await browser.newContext(chrome);
+        await syntheticIdentity(context);
+        const page = await context.newPage();
+        await page.goto(route);
+        await enroll(page);
+        await saveSolve(page);
+        await page.close();
+        await context.setOffline(true);
+        const cold = await context.newPage();
+        await cold.addInitScript((change) => {
+          window.pads = 0;
+          new window.MutationObserver((records) => {
+            for (const { addedNodes } of records)
+              for (const node of addedNodes)
+                if (
+                  node.matches?.("[data-timer-pad]") ||
+                  node.querySelector?.("[data-timer-pad]")
+                )
+                  window.pads++;
+          }).observe(window.document, { childList: true, subtree: true });
+          const opened = [];
+          const { open } = window.IDBFactory.prototype;
+          window.IDBFactory.prototype.open = function (...values) {
+            const request = open.apply(this, values);
+            request.addEventListener("success", () =>
+              opened.push(request.result),
+            );
+            return request;
+          };
+          const Channel = window.BroadcastChannel;
+          window.BroadcastChannel = class extends Channel {
+            constructor(name) {
+              super(name);
+              const db = opened.at(-1);
+              if (!/gate|access/u.test(name) || window.changed || !db) return;
+              window.changed = name;
+              if (!change) return;
+              const store = db
+                .transaction("gate", "readwrite")
+                .objectStore("gate");
+              const read = store.get("current");
+              read.onsuccess = () =>
+                store.put(
+                  {
+                    ...read.result,
+                    member: null,
+                    installation: "",
+                    generation: window.crypto.randomUUID(),
+                  },
+                  "current",
+                );
+            }
+          };
+        }, change);
+        await cold.goto(route);
+        if (change) await locked(cold).waitFor();
+        else await solves(cold).first().waitFor({ state: "attached" });
+        await cold.waitForTimeout(1500);
+        const seen = await cold.evaluate(() => ({
+          pads: window.pads,
+          subscribed: !!window.changed,
+        }));
+        assert.equal(seen.subscribed, true);
+        assert.equal(seen.pads > 0, !change, JSON.stringify(seen));
+        await context.close();
+      }
     } finally {
       await browser.close();
     }

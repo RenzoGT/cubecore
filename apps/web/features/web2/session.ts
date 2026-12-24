@@ -1,4 +1,3 @@
-import { viewsClosed } from "./open-views.ts";
 import { meOperation, readViewer } from "./viewer.ts";
 import type { ViewerResponse } from "./viewer.ts";
 
@@ -10,24 +9,29 @@ type Envelope<T> = {
 export class IdentityError extends Error {
   readonly code: string;
   readonly retryAfter?: number;
+  /** The device gate was already closed, so offline training is off. */
+  readonly retired: boolean;
 
-  constructor(code: string, retryAfter?: number) {
+  constructor(code: string, retryAfter?: number, retired = false) {
     super(code);
     this.code = code;
     this.retryAfter = retryAfter;
+    this.retired = retired;
   }
 }
+
+type IdentityReply<T> = {
+  status: number;
+  body: Envelope<T>;
+  json: { keys?: unknown };
+  retryAfter?: number;
+};
 
 export async function identityResponse<T>(
   path: string,
   body?: object,
   signal?: AbortSignal,
-): Promise<{
-  status: number;
-  body: Envelope<T>;
-  json: { keys?: unknown };
-  retryAfter?: number;
-}> {
+): Promise<IdentityReply<T>> {
   const response = await fetch(path, {
     credentials: "same-origin",
     cache: "no-store",
@@ -55,26 +59,16 @@ export async function identityResponse<T>(
   };
 }
 
-// The requests that can put another member's session in this browser. A
-// password proof only sends a code.
-function issuesSession(path: string, body?: object) {
-  return (
-    path === "/auth/login/verify" ||
-    path === "/auth/signup/complete" ||
-    (path === "/auth/login/exchange" &&
-      !(body && "method" in body && body.method === "PASSWORD"))
-  );
-}
-
 export async function identityRequest<T>(
   path: string,
   body?: object,
   signal?: AbortSignal,
+  // Decides at the last moment whether the request leaves.
+  dispatch: (
+    send: () => Promise<IdentityReply<T>>,
+  ) => Promise<IdentityReply<T>> = (send) => send(),
 ) {
-  // The caller has closed the gate. Wait until no tab shows what it opened.
-  if (issuesSession(path, body) && !(await viewsClosed()))
-    throw new IdentityError("VIEWS_OPEN");
-  const response = await identityResponse<T>(path, body, signal);
+  const response = await dispatch(() => identityResponse(path, body, signal));
   const issue = response.body.errors?.[0]?.extensions;
   if (
     response.status >= 400 ||

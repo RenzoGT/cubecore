@@ -3,6 +3,7 @@ import {
   viewerUnderLock,
   withSessionLock,
 } from "../web2/session.ts";
+import { closureLimitMs, deadlineIn, viewsClosed } from "../web2/open-views.ts";
 import type { Access, Gate } from "./access.ts";
 import { localAccess } from "./access.ts";
 import { transitionAccess } from "./browser-access.ts";
@@ -48,6 +49,30 @@ export function enrollTraining(db: IDBDatabase, access: Access) {
       throw new Error("ACCESS_LOCKED");
     await enrollInstallation(db, access);
   });
+}
+
+/**
+ * Open the gate for a member the server just named. When it was another
+ * member's, it closes first, and their views confirm before the new generation
+ * exists. Views of the same member may stay: they show that member's own data.
+ */
+async function adopt(
+  db: IDBDatabase,
+  existing: Gate | null,
+  member: string,
+  installation: string,
+  now: number,
+) {
+  const closing = deadlineIn(closureLimitMs);
+  const move = (next: string | null, id: string, from: Gate | null) =>
+    transitionAccess(db, next, id, now, false, from?.generation ?? null);
+  let prior = existing;
+  if (existing?.member) {
+    prior = await move(null, "", existing);
+    if (!prior) return null;
+  }
+  if (!(await viewsClosed(closing, member))) throw new Error("VIEWS_OPEN");
+  return move(member, installation, prior);
 }
 
 async function restoreLocal(db: IDBDatabase, gate: Gate | null) {
@@ -113,14 +138,7 @@ function onlineTrainingSession(db: IDBDatabase, signal: AbortSignal) {
     const gate =
       existing?.member === member && existing.installation === id
         ? existing
-        : await transitionAccess(
-            db,
-            member,
-            id,
-            now,
-            false,
-            existing?.generation ?? null,
-          );
+        : await adopt(db, existing, member, id, now);
     if (!gate) return null;
     const previouslyEnrolled = await restoreEnrollment(db, gate);
     if (previouslyEnrolled) await updateVerificationKeys(db, gate);

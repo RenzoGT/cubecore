@@ -4,7 +4,6 @@ import { PageLoader, PaginationLoader } from "@repo/ui/cube-loader";
 import { Notice } from "@repo/ui/feedback";
 import { DoubleTapLike, UploadCube } from "@repo/ui/motion-social";
 import type { UploadPhase } from "@repo/ui/motion-social";
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -20,16 +19,14 @@ import type { ComposerController, ComposerEntry } from "../composer/index.ts";
 import { FeedScreen, PostDetail, SavedScreen } from "../feed/index.ts";
 import type { FeedMotion, FeedPost } from "../feed/index.ts";
 import type { Visibility } from "../../web2/profile-model.ts";
-import { offlineComposerClient } from "./drafts.ts";
 import { Drafts } from "./drafts-screen.tsx";
 import { parseRoute } from "./routes.ts";
 import type { Destination, SocialRoute } from "./routes.ts";
 import { useShell } from "./social-app.tsx";
 import type { ShellContext } from "./social-app.tsx";
 
-/** Where Back leads after a direct entry. Offline, only the Timer opens. */
-const start = ({ scope }: ShellContext): Destination =>
-  scope.online ? { kind: "feed", feedKind: "FOLLOWING" } : { kind: "timer" };
+/** Where Back leads after a direct entry. */
+const start: Destination = { kind: "feed", feedKind: "FOLLOWING" };
 
 function PageLoading({ label }: { label: string }) {
   return <PageLoader active label={label} />;
@@ -83,35 +80,6 @@ function Unavailable({ shell }: { shell: ShellContext }) {
   );
 }
 
-function Offline({ shell }: { shell: ShellContext }) {
-  const { copy, navigate } = shell;
-  return (
-    <div className="si-page">
-      <Notice
-        tone="info"
-        title={copy.offlineTitle}
-        detail={copy.offlineDetail}
-      />
-      <div className="si-actions">
-        <button
-          type="button"
-          className="si-link-button"
-          onClick={() => navigate({ kind: "drafts" })}
-        >
-          {copy.openDrafts}
-        </button>
-        <Link
-          className="si-link-button"
-          data-variant="secondary"
-          href="/training"
-        >
-          {copy.openTimer}
-        </Link>
-      </div>
-    </div>
-  );
-}
-
 function uploadPhase(state: {
   phase: string;
   loaded?: number;
@@ -137,12 +105,12 @@ function uploadPhase(state: {
   }
 }
 
-function useOnline(available: boolean) {
+function useOnline() {
   const [online, setOnline] = useState(
-    () => available && (typeof navigator === "undefined" || navigator.onLine),
+    () => typeof navigator === "undefined" || navigator.onLine,
   );
   useEffect(() => {
-    const update = () => setOnline(available && navigator.onLine);
+    const update = () => setOnline(navigator.onLine);
     update();
     window.addEventListener("online", update);
     window.addEventListener("offline", update);
@@ -150,7 +118,7 @@ function useOnline(available: boolean) {
       window.removeEventListener("online", update);
       window.removeEventListener("offline", update);
     };
-  }, [available]);
+  }, []);
   return online;
 }
 
@@ -162,7 +130,7 @@ function Composer({
   entry: ComposerEntry;
 }) {
   const { scope, locale, navigate, back } = shell;
-  const online = useOnline(scope.online !== null);
+  const online = useOnline();
   const [controller, setController] = useState<ComposerController | null>(null);
   const live = useRef<ComposerController | null>(null);
   const entryKey = JSON.stringify(entry);
@@ -172,7 +140,7 @@ function Composer({
     const { signal } = scope.session;
     void (async () => {
       let profileVisibility: Visibility | undefined;
-      if (scope.online && scope.viewer && entry.kind === "composer") {
+      if (entry.kind === "composer") {
         try {
           const profile = await scope.online.clients.community.profile(
             { handle: scope.viewer.handle },
@@ -190,12 +158,10 @@ function Composer({
       const created = createComposerController({
         session: scope.session,
         getSession: scope.getSession,
-        client: scope.online
-          ? scope.online.clients.composer
-          : offlineComposerClient,
+        client: scope.online.clients.composer,
         store: scope.store,
         profileVisibility,
-        online: navigator.onLine && scope.online !== null,
+        online: navigator.onLine,
         onNavigate: (destination) => {
           if (destination.kind === "post") navigate(destination);
           else if (destination.kind === "timer") navigate(destination);
@@ -226,8 +192,8 @@ function Composer({
       controller={controller}
       locale={locale}
       viewerId={scope.access.member}
-      displayName={scope.viewer?.displayName}
-      onClose={() => back(start(shell))}
+      displayName={scope.viewer.displayName}
+      onClose={() => back(start)}
       renderUpload={(state) => {
         const phase = uploadPhase(state);
         return phase ? (
@@ -244,7 +210,6 @@ function Online({ shell, route }: { shell: ShellContext; route: SocialRoute }) {
   const online = scope.online;
   const viewer = scope.viewer;
   const slots = useMemo(() => {
-    if (!online || !viewer) return null;
     const { clients, interactions, clock } = online;
     const renderActions = (post: FeedPost) => (
       <PostActions
@@ -294,7 +259,6 @@ function Online({ shell, route }: { shell: ShellContext; route: SocialRoute }) {
     };
   }, [online, viewer, locale, navigate, scope.bus]);
 
-  if (!slots || !viewer) return <Offline shell={shell} />;
   const common = {
     viewerId: viewer.id,
     locale,
@@ -325,7 +289,7 @@ function Online({ shell, route }: { shell: ShellContext; route: SocialRoute }) {
           {...common}
           key={route.postId}
           postId={route.postId}
-          receiptRevision={online?.receipts.revision(route.postId)}
+          receiptRevision={online.receipts.revision(route.postId)}
           renderComments={slots.renderComments}
           onBack={() => back({ kind: "feed", feedKind: "FOLLOWING" })}
         />
@@ -381,7 +345,7 @@ export function SocialPage({ segments }: { segments: string[] }) {
           getSession={shell.scope.getSession}
           store={shell.scope.store}
           onNavigate={shell.navigate}
-          onBack={() => shell.back(start(shell))}
+          onBack={() => shell.back(start)}
         />
       );
     case "composer":
@@ -398,7 +362,6 @@ export function SocialPage({ segments }: { segments: string[] }) {
         />
       );
     case "edit":
-      if (!shell.scope.online) return <Offline shell={shell} />;
       return (
         <Composer
           shell={shell}

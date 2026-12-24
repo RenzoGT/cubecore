@@ -7,9 +7,12 @@ const gateKey = "current";
 const gateWriteLock = "cubecore-training-gate-write-v1";
 export const databaseName = "cubecore-training-v1";
 
-async function writeGate<T>(run: () => Promise<T>): Promise<T> {
+async function writeGate<T>(
+  run: () => Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
   const locks = navigator.locks;
-  return locks ? locks.request(gateWriteLock, run) : run();
+  return locks ? locks.request(gateWriteLock, { signal }, run) : run();
 }
 
 // Keep a gate transition from committing between authorization and a write
@@ -33,6 +36,31 @@ export function withGateWriteFence<T>(
       return now;
     });
   });
+}
+
+/**
+ * Send a request only while the gate is still the closed one of `generation`.
+ * No sign-out or other transition can commit until the request has left. The
+ * reply is awaited outside the fence.
+ */
+export async function sendWhileRetired<T>(
+  db: IDBDatabase,
+  generation: string,
+  signal: AbortSignal,
+  send: () => Promise<T>,
+) {
+  if (!navigator.locks) throw new Error("ACCESS_LOCKED");
+  const { reply } = await writeGate(async () => {
+    const gate = await readGate(db);
+    if (!gate || gate.generation !== generation || gate.member !== null)
+      throw new Error("GATE_CHANGED");
+    if (gate.logoutPending) throw new Error("GATE_CHANGED");
+    const reply = send();
+    // Its failure belongs to the caller, who only sees it after the fence.
+    reply.catch(() => {});
+    return { reply };
+  }, signal);
+  return reply;
 }
 
 export function openTrainingDatabase() {
@@ -100,6 +128,7 @@ export function changeGate(
   now: number,
   logoutPending = false,
   expectedGeneration?: string | null,
+  signal?: AbortSignal,
 ) {
   const gate = {
     member,
@@ -108,7 +137,7 @@ export function changeGate(
     observedAt: now,
     logoutPending,
   };
-  return writeGate(() =>
+  const commit = () =>
     transact<Gate | null>(
       db,
       ["gate"],
@@ -129,8 +158,8 @@ export function changeGate(
         };
       },
       logoutPending ? { durability: "strict" } : undefined,
-    ),
-  );
+    );
+  return writeGate(commit, signal);
 }
 
 export function invalidateGate(db: IDBDatabase, access: Access) {

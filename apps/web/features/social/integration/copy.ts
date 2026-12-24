@@ -18,13 +18,17 @@ const en = {
   failedTitle: "Could not verify access",
   failedDetail: "Check your connection and try again.",
   failedOfflineDetail:
-    "This page opens when you reconnect. The Timer keeps working offline.",
+    "This page opens after we confirm your account online. Your drafts are kept on this device, and the Timer keeps working offline.",
   retry: "Try again",
   signIn: "Sign in",
-  offlineTitle: "You are offline",
-  offlineDetail:
-    "Private drafts on this device are available. The feed, profiles and publishing return when you reconnect.",
-  openDrafts: "Open drafts",
+  heldTitle: "Drafts are hidden for now",
+  heldDetail:
+    "They are kept on this device and open after we confirm your account online.",
+  heldSavedTitle: "Draft saved on this device",
+  heldSavedDetail:
+    "It includes this solve and nothing was published. It opens after we confirm your account online.",
+  heldFailedTitle: "Could not save a draft",
+  heldFailedDetail: "Your solve is still saved. Go back and share it again.",
   openTimer: "Open Timer",
   unavailableTitle: "This page is not available",
   unavailableDetail:
@@ -56,13 +60,17 @@ const ptBR: typeof en = {
   failedTitle: "Não foi possível verificar o acesso",
   failedDetail: "Confira sua conexão e tente de novo.",
   failedOfflineDetail:
-    "Esta página abre quando você se reconectar. O Timer continua funcionando sem conexão.",
+    "Esta página abre depois que confirmarmos sua conta online. Seus rascunhos ficam neste dispositivo e o Timer continua funcionando sem conexão.",
   retry: "Tentar novamente",
   signIn: "Entrar",
-  offlineTitle: "Você está sem conexão",
-  offlineDetail:
-    "Os rascunhos privados deste dispositivo estão disponíveis. Feed, perfis e publicação voltam quando você se reconectar.",
-  openDrafts: "Abrir rascunhos",
+  heldTitle: "Rascunhos ocultos por enquanto",
+  heldDetail:
+    "Eles ficam neste dispositivo e abrem depois que confirmarmos sua conta online.",
+  heldSavedTitle: "Rascunho salvo neste dispositivo",
+  heldSavedDetail:
+    "Ele inclui este solve e nada foi publicado. Ele abre depois que confirmarmos sua conta online.",
+  heldFailedTitle: "Não foi possível salvar o rascunho",
+  heldFailedDetail: "Seu solve continua salvo. Volte e compartilhe de novo.",
   openTimer: "Abrir o Timer",
   unavailableTitle: "Esta página não está disponível",
   unavailableDetail:

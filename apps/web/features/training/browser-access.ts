@@ -25,6 +25,7 @@ export async function transitionAccess(
   now: number,
   logoutPending = false,
   expectedGeneration?: string | null,
+  signal?: AbortSignal,
 ) {
   const gate = await changeGate(
     db,
@@ -33,6 +34,7 @@ export async function transitionAccess(
     now,
     logoutPending,
     expectedGeneration,
+    signal,
   );
   if (!gate) return null;
   const channel = new BroadcastChannel(gateChannel);

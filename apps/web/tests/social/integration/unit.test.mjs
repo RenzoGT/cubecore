@@ -1,6 +1,8 @@
 // WEB4-INT unit tests: routes, change bus, server clock and adapters.
 //   node --test apps/web/tests/social/integration/unit.test.mjs
 import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { test } from "node:test";
 import {
   hashFor,
@@ -23,6 +25,7 @@ import {
 
 import {
   closureLimitMs,
+  deadlineIn,
   openView,
   viewsClosed,
 } from "../../../features/web2/open-views.ts";
@@ -268,15 +271,22 @@ test("local Timer views accept only the draft list and opaque identifiers", () =
     assert.equal(parseLocalView(hash), null, hash);
 });
 
+// Frames are drawn on request here. A tab in the background draws none.
+let drawing = true;
+const undrawn = [];
+globalThis.requestAnimationFrame = (callback) =>
+  drawing ? setTimeout(callback, 5) : undrawn.push(callback);
+
 const never = new AbortController().signal;
+const closed = (except) => viewsClosed(deadlineIn(closureLimitMs), except);
 
 test("a switch waits for every open view and is refused at the limit", async () => {
-  assert.equal(await viewsClosed(), true);
+  assert.equal(await closed(), true);
   const first = await openView("a", never);
   const second = await openView("a", never);
-  assert.equal(await viewsClosed("a"), true, "Its own member does not block");
+  assert.equal(await closed("a"), true, "Its own member does not block");
 
-  const waiting = viewsClosed();
+  const waiting = closed();
   first.release();
   setTimeout(second.release, 200);
   assert.equal(await waiting, true);
@@ -286,13 +296,24 @@ test("a switch waits for every open view and is refused at the limit", async () 
   await assert.rejects(openView("b", never), /VIEWS_OPEN/u);
   assert.ok(Date.now() - started >= closureLimitMs - 50);
   stuck.release();
-  assert.equal(await viewsClosed(), true, "The refused view kept no claim");
+  assert.equal(await closed(), true, "The refused view kept no claim");
+});
+
+test("a view that left without a new frame still counts as open", async () => {
+  const view = await openView("a", never);
+  drawing = false;
+  view.release();
+  assert.equal(await closed(), false);
+  const waiting = closed();
+  drawing = true;
+  for (const callback of undrawn.splice(0)) callback();
+  assert.equal(await waiting, true);
 });
 
 test("a late or unknown confirmation is a refusal", async (t) => {
   const view = await openView("a", never);
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
-  const waiting = viewsClosed();
+  const waiting = closed();
   await new Promise((resolve) => setTimeout(resolve, 20));
   t.mock.timers.setTime(Date.now() + closureLimitMs);
   view.release();
@@ -301,37 +322,47 @@ test("a late or unknown confirmation is a refusal", async (t) => {
   t.mock.method(navigator.locks, "query", async () => {
     throw new Error("unavailable");
   });
-  assert.equal(await viewsClosed(), false);
+  assert.equal(await closed(), false);
 });
 
-test("only requests that can issue a session need the views closed", async (t) => {
-  const sent = [];
-  t.mock.method(globalThis, "fetch", async (path) => {
-    sent.push(path);
+test("a fence decides whether an identity request leaves", async (t) => {
+  let sent = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    sent++;
     return Response.json({ data: { step: "SIGNED_IN" } });
   });
-  const view = await openView("a", never);
-  const issuing = [
-    ["/auth/login/exchange", { method: "GOOGLE" }],
-    ["/auth/login/verify", {}],
-    ["/auth/signup/complete", {}],
-  ];
-  await Promise.all(
-    issuing.map(([path, body]) =>
-      assert.rejects(identityRequest(path, body), { code: "VIEWS_OPEN" }),
-    ),
+  await assert.rejects(
+    identityRequest("/auth/login/verify", {}, undefined, async () => {
+      throw new Error("refused");
+    }),
+    /refused/u,
   );
-  assert.deepEqual(sent, []);
-  const free = [
-    ["/auth/login/exchange", { method: "PASSWORD" }],
-    ["/auth/login/start", {}],
-    ["/auth/signup/verify", {}],
-    ["/auth/refresh", {}],
-    ["/auth/logout", {}],
-  ];
-  for (const [path, body] of free) await identityRequest(path, body);
-  assert.equal(sent.length, free.length);
-  view.release();
-  for (const [path, body] of issuing) await identityRequest(path, body);
-  assert.equal(sent.length, free.length + issuing.length);
+  assert.equal(sent, 0);
+  await identityRequest("/auth/login/verify", {}, undefined, (send) => send());
+  assert.equal(sent, 1);
+});
+
+// The issuing paths are named once, and only issueSession sends them.
+test("every request that can issue a session goes through the one boundary", async () => {
+  const issuing =
+    /\/auth\/(?:login\/(?:exchange|verify)|signup\/complete|federated\/finish)/u;
+  const root = new URL("../../../", import.meta.url);
+  const files = [];
+  for (const folder of ["app", "components", "features", "lib"])
+    for (const entry of await readdir(new URL(folder, root), {
+      recursive: true,
+      withFileTypes: true,
+    }))
+      if (entry.isFile() && /\.[jt]sx?$/u.test(entry.name))
+        files.push(join(entry.parentPath, entry.name));
+  const named = [];
+  for (const file of files)
+    for (const line of (await readFile(file, "utf8")).split(/\r?\n/u))
+      if (issuing.test(line))
+        named.push([basename(file), line.trim()].join(": "));
+  assert.deepEqual(named.sort(), [
+    'identity-flow.ts: () => issueSession("/auth/signup/complete", fields, cancelled),',
+    'identity-flow.ts: : issueSession("/auth/login/verify", body, cancelled),',
+    'identity-flow.ts: const exchange = "/auth/login/exchange";',
+  ]);
 });

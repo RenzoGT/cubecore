@@ -438,74 +438,25 @@ test("/server-clock is never cached and carries the upstream date", async () => 
   assert.equal(response.headers["cache-control"], "no-store");
 });
 
-// The social layout asks the API who the session belongs to (R4).
-const memberId = "0b5f1c3e-7a2d-4c1e-9f00-00000000000a";
-const viewer = {
-  id: memberId,
-  handle: "synthetic",
-  displayName: "Synthetic",
-  createdAt: "2026-12-18T12:00:00Z",
-};
-const reply = (status, body) => (_req, res) => {
-  res.writeHead(status, { "Content-Type": "application/json" });
-  res.end(JSON.stringify(body));
-};
-const visit = (access) => {
-  const refresh = sentinel();
-  const cookie = [
-    ...(access ? ["__Host-cubecore_access=" + access] : []),
-    "__Host-cubecore_refresh=" + refresh,
-  ].join("; ");
-  return exchange("/drafts", { headers: { Cookie: cookie } }).then(
-    (response) => ({ response, refresh }),
-  );
-};
-
-test("a social page names its session's member with one fixed read", async () => {
-  await peer(reply(200, { data: { me: viewer } }));
-  const access = sentinel();
-  const { response, refresh } = await visit(access);
-  assert.equal(response.status, 200);
-  uncached(response);
-  assert.ok(response.body.includes(memberId));
-  assert.equal(seen.length, 1);
-  const [{ method, url, headers, body }] = seen;
-  assert.deepEqual([method, url], ["POST", "/graphql"]);
-  assert.match(JSON.parse(body).query, /^query Me \{ me \{[^{}]*\} \}$/u);
-  // The refresh secret stays behind: only the browser renews.
-  assert.ok(headers.cookie === "__Host-cubecore_access=" + access);
-  await silent(access, response);
-  await silent(refresh, response);
-
-  // Without an access cookie nothing is asked.
-  seen = [];
-  const expired = await visit(null);
-  assert.equal(expired.response.status, 200);
-  assert.equal(seen.length, 0);
-  assert.ok(!expired.response.body.includes(memberId));
-});
-
-test("a social page still opens, naming nobody, when the API cannot say", async () => {
-  const unauthenticated = {
-    errors: [{ extensions: { code: "UNAUTHENTICATED" } }],
+// R4 to R6 asked the API who the session belonged to while the page was
+// rendered. Since R7 only an answer to the open page opens anything, so the
+// server asks nothing, passes nothing on and names nobody.
+test("a social page is the same for every session and asks the API nothing", async () => {
+  await peer(null);
+  const visit = async (access) => {
+    const refresh = sentinel();
+    const cookie = [
+      ...(access ? ["__Host-cubecore_access=" + access] : []),
+      "__Host-cubecore_refresh=" + refresh,
+    ].join("; ");
+    const response = await exchange("/drafts", { headers: { Cookie: cookie } });
+    assert.equal(response.status, 200);
+    uncached(response);
+    await silent(refresh, response);
+    if (access) await silent(access, response);
+    return response;
   };
-  for (const [name, handler] of [
-    ["refused", null],
-    ["dropped", (req) => req.socket.destroy()],
-    ["silent", () => {}],
-    ["not JSON", (_req, res) => res.end("<html>")],
-    ["expired", reply(401, unauthenticated)],
-    ["unavailable", reply(503, { errors: [] })],
-    ["incomplete", reply(200, { data: { me: { id: memberId } } })],
-  ]) {
-    await peer(handler);
-    const access = sentinel();
-    const started = performance.now();
-    const { response } = await visit(access);
-    assert.equal(response.status, 200, name);
-    assert.ok(performance.now() - started < 4000, name);
-    assert.ok(!response.body.includes(memberId), name);
-    await silent(access, response);
-    assert.equal(output, "", name);
-  }
+  await visit(sentinel());
+  await visit(null);
+  assert.equal(seen.length, 0);
 });

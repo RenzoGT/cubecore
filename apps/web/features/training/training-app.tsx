@@ -6,7 +6,10 @@ import { Button } from "@repo/ui/button";
 import { Splash } from "@repo/ui/cube-loader";
 import { Brand } from "../../components/brand";
 import { SettingsPanel } from "../../components/settings-panel";
-import { rememberPreferences, usePreferences } from "../../lib/device-preferences";
+import {
+  rememberPreferences,
+  usePreferences,
+} from "../../lib/device-preferences";
 import type { Preferences } from "../../lib/i18n";
 import type { Access } from "./access.ts";
 import { watchAccess } from "./browser-access.ts";
@@ -36,6 +39,7 @@ import {
 } from "./training-session.ts";
 import { SavedTimer } from "./saved-timer.tsx";
 import {
+  HeldDrafts,
   LocalDrafts,
   useLocalView,
 } from "../social/integration/local-drafts.tsx";
@@ -44,6 +48,8 @@ import "./training.css";
 type Ready = {
   db: IDBDatabase;
   access: Access;
+  /** The server named this member since the connection last changed. */
+  confirmed: boolean;
   store: AccountStore;
   initial: AccountRecords;
   onSync?: (
@@ -130,6 +136,7 @@ export function TrainingApp({
     let inFlight: Promise<void> | undefined;
     let epoch = 0;
     let view: OpenView | null = null;
+    let connection = 0;
     // The records leave the document before this tab gives up its claim.
     const close = (kind: "loading" | "locked" | "failed") => {
       watching();
@@ -143,6 +150,7 @@ export function TrainingApp({
       // A sign-out has hidden the records. Its result decides what opens next.
       if (leaving.current) return Promise.resolve();
       const started = epoch;
+      const connected = connection;
       const isCurrent = () => !signal.aborted && started === epoch;
       inFlight = (async () => {
         try {
@@ -213,7 +221,15 @@ export function TrainingApp({
               setLogoutIssue(undefined);
               setState({
                 kind: "ready",
-                data: { db: current, access, store, initial, onSync },
+                data: {
+                  db: current,
+                  access,
+                  confirmed:
+                    access.mode === "ONLINE" && connected === connection,
+                  store,
+                  initial,
+                  onSync,
+                },
               });
             });
           });
@@ -222,14 +238,38 @@ export function TrainingApp({
         }
       })().finally(() => {
         inFlight = undefined;
+        // The answer belongs to an earlier connection. Ask on this one.
+        if (connected !== connection && !signal.aborted) void run();
       });
       return inFlight;
     };
     refresh.current = run;
     void run();
     const clock = setInterval(run, 60_000);
-    window.addEventListener("online", run, { signal });
-    window.addEventListener("offline", run, { signal });
+    window.addEventListener(
+      "online",
+      () => {
+        connection++;
+        void run();
+      },
+      { signal },
+    );
+    window.addEventListener(
+      "offline",
+      () => {
+        connection++;
+        // Drafts are hidden at once. Training stays open.
+        flushSync(() =>
+          setState((shown) =>
+            shown.kind === "ready"
+              ? { kind: "ready", data: { ...shown.data, confirmed: false } }
+              : shown,
+          ),
+        );
+        void run();
+      },
+      { signal },
+    );
     // A page kept for Back holds no records, and verifies again on its return.
     window.addEventListener(
       "pagehide",
@@ -341,6 +381,18 @@ export function TrainingApp({
     }
   }
 
+  if (ready && local.view && !ready.confirmed)
+    return (
+      <HeldDrafts
+        key={ready.access.member + ":" + ready.access.generation}
+        view={local.view}
+        db={ready.db}
+        access={ready.access}
+        locale={locale}
+        onSaved={local.replace}
+        onBack={local.back}
+      />
+    );
   if (ready && local.view)
     return (
       <LocalDrafts
@@ -367,7 +419,7 @@ export function TrainingApp({
         <Brand />
         {ready && (
           <div className="training-actions">
-            {/* Offline, the social Home cannot open; private drafts can. */}
+            {/* Offline, the social Home cannot open. Drafts say they are kept. */}
             {ready.access.mode === "ONLINE" ? (
               // A plain link: this component also runs in the offline shell.
               <a className="training-home-link" href={"/feed"}>
@@ -431,7 +483,9 @@ export function TrainingApp({
               <Button
                 disabled={working}
                 onClick={() =>
-                  void (logoutIssue === "unsaved" ? logout() : refresh.current())
+                  void (logoutIssue === "unsaved"
+                    ? logout()
+                    : refresh.current())
                 }
               >
                 {message.retry}

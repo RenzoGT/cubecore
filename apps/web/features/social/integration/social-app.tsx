@@ -65,16 +65,13 @@ function Gate({
  */
 export function SocialApp({
   locale,
-  sessionMember,
   children,
 }: {
   locale: ShellLocale;
-  /** Whose session loaded this page, when the API could say. */
-  sessionMember: string | null;
   children: ReactNode;
 }) {
   const copy = shellCopy[locale];
-  const { state, refresh } = useSocialScope(sessionMember);
+  const { state, refresh } = useSocialScope();
   const router = useRouter();
   const pathname = usePathname();
   const depth = useRef(0);
@@ -146,7 +143,7 @@ export function SocialApp({
       <Context.Provider value={value}>
         <div
           className="si-shell"
-          data-online={viewer ? "" : undefined}
+          data-online=""
           // The composer is a focused task, and in a post (Atlas H15) the
           // comment field takes the place of the bottom navigation.
           data-task={
@@ -173,14 +170,10 @@ export function SocialApp({
             destinations={{
               home: { label: copy.home, href: "/feed" },
               timer: { label: copy.timer, href: "/training" },
-              ...(viewer
-                ? {
-                    profile: {
-                      label: copy.profile,
-                      href: "/profile/" + viewer.handle,
-                    },
-                  }
-                : {}),
+              profile: {
+                label: copy.profile,
+                href: "/profile/" + viewer.handle,
+              },
               create: { label: copy.create, href: "/drafts" },
             }}
           >

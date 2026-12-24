@@ -1,5 +1,7 @@
 "use client";
 
+import { Notice } from "@repo/ui/feedback";
+import { Icon } from "@repo/ui/icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Access } from "../../training/access.ts";
 import { ComposerScreen, createComposerController } from "../composer/index.ts";
@@ -49,7 +51,11 @@ export function useLocalView() {
     );
     setView(parent);
   }, []);
-  return { view, open, back };
+  const replace = useCallback((next: LocalView) => {
+    history.replaceState(history.state, "", hashFor(next));
+    setView(next);
+  }, []);
+  return { view, open, replace, back };
 }
 
 const entryFor = (view: Exclude<LocalView, { kind: "drafts" }>) =>
@@ -137,8 +143,111 @@ function LocalComposer({
 }
 
 /**
+ * Shown in place of a draft while the account is not confirmed online: offline,
+ * during a renewal, after a cold start. No stored draft is rendered. Sharing a
+ * solve still saves a private draft for it, once, without opening it.
+ */
+export function HeldDrafts({
+  view,
+  db,
+  access,
+  locale,
+  onSaved,
+  onBack,
+}: {
+  view: LocalView;
+  db: IDBDatabase;
+  access: Access;
+  locale: ShellLocale;
+  onSaved: (view: LocalView) => void;
+  onBack: () => void;
+}) {
+  const copy = shellCopy[locale];
+  const [result, setResult] = useState<"saved" | "failed" | null>(null);
+  const latest = useRef(access);
+  const saved = useRef(onSaved);
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    latest.current = access;
+    saved.current = onSaved;
+  }, [access, onSaved]);
+  useEffect(() => main.current?.focus({ preventScroll: true }), []);
+  const attempt = view.kind === "attempt" ? view.id : null;
+  useEffect(() => {
+    if (!attempt) return;
+    const ended = new AbortController();
+    const initial = latest.current;
+    const session: SocialSession = {
+      viewerId: initial.member,
+      generation: initial.generation,
+      signal: ended.signal,
+    };
+    // The composer's own rule: one draft for each shared solve.
+    const controller = createComposerController({
+      session,
+      getSession: () => (ended.signal.aborted ? null : session),
+      store: liveDraftStore(db, initial, () => latest.current),
+      client: offlineComposerClient,
+      online: false,
+    });
+    void controller
+      .open({ kind: "composer", attemptId: attempt })
+      .then(
+        () => controller.getSnapshot().draft?.draftId,
+        () => undefined,
+      )
+      .then((id) => {
+        controller.close();
+        if (ended.signal.aborted) return;
+        setResult(id ? "saved" : "failed");
+        if (id) saved.current({ kind: "draft", id });
+      });
+    return () => {
+      ended.abort("SESSION_CHANGED");
+      controller.close();
+    };
+  }, [db, attempt]);
+
+  const waiting = attempt !== null && result === null;
+  return (
+    <main className="si-local" ref={main} tabIndex={-1}>
+      <div className="si-drafts">
+        <button
+          type="button"
+          className="si-back"
+          aria-label={copy.back}
+          onClick={onBack}
+        >
+          <Icon name="back" />
+        </button>
+        {!waiting && (
+          <Notice
+            tone="info"
+            title={
+              result === "saved"
+                ? copy.heldSavedTitle
+                : result === "failed"
+                  ? copy.heldFailedTitle
+                  : copy.heldTitle
+            }
+            detail={
+              result === "saved"
+                ? copy.heldSavedDetail
+                : result === "failed"
+                  ? copy.heldFailedDetail
+                  : copy.heldDetail
+            }
+          />
+        )}
+      </div>
+    </main>
+  );
+}
+
+/**
  * Key this component by member and generation. The Timer unmounts it as soon
- * as access locks (sign-out, another account, expiry), which aborts its
+ * as access locks (sign-out, another account, expiry) or the account is no
+ * longer confirmed, which aborts its
  * session; the store checks the access gate again on every read and write.
  */
 export function LocalDrafts({

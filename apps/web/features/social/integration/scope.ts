@@ -31,8 +31,7 @@ export type Viewer = { id: string; handle: string; displayName: string };
 export type SocialScope = {
   key: string;
   access: Access;
-  /** Null while offline: only local drafts are available. */
-  viewer: Viewer | null;
+  viewer: Viewer;
   session: SocialSession;
   getSession: () => SocialSession | null;
   store: DraftStore;
@@ -42,13 +41,13 @@ export type SocialScope = {
     interactions: Interactions;
     clock: ServerClock;
     receipts: ReceiptLog;
-  } | null;
+  };
 };
 
 export type ScopeState =
   | { kind: "loading" }
   | { kind: "locked"; reason: "signed-out" | "ended" }
-  /** Offline, only the Timer can still open this device's drafts. */
+  /** `offline`: no answer about the account. Training stays available. */
   | { kind: "failed"; offline: boolean }
   | { kind: "ready"; scope: SocialScope };
 
@@ -69,24 +68,20 @@ const refreshMs = 60_000;
  * A check only counts for the connection it started with. When that changes,
  * a new check takes over and the earlier answer is ignored.
  *
- * The local permission belongs to the last member this device verified. The
- * session may already be another member's. Until an online answer has
- * reconciled the two, the local permission opens content only for
- * `sessionMember`, the member the server named when it sent the page. When
- * it named nobody, nothing opens until an answer does: a returning member
- * and another member's session look the same from here. The Timer remains
- * the offline entry.
+ * The local permission belongs to the last member this device verified, and
+ * covers training. The session may already be another member's, which looks
+ * the same from here. So nothing private opens or stays open in this shell
+ * without an online answer that names the member. Drafts stay stored.
  *
  * Content is shown only under a claim that other tabs can see (open-views),
  * so a sign-in can wait for this tab to close, or be refused.
  */
-export function useSocialScope(sessionMember: string | null): {
+export function useSocialScope(): {
   state: ScopeState;
   refresh: () => void;
 } {
   const [state, setState] = useState<ScopeState>({ kind: "loading" });
   const refresh = useRef<() => void>(() => {});
-  const loadedFor = useRef(sessionMember);
 
   useEffect(() => {
     const lifetime = new AbortController();
@@ -98,8 +93,6 @@ export function useSocialScope(sessionMember: string | null): {
     let latest: symbol | undefined;
     let queue: Promise<void> = Promise.resolve();
     let epoch = 0;
-    let named = loadedFor.current;
-    let reconciled = false;
     let view: OpenView | null = null;
 
     const retire = () => {
@@ -109,8 +102,8 @@ export function useSocialScope(sessionMember: string | null): {
       previous.scope.bus.emit({ kind: "session" });
       previous.controller.abort("SESSION_CHANGED");
       previous.scope.bus.close();
-      previous.scope.online?.interactions.dispose();
-      previous.scope.online?.clock.dispose();
+      previous.scope.online.interactions.dispose();
+      previous.scope.online.clock.dispose();
     };
 
     // The content leaves the document before this tab gives up its claim.
@@ -133,7 +126,7 @@ export function useSocialScope(sessionMember: string | null): {
     const open = (
       db: IDBDatabase,
       access: Access,
-      viewer: Viewer | null,
+      viewer: Viewer,
       key: string,
     ) => {
       retire();
@@ -146,23 +139,19 @@ export function useSocialScope(sessionMember: string | null): {
       // Retiring a scope aborts its controller before anything else runs.
       const getSession = () => (controller.signal.aborted ? null : session);
       const bus = createChangeBus(access.member);
-      let online: SocialScope["online"] = null;
-      if (viewer) {
-        const client = createSocialClient({
-          getSession,
-          uploadOrigin: location.origin,
-        });
-        const clock = createServerClock();
-        const receipts = createReceiptLog();
-        const clients = socialAdapters(client, clock, receipts);
-        const interactions = createInteractions({
-          viewerId: access.member,
-          client: clients.interactions,
-          onInvalidate: (change) => bus.emit(change),
-        });
-        bus.subscribe((change) => interactions.handleChange(change));
-        online = { clients, interactions, clock, receipts };
-      }
+      const client = createSocialClient({
+        getSession,
+        uploadOrigin: location.origin,
+      });
+      const clock = createServerClock();
+      const receipts = createReceiptLog();
+      const clients = socialAdapters(client, clock, receipts);
+      const interactions = createInteractions({
+        viewerId: access.member,
+        client: clients.interactions,
+        onInvalidate: (change) => bus.emit(change),
+      });
+      bus.subscribe((change) => interactions.handleChange(change));
       const scope: SocialScope = {
         key,
         access,
@@ -171,7 +160,7 @@ export function useSocialScope(sessionMember: string | null): {
         getSession,
         store: liveDraftStore(db, access, () => scope.access),
         bus,
-        online,
+        online: { clients, interactions, clock, receipts },
       };
       current = { scope, controller };
       flushSync(() => setState({ kind: "ready", scope }));
@@ -180,8 +169,7 @@ export function useSocialScope(sessionMember: string | null): {
     // Starts a check that replaces the one in progress. The replaced check is
     // not aborted: it may be renewing the session, and a lost renewal signs
     // the member out. Online checks take turns, so a replaced one that is
-    // still waiting ends without a request. Offline needs a turn only while
-    // nobody has said whose session this is.
+    // still waiting ends without a request.
     const check = () => {
       const own = Symbol("check");
       latest = own;
@@ -189,55 +177,52 @@ export function useSocialScope(sessionMember: string | null): {
       const isCurrent = () =>
         !signal.aborted && started === epoch && latest === own;
       const connected = navigator.onLine;
-      const turn = connected || (!reconciled && !named) ? queue : undefined;
       const done = (async () => {
         try {
-          await turn;
+          if (connected) await queue;
           if (!isCurrent()) return;
           const db = await database;
           signal.throwIfAborted();
           const access = await trainingSession(db, signal);
-          // The device gate now follows the member who answered.
-          if (access?.mode === "ONLINE") reconciled = true;
           if (!isCurrent()) return;
           if (!access) {
             locked();
             return;
           }
-          if (!reconciled && named !== access.member)
-            throw new Error("SESSION_CHANGED");
-          let viewer: Viewer | null = null;
-          if (access.mode === "ONLINE") {
-            // Under the session lock, renewing at most once like DATA does.
-            const read = await currentViewer(signal);
-            if (signal.aborted) return;
-            if (read.kind === "expired" || read.kind === "invalid") {
-              // Refused after the first read named the member: the session is
-              // over. The Timer treats it the same way, so the device gate
-              // closes too, unless a newer sign-in already replaced it.
-              if (isCurrent()) locked();
-              else if (current?.scope.access.generation === access.generation)
-                lock("ended");
-              await retireAccess(db, access);
-              return;
-            }
-            if (read.kind === "ready" && read.viewer.id !== access.member) {
-              // The session changed hands between the two reads. This holds
-              // for a replaced check too: its answer is newer than the gate.
-              named = read.viewer.id;
-              reconciled = false;
-              if (current?.scope.access.member === access.member) lock("ended");
-            }
-            if (!isCurrent()) return;
-            if (read.kind !== "ready" || read.viewer.id !== access.member)
-              throw new Error("SESSION_CHANGED");
-            viewer = {
-              id: read.viewer.id,
-              handle: read.viewer.handle,
-              displayName: read.viewer.displayName,
-            };
+          if (access.mode !== "ONLINE") {
+            close({ kind: "failed", offline: true });
+            return;
           }
-          const key = [access.member, access.generation, access.mode].join(":");
+          // Under the session lock, renewing at most once like DATA does.
+          const read = await currentViewer(signal);
+          if (signal.aborted) return;
+          if (read.kind === "expired" || read.kind === "invalid") {
+            // Refused after the first read named the member: the session is
+            // over. The Timer treats it the same way, so the device gate
+            // closes too, unless a newer sign-in already replaced it.
+            if (isCurrent()) locked();
+            else if (current?.scope.access.generation === access.generation)
+              lock("ended");
+            await retireAccess(db, access);
+            return;
+          }
+          // The session changed hands between the two reads. This holds for a
+          // replaced check too: its answer is newer than the gate.
+          if (
+            read.kind === "ready" &&
+            read.viewer.id !== access.member &&
+            current?.scope.access.member === access.member
+          )
+            lock("ended");
+          if (!isCurrent()) return;
+          if (read.kind !== "ready" || read.viewer.id !== access.member)
+            throw new Error("SESSION_CHANGED");
+          const viewer: Viewer = {
+            id: read.viewer.id,
+            handle: read.viewer.handle,
+            displayName: read.viewer.displayName,
+          };
+          const key = access.member + ":" + access.generation;
           if (current?.scope.key === key) {
             watching();
             watching = watchAccess(db, access, Date.now, locked);
@@ -277,7 +262,15 @@ export function useSocialScope(sessionMember: string | null): {
     run();
     const timer = setInterval(run, refreshMs);
     window.addEventListener("online", check, { signal });
-    window.addEventListener("offline", check, { signal });
+    window.addEventListener(
+      "offline",
+      () => {
+        // At once: a check that is still waiting must not keep content open.
+        if (current) close({ kind: "failed", offline: true });
+        check();
+      },
+      { signal },
+    );
     // A page kept for Back holds no content, and verifies again on its return.
     window.addEventListener(
       "pagehide",

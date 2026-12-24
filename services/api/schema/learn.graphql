@@ -1,0 +1,195 @@
+# learn-v1 catalog operations. Every read derives the member from the session.
+
+enum LearnLocale {
+  PT_BR
+  EN
+}
+
+enum LearnLessonKind {
+  "Explanation used by a path. Never listed under Algorithms."
+  GUIDE
+  "One recognizable cube case with reviewed algorithms. Listed under Algorithms."
+  CASE
+}
+
+enum LearnCategory {
+  BEGINNER
+  CROSS
+  F2L
+  OLL
+  PLL
+}
+
+enum LearnGoal {
+  "Every sticker is home after the variant."
+  EXACT_SOLVED
+  "The last layer color faces up and the first two layers are intact. Pieces may still need PLL."
+  LAST_LAYER_ORIENTED
+}
+
+"A deliberate statement by the member. Never derived from views, plays or drills."
+enum LearnMark {
+  LEARNING
+  LEARNED
+}
+
+enum LearnFace {
+  U
+  R
+  F
+  D
+  L
+  B
+}
+
+enum LearnColor {
+  WHITE
+  YELLOW
+  GREEN
+  BLUE
+  RED
+  ORANGE
+}
+
+enum LearnDiagramKind {
+  "Top face and the adjacent row of each side. Only the U color is meaningful."
+  LAST_LAYER
+  "All six faces are meaningful."
+  FULL_CUBE
+}
+
+"How the cube is held. Moves are relative to this grip."
+type LearnOrientation {
+  up: LearnFace!
+  front: LearnFace!
+  upColor: LearnColor!
+  frontColor: LearnColor!
+}
+
+"The pattern to recognize, after setup and before any adjustment, as data. It needs no image, WebGL or script to be readable."
+type LearnDiagram {
+  kind: LearnDiagramKind!
+  "54 letters in URFDLB order, row by row. A letter names the solved center of that color."
+  facelets: String!
+  "Localized text alternative."
+  alt: String!
+}
+
+"An inclusive, 1-based range of moves with its explanation."
+type LearnMoveGroup {
+  from: Int!
+  to: Int!
+  title: String!
+  body: String!
+}
+
+type LearnVariant {
+  "Stable within the lesson, for example right-hand."
+  key: String!
+  label: String!
+  "Moves done once before the algorithm. They are not counted as steps. Null when none."
+  adjustment: String
+  "54 letters after setup and adjustment. The player's move 0 and the start of a timed drill."
+  startFacelets: String!
+  algorithm: String!
+  "Moves in algorithm alone."
+  moveCount: Int!
+  goal: LearnGoal!
+  groups: [LearnMoveGroup!]!
+  fingerTip: String
+}
+
+type LearnCase {
+  event: String!
+  category: LearnCategory!
+  "Published case number, such as 27 for Sune. Null when the set has none."
+  number: Int
+  "Moves from a solved cube held in this orientation to the start pattern."
+  setup: String!
+  orientation: LearnOrientation!
+  diagram: LearnDiagram!
+  recognition: String!
+  grip: String!
+  "At least one. The first is the default."
+  variants: [LearnVariant!]!
+}
+
+type LearnSection {
+  title: String!
+  body: String!
+  algorithm: String
+}
+
+type LearnCredit {
+  author: String!
+  license: String!
+}
+
+"Private to the member. Null mark and revision 0 mean nothing was ever set."
+type LearnLessonViewer {
+  mark: LearnMark
+  revision: Int!
+}
+
+type LearnLesson {
+  id: ID!
+  slug: String!
+  kind: LearnLessonKind!
+  "The revision in this response."
+  revision: Int!
+  "The revision both tabs serve now. Null when the current one was withdrawn."
+  currentRevision: Int
+  locale: LearnLocale!
+  title: String!
+  summary: String!
+  reviewedAt: DateTime!
+  credit: LearnCredit!
+  "Filled for GUIDE, empty for CASE."
+  sections: [LearnSection!]!
+  "Filled for CASE, null for GUIDE."
+  case: LearnCase
+  viewer: LearnLessonViewer!
+}
+
+"A revision that was public and is not any more. It carries no lesson content."
+type LearnWithdrawnLesson {
+  id: ID!
+  revision: Int!
+  "Set when a corrected revision is already available."
+  currentRevision: Int
+  "Lets the screen offer other cases."
+  category: LearnCategory!
+  withdrawnAt: DateTime!
+  viewer: LearnLessonViewer!
+}
+
+union LearnLessonResult = LearnLesson | LearnWithdrawnLesson
+
+"One row of Algorithms. Enough to read the case without opening it."
+type LearnCaseCard {
+  id: ID!
+  slug: String!
+  revision: Int!
+  category: LearnCategory!
+  number: Int
+  title: String!
+  diagram: LearnDiagram!
+  "The variant on this card: the one whose notation matched the search, otherwise the default."
+  variantKey: String!
+  adjustment: String
+  algorithm: String!
+  moveCount: Int!
+  viewer: LearnLessonViewer!
+}
+
+type LearnCaseConnection {
+  nodes: [LearnCaseCard!]!
+  pageInfo: PageInfo!
+}
+
+extend type Query {
+  "Algorithms. CASE lessons with a current revision, in category and case order."
+  learnAlgorithms(locale: LearnLocale!, category: LearnCategory, search: String, first: Int = 20, after: String): LearnCaseConnection! @authenticated
+  "Exactly one of id or slug. A null revision means the current one."
+  learnLesson(id: ID, slug: String, revision: Int, locale: LearnLocale!): LearnLessonResult @authenticated
+}

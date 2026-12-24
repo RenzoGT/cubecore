@@ -95,7 +95,7 @@ func makePage[T any](s *Service, nodes []T, limit int32, scope cursor, position 
 	return p
 }
 
-func (s *Service) project(row store.ReadPostsRow) (Post, error) {
+func (s *Service) project(ctx context.Context, db store.DBTX, row store.ReadPostsRow) (Post, error) {
 	p := Post{
 		ID: row.ID, Revision: row.Revision, PublishedAt: row.PublishedAt.UTC(), EditedAt: row.EditedAt,
 		Author: Member{row.AuthorID, row.Handle, row.DisplayName}, AuthorFollowState: "NONE",
@@ -115,7 +115,11 @@ func (s *Service) project(row store.ReadPostsRow) (Post, error) {
 		p.Media = &Media{row.MediaID.UUID, row.DurationMs.Int32, row.Width.Int32, row.Height.Int32}
 	}
 	if row.LessonID != nil {
-		p.Lesson = s.lesson(&LessonReference{*row.LessonID, int(row.LessonRevision.Int32)})
+		lesson, err := s.lesson(ctx, db, &LessonReference{*row.LessonID, int(row.LessonRevision.Int32)})
+		if err != nil {
+			return Post{}, err
+		}
+		p.Lesson = lesson
 	}
 	if len(row.Snapshot) > 0 {
 		if err := json.Unmarshal(row.Snapshot, &p.Result); err != nil {
@@ -138,7 +142,7 @@ func (s *Service) readPost(ctx context.Context, db store.DBTX, viewer, id uuid.U
 	if len(rows) == 0 {
 		return Post{}, errUnavailable
 	}
-	return s.project(rows[0])
+	return s.project(ctx, db, rows[0])
 }
 
 func (s *Service) Post(ctx context.Context, value string) (Post, error) {
@@ -179,7 +183,7 @@ func (s *Service) Feed(ctx context.Context, kind string, first *int, after *stri
 	}
 	posts := make([]Post, 0, len(rows))
 	for _, row := range rows {
-		post, err := s.project(row)
+		post, err := s.project(ctx, s.db, row)
 		if err != nil {
 			return Page[Post]{}, mapError(err)
 		}

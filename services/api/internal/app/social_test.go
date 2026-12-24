@@ -154,7 +154,7 @@ func TestSocialPublishAndRevoke(t *testing.T) {
 	candidate := postCandidateFor("Fixture video", "APPROVED_FOLLOWERS")
 	candidate["mediaId"] = id
 	candidate["attempt"] = attemptRef(attemptOne, 1)
-	candidate["lesson"] = map[string]any{"lessonId": "333-oll-sune", "revision": 1}
+	candidate["lesson"] = map[string]any{"lessonId": mediadata.SuneID, "revision": 1}
 	expect(t, a.gql(previewPost, map[string]any{"candidate": candidate}), 200, "MEDIA_NOT_READY")
 	expect(t, b.gql(uploadStatus, map[string]any{"id": id}), 200, "UNAVAILABLE")
 	foreign := postCandidateFor("Foreign attachment", "MEMBERS")

@@ -78,6 +78,28 @@ type Follow struct {
 	AcceptedAt  *time.Time
 }
 
+type LearnLesson struct {
+	ID              uuid.UUID
+	Slug            string
+	Kind            string
+	Event           string
+	Category        string
+	CategoryOrder   pgtype.Int4
+	CaseNumber      pgtype.Int4
+	Position        int32
+	CurrentRevision pgtype.Int4
+}
+
+type LearnLessonRevision struct {
+	LessonID    uuid.UUID
+	Revision    int32
+	Content     []byte
+	Digest      []byte
+	ReviewedAt  time.Time
+	PublishedAt time.Time
+	WithdrawnAt *time.Time
+}
+
 type Member struct {
 	ID                   uuid.UUID
 	Handle               string

@@ -28,6 +28,7 @@ cd services/api
 cp .env.example .env                                       # optional; .env is ignored by Git
 set -a; . ./.env; set +a                                   # PowerShell: see below
 go run ./cmd/migrate up
+# Use the API role described in docs/learn-catalog.md before starting the server.
 go run ./cmd/api
 ```
 
@@ -49,6 +50,8 @@ curl -s localhost:3002/graphql -H 'Content-Type: application/json' -d '{"query":
 `/readyz` answers 503 with `schema` set to `missing` (no CubeCore history), `behind` or `ahead` when the applied version does not match the binary, `incompatible` when the version matches but a table the code reads is missing, is not an ordinary table, or has a missing column, a different type or a dropped NOT NULL constraint (checked in the catalog, never by scanning rows), `database: unreachable` during an outage and `status: draining` during shutdown. The server never migrates on start.
 
 The compose database lives in tmpfs: `docker compose -f services/api/compose.yaml down` discards all Go data. It never touches the root `postgres_data` volume.
+
+The [Learn catalog guide](docs/learn-catalog.md) covers configuring separate migration, API and publisher roles, the editorial command, the post UUID transition and the 00006 rollback.
 
 ## Configuration
 

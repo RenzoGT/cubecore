@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/RenzoGT/cubecore/services/api/internal/identity"
+	"github.com/RenzoGT/cubecore/services/api/internal/learn"
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/apperror"
 	"github.com/RenzoGT/cubecore/services/api/internal/social/store"
 	"github.com/RenzoGT/cubecore/services/api/internal/training"
@@ -69,15 +70,15 @@ func effectiveAudience(audience, visibility string) string {
 	return audience
 }
 
-func (s *Service) lesson(ref *LessonReference) *Lesson {
-	if ref == nil || s.lessons == nil {
-		return nil
+func (s *Service) lesson(ctx context.Context, db learn.Queryer, ref *LessonReference) (*Lesson, error) {
+	if ref == nil || s.lessons == nil || !learn.ValidID(ref.ID) {
+		return nil, nil
 	}
-	available, fixture := s.lessons.Reviewed(ref.ID, ref.Revision)
-	if !available {
-		return nil
+	available, fixture, err := s.lessons.Reviewed(ctx, db, ref.ID, ref.Revision)
+	if err != nil || !available {
+		return nil, err
 	}
-	return &Lesson{ref.ID, ref.Revision, fixture}
+	return &Lesson{ref.ID, ref.Revision, fixture}, nil
 }
 
 type evidenceRevision struct {
@@ -201,7 +202,11 @@ func (s *Service) average(ctx context.Context, tx pgx.Tx, anchor store.TrainingA
 func (s *Service) createCard(ctx context.Context, tx pgx.Tx, member store.LockMemberRow, c Candidate) (Card, []byte, error) {
 	card := Card{Caption: c.Caption, Audience: effectiveAudience(c.Audience, member.Visibility), RequestFeedback: c.RequestFeedback}
 	if c.Lesson != nil {
-		card.Lesson = s.lesson(c.Lesson)
+		lesson, err := s.lesson(ctx, tx, c.Lesson)
+		if err != nil {
+			return card, nil, err
+		}
+		card.Lesson = lesson
 		if card.Lesson == nil {
 			return card, nil, invalid("LESSON_NOT_REVIEWED", "lesson revision unavailable")
 		}

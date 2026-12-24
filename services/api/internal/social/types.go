@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/RenzoGT/cubecore/services/api/internal/learn"
 )
 
 type Candidate struct {
@@ -30,7 +32,7 @@ type LessonReference struct {
 // Lessons returns whether a reviewed revision may appear and labels fixture
 // revisions. An external provider is not called from a publish transaction.
 type Lessons interface {
-	Reviewed(id string, revision int) (available, fixture bool)
+	Reviewed(ctx context.Context, db learn.Queryer, id string, revision int) (available, fixture bool, err error)
 }
 
 type Edit struct {

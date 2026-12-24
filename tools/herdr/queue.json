@@ -1,47 +1,13 @@
 {
-  "base": "f0aca83259307758ca22a7bf52a93de529a10227",
+  "base": "f8316be6cbeb3c932c2150735a961a1407b70810",
   "planning": "83e6eaad66f269641bbd23cb2a8d4c6171b1b79b",
   "jobs": [
-    {
-      "id": "01a",
-      "name": "INT-R5-REVIEW",
-      "branch": "docs/web4-int-r5-review",
-      "scope": "docs/harness/reviews/web4-int-r5-review.md",
-      "goal": "Review only #62. Use #71 as context. Reconcile the R5 supported account transitions with AUTH-08 and SOCIAL-01. Report the unresolved case explicitly. Review the unheld switch, resumed views, second-read refusal, same-owner offline recovery and the full matrix on both trees. Distinguish the merge verdict from G2.",
-      "review": {
-        "author": "claude",
-        "pr": 62,
-        "ref": "feat/social-integration",
-        "sha": "960117101ef14cb5eb31e7b725c4ed99835e51c4"
-      }
-    },
-    {
-      "id": "01b",
-      "name": "BE2-OWNER-REVIEW",
-      "branch": "docs/offline-owner-review",
-      "scope": "docs/harness/reviews/offline-owner-review.md",
-      "goal": "Review only the #71 proposal. Treat #62 as context. Assess whether the pre-transition local retirement rule, supported entry inventory and tests are sufficient for adopted sessions, independent tabs and offline continuity. Report missing guarantees and compatibility. Do not approve #62.",
-      "review": {
-        "author": "codex",
-        "pr": 71,
-        "ref": "docs/offline-owner-contract",
-        "sha": "507cfa1f9d80be25c753abe4947d37f3184f53a5"
-      }
-    },
-    {
-      "id": "02",
-      "name": "BE5-LEARN-A",
-      "branch": "feat/learn-catalog",
-      "scope": "services/api/",
-      "goal": "Implement the first approved catalog slice in Go and PostgreSQL. Follow the implementation split, fixtures and UUID switch in learn-v1. Own the API and its generated bindings. Leave path writes and marks for B. Read docs/harness/proposals/learn-v1/README.md, implement the publication gate, database roles, learnAlgorithms, learnLesson and Lessons adapter, update the BE4 fixture and guide, run Go tests, race, vet, generation twice and migration rollback only on a disposable database.",
-      "executor": "codex"
-    },
     {
       "id": "03",
       "name": "LEARN-3D-REVIEW",
       "branch": "docs/sune-player-review",
       "scope": "docs/harness/reviews/sune-player-review.md",
-      "goal": "Review the standalone Sune player, case goals, left-hand setup, accessibility, motion and return behavior. Identify changes needed at the learn-v1 adapter before WEB5.",
+      "goal": "Review the standalone Sune player, case goals, left-hand setup, accessibility, motion and return behavior. Identify changes needed at the learn-v1 adapter before WEB5. Check the UUID and slug boundary against the merged catalog from #75.",
       "review": {
         "author": "claude",
         "pr": 55,
@@ -67,7 +33,7 @@
       "name": "AUTH-FED-REVIEW",
       "branch": "docs/federated-trial-review",
       "scope": "docs/harness/reviews/federated-trial-review.md",
-      "goal": "Review the provider trial and its compatibility with prior local retirement. Evaluate Google and Apple separately. No live rollout or provider configuration.",
+      "goal": "Review the provider trial and its compatibility with prior local retirement. Evaluate Google and Apple separately. No live rollout or provider configuration. Use the #71 review at 67bf1ba and the #62 review at 62a636b as coordination context.",
       "review": {
         "author": "claude",
         "pr": 56,

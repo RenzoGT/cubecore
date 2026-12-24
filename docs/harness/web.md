@@ -1,6 +1,6 @@
 # Web client work packets
 
-**Approved design** · Follow the [visual standard](../design/studio/frontend.md) and [16 reference screens in both themes](../design/studio/README.md) for all frontend work. Preserve the [WEB2-UI regression coverage](reviews/web2-ui.md#retest).
+**Approved design** · Start with the [product atlas](../design/atlas/README.md). Include frame IDs and motion evidence in each handoff. Follow the [visual standard](../design/studio/frontend.md) and [16 reference screens in both themes](../design/studio/README.md) for all frontend work. Preserve the [WEB2-UI regression coverage](reviews/web2-ui.md#retest).
 
 Use the [current board](README.md#delivery-board) for task status. Read the [shared boundaries](contracts.md) and [report format](review.md#executor-report). Work in `apps/web/` and `packages/ui/`. Coordinate any dependency or root configuration change first so the shared lockfile stays consistent.
 

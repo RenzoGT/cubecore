@@ -2,7 +2,7 @@
 
 Every screen, state and setting of the MVP in one editable OpenPencil file. Deferred frames and one concept have their own pages, apart from the MVP. Interface text is in Brazilian Portuguese and all people, times and events are fictional.
 
-**Status: R2.1, waiting for Renzo's review. The atlas is not approved.** A frame marked *Founder decision* shows a rule Renzo set. A frame marked *Approved reference* follows behavior or an earlier screen that was approved. The new frame itself is still a proposal. [Progress](PROGRESS.md) says which batches are drawn.
+**Renzo approved R2.1 as the frontend visual reference in [PR #53](https://github.com/RenzoGT/cubecore/pull/53).** Use the [inventory](inventory.md) for screen IDs and the [frontend standard](../studio/frontend.md) for implementation and motion. Historical review labels describe the design submission. Open policies, proposals and deferred work keep their status in [coverage](coverage.md). The [Learn entry points](../../../specs/learning/README.md#learn-entry-points) were requested after the artwork was delivered.
 
 | Read | To find |
 | --- | --- |

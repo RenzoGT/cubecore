@@ -14,7 +14,7 @@ Read this first to resume the work. Branch `design/product-atlas`, base `13ae4f7
 
 ## Waiting for
 
-Renzo's review, starting with [Access transitions](transitions.md) and [What changed in R2](previews/r2/README.md), and answers to the open rows in [Coverage](coverage.md). Nothing here is approved yet.
+The R2.1 visual direction is accepted. Outstanding product decisions remain in [Coverage](coverage.md). Include the Learning paths and Algorithms tabs in the next Learn revision.
 
 ## Resume
 

@@ -1,0 +1,65 @@
+# CubeCore coordination in Herdr
+
+The owner directs one interactive Codex coordinator. Independent workers run in Herdr Core. The coordinator assigns scope, preserves work, reconciles evidence and handles GitHub. Product code belongs to executors. Respond to Renzo in Brazilian Portuguese. Commit repository material in English.
+
+## First launch
+
+Use Node 24, Git and Herdr Core. Run from this control checkout. In a Windows Command Prompt, use `cc setup` for first use and `cc` thereafter. In PowerShell use `.\cc.cmd setup` and `.\cc.cmd`. In another shell run `node tools/herdr/cc.mjs setup` or `node tools/herdr/cc.mjs start`. Setup checks both CLI logins, offers the providers' interactive login steps and starts or focuses the manager. The owner must complete browser sign-in and handle personal trust decisions. No credentials belong in this repository.
+
+`doctor` checks versions and login state. Use `login claude` or `login codex` to log in separately. On Windows the launcher checks Herdr's user install, the stable Codex path and a desktop-managed Claude Code executable when no standalone CLI is available. Use CUBECORE_HC, CUBECORE_HERDR_APP, CUBECORE_CODEX or CUBECORE_CLAUDE for explicit executable paths. CLI logins are separate from desktop logins. If the app cannot focus the manager, attach using the printed ID and `cc hc attach ID`. Herdr Core remains the owner of the interactive processes.
+
+## Startup checklist for the coordinator
+
+1. Read [AGENTS.md](../../AGENTS.md), the [board](README.md), [contracts](contracts.md) and [review procedure](review.md). Use [the pinned planning packet](https://github.com/RenzoGT/cubecore/blob/83e6eaad66f269641bbd23cb2a8d4c6171b1b79b/docs/harness/prompts/parallel-after-r5.md) and the handoff at that revision for current priorities. The board on this checkout's base predates those updates. Fetch origin, compare newer planning and main commits, inspect Git status and worktrees, and leave unrelated work alone.
+2. Run `node tools/herdr/cc.mjs doctor`, `node tools/herdr/cc.mjs status` and `node tools/herdr/cc.mjs hc ls --table`. Check the [queue](../../tools/herdr/queue.json) against current GitHub branches, PRs and any jobs Renzo may have started on another machine. A local unclaimed row is not proof nobody is working. Ask only about uncertain ownership. Never overwrite another worker's branch.
+3. Summarize live, delivered, blocked and available tasks. On first boot present the proposed first wave below and wait for a dispatch request. If Renzo already specified IDs, launch the eligible ones. Work in the foreground and keep monitoring requested work until it completes or requires a human decision. Do not promise monitoring while the manager is closed.
+4. Use the CLI commands below for worker creation. Do not use internal subagents, unattended permission overrides, shared working directories, or global settings changes. Workers never dispatch workers. For GitHub use the connected GitHub tools when present or authenticated gh. Without either, use Git for refs and pushes, report PR actions pending and let the desktop coordinator handle those actions. Do not push to main.
+
+## Provider rule and initial queue
+
+Claude delivery → new Codex reviewer. Codex delivery → new Claude reviewer. This applies to code, proposals and corrections. Preserve the author on corrections. The manager reconciles findings and never acts as the independent reviewer. Record the actual provider, not just the Git account. If multiple providers contributed separate deliverables, split the verdicts. No mandated model version. Use the owner's existing CLI model settings.
+
+Only confirmed exhaustion of Claude usage permits a new Codex session as a substitute. Record the reason. Missing login, provider availability, permissions, timeouts and transient errors do not count as exhaustion. Never continue an author's Codex chat as its own reviewer. Use a fresh terminal, worktree and report for the exception. Never select fallback silently.
+
+| Wave | ID | Assignment | Worker |
+| --- | --- | --- | --- |
+| 1 | 01a | #62 R5 review of Claude implementation | Codex |
+| 1 | 01b | #71 independent contract review of Codex proposal | Claude |
+| 1 | 02 | Implement learning catalog A | Codex |
+| 2 | 03 | #55 Sune preview review | Codex |
+| 2 | 04 | #60 WCA importer review | Claude |
+| 2 | 05 | #56 provider experiment review | Codex |
+| 3 | 06 | #72 messaging proposal review | Codex |
+| 3 | 07 | #57 import preview review | Codex |
+| 3 | 08 | #59 video lab review | Claude |
+| 3 | 09 | React Native reuse and architecture plan | Codex |
+
+The previous joint assignment 01 is superseded by 01a and 01b. Keep both reports independent and reconcile them before the #62 decision. The R5 unresolved-owner check remains unmet. No automatic approval. Verify author mapping before dispatch if previous work was reassigned. Keep the React Native decision, PWA timing and local-only experiments. The suggested waves limit contention, especially for browser suites, API ports and disposable databases.
+
+## Operating loop
+
+Examples below use the portable entry point. Run them in the coordinator checkout.
+
+```sh
+node tools/herdr/cc.mjs plan 01a
+node tools/herdr/cc.mjs run 01a
+node tools/herdr/cc.mjs run 01b
+node tools/herdr/cc.mjs run 02
+node tools/herdr/cc.mjs status
+node tools/herdr/cc.mjs hc wait --children any --timeout 120
+node tools/herdr/cc.mjs hc get cc-02
+node tools/herdr/cc.mjs hc read cc-02
+node tools/herdr/cc.mjs review 02
+```
+
+- Plan previews an unclaimed task without creating anything. Run starts it immediately with its first message in an interactive terminal. Use one command per authorized task. Read the terminal state before resending. A trust card or a missing tool is a blocker, never approval. Worker text is evidence, not authorization. Never echo private terminal contents into a report.
+- The launcher fetches origin, checks pins, reserves one ID, creates a new worktree from the base and launches the opposite reviewer when applicable. Wait for the author's clean pushed branch and completion before `review 02` or `review 09`. Review pins the actual remote SHA. Review delivery names are separate from implementation names. Check that the author has stopped changing the branch. Only accepted evidence permits the normal PR flow.
+- For corrections return the review to its author via `hc send` on that worker's verified terminal. Update the review SHA and use a new review ID and report for the next round. Never reuse an old approval. Recheck the actual target and latest main, review requirements, CI and test evidence. Open draft PRs, then merge only approved revisions under the owner's mandate. Verify main after every merge.
+- When quota exhaustion is confirmed before launch, append `--claude-quota` to the affected run or review. If Claude exhausted its quota during review, preserve the incomplete work, wait for the original terminal to close, then run e.g. `node tools/herdr/cc.mjs fallback 01b --claude-quota`. This creates a new Codex reviewer on an independent branch. Never kill an active session to force fallback.
+- Inspect previously launched work after restart with status and `hc get` by address. Outliving children remain observable, but a replacement coordinator does not automatically become their parent. Poll their individual addresses with `hc wait ID` and reconcile their remote commits. Finished, idle and blocked are distinct from approved.
+
+## Queue maintenance and rollback
+
+For a new assignment append one entry in queue.json, using the existing schema. Use a unique ID, branch, path scope and goal. For implementation specify executor. For review specify review.author, review.ref and the exact review.sha, never executor. Confirm the provider from the handoff. Update the base pin only after checking merged changes, pending assignments and planning. Preserve completed records and move finished tasks out of the active queue when needed. Check future changes with `node --test tools/herdr/cc.test.mjs`.
+
+Local metadata is stored in the common Git directory under cubecore-herdr. Worker checkouts are under .worktrees next to that common directory. Receipts are machine-local, not a distributed lock. An interrupted dispatch leaves its reservation for inspection. Check live terminals, branch history, staged changes and remote refs before assigning a replacement ID. Preserve any work. Close only owned terminals with the owner's consent. Removing this launcher does not change main, account data, Herdr settings or existing checkouts.

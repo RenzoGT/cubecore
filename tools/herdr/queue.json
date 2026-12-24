@@ -1,0 +1,126 @@
+{
+  "base": "f0aca83259307758ca22a7bf52a93de529a10227",
+  "planning": "83e6eaad66f269641bbd23cb2a8d4c6171b1b79b",
+  "jobs": [
+    {
+      "id": "01a",
+      "name": "INT-R5-REVIEW",
+      "branch": "docs/web4-int-r5-review",
+      "scope": "docs/harness/reviews/web4-int-r5-review.md",
+      "goal": "Review only #62. Use #71 as context. Reconcile the R5 supported account transitions with AUTH-08 and SOCIAL-01. Report the unresolved case explicitly. Review the unheld switch, resumed views, second-read refusal, same-owner offline recovery and the full matrix on both trees. Distinguish the merge verdict from G2.",
+      "review": {
+        "author": "claude",
+        "pr": 62,
+        "ref": "feat/social-integration",
+        "sha": "960117101ef14cb5eb31e7b725c4ed99835e51c4"
+      }
+    },
+    {
+      "id": "01b",
+      "name": "BE2-OWNER-REVIEW",
+      "branch": "docs/offline-owner-review",
+      "scope": "docs/harness/reviews/offline-owner-review.md",
+      "goal": "Review only the #71 proposal. Treat #62 as context. Assess whether the pre-transition local retirement rule, supported entry inventory and tests are sufficient for adopted sessions, independent tabs and offline continuity. Report missing guarantees and compatibility. Do not approve #62.",
+      "review": {
+        "author": "codex",
+        "pr": 71,
+        "ref": "docs/offline-owner-contract",
+        "sha": "507cfa1f9d80be25c753abe4947d37f3184f53a5"
+      }
+    },
+    {
+      "id": "02",
+      "name": "BE5-LEARN-A",
+      "branch": "feat/learn-catalog",
+      "scope": "services/api/",
+      "goal": "Implement the first approved catalog slice in Go and PostgreSQL. Follow the implementation split, fixtures and UUID switch in learn-v1. Own the API and its generated bindings. Leave path writes and marks for B. Read docs/harness/proposals/learn-v1/README.md, implement the publication gate, database roles, learnAlgorithms, learnLesson and Lessons adapter, update the BE4 fixture and guide, run Go tests, race, vet, generation twice and migration rollback only on a disposable database.",
+      "executor": "codex"
+    },
+    {
+      "id": "03",
+      "name": "LEARN-3D-REVIEW",
+      "branch": "docs/sune-player-review",
+      "scope": "docs/harness/reviews/sune-player-review.md",
+      "goal": "Review the standalone Sune player, case goals, left-hand setup, accessibility, motion and return behavior. Identify changes needed at the learn-v1 adapter before WEB5.",
+      "review": {
+        "author": "claude",
+        "pr": 55,
+        "ref": "feat/sune-player",
+        "sha": "4ea41924b8c40262242152c86778636e5ee55fd8"
+      }
+    },
+    {
+      "id": "04",
+      "name": "WCA-IMPORT-REVIEW",
+      "branch": "docs/wca-fixture-review",
+      "scope": "docs/harness/reviews/wca-fixture-review.md",
+      "goal": "Review the isolated WCA importer and WCA-04, WCA-05 and WCA-07 fixture evidence. Separate parser behavior from live linking and durable storage.",
+      "review": {
+        "author": "codex",
+        "pr": 60,
+        "ref": "feat/wca-fixture-import",
+        "sha": "7e261ad122f69a046febb4c82c6a4b76ee79d039"
+      }
+    },
+    {
+      "id": "05",
+      "name": "AUTH-FED-REVIEW",
+      "branch": "docs/federated-trial-review",
+      "scope": "docs/harness/reviews/federated-trial-review.md",
+      "goal": "Review the provider trial and its compatibility with prior local retirement. Evaluate Google and Apple separately. No live rollout or provider configuration.",
+      "review": {
+        "author": "claude",
+        "pr": 56,
+        "ref": "spike/google-apple",
+        "sha": "12c302a35f1a6614a1df3f13924cf13376fb0692"
+      }
+    },
+    {
+      "id": "06",
+      "name": "DM-CONTRACT-REVIEW",
+      "branch": "docs/dm-contract-review",
+      "scope": "docs/harness/reviews/dm-contract-review.md",
+      "goal": "Review dm-v1 as a proposal. Check contact requests, consent, eligibility, privacy and reporting with synthetic members and real disposable PostgreSQL where supported.",
+      "review": {
+        "author": "claude",
+        "pr": 72,
+        "ref": "docs/dm-contract-draft",
+        "sha": "e2a3b9516882edc37f958e4e4e491544cc9d5bae"
+      }
+    },
+    {
+      "id": "07",
+      "name": "TIMER-IMPORT-REVIEW",
+      "branch": "docs/timer-import-review",
+      "scope": "docs/harness/reviews/timer-import-review.md",
+      "goal": "Review import preview and its compatibility with training-v1. Preserve cancellation, session identity and separate legitimate solves. Identify contract prerequisites for persistent import.",
+      "review": {
+        "author": "claude",
+        "pr": 57,
+        "ref": "feat/timer-import-preview",
+        "sha": "e0c922eeda8b2b2635afea334e0a53f81a032f03"
+      }
+    },
+    {
+      "id": "08",
+      "name": "VIDEO-LAB-REVIEW",
+      "branch": "docs/video-capacity-review",
+      "scope": "docs/harness/reviews/video-capacity-review.md",
+      "goal": "Review local processing, lease, retry and the budget model. Separate historical rates and sensitivity assumptions from measured usage. No provisioning or vendor selection.",
+      "review": {
+        "author": "codex",
+        "pr": 59,
+        "ref": "spike/video-capacity",
+        "sha": "43df81e1bb0c86cf329bac902b888f0eb64b6ca7"
+      }
+    },
+    {
+      "id": "09",
+      "name": "RN-PLAN",
+      "branch": "docs/react-native-plan",
+      "scope": "docs/harness/proposals/react-native/README.md",
+      "goal": "Produce the Android and iOS reuse map, proposed platform seams and a first vertical slice plan under ADR 0007. No app scaffold, dependency changes or framework contest. Read ADR 0007 on the pinned planning revision. Compare Expo development builds with React Native without Expo using current official sources. Document storage, timing, interruption, navigation, privacy, rendering, cost and device tests.",
+      "executor": "codex"
+    }
+  ]
+}

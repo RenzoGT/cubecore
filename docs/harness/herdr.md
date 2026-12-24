@@ -121,9 +121,26 @@ The original Claude author in t1t continues 11 on #103. The coordinator prepared
 
 All three new assignments were dispatched on `f8316be`. Keep WEB5-B/C, persistent import, messaging implementation, live providers and infrastructure outside this round. Check for new work and moving heads before any new assignment. The queue includes historical IDs for existing receipts. Do not replay them.
 
+#### Wave 5 evidence
+
+| Task | Candidate | Review | Outcome |
+| --- | --- | --- | --- |
+| 15 | #109 `61b224d` | Claude t2z #114 `f0e75f6` | Changes requested for location after focus and hand selection across revisions. |
+| 16 | #105 `37ca92d` | Codex t2n #107 `bc45071` | Changes requested for revocation, mailbox revisions and acceptance replay. |
+| 16 R3 | #105 `2bc8d31` | Codex t2x #111 `2aee8ab` | Prior cases pass. Hold for asymmetric status invalidation. |
+| 16 R4 | #105 `34c4b01` | Codex t33 #115 `1b03981` | Proposal correction accepted. Author checks passed 50/50 contract and 13/13 PostgreSQL with LF and CRLF. Keep the Go implementation, protected contact policy and operational limits open. |
+| 17 | #106 `39838d4` | Codex t2q #108 `5cf9373` | Changes requested for separately dated solves and duplicate event control labels. |
+| 17 R2 | #106 `aa9e8b7` | Codex t2v #110 `4c200e8` | Standalone preview accepted. Author checks passed 41/41 import units and 25/25 Chrome. Keep persistent import behind training-v2. A time zone mismatch can leave two timestamps for the same attempt. |
+
+Renzo authorized normal exit of old completed CubeCore terminals with no pending input even before their PRs merge. Verify project, address, job, path, status and empty input first. This does not authorize removing their worktrees. Preserve active sessions, queued input, saved conversations, data, branches and receipts. Serialize disk-heavy builds when Windows memory pressure rises.
+
+The coordinator confirmed 28 normal exits and left four terminals with pending input alone. The first cleanup removed three obsolete API test binaries, two isolated Go build caches, the old 10b Next.js build and six HTTP caches in synthetic R2 through R4 browser profiles. The files totaled 620,036,038 bytes before filesystem compression. Evidence, databases, active jobs and open PR worktrees were retained.
+
 ### Atlas video
 
 Renzo requested GPT-6.3 Astra High specifically for a mobile product walkthrough. The launcher routes only the Codex implementation of `atlas-video` on `chore/atlas-demo` to this profile. The worker remains a worker. Existing manager, implementation, review and fallback defaults are unchanged. Terminal t2s started with the requested flags on `f8316be`. Use the Atlas as visual reference and the approved studio and motion standards for the simulation. Keep the render, generator and evidence isolated in `docs/design/atlas-demo/`. This is neither live product evidence nor approval to publish outside the repository.
+
+The [private walkthrough](https://github.com/RenzoGT/cubecore/blob/89ea232f424b9af9d4213a14c5b422c1be8085ea/docs/design/atlas-demo/cubecore.mp4) is in #112 at `89ea232`. Claude t31 accepted this scope in #113 at `214e3b3`. The silent H.264 file has 1,620 frames at 1080 × 1920, 30 fps and 54 seconds. Native capture, full decode, offline playback and four focused checks passed. Track the brief new-post highlight, tab color, documented visual differences and final scroll before any later render.
 
 ## Operating loop
 
@@ -155,7 +172,7 @@ The coordinator owns cleanup, including documentation and review PRs. Perform it
 4. From a separate checkout recheck the head, branch and clean status immediately before running `git -c core.longpaths=true worktree remove -- PATH` with the verified absolute path. Never force removal, reset a branch, delete a branch, prune unrelated entries or recursively delete a failed checkout. Preserve the Git history and Herdr receipts. If a clean checkout is already absent from both the registry and disk, cleanup is complete.
 5. Verify absence in both `git worktree list --porcelain` and the filesystem. On Windows a successful unregister can leave a locked directory. After the verified terminal exits, remove only an empty, unregistered directory at the same verified path. Record the PR, head, result and any residual blocker. Retry deferred cases at the next reconciliation without blocking unrelated work.
 
-For finished reviews also retire disposable snapshots and build caches owned by that review after the evidence is published. Keep the review worktree until its own PR merges. Avoid broad cleanup of temporary directories, dependency stores or volumes.
+At every implementation and review handoff, check for obsolete local CubeCore artifacts. Once evidence is published and the owning processes have stopped, remove reproducible test binaries, build outputs, isolated caches and disposable snapshots that no active task needs. Verify each absolute path and ownership, reject links and preserve all data, credentials, reports and partial work. Record what was removed and check free space. Keep each worktree until its own PR merges, then apply the checks above. Avoid broad cleanup of temporary directories, dependency stores or volumes.
 
 ## Queue maintenance and rollback
 

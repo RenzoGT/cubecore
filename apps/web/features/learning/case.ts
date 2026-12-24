@@ -4,7 +4,6 @@ import {
   apply,
   applyAll,
   face,
-  FACES,
   moveInfo,
   solved,
 } from "@repo/ui/motion/cube-model";
@@ -69,11 +68,13 @@ export function prepareCase(
   source: Pick<
     LessonCase,
     "event" | "puzzle" | "setup" | "solution" | "goal" | "orientation" | "steps"
+    | "adjustment" | "recognitionFacelets" | "startFacelets"
   >,
 ): PlayableCase {
   if (source.event !== "333" || source.puzzle !== "3x3x3")
     throw new LessonError("unsupported puzzle");
-  if (source.goal !== "exact-solved") throw new LessonError("unsupported goal");
+  if (source.goal !== "exact-solved" && source.goal !== "last-layer-oriented")
+    throw new LessonError("unsupported goal");
   if (source.orientation.up !== "U" || source.orientation.front !== "F")
     throw new LessonError("unsupported orientation");
   const moves = parseMoves(source.solution);
@@ -85,11 +86,20 @@ export function prepareCase(
   if (next !== moves.length + 1) throw new LessonError("step ranges");
 
   const state = applyAll(solved(), parseMoves(source.setup));
+  const serialized = () => Object.values(facelets(state)).join("");
+  if (source.recognitionFacelets !== undefined && serialized() !== source.recognitionFacelets)
+    throw new LessonError("recognition pattern");
+  if (source.adjustment != null) applyAll(state, parseMoves(source.adjustment));
+  if (source.startFacelets !== undefined && serialized() !== source.startFacelets)
+    throw new LessonError("adjusted start pattern");
   const boundaries = [copy(state)];
   for (const move of moves) boundaries.push(copy(apply(state, move)));
   const end = facelets(state);
-  if (Object.keys(FACES).some((side) => end[side as Face] !== side.repeat(9)))
-    throw new LessonError("goal not reached");
+  for (const side of FACE_ORDER) {
+    const offset = source.goal === "last-layer-oriented" && side !== "U" && side !== "D" ? 3 : 0;
+    if (end[side].slice(offset) !== side.repeat(9 - offset))
+      throw new LessonError("goal not reached");
+  }
   return {
     turns: moves.map((move) => ({
       label: displayMove(move),

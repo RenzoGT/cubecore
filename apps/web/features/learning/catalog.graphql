@@ -1,0 +1,98 @@
+query LearnAlgorithms(
+  $locale: LearnLocale!
+  $category: LearnCategory
+  $search: String
+  $after: String
+) {
+  learnAlgorithms(
+    locale: $locale
+    category: $category
+    search: $search
+    after: $after
+  ) {
+    nodes {
+      id
+      slug
+      revision
+      category
+      number
+      title
+      diagram {
+        ...RecognitionDiagram
+      }
+      variantKey
+      adjustment
+      algorithm
+      moveCount
+    }
+    pageInfo {
+      endCursor
+      hasNextPage
+    }
+  }
+}
+
+query LearnLesson($slug: String!, $locale: LearnLocale!) {
+  learnLesson(slug: $slug, locale: $locale) {
+    __typename
+    ... on LearnLesson {
+      id
+      slug
+      kind
+      revision
+      locale
+      title
+      summary
+      reviewedAt
+      credit {
+        author
+        license
+      }
+      case {
+        event
+        category
+        number
+        setup
+        recognition
+        grip
+        orientation {
+          up
+          front
+          upColor
+          frontColor
+        }
+        diagram {
+          ...RecognitionDiagram
+        }
+        variants {
+          key
+          label
+          adjustment
+          startFacelets
+          algorithm
+          moveCount
+          goal
+          fingerTip
+          groups {
+            from
+            to
+            title
+            body
+          }
+        }
+      }
+    }
+    ... on LearnWithdrawnLesson {
+      id
+      revision
+      currentRevision
+      category
+    }
+  }
+}
+
+fragment RecognitionDiagram on LearnDiagram {
+  kind
+  facelets
+  alt
+}

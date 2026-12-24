@@ -3,8 +3,8 @@ import type { Locale } from "../../lib/i18n.ts";
 
 export type LessonLocale = Locale;
 
-/** Outcome a reviewed case must reach from its setup. Other goals need a contract revision. */
-export type LessonGoal = "exact-solved";
+/** Outcome a reviewed variant reaches from its adjusted start. */
+export type LessonGoal = "exact-solved" | "last-layer-oriented";
 
 /** One reviewed revision of a case, independent of language. */
 export type LessonCase = {
@@ -16,6 +16,10 @@ export type LessonCase = {
   puzzle: "3x3x3";
   /** Moves from a solved cube, held in `orientation`, to the start pattern. */
   setup: string;
+  /** Preparation outside the numbered algorithm. */
+  adjustment?: string | null;
+  recognitionFacelets?: string;
+  startFacelets?: string;
   solution: string;
   goal: LessonGoal;
   orientation: { up: "U"; front: "F" };

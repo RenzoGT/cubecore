@@ -199,7 +199,7 @@ test("unsafe or wrong lessons are rejected before anything is drawn", () => {
     ],
   });
   bad({ event: "222" });
-  bad({ goal: "last-layer-oriented" });
+  bad({ goal: "unsupported" });
   bad({ orientation: { up: "D", front: "F" } });
   const lesson = suneLesson("en");
   assert.throws(
@@ -499,12 +499,10 @@ test("LEARN-04: diagrams render on the server without a browser", async () => {
 });
 
 test("the renderer stays out of the first chunk and out of every other route", async () => {
-  const { metafile } = await bundle({
-    lesson: "features/learning/index.ts",
-  });
+  const { metafile } = await bundle({ lesson: "features/learning/catalog-case-screen.tsx" });
   const outputs = Object.values(metafile.outputs);
   const entry = outputs.find(({ entryPoint }) =>
-    entryPoint?.endsWith("learning/index.ts"),
+    entryPoint?.endsWith("learning/catalog-case-screen.tsx"),
   );
   const rendered = (output) =>
     Object.keys(output.inputs).some((path) =>
@@ -516,7 +514,7 @@ test("the renderer stays out of the first chunk and out of every other route", a
   for (const input of Object.keys(metafile.inputs))
     assert.doesNotMatch(input, /node_modules\/(three|cubing)\//u);
 
-  // Nothing in the application reaches this feature yet.
+  // Only the Learn route and its generator may load the learning feature.
   const ignored = /^(node_modules|\.next|public|tests|review)$/u;
   async function* sources(directory) {
     for (const item of await readdir(directory, { withFileTypes: true })) {
@@ -527,7 +525,9 @@ test("the renderer stays out of the first chunk and out of every other route", a
     }
   }
   for await (const path of sources(web)) {
-    if (path.startsWith(join(web, "features/learning"))) continue;
+    if (path.startsWith(join(web, "features/learning")) ||
+        path.startsWith(join(web, "app/learn")) ||
+        path === join(web, "scripts/generate-learning.mjs")) continue;
     assert.doesNotMatch(
       await readFile(path, "utf8"),
       /features\/learning|\.\/learning\//u,

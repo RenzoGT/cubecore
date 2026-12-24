@@ -223,7 +223,7 @@ Not run:
 
 ## Limits and open questions
 
-1. **Lesson ID.** The architecture and this slice use the slug `333-oll-sune`. The WEB4-DRAFT store requires a UUID. WEB5 and BE5 need one decision before binding.
+1. **Lesson ID.** `333-oll-sune` identifies the synthetic standalone demo. The [catalog contract](../../../../services/api/docs/learn-catalog.md#posts-uuid-transition) uses the UUID for lesson identity and the slug for addresses.
 2. **Offline return.** The lesson stays closed until access is confirmed, even if it was open a moment ago. Showing a saved revision offline needs a product rule first.
 3. **Editorial review.** The texts in both languages need a cuber's review before publication.
 4. Touch that starts on the cube turns it and does not scroll the page. The margins around the cube still scroll.
@@ -234,4 +234,4 @@ Not run:
 
 ## Rollback
 
-To undo only the follow-up, revert the last commit. To undo all of R1, revert both of its commits. The feature returns to `4ea4192` with both P2 defects. To remove everything, revert R1 and the first delivery, or delete `apps/web/features/learning/`, `apps/web/tests/learning/` and `apps/web/review/LEARN-3D/`. No route, dependency, worker, database or stored data depends on them.
+For the standalone R1 tree, revert its two player fixes to return to `4ea4192` with the original P2 defects. If a catalog host uses the player, revert that host binding before reverting the player commits. The standalone harness uses in-memory fixtures.

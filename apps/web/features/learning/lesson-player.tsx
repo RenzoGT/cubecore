@@ -39,15 +39,19 @@ export function LessonPlayer({
   renderer = "auto",
   loadRenderer = loadCubeRenderer,
   onStage,
+  prelude,
   action,
 }: PlayerOptions & {
   lesson: Lesson;
   playable: PlayableCase;
   player: Player;
+  /** Any preparation done before the numbered moves. */
+  prelude?: ReactNode;
   /** Main action, right below the current move. */
   action?: ReactNode;
 }) {
   const copy = learningCopy[lesson.text.locale];
+  const endpoint = lesson.goal === "last-layer-oriented" ? copy.oriented : copy.complete;
   const { turns } = playable;
   const state = useSyncExternalStore(
     player.subscribe,
@@ -69,7 +73,7 @@ export function LessonPlayer({
   const move = turn && describeMove(copy, turn.info);
   const part = lesson.steps.findIndex(([, to]) => index < to);
   const partText = lesson.text.steps[part];
-  const caption = complete ? copy.complete : copy.step(index + 1, turns.length);
+  const caption = complete ? endpoint : copy.step(index + 1, turns.length);
 
   useEffect(() => player.setReduced(discrete), [discrete, player]);
 
@@ -114,7 +118,7 @@ export function LessonPlayer({
   const settled = !state.playing && !state.moving;
   const [announcement, setAnnouncement] = useState("");
   const spoken = complete
-    ? copy.complete
+    ? endpoint
     : `${caption}. ${turn!.label}. ${move!.face}. ${move!.action}`;
   if (settled && announcement !== spoken) setAnnouncement(spoken);
 
@@ -133,6 +137,7 @@ export function LessonPlayer({
         onTogglePlay={togglePlay}
       />
       <div className="learn-controls">
+        {prelude}
         <ol className="learn-moves" ref={strip}>
           {turns.map(({ label }, at) => (
             <li key={at}>
@@ -241,7 +246,7 @@ export function LessonPlayer({
             {turn ? turn.label : <Icon name="check" />}
           </strong>
           <div>
-            <b>{move ? move.face : copy.complete}</b>
+            <b>{move ? move.face : endpoint}</b>
             <p>{move ? move.action : copy.completeDetail}</p>
           </div>
         </div>
@@ -262,6 +267,7 @@ export function LessonPlayer({
         lesson={lesson}
         playable={playable}
         open={discrete}
+        endpoint={endpoint}
       />
     </section>
   );
@@ -272,10 +278,12 @@ function StepDrawings({
   lesson,
   playable,
   open: initial,
+  endpoint,
 }: {
   lesson: Lesson;
   playable: PlayableCase;
   open: boolean;
+  endpoint: string;
 }) {
   const copy = learningCopy[lesson.text.locale];
   const [open, setOpen] = useState(initial);
@@ -311,7 +319,7 @@ function StepDrawings({
               <strong>
                 <Icon name="check" />
               </strong>
-              <b>{copy.complete}</b>
+              <b>{endpoint}</b>
             </div>
           </li>
         </ol>

@@ -1,0 +1,5 @@
+id	format	name	rank
+333	time	3x3x3 Cube	10
+333fm	number	3x3x3 Fewest Moves	50
+333mbf	multi	3x3x3 Multi-Blind	170
+333mbo	multi	3x3x3 Multi-Blind Old Style	990

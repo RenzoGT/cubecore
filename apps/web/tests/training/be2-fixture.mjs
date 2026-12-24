@@ -16,10 +16,16 @@ import {
 
 export const web = fileURLToPath(new URL("../..", import.meta.url));
 
-export async function nextServer() {
+export async function nextServer(
+  // eslint-disable-next-line turbo/no-undeclared-env-vars -- Standalone test runner.
+  port = Number(process.env.CUBECORE_TEST_WEB_PORT ?? 0),
+) {
   const listener = createServer();
-  await new Promise((done) => listener.listen(0, "127.0.0.1", done));
-  const port = listener.address().port;
+  await new Promise((done, reject) => {
+    listener.once("error", reject);
+    listener.listen(port, "127.0.0.1", done);
+  });
+  port = listener.address().port;
   await new Promise((done) => listener.close(done));
   const url = "http://127.0.0.1:" + port;
   const entry = createRequire(join(web, "package.json")).resolve(
@@ -57,17 +63,20 @@ const encode = (value) =>
   Buffer.from(JSON.stringify(value)).toString("base64url");
 const deny = { errors: [{ extensions: { code: "UNAUTHENTICATED" } }] };
 
-export async function identityFixture(context, origin) {
-  const pair = await crypto.subtle.generateKey(
-    { name: "ECDSA", namedCurve: "P-256" },
-    false,
-    ["sign", "verify"],
-  );
+export async function identityFixture(context, origin, signingKey) {
+  const pair =
+    signingKey ??
+    (await crypto.subtle.generateKey(
+      { name: "ECDSA", namedCurve: "P-256" },
+      false,
+      ["sign", "verify"],
+    ));
   const { x, y } = await crypto.subtle.exportKey("jwk", pair.publicKey);
   const kid = "isolated-be2-browser";
   let member = memberA;
   let access = false;
   let renewals = 0;
+  let logouts = 0;
   const pulls = [];
   const installations = new Map();
   await context.route(
@@ -198,6 +207,7 @@ export async function identityFixture(context, origin) {
           });
         }
         case "/auth/logout":
+          logouts++;
           member = null;
           access = false;
           return answer(200, { data: { signedOut: true } });
@@ -211,9 +221,14 @@ export async function identityFixture(context, origin) {
 
   return {
     renewals: () => renewals,
+    logouts: () => logouts,
     pulls,
     switchToB: () => {
       member = memberB;
+      access = true;
+    },
+    signInAs: (id) => {
+      member = id;
       access = true;
     },
     installation: (member) => installations.get(member),

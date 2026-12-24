@@ -24,8 +24,17 @@ export async function transitionAccess(
   installation: string,
   now: number,
   logoutPending = false,
+  expectedGeneration?: string | null,
 ) {
-  const gate = await changeGate(db, member, installation, now, logoutPending);
+  const gate = await changeGate(
+    db,
+    member,
+    installation,
+    now,
+    logoutPending,
+    expectedGeneration,
+  );
+  if (!gate) return null;
   const channel = new BroadcastChannel(gateChannel);
   channel.postMessage(gate.generation);
   channel.close();
@@ -42,9 +51,10 @@ export function watchAccess(
   const events = new AbortController();
   let probing = false;
   let locked = false;
+  let disposed = false;
   let observedAt = access.observedAt;
   const lock = () => {
-    if (locked) return;
+    if (locked || disposed) return;
     locked = true;
     onLock();
   };
@@ -53,7 +63,7 @@ export function watchAccess(
     if (data !== access.generation) lock();
   };
   const check = async () => {
-    if (locked || probing) return;
+    if (locked || probing || disposed) return;
     probing = true;
     try {
       const now = clock();
@@ -62,8 +72,9 @@ export function watchAccess(
       observedAt = now;
       await checkGate(db, access, clock);
     } catch (error) {
+      if (disposed) return;
+      lock();
       if (error instanceof Error && error.message === "ACCESS_LOCKED") {
-        lock();
         const next = await invalidateGate(db, access).catch(() => null);
         if (next) {
           const notify = new BroadcastChannel(gateChannel);
@@ -88,7 +99,10 @@ export function watchAccess(
   document.addEventListener("visibilitychange", check, {
     signal: events.signal,
   });
+  // A transition between the caller's last read and subscription sent no event here.
+  void check();
   return () => {
+    disposed = true;
     channel.close();
     events.abort();
     clearInterval(timer);

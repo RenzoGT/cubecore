@@ -1,0 +1,10 @@
+﻿Tempo;Data;Sessão;Evento;Embaralhamento;Nota
+12,34;31/12/2025 18:30:00;Noite;3x3;D2 B2 R' U L2 F D';
+11,50+;31/12/2025 18:31:00;Noite;3x3;L U2 F' R2 D B2 U';"nota; com separador"
+DNF(11,00);31/12/2025 18:32:00;Noite;3x3;F2 U' R B L2 D2 R';
+9,87;01/01/2026;Noite;3x3;;
+9,87;01/01/2026;Noite;3x3;;
+1:02,34;31/02/2026 10:00:00;Noite;4x4;;
+abc;31/12/2025 18:33:00;Noite;3x3;;
+4,21;31/12/2025 19:00:00;Mini;Meu 2x2;;
+4,05;31/12/2025 19:01:00;Mini

@@ -1,0 +1,57 @@
+@font-face {
+  font-family: Inter;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+.fx-banner {
+  margin: 0;
+  padding: var(--space-8) var(--space-12);
+  background: var(--raised);
+  color: var(--ink);
+  font: var(--type-detail);
+  text-align: center;
+}
+.fx-out {
+  padding: var(--space-32) var(--gutter);
+  font: var(--type-body);
+  text-align: center;
+}
+.fx-tools {
+  max-inline-size: 39rem;
+  box-sizing: border-box;
+  margin: var(--space-48) auto 0;
+  padding: var(--space-12) var(--gutter) var(--space-32);
+  border-block-start: 1px dashed var(--stroke);
+  font: var(--type-detail);
+}
+.fx-tools summary {
+  min-block-size: var(--target-min);
+  align-content: center;
+  cursor: pointer;
+}
+.fx-tools > div {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-8);
+}
+.fx-tools :is(button, a, label) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-block-size: var(--target-min);
+  color: var(--link);
+}
+.fx-tools button {
+  padding: var(--space-4) var(--space-12);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-tag);
+  background: var(--surface);
+  font: inherit;
+  text-align: start;
+}

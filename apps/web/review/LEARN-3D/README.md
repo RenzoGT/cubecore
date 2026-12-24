@@ -16,6 +16,8 @@ The [independent review](https://github.com/RenzoGT/cubecore/blob/b22c644/docs/h
 | An offline return from the brief lost the move | The move lived only in the player, which is dropped with the lesson | The screen keeps the move number apart from the lesson content. It is applied only after a fresh `available` answer for the same lesson, revision, origin post and source object. It survives repeated offline or failed answers, and the automatic retry when the connection returns. `gone` clears it |
 | Revealing the solution dropped keyboard focus  | The button that had focus was removed, and focus fell to `BODY`     | Focus moves to the revealed solution, a group named **Solução** / **Solution** and described by the moves and the assisted note. The next Tab stop is **Começar treino** / **Start drill**. The group replaces the live region, so a screen reader should not hear the same text twice                  |
 
+**Follow-up on `17402e8`.** When the connection returned by itself, the lesson reopened on the right move but focus fell to `BODY`, because the offline title or **Tentar de novo** left with the screen. Focus now moves to the lesson title when it was inside the refused screen at the moment the answer arrives. Focus on **Voltar** or on a control of the host stays there, also when the learner moves it while the answer is pending. Five browser cases cover this. The two that lost focus failed on `17402e8`, and the three with intentional focus passed there and stay as controls.
+
 The regressions ran on the original feature code first. The brief return, the automatic retry and the focus test in both languages failed there. The Timer return passed there too and stays as a control.
 
 To see them by hand, open `/?locale=en&webgl=off&step=5`, choose **Practice this case**, turn on **Offline** in the demo controls, choose **Back to the lesson**, turn it off and choose **Try again**. `U2` is still the active move. On the brief, press Enter on **Show the solution** and then Tab.
@@ -203,7 +205,7 @@ R1, on Windows 10 with Node 24.13.0, pnpm 9.11.0, installed Chrome 159.0.8154.11
 | Command                                                                            | Result                                                                                   |
 | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `node --test apps/web/tests/learning/unit.test.mjs`                                | 20 pass, 0 fail                                                                          |
-| `node apps/web/tests/learning/browser.test.mjs <tools> [port]`                     | 33 pass, 0 fail. Run as two complementary parts, 5 and 28 tests, on ports 45120 to 45123 |
+| `node apps/web/tests/learning/browser.test.mjs <tools> [port]`                     | 38 pass, 0 fail. Run as two complementary parts, 5 and 33 tests, on ports 45120 to 45123 |
 | ESLint without warnings on both learning folders, `pnpm check-types` in `apps/web` | Exit 0                                                                                   |
 | `pnpm check:specs`, `pnpm test:harness`                                            | Exit 0                                                                                   |
 
@@ -228,9 +230,8 @@ Not run:
 5. If the renderer chunk fails to download, some browsers cache the failure. **Tentar o 3D de novo** may then need a reload. The drawings keep working.
 6. Not in this slice: catalog, bookmarks, full screen, bottom navigation, alternative algorithms, finger tricks, video, wide or slice turns, rotations and other puzzles.
 7. No PWA installation or worker change.
-8. When the connection returns by itself while the offline screen has focus, the lesson reopens on the right move but focus falls to `BODY`. Choosing **Tentar de novo** moves it to the title. The first delivery already did this. It is outside the two assigned findings.
-9. The focus change was checked in Chrome and in its accessibility tree. No screen reader has confirmed how it is read.
+8. The focus changes were checked in Chrome and in its accessibility tree. No screen reader has confirmed how they are read.
 
 ## Rollback
 
-To undo only R1, revert its commit. The feature returns to `4ea4192` with both P2 defects. To remove everything, revert R1 and the first delivery, or delete `apps/web/features/learning/`, `apps/web/tests/learning/` and `apps/web/review/LEARN-3D/`. No route, dependency, worker, database or stored data depends on them.
+To undo only the follow-up, revert the last commit. To undo all of R1, revert both of its commits. The feature returns to `4ea4192` with both P2 defects. To remove everything, revert R1 and the first delivery, or delete `apps/web/features/learning/`, `apps/web/tests/learning/` and `apps/web/review/LEARN-3D/`. No route, dependency, worker, database or stored data depends on them.

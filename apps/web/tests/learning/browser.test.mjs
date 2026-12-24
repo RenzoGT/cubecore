@@ -927,6 +927,70 @@ describe("LEARN-3D", { concurrency: 3 }, () => {
       await assertBoundary(page, 3);
     }));
 
+  for (const [from, to] of [
+    ["the offline title", "title"],
+    ["Try again", "title"],
+    ["Back", "same"],
+    ["a control outside the lesson", "same"],
+    ["Back, chosen while the answer is pending", "same"],
+  ])
+    test(`LEARN-06: automatic recovery with focus on ${from}`, () =>
+      withPage(async (page) => {
+        // The demo panel stands for the host around the lesson.
+        await page.goto(`${harness.url}/?locale=en&webgl=off&step=5`);
+        await ready(page, "off");
+        const focused = (locator) =>
+          locator.evaluate((el) => el === document.activeElement);
+        const requests = () =>
+          page.evaluate(() => window.learnFixture.server.requests.length);
+        const online = async () => {
+          const asked = await requests();
+          await page.evaluate(() => window.dispatchEvent(new Event("online")));
+          await page.waitForFunction(
+            (count) => window.learnFixture.server.requests.length > count,
+            asked,
+          );
+        };
+        const title = page.getByRole("heading", { level: 1 });
+        const back = button(page, "Back");
+        await button(page, "Practice this case").click();
+        await page.evaluate(() => {
+          window.learnFixture.server.offline = true;
+        });
+        await button(page, "Back to the lesson").click();
+        await page.getByRole("heading", { name: "You are offline" }).waitFor();
+        assert.ok(await focused(title));
+        // A false recovery first. It must not leave a focus move behind.
+        await online();
+        await page.waitForTimeout(50);
+        assert.ok(await focused(title));
+        const target = {
+          "the offline title": title,
+          "Try again": button(page, "Try again"),
+          Back: back,
+          "a control outside the lesson": page.locator(".demo-panel summary"),
+        }[from];
+        await target?.focus();
+        await page.evaluate(() => {
+          window.learnFixture.server.offline = false;
+          window.learnFixture.server.held = [];
+        });
+        await online();
+        if (!target) await back.focus();
+        await page.evaluate(() => window.learnFixture.release());
+        await ready(page, "off");
+        assert.equal(await title.textContent(), "Sune");
+        assert.equal(await caption(page), "Step 6 of 7");
+        assert.ok(await focused(to === "title" ? title : (target ?? back)));
+        if (to === "title") {
+          await page.keyboard.press("Tab");
+          const cube = page.locator(".learn-cube");
+          assert.ok(await focused(cube), "the cube is the next stop");
+          await page.keyboard.press("ArrowLeft");
+          assert.equal(await caption(page), "Step 5 of 7");
+        }
+      }));
+
   test("LEARN-06: a kept move never crosses to another post, source or a withdrawn visit", () =>
     withPage(
       async (page) => {

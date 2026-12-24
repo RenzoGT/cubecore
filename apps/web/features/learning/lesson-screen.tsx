@@ -88,6 +88,7 @@ export function LessonScreen({
     step: initialStep,
   });
   const heading = useRef<HTMLHeadingElement>(null);
+  const refusal = useRef<HTMLElement>(null);
   const moveFocus = useRef(false);
 
   const open = useCallback(
@@ -133,6 +134,10 @@ export function LessonScreen({
           originPostId: access.originPostId,
           visit,
         };
+        // Focus inside the refused screen would leave with it. Elsewhere, such
+        // as on Back or in the host, it stays where the learner put it.
+        if (refusal.current?.contains(document.activeElement))
+          moveFocus.current = true;
         setView({ kind: next, opened: opened.current });
       } catch {
         close(false);
@@ -235,7 +240,7 @@ export function LessonScreen({
     return (
       <div className="learn-screen" lang={locale}>
         {header(copy.learn)}
-        <main className="learn-state">
+        <main ref={refusal} className="learn-state">
           <Icon
             name={
               view.kind === "gone"

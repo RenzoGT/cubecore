@@ -1,7 +1,7 @@
 # dm-v1 proposal. Not part of services/api/schema and not served by any endpoint.
 # Reuses MemberSummary, PageInfo, DateTime, @authenticated and setMemberBlocked.
 
-"Who may send the viewer a first message. Accepted conversations are unaffected."
+"Who may send the viewer a first message. Waiting requests and conversations are unaffected."
 enum MessageRequestPolicy {
   MEMBERS
   FOLLOWERS
@@ -99,7 +99,11 @@ type MessageSummary {
   unreadConversations: Int!
   "Received requests waiting, counted up to 100. Never added to the unread count."
   pendingRequests: Int!
-  "Changes when something the viewer can see changes. Compare for equality only."
+  """
+  Changes when the viewer's lists, counters, messages or access to them change,
+  including a revoked authorization. Drop everything fetched before the change.
+  It does not cover messageContact or profile names. Compare for equality only.
+  """
   revision: String!
 }
 
@@ -122,7 +126,7 @@ input StartConversationInput {
 input ReportMessagesInput {
   "The reported member."
   memberId: ID!
-  "One to 20 message or request IDs chosen by the reporter."
+  "One to 20 message or request IDs. An incoming text counts only if the server returned it to the reporter."
   messageIds: [ID!]!
   reason: MessageReportReason!
   note: String
@@ -130,6 +134,7 @@ input ReportMessagesInput {
 }
 
 extend type Query {
+  "Limited per member. RATE_LIMITED is decided before looking at the contact."
   messageContact(memberId: ID!): MessageContact! @authenticated
   messageRequests(box: MessageRequestBox!, first: Int = 20, after: String): MessageRequestConnection! @authenticated
   conversations(first: Int = 20, after: String): ConversationConnection! @authenticated
@@ -140,14 +145,20 @@ extend type Query {
   messageSettings: MessageSettings! @authenticated
 }
 
+# Repeating an operationId checks current access, returns the current projection
+# and writes nothing. Without access the answer is UNAVAILABLE.
 extend type Mutation {
+  "Never returns the route UNAVAILABLE. That case is the UNAVAILABLE error."
   startConversation(input: StartConversationInput!): MessageContact! @authenticated
   acceptMessageRequest(requestId: ID!, operationId: ID!): Conversation! @authenticated
+  "True means that this command was committed, here and in withdrawMessageRequest."
   declineMessageRequest(requestId: ID!, operationId: ID!): Boolean! @authenticated
   withdrawMessageRequest(requestId: ID!, operationId: ID!): Boolean! @authenticated
   sendMessage(conversationId: ID!, text: String!, operationId: ID!): Message! @authenticated
   "Moves the viewer's own read position forward. Lower values change nothing."
   markConversationRead(conversationId: ID!, position: Int!): Conversation! @authenticated
+  "Sets the whole value. Repeating it changes nothing, so it has no operationId."
   updateMessageSettings(requestPolicy: MessageRequestPolicy!): MessageSettings! @authenticated
+  "A repeat needs only the reporter's own session, because it returns no contact data."
   reportMessages(input: ReportMessagesInput!): MessageReportReceipt! @authenticated
 }

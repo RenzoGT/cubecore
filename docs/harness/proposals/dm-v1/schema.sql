@@ -1,5 +1,6 @@
 -- dm-v1 proposal. A sketch for review, not a migration. Goose never reads this folder.
 -- Depends on members, follows, social_blocks and social_receipts from migrations 1 to 5.
+-- Receipts store the digest and entity only. A replay projects the current state.
 -- member_low < member_high identifies a pair in one way only.
 
 CREATE TABLE dm_mailboxes (
@@ -18,17 +19,38 @@ CREATE TABLE dm_requests (
     body         text        NOT NULL CHECK (char_length(body) BETWEEN 1 AND 300),
     state        text        NOT NULL CHECK (state IN ('PENDING', 'ACCEPTED', 'DECLINED', 'WITHDRAWN')),
     sent_at      timestamptz NOT NULL,
+    -- First time the server returned the text to the recipient. Internal proof for
+    -- reports, copied on acceptance. Never exposed, not even to the sender.
+    shown_at     timestamptz,
     CHECK (member_low < member_high),
     CHECK (sender_id IN (member_low, member_high))
 );
 -- One outstanding request per pair, whichever side sent it.
 CREATE UNIQUE INDEX dm_requests_outstanding_key ON dm_requests (member_low, member_high) WHERE state IN ('PENDING', 'DECLINED');
--- Latest request of a pair, for the pause after a withdrawal.
-CREATE INDEX dm_requests_pair_idx ON dm_requests (member_low, member_high, sent_at DESC, id DESC);
 -- Received box.
 CREATE INDEX dm_requests_received_idx ON dm_requests (recipient_id, sent_at DESC, id DESC) WHERE state = 'PENDING';
--- Sent box and the request limit.
-CREATE INDEX dm_requests_sent_idx ON dm_requests (sender_id, sent_at DESC, id DESC);
+-- Sent box.
+CREATE INDEX dm_requests_sent_idx ON dm_requests (sender_id, sent_at DESC, id DESC) WHERE state IN ('PENDING', 'DECLINED');
+
+-- One row per direction: member_id withdrew and cannot start contact with paused_for_id.
+-- Opening the conversation deletes both directions. No expiry until D23 is decided.
+CREATE TABLE dm_contact_pauses (
+    member_id     uuid        NOT NULL REFERENCES members (id) ON DELETE CASCADE,
+    paused_for_id uuid        NOT NULL REFERENCES members (id) ON DELETE CASCADE,
+    paused_at     timestamptz NOT NULL,
+    PRIMARY KEY (member_id, paused_for_id),
+    CHECK (member_id <> paused_for_id)
+);
+
+-- CONTACT for a new contact, SEND for a text that reaches a conversation, CHECK for a
+-- lookup or a refused start. Rows older than the longest window can be deleted.
+CREATE TABLE dm_budget_events (
+    id          bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    member_id   uuid        NOT NULL REFERENCES members (id) ON DELETE CASCADE,
+    budget      text        NOT NULL CHECK (budget IN ('CONTACT', 'SEND', 'CHECK')),
+    occurred_at timestamptz NOT NULL
+);
+CREATE INDEX dm_budget_events_window_idx ON dm_budget_events (member_id, budget, occurred_at DESC);
 
 CREATE TABLE dm_conversations (
     id            uuid    PRIMARY KEY,
@@ -63,6 +85,8 @@ CREATE TABLE dm_messages (
     sender_id       uuid        NOT NULL,
     body            text        NOT NULL CHECK (char_length(body) BETWEEN 1 AND 1000),
     sent_at         timestamptz NOT NULL,
+    -- As in dm_requests, for the member who received the text.
+    shown_at        timestamptz,
     PRIMARY KEY (conversation_id, position),
     FOREIGN KEY (conversation_id, sender_id) REFERENCES dm_participants (conversation_id, member_id) ON DELETE CASCADE
 );
@@ -74,9 +98,14 @@ CREATE TABLE dm_outbox (
     kind         text        NOT NULL CHECK (kind IN ('REQUEST_RECEIVED', 'REQUEST_ACCEPTED', 'MESSAGE')),
     subject_id   uuid        NOT NULL,
     created_at   timestamptz NOT NULL,
-    delivered_at timestamptz
+    delivered_at timestamptz,
+    -- Final. Set by the command that closes contact, or by a refused delivery.
+    cancelled_at timestamptz,
+    CHECK (delivered_at IS NULL OR cancelled_at IS NULL)
 );
-CREATE INDEX dm_outbox_pending_idx ON dm_outbox (created_at, id) WHERE delivered_at IS NULL;
+CREATE INDEX dm_outbox_pending_idx ON dm_outbox (created_at, id) WHERE delivered_at IS NULL AND cancelled_at IS NULL;
+-- Waiting notices of one request or conversation, to cancel them.
+CREATE INDEX dm_outbox_subject_idx ON dm_outbox (subject_id) WHERE delivered_at IS NULL AND cancelled_at IS NULL;
 
 -- Retention and the effect of account deletion are open, so nothing cascades from members.
 CREATE TABLE dm_reports (
@@ -91,7 +120,7 @@ CREATE TABLE dm_reports (
 );
 CREATE UNIQUE INDEX dm_reports_open_key ON dm_reports (reporter_id, reported_id) WHERE state = 'OPEN';
 
--- Server-side copies of the selected texts only.
+-- Server-side copies of the selected texts only. An incoming text needs shown_at.
 CREATE TABLE dm_report_evidence (
     report_id uuid        NOT NULL REFERENCES dm_reports (id) ON DELETE CASCADE,
     source_id uuid        NOT NULL,

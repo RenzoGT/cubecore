@@ -6,7 +6,8 @@
     "note": "Test values only. The product numbers are undecided.",
     "requests": 3,
     "windowMs": 86400000,
-    "sendsPerMinute": 5
+    "sendsPerMinute": 5,
+    "contactChecksPerMinute": 30
   },
   "members": {
     "A": {
@@ -111,6 +112,8 @@
       ["DECLINED", "B", "DIRECT", "NONE", "NONE", "UNAVAILABLE", "YES"],
       ["WITHDRAWN", "A", "UNAVAILABLE", "NONE", "NONE", "UNAVAILABLE", "NO_TEXT"],
       ["WITHDRAWN", "B", "REQUEST", "NONE", "NONE", "UNAVAILABLE", "YES"],
+      ["WITHDRAWN_UNSEEN", "A", "UNAVAILABLE", "NONE", "NONE", "UNAVAILABLE", "NO_TEXT"],
+      ["WITHDRAWN_UNSEEN", "B", "REQUEST", "NONE", "NONE", "UNAVAILABLE", "UNAVAILABLE"],
       ["ACCEPTED", "A", "CONVERSATION", "NONE", "READ", "YES", "YES"],
       ["ACCEPTED", "B", "CONVERSATION", "NONE", "READ", "YES", "YES"],
       ["B_BLOCKED_A", "A", "UNAVAILABLE", "NONE", "NONE", "UNAVAILABLE", "YES"],
@@ -131,7 +134,24 @@
     ["B blocks A", "A withdraws", "UNAVAILABLE", "UNAVAILABLE"],
     ["A requests B", "B requests A", "CONFLICT / ROUTE_CHANGED", "REQUEST_SENT"],
     ["A requests B", "A requests B on another device", "CONFLICT / ROUTE_CHANGED", "REQUEST_SENT"],
-    ["B blocks A", "A requests B", "UNAVAILABLE", "UNAVAILABLE"]
+    ["B blocks A", "A requests B", "UNAVAILABLE", "UNAVAILABLE"],
+    ["B sets NOBODY", "A requests B", "UNAVAILABLE", "UNAVAILABLE"],
+    ["A requests B", "B sets NOBODY", "OK", "REQUEST_SENT"],
+    ["B sets NOBODY", "B accepts", "OK", "CONVERSATION"],
+    ["B sets NOBODY", "A withdraws", "OK", "UNAVAILABLE"]
+  ],
+  "pauses": [
+    [["A requests B", "A withdraws"], "UNAVAILABLE", "REQUEST"],
+    [["A requests B", "A withdraws", "B requests A", "B withdraws"], "UNAVAILABLE", "UNAVAILABLE"],
+    [["B requests A", "B withdraws", "A requests B", "A withdraws"], "UNAVAILABLE", "UNAVAILABLE"],
+    [["A requests B", "A withdraws", "B requests A"], "REQUEST_RECEIVED", "REQUEST_SENT"],
+    [["A requests B", "A withdraws", "B requests A", "A declines", "B withdraws"], "UNAVAILABLE", "UNAVAILABLE"],
+    [["A requests B", "A withdraws", "B blocks A", "B unblocks A"], "UNAVAILABLE", "REQUEST"],
+    [["A requests B", "A withdraws", "A blocks B", "A unblocks B"], "UNAVAILABLE", "REQUEST"],
+    [["A requests B", "A blocks B", "A unblocks B"], "UNAVAILABLE", "REQUEST"],
+    [["A requests B", "B blocks A", "B unblocks A"], "REQUEST_SENT", "DIRECT"],
+    [["A requests B", "A withdraws", "B requests A", "A accepts"], "CONVERSATION", "CONVERSATION"],
+    [["A requests B", "A withdraws", "B requests A", "A accepts", "B blocks A", "B unblocks A"], "REQUEST", "REQUEST"]
   ],
   "copy": {
     "contactUnavailable": {
@@ -158,6 +178,11 @@
       "screen": "I16",
       "pt-BR": "Você já enviou várias solicitações. Tente de novo mais tarde. Suas conversas continuam normais.",
       "en": "You’ve sent several requests. Try again later. Your conversations still work as usual."
+    },
+    "slowDown": {
+      "screen": "I10 I17",
+      "pt-BR": "Espere um pouco e tente de novo. Seu texto continua aqui.",
+      "en": "Wait a moment and try again. Your text is still here."
     },
     "closedByYou": {
       "screen": "I14",

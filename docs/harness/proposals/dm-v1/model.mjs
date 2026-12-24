@@ -44,13 +44,15 @@ export function createModel({
   now,
 }) {
   if (
-    !(quotas?.requests > 0 && quotas.windowMs > 0 && quotas.sendsPerMinute > 0)
+    !["requests", "windowMs", "sendsPerMinute", "contactChecksPerMinute"].every(
+      (name) => quotas?.[name] > 0,
+    )
   )
-    throw new Error(
-      "configure request and send quotas before opening messaging",
-    );
+    throw new Error("configure all message quotas before opening messaging");
   let clock = now;
   let counter = 0;
+  // Kept outside state because a refused attempt writes its debit and nothing else.
+  const debits = [];
   let state = {
     members: Object.fromEntries(members.map((m) => [m.id, m])),
     follows: follows.map((f) => f.join(">")),
@@ -59,6 +61,8 @@ export function createModel({
     blocks: [],
     mailboxes: {},
     requests: [],
+    // "A>B": A withdrew from B, so A cannot start contact with B.
+    pauses: [],
     conversations: [],
     messages: [],
     receipts: {},
@@ -82,6 +86,25 @@ export function createModel({
     state.conversations.find((c) => samePair(c, a, b));
   const messagesOf = (c) =>
     state.messages.filter((m) => m.conversation === c.id);
+  // At most one per pair, waiting or declined, whichever side sent it.
+  const outstanding = (a, b) =>
+    state.requests.find(
+      (r) => samePair(r, a, b) && ["PENDING", "DECLINED"].includes(r.state),
+    );
+  function withdraw(r) {
+    r.state = "WITHDRAWN";
+    const direction = `${r.sender}>${other(r, r.sender)}`;
+    if (!state.pauses.includes(direction)) state.pauses.push(direction);
+  }
+
+  const spent = (id, budget) =>
+    debits.filter(
+      (d) =>
+        d.member === id &&
+        d.budget === budget &&
+        d.at > clock - (budget === "CONTACT" ? quotas.windowMs : 60_000),
+    ).length;
+  const debit = (id, budget) => debits.push({ member: id, budget, at: clock });
 
   // Eligibility comes from a policy that does not exist yet. Anything other
   // than ADULT or PROTECTED denies, and a protected side needs a record.
@@ -111,21 +134,17 @@ export function createModel({
     const conversation = conversationOf(viewer, peer);
     if (conversation?.state === "ACTIVE")
       return { route: "CONVERSATION", conversationId: conversation.id };
-    const last = state.requests.findLast((r) => samePair(r, viewer, peer));
-    const mine = last?.sender === viewer;
-    if (last?.state === "PENDING")
-      return {
-        route: mine ? "REQUEST_SENT" : "REQUEST_RECEIVED",
-        requestId: last.id,
-      };
-    // The sender sees the same answer as while the request waits. The member
-    // who declined may still write, because the other side already asked.
-    if (last?.state === "DECLINED")
-      return mine
-        ? { route: "REQUEST_SENT", requestId: last.id }
-        : { route: "DIRECT" };
-    // The pause after a withdrawal has no approved length, so it does not end.
-    if (last?.state === "WITHDRAWN" && mine) return { route: "UNAVAILABLE" };
+    const request = outstanding(viewer, peer);
+    // The sender sees one answer, whether the request waits or was declined.
+    if (request?.sender === viewer)
+      return { route: "REQUEST_SENT", requestId: request.id };
+    if (request?.state === "PENDING")
+      return { route: "REQUEST_RECEIVED", requestId: request.id };
+    // The member who declined may still write, because the other side asked.
+    if (request) return { route: "DIRECT" };
+    // The pause belongs to one direction and has no approved length, so only
+    // an opened conversation ends it.
+    if (has("pauses", viewer, peer)) return { route: "UNAVAILABLE" };
     const policy = mailbox(peer).policy;
     const followed = has("follows", viewer, peer);
     if (policy === "NOBODY" || (policy === "FOLLOWERS" && !followed))
@@ -176,6 +195,62 @@ export function createModel({
       unreadCount: last.position - c.read[viewer],
     };
   };
+  // Records on the server that a text was returned to the member it was sent
+  // to. Only then may that member report it. Never exposed to anyone.
+  const show = (viewer, rows) =>
+    rows.forEach((r) => {
+      if (r.sender !== viewer) r.shown = true;
+    });
+  const showConversation = (viewer, c) => {
+    show(viewer, [messagesOf(c).at(-1)]);
+    return conversationView(viewer, c);
+  };
+  const inboxOf = (viewer) =>
+    state.conversations.filter(
+      (c) => c.pair.includes(viewer) && visible(viewer, other(c, viewer)),
+    );
+  const boxOf = (viewer, name) =>
+    state.requests.filter(
+      (r) =>
+        r.pair.includes(viewer) &&
+        (r.sender === viewer) === (name === "SENT") &&
+        route(viewer, other(r, viewer)).requestId === r.id,
+    );
+
+  // What the revision covers: lists, counters and access, not profile names.
+  const surface = (viewer) =>
+    JSON.stringify(
+      active(viewer) && [
+        ...["SENT", "RECEIVED"].map((n) => boxOf(viewer, n).map((r) => r.id)),
+        ...inboxOf(viewer).map((c) => ({
+          ...conversationView(viewer, c),
+          member: null,
+        })),
+      ],
+    );
+  const cancel = (match) =>
+    state.outbox.forEach((e) => {
+      if (!e.delivered && match(e)) e.cancelled = true;
+    });
+  const subjectOf = (e) =>
+    [...state.requests, ...state.conversations].find((r) => r.id === e.subject);
+  const deliverable = (e) =>
+    open(e.recipient, other(subjectOf(e), e.recipient));
+  // Every change of block, authorization, eligibility or status runs in here,
+  // in the transaction of its owner. One ID means all counterparts of a member.
+  function accessChange([id, peer], apply) {
+    const peers = peer
+      ? [peer]
+      : [...state.requests, ...state.conversations]
+          .filter((r) => r.pair.includes(id))
+          .map((r) => other(r, id));
+    const watched = [...new Set([id, ...peers])];
+    const before = watched.map(surface);
+    apply();
+    bump(...watched.filter((who, i) => surface(who) !== before[i]));
+    // Contact that closes ends its waiting notices for good.
+    cancel((e) => subjectOf(e).pair.includes(id) && !deliverable(e));
+  }
 
   const clean = (value, max, reason = "INVALID_TEXT") => {
     const text = typeof value === "string" ? value.trim() : "";
@@ -227,10 +302,28 @@ export function createModel({
 
   const stamp = () => new Date(clock).toISOString();
   const emit = (recipient, kind, subject) =>
-    state.outbox.push({ id: newId(), recipient, kind, subject });
-  function append(c, sender, text, id = newId(), sentAt = stamp()) {
+    state.outbox.push({
+      id: newId(),
+      recipient,
+      kind,
+      subject,
+      delivered: false,
+      cancelled: false,
+    });
+  function append(
+    c,
+    { sender, text, id = newId(), sentAt = stamp(), shown = false },
+  ) {
     const position = (messagesOf(c).at(-1)?.position ?? 0) + 1;
-    const message = { id, conversation: c.id, position, sender, text, sentAt };
+    const message = {
+      id,
+      conversation: c.id,
+      position,
+      sender,
+      text,
+      sentAt,
+      shown,
+    };
     state.messages.push(message);
     c.read[sender] = position;
     c.activity = stamp();
@@ -243,17 +336,24 @@ export function createModel({
       state.conversations.push(c);
     }
     c.state = "ACTIVE";
+    // Both sides took part in opening it, so no earlier withdrawal remains.
+    state.pauses = state.pauses.filter(
+      (p) => p !== `${a}>${b}` && p !== `${b}>${a}`,
+    );
     return c;
   }
   function acceptRequest(r) {
     r.state = "ACCEPTED";
+    cancel((e) => e.subject === r.id);
     const c = openConversation(...r.pair);
-    append(c, r.sender, r.text, r.id, r.sentAt);
+    append(c, r);
     emit(r.sender, "REQUEST_ACCEPTED", c.id);
     return c;
   }
 
-  // One serial command with a receipt per member and operation.
+  // One serial command with a receipt per member and operation. The receipt
+  // holds an entity, never a result. replayed() checks access again, projects
+  // the current state and writes nothing.
   function write(viewer, name, operationId, args, { replayed, run }) {
     session(viewer);
     checkId(operationId);
@@ -266,7 +366,8 @@ export function createModel({
       return old.digest === digest
         ? replayed(old.entity)
         : fail("IDEMPOTENCY_CONFLICT");
-    // Every check in run() comes before its first change, so a failure stores nothing.
+    // Every check in run() comes before its first change, so a failure stores
+    // no receipt and no messaging state.
     const { entity, result } = run();
     state.receipts[key] = { digest, entity, at: clock };
     return result;
@@ -280,17 +381,8 @@ export function createModel({
       );
       return c && visible(viewer, other(c, viewer)) ? c : unavailable();
     };
-    const inbox = () =>
-      state.conversations.filter(
-        (c) => c.pair.includes(viewer) && visible(viewer, other(c, viewer)),
-      );
-    const box = (name) =>
-      state.requests.filter(
-        (r) =>
-          r.pair.includes(viewer) &&
-          (r.sender === viewer) === (name === "SENT") &&
-          route(viewer, other(r, viewer)).requestId === r.id,
-      );
+    const inbox = () => inboxOf(viewer);
+    const box = (name) => boxOf(viewer, name);
     // Requests that `viewer` answers (RECEIVED) or withdraws (SENT).
     const answer = (requestId, sent) => {
       const r = state.requests.find(
@@ -305,13 +397,18 @@ export function createModel({
     return {
       messageContact: ({ memberId }) => {
         session(viewer);
-        return contact(viewer, checkId(memberId));
+        checkId(memberId);
+        // Decided before looking at the contact, so the limit tells nothing.
+        if (spent(viewer, "CHECK") >= quotas.contactChecksPerMinute)
+          fail("RATE_LIMITED");
+        debit(viewer, "CHECK");
+        return contact(viewer, memberId);
       },
       messageRequests: ({ box: name, ...page }) => {
         session(viewer);
         const rows = box(name).map((r) => ({
           key: `${r.sentAt} ${r.id}`,
-          node: () => requestView(viewer, r),
+          node: () => (show(viewer, [r]), requestView(viewer, r)),
         }));
         return connection(viewer, name, rows, page);
       },
@@ -319,13 +416,13 @@ export function createModel({
         session(viewer);
         const rows = inbox().map((c) => ({
           key: `${c.activity} ${c.id}`,
-          node: () => conversationView(viewer, c),
+          node: () => showConversation(viewer, c),
         }));
         return connection(viewer, "CONVERSATIONS", rows, page);
       },
       conversation: ({ id }) => {
         session(viewer);
-        return conversationView(viewer, readable(checkId(id)));
+        return showConversation(viewer, readable(checkId(id)));
       },
       messages: ({
         conversationId,
@@ -348,6 +445,7 @@ export function createModel({
           rows = rows
             .filter((m) => m.position < (olderThan ?? Infinity))
             .reverse();
+        show(viewer, rows.slice(0, first));
         return {
           nodes: rows.slice(0, first).map((m) => messageView(viewer, m)),
           hasMore: rows.length > first,
@@ -389,18 +487,32 @@ export function createModel({
           operationId,
           [memberId, body, expectedRoute],
           {
-            replayed: () => contact(viewer, memberId),
+            // UNAVAILABLE is always the error here, never a successful route.
+            replayed: () => {
+              const current = contact(viewer, memberId);
+              return current.route === "UNAVAILABLE" ? unavailable() : current;
+            },
             run: () => {
+              if (spent(viewer, "CHECK") >= quotas.contactChecksPerMinute)
+                fail("RATE_LIMITED");
+              // Every refusal costs one check, as asking messageContact would.
+              const refuse = (...error) => {
+                debit(viewer, "CHECK");
+                fail(...error);
+              };
               const current = route(viewer, memberId).route;
-              if (current === "UNAVAILABLE") unavailable();
-              if (current !== expectedRoute) fail("CONFLICT", "ROUTE_CHANGED");
+              if (current === "UNAVAILABLE") refuse("UNAVAILABLE");
+              if (current !== expectedRoute)
+                refuse("CONFLICT", "ROUTE_CHANGED");
+              // Writing after declining answers old contact and starts none.
+              const declined = outstanding(viewer, memberId);
+              if (!declined && spent(viewer, "CONTACT") >= quotas.requests)
+                refuse("RATE_LIMITED");
+              if (!asRequest && spent(viewer, "SEND") >= quotas.sendsPerMinute)
+                refuse("RATE_LIMITED");
+              if (!declined) debit(viewer, "CONTACT");
+              if (!asRequest) debit(viewer, "SEND");
               if (asRequest) {
-                const recent = state.requests.filter(
-                  (r) =>
-                    r.sender === viewer &&
-                    Date.parse(r.sentAt) > clock - quotas.windowMs,
-                );
-                if (recent.length >= quotas.requests) fail("RATE_LIMITED");
                 const r = {
                   id: newId(),
                   pair: [viewer, memberId],
@@ -408,18 +520,15 @@ export function createModel({
                   text: body,
                   state: "PENDING",
                   sentAt: stamp(),
+                  shown: false,
                 };
                 state.requests.push(r);
                 emit(memberId, "REQUEST_RECEIVED", r.id);
               } else {
-                const declined = state.requests.findLast(
-                  (r) =>
-                    samePair(r, viewer, memberId) && r.state === "DECLINED",
-                );
                 const c = declined
                   ? acceptRequest(declined)
                   : openConversation(viewer, memberId);
-                append(c, viewer, body);
+                append(c, { sender: viewer, text: body });
                 emit(memberId, "MESSAGE", c.id);
               }
               bump(viewer, memberId);
@@ -430,7 +539,7 @@ export function createModel({
       },
       acceptMessageRequest: ({ requestId, operationId }) =>
         write(viewer, "dm-accept", operationId, [checkId(requestId)], {
-          replayed: (id) => conversationView(viewer, readable(id)),
+          replayed: (id) => showConversation(viewer, readable(id)),
           run: () => {
             const r = answer(requestId, false);
             if (r.state === "WITHDRAWN") unavailable();
@@ -441,18 +550,20 @@ export function createModel({
               c.read[viewer] = messagesOf(c).at(-1).position;
               bump(...r.pair);
             }
-            return { entity: c.id, result: conversationView(viewer, c) };
+            return { entity: c.id, result: showConversation(viewer, c) };
           },
         }),
+      // true says that this command was committed, not what the state is now.
       declineMessageRequest: ({ requestId, operationId }) =>
         write(viewer, "dm-decline", operationId, [checkId(requestId)], {
-          replayed: () => true,
+          replayed: (id) => Boolean(answer(id, false)),
           run: () => {
             const r = answer(requestId, false);
             if (r.state === "WITHDRAWN") unavailable();
             if (r.state === "ACCEPTED") fail("CONFLICT", "REQUEST_ANSWERED");
             if (r.state === "PENDING") {
               r.state = "DECLINED";
+              cancel((e) => e.subject === r.id);
               // Only the recipient's view changed. A bump here would tell the sender.
               bump(viewer);
             }
@@ -461,13 +572,15 @@ export function createModel({
         }),
       withdrawMessageRequest: ({ requestId, operationId }) =>
         write(viewer, "dm-withdraw", operationId, [checkId(requestId)], {
-          replayed: () => true,
+          replayed: (id) => Boolean(answer(id, true)),
           run: () => {
             const r = answer(requestId, true);
             if (r.state === "ACCEPTED") fail("CONFLICT", "REQUEST_ANSWERED");
             if (r.state !== "WITHDRAWN") {
-              r.state = "WITHDRAWN";
-              bump(...r.pair);
+              // A declined request already left the recipient's list.
+              bump(...(r.state === "PENDING" ? r.pair : [viewer]));
+              cancel((e) => e.subject === r.id);
+              withdraw(r);
             }
             return { entity: r.id, result: true };
           },
@@ -493,12 +606,10 @@ export function createModel({
               const peer = other(c, viewer);
               if (c.state !== "ACTIVE" || !open(viewer, peer))
                 fail("CONFLICT", "CONVERSATION_CLOSED");
-              const recent = Object.entries(state.receipts).filter(
-                ([key, r]) =>
-                  key.startsWith(`${viewer}/dm-send/`) && r.at > clock - 60_000,
-              );
-              if (recent.length >= quotas.sendsPerMinute) fail("RATE_LIMITED");
-              const m = append(c, viewer, body);
+              if (spent(viewer, "SEND") >= quotas.sendsPerMinute)
+                fail("RATE_LIMITED");
+              debit(viewer, "SEND");
+              const m = append(c, { sender: viewer, text: body });
               emit(peer, "MESSAGE", c.id);
               bump(viewer, peer);
               return { entity: m.id, result: messageView(viewer, m) };
@@ -516,8 +627,10 @@ export function createModel({
           c.read[viewer] = next;
           bump(viewer);
         }
-        return conversationView(viewer, c);
+        return showConversation(viewer, c);
       },
+      // Sets a whole value, so repeating it is harmless and it has no receipt.
+      // It governs new contact only. A waiting request stays answerable.
       updateMessageSettings: ({ requestPolicy }) => {
         session(viewer);
         if (!POLICIES.includes(requestPolicy))
@@ -556,7 +669,9 @@ export function createModel({
               const pool = [
                 ...state.requests.filter((r) => samePair(r, viewer, memberId)),
                 ...(conversation ? messagesOf(conversation) : []),
-              ];
+              ].filter((m) => m.sender === viewer || m.shown);
+              // An incoming text never returned to the reporter answers like an
+              // unknown ID, so nobody learns that it existed.
               const items = ids.map(
                 (id) => pool.find((m) => m.id === id) ?? unavailable(),
               );
@@ -591,30 +706,22 @@ export function createModel({
       // Existing be4-posts-1 operation plus the messaging step it must commit with.
       setMemberBlocked: ({ memberId, blocked, operationId }) =>
         write(viewer, "block", operationId, [checkId(memberId), blocked], {
-          replayed: () => blocked,
+          replayed: () => (active(memberId) ? blocked : unavailable()),
           run: () => {
             if (memberId === viewer) fail("INVALID_INPUT", "SELF_BLOCK");
             if (!active(memberId)) unavailable();
             const edges = [`${viewer}>${memberId}`, `${memberId}>${viewer}`];
-            state.blocks = state.blocks.filter((b) => b !== edges[0]);
-            if (blocked) {
+            accessChange([viewer, memberId], () => {
+              state.blocks = state.blocks.filter((b) => b !== edges[0]);
+              if (!blocked) return;
               state.blocks.push(edges[0]);
               state.follows = state.follows.filter((f) => !edges.includes(f));
               const c = conversationOf(viewer, memberId);
               if (c) c.state = "ENDED";
-              for (const r of state.requests.filter((x) =>
-                samePair(x, viewer, memberId),
-              )) {
-                if (
-                  r.sender === viewer &&
-                  ["PENDING", "DECLINED"].includes(r.state)
-                )
-                  r.state = "WITHDRAWN";
-                if (r.sender === memberId && r.state === "PENDING")
-                  r.state = "DECLINED";
-              }
-            }
-            bump(viewer, memberId);
+              const r = outstanding(viewer, memberId);
+              if (r?.sender === viewer) withdraw(r);
+              else if (r) r.state = "DECLINED";
+            });
             return { entity: memberId, result: blocked };
           },
         }),
@@ -625,30 +732,38 @@ export function createModel({
     as,
     advance: (ms) => void (clock += ms),
     snapshot: () => structuredClone(state),
+    spent: (id) =>
+      Object.fromEntries(
+        ["CONTACT", "SEND", "CHECK"].map((b) => [b, spent(id, b)]),
+      ),
     // Existing or future owners outside messaging.
     setFollow: (a, b, on) => {
       state.follows = state.follows.filter((f) => f !== `${a}>${b}`);
       if (on) state.follows.push(`${a}>${b}`);
     },
-    setAuthorized: (a, b, on) => {
-      state.authorized = state.authorized.filter((f) => f !== `${a}>${b}`);
-      if (on) state.authorized.push(`${a}>${b}`);
-    },
-    setMember: (id, patch) => Object.assign(state.members[id], patch),
-    // Delivery worker: rechecks the recipient's access and carries no content.
+    setAuthorized: (a, b, on) =>
+      accessChange([a, b], () => {
+        state.authorized = state.authorized.filter((f) => f !== `${a}>${b}`);
+        if (on) state.authorized.push(`${a}>${b}`);
+      }),
+    setMember: (id, patch) =>
+      accessChange([id], () => Object.assign(state.members[id], patch)),
+    // One delivery attempt. It carries no content and repeats until acknowledged.
+    // A refused attempt cancels the event, so later consent cannot revive it.
     deliver: (eventId) => {
       const e = state.outbox.find((x) => x.id === eventId);
-      const row = [...state.requests, ...state.conversations].find(
-        (x) => x.id === e.subject,
-      );
-      const peer = other(row, e.recipient);
       const live =
         e.kind === "REQUEST_RECEIVED"
-          ? row.state === "PENDING"
-          : row.state === "ACTIVE";
-      return live && open(e.recipient, peer)
-        ? { recipientId: e.recipient, kind: e.kind }
-        : null;
+          ? subjectOf(e).state === "PENDING"
+          : subjectOf(e).state === "ACTIVE";
+      if (!e.delivered && !(live && deliverable(e))) e.cancelled = true;
+      return e.delivered || e.cancelled
+        ? null
+        : { recipientId: e.recipient, kind: e.kind };
+    },
+    acknowledge: (eventId) => {
+      const e = state.outbox.find((x) => x.id === eventId);
+      e.delivered = !e.cancelled;
     },
     // Report review. Granting is a fixture here because its owner is undecided.
     grantReview: (grant) => void state.grants.push(grant),

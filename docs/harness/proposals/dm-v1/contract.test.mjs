@@ -73,6 +73,8 @@ function world(options = {}) {
       }),
     route: (from, to) => as(from).messageContact({ memberId: to }),
     box: (who, box) => as(who).messageRequests({ box }).nodes,
+    read: (who, conversationId) => as(who).messages({ conversationId }).nodes,
+    revision: (who) => model.snapshot().mailboxes[who]?.revision ?? 0,
     open: () => {
       const { requestId } = w.ask(A, B);
       const conversation = w.accept(B, requestId);
@@ -103,12 +105,38 @@ const view = (w, who, others) => ({
   summary: w.as(who).messageSummary(),
 });
 
+// Named steps shared by the ordered fixtures in examples.json. Answers go to
+// the request that is outstanding when the step runs.
+const actions = {
+  "A requests B": (w) => w.ask(A, B),
+  "A requests B on another device": (w) => w.ask(A, B),
+  "B requests A": (w) => w.ask(B, A),
+  "A accepts": (w, r) => w.accept(A, r),
+  "B accepts": (w, r) => w.accept(B, r),
+  "B accepts on another device": (w, r) => w.accept(B, r),
+  "A declines": (w, r) => w.decline(A, r),
+  "B declines": (w, r) => w.decline(B, r),
+  "A withdraws": (w, r) => w.withdraw(A, r),
+  "B withdraws": (w, r) => w.withdraw(B, r),
+  "A blocks B": (w) => w.block(A, B),
+  "A unblocks B": (w) => w.block(A, B, false),
+  "B blocks A": (w) => w.block(B, A),
+  "B unblocks A": (w) => w.block(B, A, false),
+  "B sets NOBODY": (w) =>
+    w.as(B).updateMessageSettings({ requestPolicy: "NOBODY" }),
+};
+
 test("access matrix for A, B and an unrelated C", () => {
   const steps = {
     WAITING: () => {},
     DECLINED: (w, r) => w.decline(B, r),
     WITHDRAWN: (w, r) => w.withdraw(A, r),
-    ACCEPTED: (w, r) => w.send(B, w.accept(B, r).id, "Sure"),
+    WITHDRAWN_UNSEEN: (w, r) => w.withdraw(A, r),
+    ACCEPTED: (w, r) => {
+      const { id } = w.accept(B, r);
+      w.send(B, id, "Sure");
+      w.read(A, id);
+    },
   };
   steps.B_BLOCKED_A = (w, r) => (steps.ACCEPTED(w, r), w.block(B, A));
   steps.B_UNBLOCKED_A = (w, r) => (
@@ -145,6 +173,7 @@ test("access matrix for A, B and an unrelated C", () => {
   const prepare = (situation) => {
     const w = world();
     const { requestId } = w.ask(A, B);
+    if (situation !== "WITHDRAWN_UNSEEN") w.box(B, "RECEIVED");
     steps[situation](w, requestId);
     return [w, requestId];
   };
@@ -332,16 +361,6 @@ test("a block ends contact both ways and an unblock needs new consent", () => {
 });
 
 test("concurrent decisions commit in one order with one result", () => {
-  const actions = {
-    "A requests B": (w) => w.ask(A, B),
-    "A requests B on another device": (w) => w.ask(A, B),
-    "B requests A": (w) => w.ask(B, A),
-    "B accepts": (w, r) => w.accept(B, r),
-    "B accepts on another device": (w, r) => w.accept(B, r),
-    "B declines": (w, r) => w.decline(B, r),
-    "A withdraws": (w, r) => w.withdraw(A, r),
-    "B blocks A": (w) => w.block(B, A),
-  };
   for (const [first, second, expected, route] of examples.races) {
     const w = world();
     const requestId = /accepts|declines|withdraws/.test(first + second)
@@ -396,7 +415,7 @@ test("retries return the first result, changed input conflicts and failures leav
   // A replay rechecks access before returning text.
   w.block(B, A);
   denied(() => w.send(A, id, "One", sendKey));
-  assert.equal(w.ask(A, B, TEXT, key).route, "UNAVAILABLE");
+  denied(() => w.ask(A, B, TEXT, key));
 });
 
 test("quotas are required, count withdrawn requests and spare conversations", () => {
@@ -589,6 +608,7 @@ test("a report copies only selected text, merges duplicates and survives a block
   const bad = w.send(B, id, "Reported line");
   w.send(B, id, "Unselected line");
   const later = w.send(B, id, "Another reported line");
+  w.read(A, id);
   const { reportId } = w.report(A, B, [bad.id], { note: "Please check" });
   // The reported member blocks to hide the evidence.
   w.block(B, A);
@@ -613,6 +633,7 @@ test("reporting changes nothing the reported member can see", () => {
   const w = world();
   const { id } = w.open();
   const bad = w.send(B, id, "Reported line");
+  w.read(A, id);
   const before = view(w, B, [A]);
   const events = w.snapshot().outbox.length;
   w.report(A, B, [bad.id]);
@@ -627,6 +648,7 @@ test("a reviewer reads only the evidence of a granted report, and each read is r
   const { id } = w.open();
   const bad = w.send(B, id, "Reported line");
   w.send(A, id, "Private and unselected");
+  w.read(A, id);
   const { reportId } = w.report(A, B, [bad.id]);
   denied(() => w.readEvidence(reviewer, reportId));
   w.grantReview({ reviewer: A, report: reportId, expires: now + 1000 });
@@ -651,6 +673,655 @@ test("a reviewer reads only the evidence of a granted report, and each read is r
   assert.equal(w.snapshot().reads.length, 1);
   w.advance(1000);
   denied(() => w.readEvidence(reviewer, reportId));
+});
+
+// Ordered fixtures. Each step commits before the next one starts.
+test("a withdrawal pauses its own direction until a conversation opens", () => {
+  for (const [steps, routeA, routeB] of examples.pauses) {
+    const w = world({ quotas: { ...examples.quotas, requests: 10 } });
+    for (const step of steps) {
+      const r = w
+        .snapshot()
+        .requests.find((x) => ["PENDING", "DECLINED"].includes(x.state));
+      assert.equal(
+        outcome(() => actions[step](w, r?.id)),
+        "OK",
+        step,
+      );
+    }
+    const name = steps.join();
+    assert.equal(w.route(A, B).route, routeA, name);
+    assert.equal(w.route(B, A).route, routeB, name);
+    // The commands agree with the route that was shown.
+    for (const [from, to, route] of [
+      [A, B, routeA],
+      [B, A, routeB],
+    ])
+      if (route === "UNAVAILABLE")
+        for (const start of [w.ask, w.direct]) denied(() => start(from, to));
+    // No other pair is affected.
+    assert.equal(w.route(A, C).route, "REQUEST", name);
+  }
+});
+
+test("time, follows and authorization do not end a pause, but contact from the other side does", () => {
+  const w = world({ authorized: [[P, A]] });
+  w.withdraw(A, w.ask(A, P).requestId);
+  w.setAuthorized(P, A, false);
+  w.setAuthorized(P, A, true);
+  w.advance(10 * examples.quotas.windowMs);
+  denied(() => w.ask(A, P));
+  assert.equal(w.route(P, A).route, "REQUEST");
+
+  w.withdraw(A, w.ask(A, B).requestId);
+  w.setFollow(A, B, true);
+  w.setFollow(B, A, true);
+  denied(() => w.direct(A, B));
+  // B was never paused and writes on its own initiative.
+  const { conversationId } = w.direct(B, A);
+  assert.equal(w.send(A, conversationId, "Hello").position, 2);
+  assert.deepEqual(w.snapshot().pauses, [`${A}>${P}`]);
+});
+
+// A web client as the README describes it. The revision alone decides whether
+// everything it holds is still valid.
+function client(w, who) {
+  const c = { revision: null, conversations: [], requests: [], texts: {} };
+  c.poll = () => {
+    const as = w.as(who);
+    let revision = null;
+    try {
+      ({ revision } = as.messageSummary());
+    } catch (error) {
+      assert.equal(error.code, "UNAUTHENTICATED");
+    }
+    if (revision !== null && revision === c.revision) return false;
+    Object.assign(c, { revision, conversations: [], requests: [], texts: {} });
+    if (revision === null) return true;
+    c.requests = [...w.box(who, "SENT"), ...w.box(who, "RECEIVED")];
+    c.conversations = as.conversations().nodes;
+    for (const { id } of c.conversations) c.texts[id] = w.read(who, id);
+    return true;
+  };
+  c.empty = () =>
+    !c.conversations.length &&
+    !c.requests.length &&
+    !Object.keys(c.texts).length;
+  c.poll();
+  return c;
+}
+
+const revocations = {
+  authorization: [
+    (w) => w.setAuthorized(P, A, false),
+    (w) => w.setAuthorized(P, A, true),
+  ],
+  "eligibility of the protected side": [
+    (w) => w.setMember(P, { eligibility: "UNRESOLVED" }),
+    (w) => w.setMember(P, { eligibility: "PROTECTED" }),
+  ],
+  "eligibility of the adult": [
+    (w) => w.setMember(A, { eligibility: "UNRESOLVED" }),
+    (w) => w.setMember(A, { eligibility: "ADULT" }),
+  ],
+  "suspension of the other member": [
+    (w) => w.setMember(P, { status: "suspended" }),
+    (w) => w.setMember(P, { status: "active" }),
+  ],
+};
+
+for (const [cause, [revoke, restore]] of Object.entries(revocations))
+  test(`lost ${cause} invalidates lists and text already fetched by both sides`, () => {
+    for (const accepted of [true, false]) {
+      const w = world({ authorized: [[P, A]] });
+      const { requestId } = w.ask(A, P);
+      if (accepted) w.send(A, w.accept(P, requestId).id, "Private line");
+      w.ask(C, B);
+      const [a, p, b, c] = [A, P, B, C].map((id) => client(w, id));
+      for (const held of [a, p]) {
+        assert.equal(held.empty(), false);
+        assert.equal(held.poll(), false);
+      }
+      revoke(w);
+      for (const held of [a, p]) {
+        assert.equal(held.poll(), true, "the revision must change");
+        assert.equal(held.empty(), true, "no fetched data may remain");
+      }
+      for (const held of [b, c]) assert.equal(held.poll(), false);
+      // Saying the same thing again is not a change.
+      const before = [A, P].map(w.revision);
+      revoke(w);
+      assert.deepEqual([A, P].map(w.revision), before);
+      restore(w);
+      for (const held of [a, p]) {
+        assert.equal(held.poll(), true);
+        assert.equal(held.empty(), false);
+      }
+    }
+  });
+
+test("a revoked open conversation denies the next read and leaves other contacts alone", () => {
+  const w = world({ authorized: [[P, A]] });
+  const { id: conversationId } = w.accept(P, w.ask(A, P).requestId);
+  const { id: other } = w.open();
+  w.setAuthorized(P, A, false);
+  for (const id of [A, P])
+    denied(() => w.as(id).messages({ conversationId, newerThan: 1 }));
+  assert.deepEqual(
+    w
+      .as(A)
+      .conversations()
+      .nodes.map((c) => c.id),
+    [other],
+  );
+  assert.equal(w.send(A, other, "Unaffected").position, 2);
+});
+
+test("a revision changes exactly when that member's lists, counters or access change", () => {
+  const everyone = [A, B, C, P];
+  // A pause has no end, so each short run starts from a new world.
+  const start = () =>
+    world({
+      follows: [
+        [A, B],
+        [B, A],
+      ],
+      authorized: [
+        [P, A],
+        [P, B],
+      ],
+      quotas: Object.fromEntries(
+        Object.keys(examples.quotas).map((name) => [name, 1e9]),
+      ),
+    });
+  let w = start();
+  const seen = (id, state) => {
+    if (state.members[id].status !== "active") return null;
+    const as = w.as(id);
+    const { revision, ...counters } = as.messageSummary();
+    return JSON.stringify([
+      counters,
+      as.conversations({ first: 50 }).nodes,
+      as.messageRequests({ box: "SENT", first: 50 }).nodes,
+      as.messageRequests({ box: "RECEIVED", first: 50 }).nodes,
+    ]);
+  };
+  // A fixed seed keeps the sequence and any failure reproducible.
+  let seed = 20261224;
+  const pick = (list) => {
+    seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+    return list[(seed >>> 16) % list.length];
+  };
+  const some = (rows) => pick(rows.length ? rows : [{}]).id;
+  const missing = examples.unknownMemberId;
+  const steps = {
+    ask: (x, y) => w.ask(x, y),
+    direct: (x, y) => w.direct(x, y),
+    accept: (x) => w.accept(x, some(w.box(x, "RECEIVED")) ?? missing),
+    decline: (x) => w.decline(x, some(w.box(x, "RECEIVED")) ?? missing),
+    withdraw: (x) => w.withdraw(x, some(w.box(x, "SENT")) ?? missing),
+    send: (x) => w.send(x, some(w.as(x).conversations().nodes) ?? missing, "."),
+    read: (x) =>
+      w.as(x).markConversationRead({
+        conversationId: some(w.as(x).conversations().nodes) ?? missing,
+        position: 1000,
+      }),
+    block: (x, y) => w.block(x, y),
+    unblock: (x, y) => w.block(x, y, false),
+    policy: (x) =>
+      w.as(x).updateMessageSettings({
+        requestPolicy: pick(["MEMBERS", "FOLLOWERS", "NOBODY"]),
+      }),
+    follow: (x, y) => w.setFollow(x, y, pick([true, true, false])),
+    authorize: (x) => w.setAuthorized(P, x, pick([true, true, false])),
+    status: (x) =>
+      w.setMember(x, { status: pick(["active", "active", "suspended"]) }),
+    eligibility: (x) =>
+      w.setMember(x, {
+        eligibility: pick([
+          examples.members[x === P ? "P" : "A"].eligibility,
+          "UNRESOLVED",
+        ]),
+      }),
+  };
+  // Contact steps come up more often than the changes that close contact.
+  const contact = "ask direct accept decline withdraw send read".split(" ");
+  const names = [...Object.keys(steps), ...Array(5).fill(contact).flat()];
+  const done = {};
+  let ended = 0;
+  const silenced = new Set();
+  for (let i = 0; i < 3000; i++) {
+    if (i % 50 === 0) {
+      w = start();
+      silenced.clear();
+    }
+    const name = pick(names);
+    const actor = pick(everyone);
+    const target = pick(everyone.filter((id) => id !== actor));
+    w.advance(1000);
+    const view = () => {
+      const state = w.snapshot();
+      return everyone.map((id) => [
+        seen(id, state),
+        state.mailboxes[id]?.revision ?? 0,
+      ]);
+    };
+    const before = view();
+    const result = outcome(() => steps[name](actor, target));
+    if (result === "OK") done[name] = (done[name] ?? 0) + 1;
+    const now = view();
+    everyone.forEach((id, n) => {
+      const [content, revision] = before[n];
+      const changed = now[n][0] !== content;
+      const label = `step ${i}: ${name}, ${result}`;
+      if (changed) assert.notEqual(now[n][1], revision, label);
+      // A change without a visible cause would hint at someone else's action.
+      else if (id !== actor || result !== "OK")
+        assert.equal(now[n][1], revision, label);
+    });
+    // A notice refused once stays refused, whatever consent follows.
+    for (const { id, cancelled } of w.snapshot().outbox) {
+      if (cancelled) silenced.add(id);
+      if (silenced.has(id)) assert.equal(w.deliver(id), null);
+    }
+    ended += silenced.size;
+  }
+  // The sequence only proves something if every step also succeeded.
+  for (const name of Object.keys(steps)) assert.ok(done[name] >= 10, name);
+  assert.ok(ended > 0);
+});
+
+// Lost acknowledgement: the command committed, the client repeats its ID later.
+test("a replay checks current access and projects the current state", () => {
+  const w = world({ authorized: [[P, A]] });
+  const keys = { ask: op(), accept: op(), send: op() };
+  const { requestId } = w.ask(A, P, TEXT, keys.ask);
+  const { id } = w.accept(P, requestId, keys.accept);
+  // The sender's own retry reports the acceptance it had not heard about.
+  assert.deepEqual(w.ask(A, P, TEXT, keys.ask), {
+    route: "CONVERSATION",
+    conversationId: id,
+    requestId: null,
+  });
+  const sent = w.send(P, id, "One", keys.send);
+  w.send(A, id, "Two");
+  assert.equal(w.accept(P, requestId, keys.accept).lastMessage.text, "Two");
+  assert.deepEqual(w.send(P, id, "One", keys.send), sent);
+
+  const replays = [
+    () => w.ask(A, P, TEXT, keys.ask),
+    () => w.accept(P, requestId, keys.accept),
+    () => w.send(P, id, "One", keys.send),
+  ];
+  w.setAuthorized(P, A, false);
+  let before = w.snapshot();
+  replays.forEach((replay) => denied(replay));
+  // A new ID gets the same answer as the replay.
+  denied(() => w.ask(A, P));
+  denied(() => w.accept(P, requestId));
+  denied(() => w.send(P, id, "One"));
+  assert.deepEqual(w.snapshot(), before);
+  w.setAuthorized(P, A, true);
+  before = w.snapshot();
+  replays.forEach((replay) => replay());
+  assert.deepEqual(w.snapshot(), before);
+
+  // P closes contact and keeps the history. A loses both.
+  w.block(P, A);
+  denied(replays[0]);
+  assert.equal(replays[1]().canSend, false);
+  assert.equal(replays[2]().text, "One");
+});
+
+test("replayed answers follow access too and never repeat their effect", () => {
+  const cases = {
+    decline: [P, (w, r, key) => w.decline(P, r, key)],
+    withdraw: [A, (w, r, key) => w.withdraw(A, r, key)],
+  };
+  for (const [name, [who, run]] of Object.entries(cases)) {
+    const w = world({ authorized: [[P, A]] });
+    const { requestId } = w.ask(A, P);
+    const key = op();
+    assert.equal(run(w, requestId, key), true);
+    let before = w.snapshot();
+    assert.equal(run(w, requestId, key), true);
+    assert.deepEqual(w.snapshot(), before);
+    w.setAuthorized(P, A, false);
+    denied(() => run(w, requestId, key), "UNAVAILABLE");
+    denied(() => run(w, requestId, op()), "UNAVAILABLE");
+    w.setAuthorized(P, A, true);
+    assert.equal(run(w, requestId, key), true, name);
+    w.block(who === A ? P : A, who);
+    denied(() => run(w, requestId, key), "UNAVAILABLE");
+  }
+
+  // true reports the committed command, even after a later one overtook it.
+  const w = world();
+  const { requestId } = w.ask(A, B);
+  const key = op();
+  w.decline(B, requestId, key);
+  const { conversationId } = w.direct(B, A);
+  assert.equal(w.decline(B, requestId, key), true);
+  assert.equal(w.route(A, B).conversationId, conversationId);
+  denied(() => w.decline(B, requestId), "CONFLICT / REQUEST_ANSWERED");
+
+  // A withdrawn request does not come back as sent.
+  const x = world();
+  const startKey = op();
+  x.withdraw(A, x.ask(A, B, TEXT, startKey).requestId);
+  denied(() => x.ask(A, B, TEXT, startKey));
+  assert.equal(x.snapshot().requests.length, 1);
+});
+
+test("block and report receipts survive revocation, and two operations need no receipt", () => {
+  const w = world({ authorized: [[P, A]] });
+  const { id } = w.accept(P, w.ask(A, P).requestId);
+  const bad = w.send(A, id, "Reported line");
+  w.read(P, id);
+  const report = {
+    memberId: A,
+    messageIds: [bad.id],
+    reason: "HARASSMENT",
+    operationId: op(),
+  };
+  const block = { memberId: A, blocked: true, operationId: op() };
+  const receipt = w.as(P).reportMessages(report);
+  w.setAuthorized(P, A, false);
+  // Safety actions depend only on the member's own session.
+  assert.equal(w.as(P).setMemberBlocked(block), true);
+  const before = w.snapshot();
+  assert.deepEqual(w.as(P).reportMessages(report), receipt);
+  assert.equal(w.as(P).setMemberBlocked(block), true);
+  assert.deepEqual(w.snapshot(), before);
+
+  const settings = () =>
+    w.as(P).updateMessageSettings({ requestPolicy: "NOBODY" });
+  assert.deepEqual(settings(), settings());
+  assert.equal(w.revision(P), before.mailboxes[P].revision + 1);
+  const mutations = documents.sdl.split("extend type Mutation {")[1];
+  const inputs = documents.sdl
+    .match(/^input \w+ \{\n[^}]*\}/gm)
+    .filter((i) => i.includes("operationId: ID!"))
+    .map((i) => i.match(/^input (\w+)/)[1]);
+  const exempt = [...mutations.matchAll(/^  (\w+)\((.*)\): /gm)]
+    .filter(
+      ([, , args]) =>
+        !args.includes("operationId: ID!") &&
+        !inputs.some((i) => args.includes(`${i}!`)),
+    )
+    .map(([, name]) => name);
+  assert.deepEqual(exempt, ["markConversationRead", "updateMessageSettings"]);
+});
+
+// Extra eligible adults for fan-out, all in mutual follows with A.
+function crowd(quotas, size = 6) {
+  const others = Array.from({ length: size }, (_, i) => ({
+    ...examples.members.C,
+    id: `10000000-0000-4000-8000-${String(i + 21).padStart(12, "0")}`,
+  }));
+  const w = world({
+    members: structuredClone([...Object.values(examples.members), ...others]),
+    quotas: { ...examples.quotas, ...quotas },
+  });
+  const friends = others.map((m) => m.id);
+  for (const id of friends) {
+    w.setFollow(A, id, true);
+    w.setFollow(id, A, true);
+  }
+  return [w, friends];
+}
+const costs = (w, who, run) => {
+  const before = w.spent(who);
+  const result = outcome(run);
+  const after = w.spent(who);
+  return [
+    result,
+    ...["CONTACT", "SEND", "CHECK"].map((b) => after[b] - before[b]),
+  ];
+};
+
+test("a direct first text spends the send and contact budgets", () => {
+  const [w, [d, e, f]] = crowd({ sendsPerMinute: 1, requests: 10 });
+  assert.deepEqual(
+    costs(w, A, () => w.direct(A, d)),
+    ["OK", 1, 1, 0],
+  );
+  // The review sent two of these and one ordinary message within a minute.
+  denied(() => w.direct(A, e), "RATE_LIMITED");
+  const { conversationId } = w.route(A, d);
+  denied(() => w.send(A, conversationId, "Second"), "RATE_LIMITED");
+  w.advance(60_001);
+  w.send(A, conversationId, "Second");
+  denied(() => w.direct(A, f), "RATE_LIMITED");
+  assert.equal(w.snapshot().conversations.length, 1);
+
+  // Waiting a minute between texts does not make the fan-out free.
+  const [x, friends] = crowd({});
+  for (const id of friends.slice(0, examples.quotas.requests)) {
+    x.direct(A, id);
+    x.advance(60_001);
+  }
+  denied(() => x.direct(A, friends[3]), "RATE_LIMITED");
+  denied(() => x.ask(A, B), "RATE_LIMITED");
+  const open = x.route(A, friends[0]).conversationId;
+  assert.equal(x.send(A, open, "Still fine").position, 2);
+  x.advance(examples.quotas.windowMs);
+  assert.equal(x.direct(A, friends[3]).route, "CONVERSATION");
+});
+
+test("requests, acceptance, answers and retries debit once and only their author", () => {
+  const w = world();
+  const key = op();
+  const ask = () => w.ask(A, B, TEXT, key);
+  assert.deepEqual(costs(w, A, ask), ["OK", 1, 0, 0]);
+  assert.deepEqual(costs(w, A, ask), ["OK", 0, 0, 0]);
+  const { requestId } = w.route(A, B);
+  const accept = () => w.accept(B, requestId);
+  // Accepting turns the text into a message without charging it again.
+  const spentByA = w.spent(A);
+  assert.deepEqual(costs(w, B, accept), ["OK", 0, 0, 0]);
+  assert.deepEqual(w.spent(A), spentByA);
+  const { conversationId } = w.route(A, B);
+  const sendKey = op();
+  const send = () => w.send(A, conversationId, "One", sendKey);
+  assert.deepEqual(costs(w, A, send), ["OK", 0, 1, 0]);
+  assert.deepEqual(costs(w, A, send), ["OK", 0, 0, 0]);
+
+  // Writing after declining is an answer. It starts no new contact.
+  const x = world({ quotas: { ...examples.quotas, requests: 1 } });
+  x.ask(B, C);
+  x.decline(B, x.ask(A, B).requestId);
+  assert.deepEqual(
+    costs(x, B, () => x.direct(B, A)),
+    ["OK", 0, 1, 0],
+  );
+  // Neither a withdrawal nor a block gives a contact back.
+  const y = world({ quotas: { ...examples.quotas, requests: 1 } });
+  y.withdraw(A, y.ask(A, B).requestId);
+  y.block(A, B);
+  denied(() => y.ask(A, C), "RATE_LIMITED");
+});
+
+test("lookups and refused attempts spend a separate budget that tells nothing", () => {
+  const quotas = { ...examples.quotas, contactChecksPerMinute: 4 };
+  const w = world({ quotas });
+  w.block(C, A);
+  assert.deepEqual(
+    costs(w, A, () => w.route(A, B)),
+    ["OK", 0, 0, 1],
+  );
+  assert.deepEqual(
+    costs(w, A, () => w.ask(A, C)),
+    ["UNAVAILABLE", 0, 0, 1],
+  );
+  assert.deepEqual(
+    costs(w, A, () => w.direct(A, B)),
+    ["CONFLICT / ROUTE_CHANGED", 0, 0, 1],
+  );
+  // Malformed input reaches no contact rule.
+  assert.deepEqual(
+    costs(w, A, () => w.ask(A, B, " ")),
+    ["INVALID_INPUT / INVALID_TEXT", 0, 0, 0],
+  );
+  const key = op();
+  const { requestId } = w.ask(A, B, TEXT, key);
+  w.route(A, B);
+  // Once spent, an open, closed, blocked or unknown contact looks the same.
+  const before = w.snapshot();
+  for (const id of [B, C, P, U, S, examples.unknownMemberId])
+    for (const run of [() => w.route(A, id), () => w.ask(A, id)])
+      assert.deepEqual(costs(w, A, run), ["RATE_LIMITED", 0, 0, 0]);
+  assert.deepEqual(w.snapshot(), before);
+  // A retry, an open conversation, a report and a block still work.
+  assert.equal(w.ask(A, B, TEXT, key).route, "REQUEST_SENT");
+  const { id } = w.accept(B, requestId);
+  const reply = w.send(B, id, "Hi");
+  assert.equal(w.read(A, id)[0].id, reply.id);
+  assert.equal(w.send(A, id, "Hello").position, 3);
+  assert.ok(w.report(A, B, [reply.id]).reportId);
+  assert.equal(w.block(A, B), true);
+  w.advance(60_001);
+  assert.equal(w.route(A, B).route, "UNAVAILABLE");
+
+  // Running out of contacts or sends does not turn into a free probe.
+  const x = world({ quotas: { ...quotas, requests: 1 } });
+  x.ask(A, B);
+  assert.deepEqual(
+    costs(x, A, () => x.ask(A, C)),
+    ["RATE_LIMITED", 0, 0, 1],
+  );
+  for (const name of Object.keys(quotas).filter((k) => k !== "note"))
+    assert.throws(() => world({ quotas: { ...quotas, [name]: 0 } }), /quotas/);
+});
+
+test("a report accepts only texts the server returned to the reporter", () => {
+  // Known but never shown, waiting or withdrawn.
+  for (const withdraw of [false, true]) {
+    const w = world();
+    const { requestId } = w.ask(A, B);
+    w.as(B).messageSummary();
+    if (withdraw) w.withdraw(A, requestId);
+    denied(() => w.report(B, A, [requestId]));
+    // It answers like a foreign or unknown ID.
+    denied(() => w.report(C, A, [requestId]));
+    denied(() => w.report(B, A, [examples.unknownMemberId]));
+    assert.equal(w.snapshot().reports.length, 0);
+  }
+
+  // Shown, then withdrawn. Leaving does not erase what B saw.
+  const w = world();
+  const { requestId } = w.ask(A, B);
+  const sender = view(w, A, [B]);
+  w.box(B, "RECEIVED");
+  assert.deepEqual(view(w, A, [B]), sender);
+  w.withdraw(A, requestId);
+  // A second text that B never saw rejects the whole selection.
+  const other = w.ask(C, B).requestId;
+  denied(() => w.report(B, A, [requestId, other]));
+  denied(() => w.report(B, A, [requestId, examples.unknownMemberId]));
+  assert.equal(w.snapshot().reports.length, 0);
+  assert.ok(w.report(B, A, [requestId]).reportId);
+  assert.deepEqual(
+    w.snapshot().reports[0].evidence.map((e) => e.text),
+    [TEXT],
+  );
+});
+
+test("message evidence follows the same rule for each text", () => {
+  const w = world();
+  const { id } = w.open();
+  const [one, two, three] = ["One", "Two", "Three"].map((text) =>
+    w.send(B, id, text),
+  );
+  // The list shows only the last text. The counter shows none.
+  assert.equal(w.as(A).messageSummary().unreadConversations, 1);
+  denied(() => w.report(A, B, [three.id]));
+  assert.equal(w.as(A).conversations().nodes[0].lastMessage.id, three.id);
+  denied(() => w.report(A, B, [one.id, three.id]));
+  w.as(A).messages({ conversationId: id, first: 1, newerThan: 1 });
+  // B blocks before A reads the second text.
+  w.block(B, A);
+  denied(() => w.report(A, B, [two.id]));
+  denied(() => w.report(A, B, [one.id, two.id, three.id]));
+  assert.ok(w.report(A, B, [one.id, three.id]).reportId);
+  assert.deepEqual(
+    w.snapshot().reports[0].evidence.map((e) => e.text),
+    ["One", "Three"],
+  );
+});
+
+test("a waiting notice dies with the consent it was created under", () => {
+  const w = world();
+  w.setFollow(A, B, true);
+  w.setFollow(B, A, true);
+  const { conversationId } = w.direct(A, B);
+  const [old] = w.snapshot().outbox;
+  // A worker already took this event and lost its connection.
+  assert.ok(w.deliver(old.id));
+  w.block(B, A);
+  w.block(B, A, false);
+  // No attempt ran while contact was closed.
+  assert.equal(w.accept(B, w.ask(A, B).requestId).id, conversationId);
+  for (let attempt = 0; attempt < 3; attempt++)
+    assert.equal(w.deliver(old.id), null);
+  // A late acknowledgement does not record it as delivered.
+  w.acknowledge(old.id);
+  assert.equal(w.snapshot().outbox[0].delivered, false);
+  // New texts under the new consent notify as usual, until acknowledged.
+  w.send(A, conversationId, "Hello again");
+  const fresh = w.snapshot().outbox.at(-1);
+  const notice = { recipientId: B, kind: "MESSAGE" };
+  assert.deepEqual(w.deliver(fresh.id), notice);
+  assert.deepEqual(w.deliver(fresh.id), notice);
+  w.acknowledge(fresh.id);
+  assert.equal(w.deliver(fresh.id), null);
+});
+
+test("revocation, suspension and answers also end waiting notices", () => {
+  for (const [revoke, restore] of Object.values(revocations)) {
+    const w = world({ authorized: [[P, A]] });
+    const { id } = w.accept(P, w.ask(A, P).requestId);
+    w.send(A, id, "Private line");
+    const waiting = w.snapshot().outbox.map((e) => e.id);
+    revoke(w);
+    restore(w);
+    for (const event of waiting) assert.equal(w.deliver(event), null);
+    w.send(A, id, "After");
+    assert.ok(w.deliver(w.snapshot().outbox.at(-1).id));
+  }
+  for (const answer of ["accept", "decline", "withdraw"]) {
+    const w = world();
+    const { requestId } = w.ask(A, B);
+    w[answer](answer === "withdraw" ? A : B, requestId);
+    assert.equal(w.snapshot().outbox[0].cancelled, true, answer);
+  }
+});
+
+test("a stricter preference leaves waiting requests answerable and says nothing", () => {
+  for (const requestPolicy of ["NOBODY", "FOLLOWERS"]) {
+    const prepare = () => {
+      const w = world();
+      const { requestId } = w.ask(A, B);
+      const before = view(w, A, [B]);
+      w.as(B).updateMessageSettings({ requestPolicy });
+      assert.deepEqual(view(w, A, [B]), before);
+      assert.equal(w.route(B, A).route, "REQUEST_RECEIVED");
+      assert.equal(w.box(B, "RECEIVED").length, 1);
+      assert.ok(w.deliver(w.snapshot().outbox[0].id));
+      denied(() => w.ask(C, B));
+      return [w, requestId, before];
+    };
+    const [accepted, first] = prepare();
+    const { id } = accepted.accept(B, first);
+    assert.equal(accepted.send(A, id, "Thanks").position, 2);
+    const [declined, second, before] = prepare();
+    declined.decline(B, second);
+    assert.deepEqual(view(declined, A, [B]), before);
+    // Withdrawing after the change opens nothing for either request policy.
+    const [withdrawn, third] = prepare();
+    withdrawn.withdraw(A, third);
+    denied(() => withdrawn.ask(A, B));
+  }
 });
 
 function typeFields(text, type, source) {
@@ -734,6 +1405,11 @@ function checkDocuments(raw) {
   );
   for (const r of examples.races)
     assert.ok(readme.includes(`| ${r.join(" | ")} |`), r.join());
+  for (const [steps, ...routes] of examples.pauses)
+    assert.ok(
+      readme.includes(`| ${[steps.join(", "), ...routes].join(" | ")} |`),
+      steps.join(),
+    );
   for (const members of [100, 1000, 10000])
     assert.ok(readme.includes(row(members)), row(members));
   assert.ok(
@@ -815,6 +1491,12 @@ for (const [name, convert] of Object.entries(endings)) {
         '"UNAVAILABLE", "NO_TEXT"]',
         '"UNAVAILABLE", "YES"]',
         /^WAITING,A,/,
+      ],
+      [
+        "readme",
+        "| A requests B, A withdraws | UNAVAILABLE |",
+        "| A requests B, A withdraws | REQUEST |",
+        /^A requests B,A withdraws$/,
       ],
     ];
     for (const [file, from, to, message] of changes) {

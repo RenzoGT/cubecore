@@ -17,6 +17,7 @@ import (
 
 	"github.com/RenzoGT/cubecore/services/api/internal/identity"
 	"github.com/RenzoGT/cubecore/services/api/internal/identity/offlinegrant"
+	"github.com/RenzoGT/cubecore/services/api/internal/learn"
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/config"
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/database"
 	"github.com/RenzoGT/cubecore/services/api/internal/relationships"
@@ -88,12 +89,19 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger, opts Optio
 	if auth == nil {
 		auth = httpapi.SessionAuthenticator{Sessions: sessions}
 	}
-	var socialKey []byte
+	var socialKey, learnKey []byte
 	if secret != nil {
 		socialKey = secret.Derive("be4-social")
+		learnKey = secret.Derive("learn-v1-cursor")
 	}
-	a.social = social.New(pool, socialKey, now, opts.MediaProcessor, opts.Lessons)
+	catalog := learn.New(pool, learnKey)
+	lessons := opts.Lessons
+	if lessons == nil {
+		lessons = catalog
+	}
+	a.social = social.New(pool, socialKey, now, opts.MediaProcessor, lessons)
 	resolver := &graphql.Resolver{
+		Learn:         catalog,
 		Social:        a.social,
 		Viewers:       identity.NewViewerService(pool),
 		Relationships: relationships.NewService(pool, cursorKey, now),
@@ -104,7 +112,7 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger, opts Optio
 		Readiness: database.SchemaChecker{
 			Pool:            pool,
 			ExpectedVersion: expected,
-			Required:        slices.Concat(identity.RequiredSchema, relationships.RequiredSchema, training.RequiredSchema, social.RequiredSchema),
+			Required:        slices.Concat(identity.RequiredSchema, relationships.RequiredSchema, training.RequiredSchema, social.RequiredSchema, learn.RequiredSchema),
 		},
 		ReadyTimeout:   cfg.ReadyTimeout,
 		RequestTimeout: cfg.RequestTimeout,

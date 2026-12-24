@@ -1,5 +1,5 @@
-// LEARN-R3 and LEARN-R5 against the real schema: every live SDL file plus this
-// proposal, executed by graphql-js over the reference model.
+// LEARN-R3 and LEARN-R5 against the live SDL plus the pending Learn definitions,
+// executed by graphql-js over the reference model.
 //   pnpm install --frozen-lockfile
 //   node --test docs/harness/proposals/learn-v1/graphql.test.mjs
 import test from "node:test";
@@ -21,10 +21,48 @@ const { A } = fixtures.members;
 const [sune, , secondLayer] = fixtures.lessons;
 const [beginner, cfop] = fixtures.paths;
 
+function splitProposal(proposal) {
+  const roots = new Set(["learnAlgorithms", "learnLesson"]);
+  const queries = proposal.definitions.filter((def) =>
+    def.kind === graphql.Kind.OBJECT_TYPE_EXTENSION && def.name.value === "Query");
+  assert.equal(queries.length, 1, "expected one approved Learn query extension");
+  const [query] = queries;
+  const catalogFields = query.fields.filter((field) => roots.has(field.name.value));
+  assert.deepEqual(catalogFields.map((field) => field.name.value).sort(), [...roots].sort());
+
+  // The catalog owns these two operations and their transitive proposal types.
+  // Dependencies already defined by the live base (such as PageInfo) stay there.
+  const types = new Map(proposal.definitions.filter(graphql.isTypeDefinitionNode).map((def) => [def.name.value, def]));
+  const catalogTypes = new Set();
+  function include(node) {
+    graphql.visit(node, {
+      NamedType({ name: { value } }) {
+        const def = types.get(value);
+        if (!def || catalogTypes.has(def)) return;
+        catalogTypes.add(def);
+        include(def);
+      },
+    });
+  }
+  for (const field of catalogFields) include(field);
+
+  return {
+    catalog: [...catalogTypes, { ...query, fields: catalogFields }],
+    pending: proposal.definitions.filter((def) => !catalogTypes.has(def)).map((def) =>
+      def === query ? { ...def, fields: def.fields.filter((field) => !roots.has(field.name.value)) } : def),
+  };
+}
+
 function compose() {
   const files = readdirSync(new URL(live, import.meta.url)).filter((file) => file.endsWith(".graphql")).sort();
-  const source = [...files.map((file) => text(live + file)), text("./schema.graphql")].join("\n");
-  const schema = graphql.buildSchema(source);
+  const documents = new Map(files.map((file) => [file, graphql.parse(text(live + file))]));
+  const { catalog, pending } = splitProposal(graphql.parse(text("./schema.graphql")));
+  assert.ok(documents.has("learn.graphql"), "expected the live Learn catalog SDL");
+  const printed = (definitions) => definitions.map(graphql.print).sort();
+  assert.deepEqual(printed(documents.get("learn.graphql").definitions), printed(catalog),
+    "live Learn catalog SDL differs from the approved proposal");
+  const definitions = [...documents.values()].flatMap((document) => document.definitions);
+  const schema = graphql.buildASTSchema({ kind: graphql.Kind.DOCUMENT, definitions: [...definitions, ...pending] });
   assert.deepEqual(graphql.validateSchema(schema), []);
   return schema;
 }

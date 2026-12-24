@@ -12,6 +12,10 @@ import (
 	"github.com/RenzoGT/cubecore/services/api/internal/transport/graphql/scalar"
 )
 
+type LearnLessonResult interface {
+	IsLearnLessonResult()
+}
+
 type TrainingOperationResult interface {
 	IsTrainingOperationResult()
 }
@@ -42,6 +46,137 @@ type FollowRequestConnection struct {
 	Nodes    []FollowRequest `json:"nodes"`
 	PageInfo *PageInfo       `json:"pageInfo"`
 }
+
+type LearnCase struct {
+	Event    string        `json:"event"`
+	Category LearnCategory `json:"category"`
+	// Published case number, such as 27 for Sune. Null when the set has none.
+	Number *int `json:"number,omitempty"`
+	// Moves from a solved cube held in this orientation to the start pattern.
+	Setup       string            `json:"setup"`
+	Orientation *LearnOrientation `json:"orientation"`
+	Diagram     *LearnDiagram     `json:"diagram"`
+	Recognition string            `json:"recognition"`
+	Grip        string            `json:"grip"`
+	// At least one. The first is the default.
+	Variants []LearnVariant `json:"variants"`
+}
+
+// One row of Algorithms. Enough to read the case without opening it.
+type LearnCaseCard struct {
+	ID       string        `json:"id"`
+	Slug     string        `json:"slug"`
+	Revision int           `json:"revision"`
+	Category LearnCategory `json:"category"`
+	Number   *int          `json:"number,omitempty"`
+	Title    string        `json:"title"`
+	Diagram  *LearnDiagram `json:"diagram"`
+	// The variant on this card: the one whose notation matched the search, otherwise the default.
+	VariantKey string             `json:"variantKey"`
+	Adjustment *string            `json:"adjustment,omitempty"`
+	Algorithm  string             `json:"algorithm"`
+	MoveCount  int                `json:"moveCount"`
+	Viewer     *LearnLessonViewer `json:"viewer"`
+}
+
+type LearnCaseConnection struct {
+	Nodes    []LearnCaseCard `json:"nodes"`
+	PageInfo *PageInfo       `json:"pageInfo"`
+}
+
+type LearnCredit struct {
+	Author  string `json:"author"`
+	License string `json:"license"`
+}
+
+// The pattern to recognize, after setup and before any adjustment, as data. It needs no image, WebGL or script to be readable.
+type LearnDiagram struct {
+	Kind LearnDiagramKind `json:"kind"`
+	// 54 letters in URFDLB order, row by row. A letter names the solved center of that color.
+	Facelets string `json:"facelets"`
+	// Localized text alternative.
+	Alt string `json:"alt"`
+}
+
+type LearnLesson struct {
+	ID   string          `json:"id"`
+	Slug string          `json:"slug"`
+	Kind LearnLessonKind `json:"kind"`
+	// The revision in this response.
+	Revision int `json:"revision"`
+	// The revision both tabs serve now. Null when the current one was withdrawn.
+	CurrentRevision *int         `json:"currentRevision,omitempty"`
+	Locale          LearnLocale  `json:"locale"`
+	Title           string       `json:"title"`
+	Summary         string       `json:"summary"`
+	ReviewedAt      time.Time    `json:"reviewedAt"`
+	Credit          *LearnCredit `json:"credit"`
+	// Filled for GUIDE, empty for CASE.
+	Sections []LearnSection `json:"sections"`
+	// Filled for CASE, null for GUIDE.
+	Case   *LearnCase         `json:"case,omitempty"`
+	Viewer *LearnLessonViewer `json:"viewer"`
+}
+
+func (LearnLesson) IsLearnLessonResult() {}
+
+// Private to the member. Null mark and revision 0 mean nothing was ever set.
+type LearnLessonViewer struct {
+	Mark     *LearnMark `json:"mark,omitempty"`
+	Revision int        `json:"revision"`
+}
+
+// An inclusive, 1-based range of moves with its explanation.
+type LearnMoveGroup struct {
+	From  int    `json:"from"`
+	To    int    `json:"to"`
+	Title string `json:"title"`
+	Body  string `json:"body"`
+}
+
+// How the cube is held. Moves are relative to this grip.
+type LearnOrientation struct {
+	Up         LearnFace  `json:"up"`
+	Front      LearnFace  `json:"front"`
+	UpColor    LearnColor `json:"upColor"`
+	FrontColor LearnColor `json:"frontColor"`
+}
+
+type LearnSection struct {
+	Title     string  `json:"title"`
+	Body      string  `json:"body"`
+	Algorithm *string `json:"algorithm,omitempty"`
+}
+
+type LearnVariant struct {
+	// Stable within the lesson, for example right-hand.
+	Key   string `json:"key"`
+	Label string `json:"label"`
+	// Moves done once before the algorithm. They are not counted as steps. Null when none.
+	Adjustment *string `json:"adjustment,omitempty"`
+	// 54 letters after setup and adjustment. The player's move 0 and the start of a timed drill.
+	StartFacelets string `json:"startFacelets"`
+	Algorithm     string `json:"algorithm"`
+	// Moves in algorithm alone.
+	MoveCount int              `json:"moveCount"`
+	Goal      LearnGoal        `json:"goal"`
+	Groups    []LearnMoveGroup `json:"groups"`
+	FingerTip *string          `json:"fingerTip,omitempty"`
+}
+
+// A revision that was public and is not any more. It carries no lesson content.
+type LearnWithdrawnLesson struct {
+	ID       string `json:"id"`
+	Revision int    `json:"revision"`
+	// Set when a corrected revision is already available.
+	CurrentRevision *int `json:"currentRevision,omitempty"`
+	// Lets the screen offer other cases.
+	Category    LearnCategory      `json:"category"`
+	WithdrawnAt time.Time          `json:"withdrawnAt"`
+	Viewer      *LearnLessonViewer `json:"viewer"`
+}
+
+func (LearnWithdrawnLesson) IsLearnLessonResult() {}
 
 type MemberConnection struct {
 	Nodes    []MemberSummary `json:"nodes"`
@@ -407,6 +542,475 @@ func (e *FollowState) UnmarshalJSON(b []byte) error {
 }
 
 func (e FollowState) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type LearnCategory string
+
+const (
+	LearnCategoryBeginner LearnCategory = "BEGINNER"
+	LearnCategoryCross    LearnCategory = "CROSS"
+	LearnCategoryF2l      LearnCategory = "F2L"
+	LearnCategoryOll      LearnCategory = "OLL"
+	LearnCategoryPll      LearnCategory = "PLL"
+)
+
+var AllLearnCategory = []LearnCategory{
+	LearnCategoryBeginner,
+	LearnCategoryCross,
+	LearnCategoryF2l,
+	LearnCategoryOll,
+	LearnCategoryPll,
+}
+
+func (e LearnCategory) IsValid() bool {
+	switch e {
+	case LearnCategoryBeginner, LearnCategoryCross, LearnCategoryF2l, LearnCategoryOll, LearnCategoryPll:
+		return true
+	}
+	return false
+}
+
+func (e LearnCategory) String() string {
+	return string(e)
+}
+
+func (e *LearnCategory) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = LearnCategory(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid LearnCategory", str)
+	}
+	return nil
+}
+
+func (e LearnCategory) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *LearnCategory) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e LearnCategory) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type LearnColor string
+
+const (
+	LearnColorWhite  LearnColor = "WHITE"
+	LearnColorYellow LearnColor = "YELLOW"
+	LearnColorGreen  LearnColor = "GREEN"
+	LearnColorBlue   LearnColor = "BLUE"
+	LearnColorRed    LearnColor = "RED"
+	LearnColorOrange LearnColor = "ORANGE"
+)
+
+var AllLearnColor = []LearnColor{
+	LearnColorWhite,
+	LearnColorYellow,
+	LearnColorGreen,
+	LearnColorBlue,
+	LearnColorRed,
+	LearnColorOrange,
+}
+
+func (e LearnColor) IsValid() bool {
+	switch e {
+	case LearnColorWhite, LearnColorYellow, LearnColorGreen, LearnColorBlue, LearnColorRed, LearnColorOrange:
+		return true
+	}
+	return false
+}
+
+func (e LearnColor) String() string {
+	return string(e)
+}
+
+func (e *LearnColor) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = LearnColor(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid LearnColor", str)
+	}
+	return nil
+}
+
+func (e LearnColor) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *LearnColor) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e LearnColor) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type LearnDiagramKind string
+
+const (
+	// Top face and the adjacent row of each side. Only the U color is meaningful.
+	LearnDiagramKindLastLayer LearnDiagramKind = "LAST_LAYER"
+	// All six faces are meaningful.
+	LearnDiagramKindFullCube LearnDiagramKind = "FULL_CUBE"
+)
+
+var AllLearnDiagramKind = []LearnDiagramKind{
+	LearnDiagramKindLastLayer,
+	LearnDiagramKindFullCube,
+}
+
+func (e LearnDiagramKind) IsValid() bool {
+	switch e {
+	case LearnDiagramKindLastLayer, LearnDiagramKindFullCube:
+		return true
+	}
+	return false
+}
+
+func (e LearnDiagramKind) String() string {
+	return string(e)
+}
+
+func (e *LearnDiagramKind) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = LearnDiagramKind(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid LearnDiagramKind", str)
+	}
+	return nil
+}
+
+func (e LearnDiagramKind) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *LearnDiagramKind) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e LearnDiagramKind) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type LearnFace string
+
+const (
+	LearnFaceU LearnFace = "U"
+	LearnFaceR LearnFace = "R"
+	LearnFaceF LearnFace = "F"
+	LearnFaceD LearnFace = "D"
+	LearnFaceL LearnFace = "L"
+	LearnFaceB LearnFace = "B"
+)
+
+var AllLearnFace = []LearnFace{
+	LearnFaceU,
+	LearnFaceR,
+	LearnFaceF,
+	LearnFaceD,
+	LearnFaceL,
+	LearnFaceB,
+}
+
+func (e LearnFace) IsValid() bool {
+	switch e {
+	case LearnFaceU, LearnFaceR, LearnFaceF, LearnFaceD, LearnFaceL, LearnFaceB:
+		return true
+	}
+	return false
+}
+
+func (e LearnFace) String() string {
+	return string(e)
+}
+
+func (e *LearnFace) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = LearnFace(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid LearnFace", str)
+	}
+	return nil
+}
+
+func (e LearnFace) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *LearnFace) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e LearnFace) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type LearnGoal string
+
+const (
+	// Every sticker is home after the variant.
+	LearnGoalExactSolved LearnGoal = "EXACT_SOLVED"
+	// The last layer color faces up and the first two layers are intact. Pieces may still need PLL.
+	LearnGoalLastLayerOriented LearnGoal = "LAST_LAYER_ORIENTED"
+)
+
+var AllLearnGoal = []LearnGoal{
+	LearnGoalExactSolved,
+	LearnGoalLastLayerOriented,
+}
+
+func (e LearnGoal) IsValid() bool {
+	switch e {
+	case LearnGoalExactSolved, LearnGoalLastLayerOriented:
+		return true
+	}
+	return false
+}
+
+func (e LearnGoal) String() string {
+	return string(e)
+}
+
+func (e *LearnGoal) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = LearnGoal(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid LearnGoal", str)
+	}
+	return nil
+}
+
+func (e LearnGoal) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *LearnGoal) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e LearnGoal) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type LearnLessonKind string
+
+const (
+	// Explanation used by a path. Never listed under Algorithms.
+	LearnLessonKindGUIDE LearnLessonKind = "GUIDE"
+	// One recognizable cube case with reviewed algorithms. Listed under Algorithms.
+	LearnLessonKindCase LearnLessonKind = "CASE"
+)
+
+var AllLearnLessonKind = []LearnLessonKind{
+	LearnLessonKindGUIDE,
+	LearnLessonKindCase,
+}
+
+func (e LearnLessonKind) IsValid() bool {
+	switch e {
+	case LearnLessonKindGUIDE, LearnLessonKindCase:
+		return true
+	}
+	return false
+}
+
+func (e LearnLessonKind) String() string {
+	return string(e)
+}
+
+func (e *LearnLessonKind) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = LearnLessonKind(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid LearnLessonKind", str)
+	}
+	return nil
+}
+
+func (e LearnLessonKind) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *LearnLessonKind) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e LearnLessonKind) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type LearnLocale string
+
+const (
+	LearnLocalePtBr LearnLocale = "PT_BR"
+	LearnLocaleEn   LearnLocale = "EN"
+)
+
+var AllLearnLocale = []LearnLocale{
+	LearnLocalePtBr,
+	LearnLocaleEn,
+}
+
+func (e LearnLocale) IsValid() bool {
+	switch e {
+	case LearnLocalePtBr, LearnLocaleEn:
+		return true
+	}
+	return false
+}
+
+func (e LearnLocale) String() string {
+	return string(e)
+}
+
+func (e *LearnLocale) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = LearnLocale(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid LearnLocale", str)
+	}
+	return nil
+}
+
+func (e LearnLocale) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *LearnLocale) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e LearnLocale) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// A deliberate statement by the member. Never derived from views, plays or drills.
+type LearnMark string
+
+const (
+	LearnMarkLearning LearnMark = "LEARNING"
+	LearnMarkLearned  LearnMark = "LEARNED"
+)
+
+var AllLearnMark = []LearnMark{
+	LearnMarkLearning,
+	LearnMarkLearned,
+}
+
+func (e LearnMark) IsValid() bool {
+	switch e {
+	case LearnMarkLearning, LearnMarkLearned:
+		return true
+	}
+	return false
+}
+
+func (e LearnMark) String() string {
+	return string(e)
+}
+
+func (e *LearnMark) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = LearnMark(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid LearnMark", str)
+	}
+	return nil
+}
+
+func (e LearnMark) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *LearnMark) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e LearnMark) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

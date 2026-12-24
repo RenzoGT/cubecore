@@ -77,3 +77,26 @@ func countTrainingFields(set ast.SelectionSet) int {
 	}
 	return n
 }
+
+var learnFields = map[string]bool{"learnAlgorithms": true, "learnLesson": true}
+
+type learnFieldLimit struct{}
+
+func (learnFieldLimit) ExtensionName() string               { return "LearnFieldLimit" }
+func (learnFieldLimit) Validate(gql.ExecutableSchema) error { return nil }
+
+func (learnFieldLimit) MutateOperationContext(_ context.Context, rc *gql.OperationContext) *gqlerror.Error {
+	n := 0
+	if rc.Doc != nil {
+		for _, op := range rc.Doc.Operations {
+			n += countRootFields(op.SelectionSet, learnFields, 2)
+		}
+	}
+	if n <= 1 {
+		return nil
+	}
+	return &gqlerror.Error{
+		Message:    "select at most one learning field per request",
+		Extensions: map[string]any{"code": "BAD_USER_INPUT", "reason": "QUERY_TOO_COMPLEX"},
+	}
+}

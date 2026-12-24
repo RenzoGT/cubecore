@@ -5,6 +5,7 @@ import (
 	"context"
 	_ "embed"
 
+	"github.com/RenzoGT/cubecore/services/api/internal/learn"
 	"github.com/RenzoGT/cubecore/services/api/internal/social"
 )
 
@@ -49,6 +50,14 @@ func (Processor) Poster() []byte { return bytes.Clone(poster) }
 // authoring path or live BE5 dependency.
 type Lessons struct{}
 
-func (Lessons) Reviewed(id string, revision int) (bool, bool) {
-	return id == "333-oll-sune" && revision == 1, true
+const SuneID = "70000000-0000-4000-8000-000000000027"
+
+func (Lessons) Reviewed(_ context.Context, _ learn.Reader, refs []learn.Reference) (map[learn.Reference]bool, error) {
+	sune := learn.Reference{ID: SuneID, Revision: 1}
+	for _, ref := range refs {
+		if ref == sune {
+			return map[learn.Reference]bool{sune: true}, nil
+		}
+	}
+	return nil, nil
 }

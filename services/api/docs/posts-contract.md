@@ -16,7 +16,7 @@ Translate the exact WEB4-DRAFT candidate into PostCandidateInput:
 | attempt | Null, or the canonical attemptId and acknowledged positive revision. Wait for pending sync and request a fresh preview after corrections or deletion. |
 | share | Unique selected enum values. Empty without an attempt. The server sorts them before binding a preview. SCRAMBLE, AO5 and AO12 require an available value. METHOD and EQUIPMENT are reserved pending authoritative sources. |
 | mediaId | Null or the READY owned media ID returned by beginUpload. Replace the draft-local attachment reference with this ID. |
-| lesson | Null or the reviewed lessonId and positive revision. The local fixture is labeled and enabled only in the integration harness. |
+| lesson | Null or a canonical lesson UUID with a positive, reviewed revision. The [Learn catalog UUID transition](learn-catalog.md#posts-uuid-transition) covers existing references. The labeled BE4 fixture is available in the integration harness. |
 
 Never send draft keys, author IDs, raw results, private training evidence, filenames, URLs, scores or badges. PostResult exposes only the immutable values reviewed for sharing. A DNF single has null effectiveMs. A selected DNF average has dnf true and null effectiveMs. Unselected averages are null. Milliseconds use GraphQL Float to preserve integer values up to the JavaScript safe integer ceiling. A single PLUS_TWO is applied once before timer precision. A final non-DNF result with multiple accumulated +2 penalties is blocked with INVALID_INPUT / ATTEMPT_INELIGIBLE until a lossless representation is approved. A canonical DNF remains DNF.
 

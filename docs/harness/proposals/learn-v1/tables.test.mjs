@@ -76,9 +76,41 @@ const oldCatalog = () => [
 ].join("\n");
 
 const migrations = "../../../../services/api/migrations/";
-const live = () => readdirSync(new URL(migrations, import.meta.url))
-  .filter((file) => file.endsWith(".sql")).sort()
-  .map((file) => text(migrations + file).split("-- +goose Down")[0]).join("\n");
+const catalogMigration = "00006_learn_catalog.sql";
+const migrationFiles = readdirSync(new URL(migrations, import.meta.url)).filter((file) => file.endsWith(".sql")).sort();
+const up = (file) => text(migrations + file).split("-- +goose Down")[0];
+const live = () => migrationFiles.map(up).join("\n");
+// The historical controls install rejected Learn DDL on the schema before Learn.
+const preCatalog = () => {
+  const index = migrationFiles.indexOf(catalogMigration);
+  assert.ok(index > 0, "expected the catalog migration after the base migrations");
+  return migrationFiles.slice(0, index).map(up).join("\n");
+};
+
+function pendingTables() {
+  const proposal = text("./tables.sql");
+  const catalogStart = proposal.indexOf("-- Both languages");
+  const pendingStart = proposal.indexOf("CREATE TABLE learn_paths (");
+  const hardeningStart = proposal.indexOf("-- The other functions run");
+  assert.ok(catalogStart >= 0 && catalogStart < pendingStart && pendingStart < hardeningStart,
+    "expected catalog, path and shared hardening sections");
+
+  const hardening = proposal.slice(hardeningStart);
+  const approved = proposal.slice(catalogStart, pendingStart) + hardening;
+  const migrated = up(catalogMigration).replace(/^-- \+goose (?:Up|StatementBegin|StatementEnd)\n/gm, "");
+  assert.equal(migrated.trim(), approved.trim(), "catalog migration differs from the approved DDL");
+
+  // Migration 00006 already hardens the catalog functions. Apply the shared
+  // rule only to functions installed by the remaining path/progress DDL so
+  // the proposal does not repair drift in the live catalog.
+  const pending = proposal.slice(pendingStart, hardeningStart);
+  const functions = [...pending.matchAll(/^CREATE FUNCTION (learn_\w+)\(/gm)].map(([, name]) => quote(name));
+  assert.ok(functions.length > 0, "expected path functions to harden");
+  const match = "p.proname LIKE 'learn\\_%'";
+  const parts = hardening.split(match);
+  assert.equal(parts.length, 2, "expected one function selector in the shared hardening");
+  return pending + parts.join(`p.proname IN (${functions.join(", ")})`);
+}
 
 const tag = `learn_v1_${process.pid}`;
 const roles = { owner: `${tag}_owner`, api: `${tag}_api`, publisher: `${tag}_publisher`, outsider: `${tag}_outsider` };
@@ -104,7 +136,7 @@ async function database(name, ...scripts) {
 const grants = (sql) => `\\set api ${roles.api}\n\\set publisher ${roles.publisher}\n${sql}`;
 let current;
 /** The database under test, shared. Tests roll back or use their own rows. */
-const db = () => (current ??= database("after", live(), text("./tables.sql"), grants(text("./grants.sql")), members.join("\n"), catalog, writer));
+const db = () => (current ??= database("after", live(), pendingTables(), grants(text("./grants.sql")), members.join("\n"), catalog, writer));
 const connect = async () => { await db(); return new Session(psql, `${tag}_after`); };
 const as = async (role) => { const session = await connect(); await session.run(`SET ROLE ${roles[role]}`); return session; };
 
@@ -211,7 +243,7 @@ const emptyRevision = (revision) => insert("learn_lesson_revisions", {
 });
 
 test("before · the rejected DDL accepts every statement of the review", { skip: skip || noBefore }, async () => {
-  const session = await database("before", live(), before.tables, members.join("\n"), oldCatalog());
+  const session = await database("before", preCatalog(), before.tables, members.join("\n"), oldCatalog());
   for (const sql of Object.values(attacks)) await tried(session, sql);
   await tried(session, emptyRevision(7));
   assert.equal(await tried(session, `UPDATE learn_lesson_revisions SET withdrawn_at = now() WHERE lesson_id = '${sune.id}';
@@ -555,7 +587,7 @@ const decoys = (lesson) => ({
 });
 
 test("before R2 · a temporary table stands in for the catalog", { skip: skip || noBeforeR2 }, async () => {
-  const session = await database("r1", live(), beforeR2.tables, grants(beforeR2.grants), members.join("\n"), catalog);
+  const session = await database("r1", preCatalog(), beforeR2.tables, grants(beforeR2.grants), members.join("\n"), catalog);
   assert.equal(await session.run("SELECT array_to_string(proconfig, ';') FROM pg_proc WHERE proname = 'learn_lock_lesson'"), 'search_path="$user", public');
   await session.run(`SET ROLE ${roles.api}`);
   assert.equal(await tried(session, decoys(sune).api), "99");
@@ -577,7 +609,7 @@ test("after · another schema gets functions bound to itself", { skip }, async (
   // The Go migrator pins current_schema(), which may be the role's own schema.
   const session = await database("schema");
   await session.run(`CREATE SCHEMA app AUTHORIZATION ${roles.owner}; SET ROLE ${roles.owner}; SET search_path = app`);
-  for (const sql of [live(), text("./tables.sql"), grants(text("./grants.sql")), members.join("\n"), catalog]) await session.run(sql);
+  for (const sql of [live(), pendingTables(), grants(text("./grants.sql")), members.join("\n"), catalog]) await session.run(sql);
   await session.run(`RESET ROLE; CREATE TABLE public.learn_lessons AS SELECT id, 99 AS current_revision FROM app.learn_lessons; SET search_path = public`);
   assert.equal(await session.run(`SELECT app.learn_lock_lesson('${sune.id}')`), "1");
   assert.equal(await session.run("SELECT DISTINCT array_to_string(proconfig, ';') FROM pg_proc WHERE pronamespace = 'app'::regnamespace AND proname LIKE 'learn%' ORDER BY 1"),

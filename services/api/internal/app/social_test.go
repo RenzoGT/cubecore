@@ -17,7 +17,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/RenzoGT/cubecore/services/api/internal/identity"
+	"github.com/RenzoGT/cubecore/services/api/internal/learn"
 	"github.com/RenzoGT/cubecore/services/api/internal/social"
+	"github.com/RenzoGT/cubecore/services/api/internal/testsupport/learndata"
 	"github.com/RenzoGT/cubecore/services/api/internal/testsupport/mediadata"
 	"github.com/RenzoGT/cubecore/services/api/internal/transport/httpapi"
 )
@@ -154,7 +156,7 @@ func TestSocialPublishAndRevoke(t *testing.T) {
 	candidate := postCandidateFor("Fixture video", "APPROVED_FOLLOWERS")
 	candidate["mediaId"] = id
 	candidate["attempt"] = attemptRef(attemptOne, 1)
-	candidate["lesson"] = map[string]any{"lessonId": "333-oll-sune", "revision": 1}
+	candidate["lesson"] = map[string]any{"lessonId": mediadata.SuneID, "revision": 1}
 	expect(t, a.gql(previewPost, map[string]any{"candidate": candidate}), 200, "MEDIA_NOT_READY")
 	expect(t, b.gql(uploadStatus, map[string]any{"id": id}), 200, "UNAVAILABLE")
 	foreign := postCandidateFor("Foreign attachment", "MEMBERS")
@@ -546,11 +548,34 @@ func TestSocialFeedQueryCount(t *testing.T) {
 	e := newEnv(t)
 	author := e.signup(adaUser, "Ana_Cubes")
 	viewer := e.signup(graceUser, "Bia_Cubes")
-	ownerID := author.memberID(t)
-	publish(t, author, postCandidateFor("Fixture post", "MEMBERS"))
+	ownerID, viewerID := author.memberID(t), viewer.memberID(t)
 
 	ctx := context.Background()
-	cfg, err := pgxpool.ParseConfig(e.dbURL)
+	apiURL, editorial := learnCatalogRoles(t, e.dbURL)
+	publisher := learn.Publisher{DB: editorial}
+	fixture := learndata.Read(t)[0]
+	rev := fixture.Revisions[0]
+	if err := publisher.Create(ctx, fixture.LessonIdentity); err != nil {
+		t.Fatal(err)
+	}
+	for _, revision := range []int{1, 2} {
+		if err := publisher.Publish(ctx, fixture.ID, revision, rev.Content, rev.ReviewedAt, rev.PublishedAt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := publisher.Withdraw(ctx, fixture.ID, 2, epoch); err != nil {
+		t.Fatal(err)
+	}
+	e.exec(`INSERT INTO follows (follower_id, followed_id, state, requested_at, accepted_at)
+		VALUES ($1, $2, 'accepted', now(), now())`, viewerID, ownerID)
+	publish(t, author, postCandidateFor("untagged", "MEMBERS"))
+	savePosts := func() {
+		e.exec(`INSERT INTO social_saves (member_id, post_id)
+			SELECT $1, id FROM social_posts WHERE author_id = $2 ON CONFLICT DO NOTHING`, viewerID, ownerID)
+	}
+	savePosts()
+
+	cfg, err := pgxpool.ParseConfig(apiURL)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -561,7 +586,7 @@ func TestSocialFeedQueryCount(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	auth := authConfig(e.dbURL)
+	auth := authConfig(apiURL)
 	secret := &identity.Secret{Key: auth.AuthSecret.Key, Version: auth.AuthSecret.Version}
 	service := identity.NewAuthService(identity.Config{DB: pool, Secret: secret, Now: e.clock.Now})
 	principal, err := service.Authenticate(ctx, viewer.cookie(httpapi.AccessCookie))
@@ -569,22 +594,45 @@ func TestSocialFeedQueryCount(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx = identity.WithPrincipal(ctx, principal)
-	posts := social.New(pool, secret.Derive("be4-social"), e.clock.Now, nil, nil)
+	posts := social.New(pool, secret.Derive("be4-social"), e.clock.Now, nil, learn.New(pool, nil))
 	first := 50
-	for _, size := range []int{1, 50} {
-		if size > 1 {
-			e.exec(`INSERT INTO social_posts (id, author_id, revision, published_at, caption, audience, request_feedback)
-				SELECT gen_random_uuid(), $1, 1, now(), 'Fixture post', 'MEMBERS', false FROM generate_series(1, 49)`, ownerID)
-		}
-		tracer.queries.Store(0)
-		started := time.Now()
-		feed, err := posts.Feed(ctx, "DISCOVERY", &first, nil)
-		got := tracer.queries.Load()
-		t.Logf("discovery page=%d SQL statements=%d elapsed=%s", size, got, time.Since(started))
-		if err != nil || got != 1 || len(feed.Nodes) != size {
-			t.Fatalf("page %d: SQL=%d nodes=%d err=%v", size, got, len(feed.Nodes), err)
+	checkPages := func(size int, wantSQL int64) {
+		t.Helper()
+		for _, kind := range []string{"DISCOVERY", "FOLLOWING", "SAVED"} {
+			tracer.queries.Store(0)
+			page, err := posts.Feed(ctx, kind, &first, nil)
+			got := tracer.queries.Load()
+			t.Logf("%s page=%d SQL statements=%d", kind, size, got)
+			if err != nil || got != wantSQL || len(page.Nodes) != size {
+				t.Fatalf("%s page %d: SQL=%d nodes=%d err=%v", kind, size, got, len(page.Nodes), err)
+			}
+			for _, post := range page.Nodes {
+				switch post.Caption {
+				case "open":
+					if post.Lesson == nil || *post.Lesson != (social.Lesson{ID: fixture.ID, Revision: 1}) {
+						t.Fatalf("%s did not project the open superseded pin: %+v", kind, post.Lesson)
+					}
+				default:
+					if post.Lesson != nil {
+						t.Fatalf("%s projected a lesson for %s: %+v", kind, post.Caption, post.Lesson)
+					}
+				}
+			}
 		}
 	}
+	checkPages(1, 1)
+	e.exec(`UPDATE social_posts SET caption = 'open', lesson_id = $1, lesson_revision = 1 WHERE author_id = $2`, fixture.ID, ownerID)
+	checkPages(1, 2)
+	e.exec(`
+		INSERT INTO social_posts (id, author_id, revision, published_at, caption, audience, request_feedback, lesson_id, lesson_revision)
+		SELECT gen_random_uuid(), $1, 1, now(),
+		       CASE n % 4 WHEN 0 THEN 'open' WHEN 1 THEN 'withdrawn' WHEN 2 THEN 'missing' ELSE 'legacy' END,
+		       'MEMBERS', false, CASE WHEN n % 4 = 3 THEN $3::text ELSE $2::text END,
+		       CASE n % 4 WHEN 1 THEN 2 WHEN 2 THEN 3 ELSE 1 END
+		  FROM generate_series(1, 49) AS n
+	`, ownerID, fixture.ID, fixture.Slug)
+	savePosts()
+	checkPages(50, 2)
 }
 
 func TestSocialPreviewExpiryAndConcurrentDelete(t *testing.T) {

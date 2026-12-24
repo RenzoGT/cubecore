@@ -113,7 +113,7 @@ test("csTimer preview shows counts, rejections and repeats before one save", asy
     await page.evaluate(() =>
       document.activeElement.getAttribute("aria-label"),
     ),
-    "Modalidade de Treino diário",
+    "Modalidade de Treino diário · Sessão 1",
   );
   await resolveSample(page);
   await button(page, "Importar 12 tempos").click();
@@ -160,7 +160,9 @@ test("notes stay out of the page and file text is never treated as markup", asyn
       }),
     ),
   );
-  await page.getByRole("heading", { name, exact: true }).waitFor();
+  await page
+    .getByRole("heading", { name: `${name} · Sessão 1`, exact: true })
+    .waitFor();
   await page.getByText("Ver primeiros tempos").click();
   await page.getByText("<b>R</b>", { exact: true }).waitFor();
   await button(page, "Todos são 3×3").click();
@@ -206,7 +208,7 @@ test("CSV asks for every ambiguous choice and shows how it reads them", async (t
   assert.equal(await count(page, "Lidos no arquivo"), "9");
   assert.equal(await count(page, "Recusados"), "3");
   await page.getByText("linha 7", { exact: true }).waitFor();
-  await page.getByLabel("Modalidade de Mini").selectOption("222");
+  await page.getByLabel("Modalidade de Mini · Grupo 2").selectOption("222");
   await button(page, "Importar 6 tempos").click();
   await heading(page, "Importação concluída");
   const saved = await stored(page);
@@ -309,7 +311,7 @@ test("a lost reply is retried without a second copy", async (t) => {
   );
   await button(page, "Importar 12 tempos").click();
   await page.getByText("Não sabemos se os tempos foram salvos").waitFor();
-  assert.ok(await page.getByLabel("Modalidade de OH").isDisabled());
+  assert.ok(await page.getByLabel("Modalidade de OH · Sessão 2").isDisabled());
   await page.evaluate(
     () => (window.importFixture.memory.faults.loseReply = false),
   );
@@ -391,7 +393,7 @@ test("the whole import works from the keyboard", async (t) => {
   await tabTo("Todos são 3×3");
   await keyboard.press("Enter");
   // The button is gone, so the focus moves to the choice it made.
-  assert.equal(await focused(), "Modalidade de Treino diário");
+  assert.equal(await focused(), "Modalidade de Treino diário · Sessão 1");
   await tabTo("Todos são 3×3 com uma mão");
   await keyboard.press("Enter");
   await tabTo("Modalidade de Sessão 3");
@@ -423,7 +425,9 @@ test("a mixed session is separated by stretch and by solve", async (t) => {
   const session = page.getByLabel("Modalidade de Treino · Sessão 1");
   await session.selectOption("mixed");
   await button(page, "Todos são 2×2").click();
-  await page.getByLabel("Modalidade de Revisão").selectOption("skip");
+  await page
+    .getByLabel("Modalidade de Revisão · Sessão 3")
+    .selectOption("skip");
   await button(page, "Resolver 6 pendentes").click();
   await page.getByText("Escolha a modalidade dos tempos que faltam.").waitFor();
   const stretch = page.getByLabel("Modalidade deste trecho");
@@ -475,7 +479,7 @@ test("repeats follow the chosen events and a new one asks again", async (t) => {
   await event("Treino · Sessão 1").selectOption("333");
   await event("Treino · Sessão 2").selectOption("222");
   assert.equal(await page.getByText(/^Possíveis repetidos ·/u).count(), 0);
-  await event("Revisão").selectOption("333");
+  await event("Revisão · Sessão 3").selectOption("333");
   await page.getByText("Possíveis repetidos · 1").waitFor();
   await page.getByText("Deixar de fora", { exact: true }).click();
   await button(page, "Importar 9 tempos").waitFor();
@@ -519,6 +523,98 @@ for (const [choice, label, total] of [
     assert.equal(after.length - before.length, total);
   });
 
+for (const theme of ["light", "dark"]) {
+  for (const [choice, label, refs] of [
+    ["Deixar de fora", "Importar 1 tempo", ["session1/2"]],
+    ["Importar também", "Importar 2 tempos", ["session1/1", "session1/2"]],
+  ])
+    test(`a separately dated solve survives a penalty edit · ${choice} · ${theme}`, async (t) => {
+      const page = await open(t, { query: `?theme=${theme}` });
+      const backup = (name, rows) =>
+        text(
+          name,
+          JSON.stringify({
+            session1: rows,
+            properties: {
+              sessionData: JSON.stringify({ 1: { opt: { scrType: "333" } } }),
+            },
+          }),
+        );
+      const at = 1_700_000_000;
+      await pick(page, backup("a.txt", [[[0, 8429], "R U", "", at]]));
+      await button(page, "Todos são 3×3").click();
+      await button(page, "Importar 1 tempo").click();
+      await heading(page, "Importação concluída");
+      const before = await stored(page);
+      await button(page, "Importar outro arquivo").click();
+      await pick(
+        page,
+        backup("b.txt", [
+          [[2000, 8429], "R U", "", at],
+          [[0, 8429], "R U", "", at + 30],
+        ]),
+      );
+      await button(page, "Todos são 3×3").click();
+      await page.getByText("Possíveis repetidos · 1").waitFor();
+      await page.getByText(choice, { exact: true }).click();
+      await button(page, label).click();
+      await heading(page, "Importação concluída");
+      const after = await stored(page);
+      assert.deepEqual(after.slice(0, 1), before);
+      assert.deepEqual(
+        after.slice(1).map(({ ref }) => ref),
+        refs,
+      );
+    });
+
+  test(`a literal name cannot take the label of another session · ${theme}`, async (t) => {
+    const page = await open(t, { query: `?lang=en&theme=${theme}` });
+    const names = ["Practice", "Practice", "Practice · Session 1"];
+    await pick(
+      page,
+      text(
+        "labels.txt",
+        JSON.stringify({
+          ...Object.fromEntries(
+            names.map((_, index) => [
+              `session${index + 1}`,
+              [[[0, 9000 + index], "R U", "", 1_700_000_000 + index]],
+            ]),
+          ),
+          properties: {
+            sessionData: JSON.stringify(
+              Object.fromEntries(
+                names.map((name, index) => [index + 1, { name }]),
+              ),
+            ),
+          },
+        }),
+      ),
+    );
+    await heading(page, "Check before importing");
+    const labels = names.map((name, index) => `${name} · Session ${index + 1}`);
+    assert.deepEqual(await page.locator("main h3").allInnerTexts(), labels);
+    for (const [index, label] of labels.entries()) {
+      const picker = page.getByRole("combobox", {
+        name: `Event for ${label}`,
+        exact: true,
+      });
+      assert.equal(await picker.count(), 1);
+      await picker.selectOption(["333", "222", "444"][index]);
+    }
+    await button(page, "Import 3 times").click();
+    await heading(page, "Import finished");
+    assert.deepEqual(
+      (await stored(page)).map(({ group, event }) => [group, event]),
+      [
+        ["session1", "333"],
+        ["session2", "222"],
+        ["session3", "444"],
+      ],
+    );
+  });
+}
+
 test("a reused slot number brings nothing over from the older file", async (t) => {
   const page = await open(t);
   await review(page);
@@ -529,7 +625,7 @@ test("a reused slot number brings nothing over from the older file", async (t) =
   await review(page, "cstimer-reused-slot.txt");
   assert.equal(await page.getByText("Já importados deste arquivo").count(), 0);
   assert.equal(
-    await page.getByLabel("Modalidade de Pyraminx").inputValue(),
+    await page.getByLabel("Modalidade de Pyraminx · Sessão 1").inputValue(),
     "",
   );
   await button(page, "Todos são Pyraminx").click();

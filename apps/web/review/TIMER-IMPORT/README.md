@@ -11,6 +11,17 @@
 
 **TIMER-08 is not integrated.** This is a standalone preview. The parser, plan, controller and screens are production code. The only store behind them is an in-memory adapter. No route, Timer queue, IndexedDB, service worker, contract or dependency changed. The production build contains none of this code.
 
+## R2 changes
+
+These answer `docs/harness/reviews/herdr-17-review.md` at `5cf9373` (#108).
+
+| Finding in #108 | Change |
+| --- | --- |
+| P2 · Leaving repeats out drops a separately dated solve | Two starts known to the second that differ are two solves, even with the same time and scramble. The scramble still flags a possible repeat when either start is missing or known only to the minute or day |
+| P3 · A generated label equals a literal name | Every named csTimer session ends in its slot number, and every CSV session in its order of appearance when there is more than one. No two labels in a file can be equal |
+
+The cost of the first rule: one solve exported twice with different exact starts, for example from a CSV read under the wrong time zone, is no longer flagged by its scramble. It would be imported again, and undo removes it.
+
 ## R1 changes
 
 | Finding in #83 | Change |
@@ -20,7 +31,7 @@
 | P2 · An undone batch can be restored | The memory ledger keeps undone batches closed. A late retry fails with `BATCH_UNDONE`. Confirming again is a new batch |
 | P2 · Browser harness fails on Windows | Assets are found by base name. The browser and capture scripts also accept a port |
 
-Sessions with one name now show their csTimer number, or the event text of the CSV. A newer backup with a changed penalty says that the saved solve stays as it is. While rerunning the keyboard case, its file chooser step proved unreliable: under four parallel runs it failed 8 of 12 times. Registering the listener earlier gave 12 of 12.
+A newer backup with a changed penalty says that the saved solve stays as it is. While rerunning the keyboard case, its file chooser step proved unreliable: under four parallel runs it failed 8 of 12 times. Registering the listener earlier gave 12 of 12.
 
 ## Try it
 
@@ -111,9 +122,9 @@ In a mixed session the member picks an event for a stretch of items, which fills
 | Possible repeat | Same event and same time to the hundredth, plus the same second or the same scramble, in this file or an earlier one. The member decides for all, then per solve. Solves without an event are not compared yet |
 | Event changed after deciding | Repeats are recomputed. The answer stands unless a new one appears. Then the choice for all and its exceptions start over |
 | Changed penalty in a newer backup | Flagged and counted. Leaving it out keeps the saved solve. Importing it adds a second copy. The saved solve is never edited |
-| Same session name twice | Sessions stay separate and their labels carry the number or the CSV event text |
+| Same session name twice | Sessions stay separate. Labels end in the slot number, or in the order of appearance in a CSV |
 | Same slot number in another file | A different session. Nothing carries over |
-| Merely equal times | Never flagged. Two different scrambles always mean two solves |
+| Merely equal times | Never flagged. Two different scrambles always mean two solves, and so do two different starts known to the second |
 | Retry | The confirmed batch keeps its IDs. Repeating it returns the first receipt. The same ID with other contents fails |
 | Retry after undo | Fails and saves nothing. Importing the file again uses a new batch ID |
 | Unanswered save | The plan freezes until retried. Leaving says that the save is uncertain, never that nothing was saved |
@@ -155,7 +166,7 @@ Open for training-v2, not decided here: destination session identity, whether an
 
 ## Validation
 
-Windows 10, Node 24.13.0, pnpm 9.11.0, installed Chrome 159.0.8154.113, 24 December 2026. Ports 45170 to 45173. The web workspace was installed offline from the existing pnpm store. The browser tools were already on the machine.
+R2 on Windows 10, Node 24.13.0, pnpm 9.11.0, installed Chrome 159.0.8154.113, 24 December 2026. Ports 45170 to 45173. Dependencies and browser tools were already on the machine.
 
 ```sh
 node --test apps/web/tests/training-import/unit.test.mjs docs/harness/training-v1/contract.test.mjs
@@ -163,11 +174,11 @@ node apps/web/tests/training-import/browser.test.mjs <tools> 45170
 node apps/web/tests/training-import/capture.mjs <tools> apps/web/review/TIMER-IMPORT/captures 45173
 ```
 
-| Check | Before R1 | R1 |
+| Check | #57 | R2 |
 | --- | --- | --- |
-| Import unit suite | 27 passed | 39 passed |
+| Import unit suite | 27 passed | 41 passed. With the R1 matcher the two new dated-solve cases fail |
 | training-v1 contract | Not run | 4 passed |
-| Import browser suite, unmodified launcher | 14 of 14 failed at asset lookup | 19 passed, run as three parallel parts |
+| Import browser suite, unmodified launcher | 14 of 14 failed at asset lookup | 25 passed, run as two parallel parts |
 | `pnpm --filter web test:training` | Not run | 59 passed |
 | Type check of `apps/web`, ESLint on the import folders | Not run | Exit 0 |
 | `pnpm check:specs`, `pnpm test:harness` | Not run | Exit 0 |
@@ -179,7 +190,8 @@ node apps/web/tests/training-import/capture.mjs <tools> apps/web/review/TIMER-IM
 | TIMER-08 ambiguous event | Unit and Chrome | Every csTimer session waits. A mixed one is split by solve and keeps its refs | Pass in the preview |
 | Repeats, both choices for all | Unit and Chrome | Identical rows in different events both survive. Within one event, 10 or 9 of 10 rows are saved | Pass in the preview |
 | Penalty edits | Unit and Chrome | OK to +2, +2 to DNF and DNF to OK are flagged. Saved solves are unchanged under both choices and with exceptions | Pass in the preview |
-| Duplicate labels, reused slots | Unit and Chrome | Distinct labels, no replay or event carried over, undo limited to its batch | Pass in the preview |
+| Dated solve beside a penalty edit | Unit and Chrome, both themes | The edit alone is flagged. Leaving it out adds the dated solve, importing it adds both. The saved solve is unchanged | Pass in the preview |
+| Duplicate labels, reused slots | Unit and Chrome, both themes | Distinct labels in both languages, also when a literal name imitates a generated label, no replay or event carried over, undo limited to its batch | Pass in the preview |
 | TIMER-07 for imports | Unit and Chrome | A switch during a save writes to neither account. B sees nothing of A | Pass in the preview |
 | Layout | Chrome, both languages and themes | Five screens, including the split. No overflow, split word or target under 44 px at 320, 390, 430 and 1280 px, and at 320 px with 200% text. No axe WCAG A or AA violation | Pass, emulated |
 | Large file | Chrome on this machine | 100,000 solves (6.6 MB) ready to review in 0.5 to 1.2 s. Cancelling ends the worker | Pass, one machine |
@@ -188,4 +200,4 @@ Not run: `pnpm verify`, the Next production build, real csTimer or CSV exports, 
 
 ## Rollback
 
-Revert the R1 commit to return to #57 at `e0c922e`, or both to remove the preview. They only touch `apps/web/features/training-import/`, `apps/web/tests/training-import/` and `apps/web/review/TIMER-IMPORT/`. There is no stored data, migration or dependency to undo. Stop the preview process if it is running. A reload empties its ledger.
+Revert the R2 commit to return to R1 at `39838d4`, R1 as well to return to #57 at `e0c922e`, or all of them to remove the preview. They only touch `apps/web/features/training-import/`, `apps/web/tests/training-import/` and `apps/web/review/TIMER-IMPORT/`. There is no stored data, migration or dependency to undo. Stop the preview process if it is running. A reload empties its ledger.

@@ -174,6 +174,7 @@ const ptBR = {
     `Não foi possível ler: ${sessions}. A quantidade de tempos é desconhecida.`,
   sessions: "Sessões",
   session: (number: number) => `Sessão ${number}`,
+  csvGroup: (order: number) => `Grupo ${order}`,
   unnamed: "Sem nome",
   event: "Modalidade",
   eventFor: (name: string) => `Modalidade de ${name}`,
@@ -182,7 +183,6 @@ const ptBR = {
   skipSolve: "Não importar",
   mixedSession: "Misturada: separar tempos",
   useSuggested: (event: string) => `Todos são ${event}`,
-  noEvent: "sem modalidade",
   hintSuggested: (hint: string) =>
     `Sugerida por “${hint}” no arquivo. Confira.`,
   hintSession: (hint: string) =>
@@ -217,7 +217,7 @@ const ptBR = {
   hasNote: "Tem nota privada",
   similarTitle: "Possíveis repetidos",
   similarDetail:
-    "Têm a mesma modalidade, o mesmo tempo e também a mesma data ou o mesmo embaralhamento de outro. Tempos apenas iguais não entram aqui.",
+    "Têm a mesma modalidade, o mesmo tempo e também a mesma data ou o mesmo embaralhamento de outro. Tempos apenas iguais ou com horários exatos diferentes não entram aqui.",
   similarChoice: "O que fazer com eles",
   similarSkip: "Deixar de fora",
   similarImport: "Importar também",
@@ -479,6 +479,7 @@ const en: ImportCopy = {
     `Could not read: ${sessions}. The number of times is unknown.`,
   sessions: "Sessions",
   session: (number) => `Session ${number}`,
+  csvGroup: (order) => `Group ${order}`,
   unnamed: "Unnamed",
   event: "Event",
   eventFor: (name) => `Event for ${name}`,
@@ -487,7 +488,6 @@ const en: ImportCopy = {
   skipSolve: "Do not import",
   mixedSession: "Mixed: separate the times",
   useSuggested: (event) => `All are ${event}`,
-  noEvent: "no event",
   hintSuggested: (hint) => `Suggested by “${hint}” in the file. Please check.`,
   hintSession: (hint) =>
     `The file says “${hint}” for the whole session, not for each time. Confirm or separate.`,
@@ -520,7 +520,7 @@ const en: ImportCopy = {
   hasNote: "Has a private note",
   similarTitle: "Possible repeats",
   similarDetail:
-    "They share the event, the time and also the date or the scramble with another one. Times that are merely equal are not listed here.",
+    "They share the event, the time and also the date or the scramble with another one. Times that are merely equal or have different exact start times are not listed here.",
   similarChoice: "What to do with them",
   similarSkip: "Leave out",
   similarImport: "Import too",

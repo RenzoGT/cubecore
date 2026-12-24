@@ -26,6 +26,7 @@ import {
   toBatch,
 } from "../../features/training-import/plan.ts";
 import { sessionNames } from "../../features/training-import/session-names.ts";
+import { SolveIndex } from "../../features/training-import/similar.ts";
 import { decodeText } from "../../features/training-import/text.ts";
 
 const encode = (text) => new TextEncoder().encode(text).buffer;
@@ -975,42 +976,65 @@ test("earlier imports are compared by the event they were saved under", async ()
   assert.equal(memory.stored("A").length, 3);
 });
 
-test("sessions with one name stay apart and get different labels", async () => {
+test("every session label is unique, whatever the names say", async () => {
+  const labels = (groups, copy = importCopy.en) => [
+    ...sessionNames(groups, copy).values(),
+  ];
   const { groups } = parseCstimer(
     decodeText(new Uint8Array(await fixture("cstimer-mixed.txt"))),
   );
-  assert.deepEqual(
-    [...sessionNames(groups, importCopy.en)],
-    [
-      ["session1", "Treino · Session 1"],
-      ["session2", "Treino · Session 2"],
-      ["session3", "Revisão"],
-    ],
-  );
-  const label = (key, number, name, hint = null) => ({
-    key,
-    number,
-    name,
-    hint,
-  });
-  assert.deepEqual(
-    [
-      ...sessionNames(
-        // A session named like the default name of another one.
-        [label("session1", 1, "Session 2"), label("session2", 2, "2")],
-        importCopy.en,
-      ).values(),
-    ],
-    ["Session 2 · Session 1", "Session 2 · Session 2"],
-  );
-  const csv = parseCsv(
-    "1.00,Night,3x3\n2.00,Night,4x4\n3.00,Night,",
-    mapping({ columns: { session: 1, event: 2 } }),
-  );
-  assert.deepEqual(
-    [...sessionNames(csv.groups, importCopy.en).values()],
-    ["Night · 3x3", "Night · 4x4", "Night · no event"],
-  );
+  assert.deepEqual(labels(groups), [
+    "Treino · Session 1",
+    "Treino · Session 2",
+    "Revisão · Session 3",
+  ]);
+  const slots = (names) =>
+    names.map((name, index) => ({
+      key: `session${index + 1}`,
+      number: index + 1,
+      name,
+    }));
+  const lines = (names) =>
+    names.map((name, index) => ({ key: String(index), number: null, name }));
+  for (const [language, copy] of Object.entries(importCopy)) {
+    const own = copy.session;
+    for (const names of [
+      // Literal names that imitate generated labels, in either order.
+      ["Practice", "Practice", `Practice · ${own(1)}`],
+      [`Practice · ${own(3)}`, "Practice", "Practice"],
+      [own(2), "2", null, `${own(2)} · ${own(1)}`],
+      [`Practice · ${own(2)} · ${own(1)}`, `Practice · ${own(2)}`, "Practice"],
+    ]) {
+      const written = labels(slots(names), copy);
+      assert.equal(new Set(written).size, names.length, language);
+      written.forEach((label, index) =>
+        assert.ok(label.endsWith(own(index + 1)), label),
+      );
+    }
+    const group = copy.csvGroup;
+    const written = labels(
+      lines([
+        "Night",
+        "Night",
+        `Night · ${group(1)}`,
+        null,
+        copy.unnamed,
+        `${copy.unnamed} · ${group(4)}`,
+      ]),
+      copy,
+    );
+    assert.equal(new Set(written).size, 6, language);
+  }
+  const csv = (text) =>
+    labels(
+      parseCsv(text, mapping({ columns: { session: 1, event: 2 } })).groups,
+    );
+  assert.deepEqual(csv("1.00,Night,3x3\n2.00,Night,4x4\n3.00,Night,"), [
+    "Night · Group 1",
+    "Night · Group 2",
+    "Night · Group 3",
+  ]);
+  assert.deepEqual(csv("1.00,Night,3x3"), ["Night"]);
 });
 
 test("a slot number reused by another backup is a different session", async () => {
@@ -1104,6 +1128,96 @@ test("penalty edits in a newer backup never change what is saved", async () => {
       expected,
     );
   }
+});
+
+test("a separately dated solve survives both choices next to a penalty edit", async () => {
+  const start0 = 1_700_000_000;
+  const older = [solve([0, 8429], "R U", "", start0)];
+  const newer = [
+    solve([2000, 8429], "R U", "", start0),
+    solve([0, 8429], "R U", "", start0 + 30),
+  ];
+  for (const [choice, exception, expected] of [
+    ["skip", false, ["session1/2"]],
+    ["import", false, ["session1/1", "session1/2"]],
+    ["skip", true, ["session1/1", "session1/2"]],
+    ["import", true, ["session1/2"]],
+  ]) {
+    const memory = createMemoryLedger();
+    const controller = start(memory);
+    await controller.open(file("a.txt", cstimer({ session1: older })));
+    settleEvents(controller);
+    await controller.confirm();
+    const before = memory.stored("A");
+    controller.cancel();
+    await controller.open(file("b.txt", cstimer({ session1: newer })));
+    settleEvents(controller);
+    assert.deepEqual(flagged(controller), [["session1/1", "333", "earlier"]]);
+    assert.equal(controller.getSnapshot().plan.similar[0].samePenalty, false);
+    controller.decideSimilar(choice);
+    if (exception) controller.toggleSimilar("session1/1");
+    await controller.confirm();
+    assert.deepEqual(memory.stored("A").slice(0, 1), before);
+    assert.deepEqual(
+      memory
+        .stored("A")
+        .slice(1)
+        .map(({ ref }) => ref),
+      expected,
+    );
+  }
+});
+
+test("one scramble twice is a repeat only while a start is not exact", () => {
+  const second = (at) => ({ precision: "second", at });
+  const early = second("2026-01-02T10:00:00.000Z");
+  const late = second("2026-01-02T10:00:30.000Z");
+  const minute = { precision: "minute", at: "2026-01-02T10:00:00.000Z" };
+  const day = { precision: "day", at: "2026-01-02" };
+  const probe = (occurredAt, scramble = "R U") => ({
+    ref: "r",
+    rawMs: 8429,
+    penalty: "OK",
+    occurredAt,
+    scramble,
+  });
+  const matches = (saved, found) => {
+    const index = new SolveIndex();
+    index.add(saved, "333");
+    return index.find(found).has("333");
+  };
+  for (const [a, b, expected] of [
+    [early, late, false],
+    [early, early, true],
+    // Truncated and full milliseconds of one start.
+    [early, second("2026-01-02T10:00:00.750Z"), true],
+    [early, minute, true],
+    [early, day, true],
+    [early, null, true],
+    [minute, day, true],
+    [null, null, true],
+  ])
+    for (const [saved, found] of [
+      [a, b],
+      [b, a],
+    ])
+      assert.equal(
+        matches(probe(saved), probe(found)),
+        expected,
+        JSON.stringify([saved, found]),
+      );
+  assert.ok(matches(probe(early, null), probe(early)));
+  assert.ok(!matches(probe(early, null), probe(late)));
+
+  // Several saved solves: only the one that can be the same one counts.
+  const index = new SolveIndex();
+  index.add({ ...probe(early), penalty: "DNF" }, "333");
+  assert.equal(index.find(probe(late)).size, 0);
+  index.add(probe(null), "333");
+  assert.deepEqual(index.find(probe(late)).get("333"), { samePenalty: true });
+  assert.deepEqual(index.find({ ...probe(late), penalty: "DNF" }).get("333"), {
+    samePenalty: false,
+  });
 });
 
 test("an undone batch stays undone while a new import of the file works", async () => {

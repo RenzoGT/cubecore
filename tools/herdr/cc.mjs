@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { showWorker } from "./worker-view.mjs";
 import {
   findTool,
   modelProfile,
@@ -256,7 +257,7 @@ function control() {
           ? profile.model + " " + profile.effort
           : "model unrecorded",
         t
-          ? t.address + " " + t.state
+          ? t.address + " " + (t.status?.state ?? t.status ?? t.state)
           : entry
             ? "recorded, inspect"
             : busy(j)
@@ -407,6 +408,22 @@ function control() {
   record.address = t.address;
   writeFileSync(path(job.id), JSON.stringify(record, null, 2));
   console.log(job.id, provider, t.address, job.branch, worktree);
+  try {
+    if (
+      showWorker({
+        app: findTool("herdr-app"),
+        hc: bin("hc"),
+        run,
+        cwd,
+        record,
+        manager: process.env.HC_TERMINAL_ID,
+      })
+    )
+      return;
+  } catch {
+    // The launch receipt is authoritative even if the desktop is unavailable.
+  }
+  console.warn("No Herdr view confirmed. Inspect with cc hc get " + t.address);
 }
 try {
   if (action === "setup") {

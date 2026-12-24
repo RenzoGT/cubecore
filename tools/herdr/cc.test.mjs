@@ -14,6 +14,7 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 import { syncBuiltinESMExports } from "node:module";
 import child from "node:child_process";
 import { modelArgs, readQueue, route, verifyPins } from "./lib.mjs";
+import { caption, showWorker } from "./worker-view.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const queue = readQueue(join(here, "queue.json"));
@@ -81,6 +82,32 @@ test("moved source and moved base are refused", () => {
   );
 });
 
+test("worker tabs show states, respect existing views and require a local space", () => {
+  const record = {
+    address: "t5",
+    name: "cc-dev",
+    job: { id: "dev" },
+    provider: "codex",
+  };
+  const label = "dev Implementação · codex t5";
+  assert.match(caption(label, "done"), /🟢 Concluído/);
+  assert.match(caption(label, "blocked"), /Bloqueado/);
+  assert.match(caption(label, "working"), /Trabalhando/);
+  assert.doesNotMatch(caption(label, "idle"), /Concluído/);
+  let spaces = [{ machine: "other", folder: here, tabs: [] }];
+  const run = (_, args) => {
+    assert.deepEqual(args, ["ls"]);
+    return JSON.stringify({ spaces });
+  };
+  const view = () =>
+    showWorker({ app: "app", hc: "hc", run, cwd: here, record });
+  assert.equal(view(), false);
+  spaces = [{ folder: here, tabs: [{ name: caption(label, "working") }] }];
+  assert.equal(view(), true);
+  spaces[0].tabs = [{ terminals: [{ terminal: "t5" }] }];
+  assert.equal(view(), true);
+});
+
 // Real local Git with a throwaway bare remote. Never contacts a service or agent.
 test("manager, worktrees, exact-head review, duplicate prevention and quota takeover", async (t) => {
   const tmp = mkdtempSync(join(tmpdir(), "cc-herdr-"));
@@ -119,7 +146,7 @@ test("manager, worktrees, exact-head review, duplicate prevention and quota take
   git(repo, "config", "user.email", "test@example.invalid");
   git(repo, "config", "commit.gpgsign", "false");
   mkdirSync(app, { recursive: true });
-  for (const file of ["lib.mjs", "cc.mjs"])
+  for (const file of ["lib.mjs", "cc.mjs", "worker-view.mjs"])
     cpSync(join(here, file), join(app, file));
   const doc = join(repo, "docs", "harness", "prompts");
   mkdirSync(doc, { recursive: true });
@@ -165,6 +192,11 @@ test("manager, worktrees, exact-head review, duplicate prevention and quota take
         : ok({ spaces: [space] });
     if (args[0] === "do" && args[1] === "tab.new") {
       const tab = JSON.parse(args[2]);
+      if (tab.focus === false) {
+        const id = "tab" + (space.tabs.length + 1);
+        space.tabs.push({ ...tab, id, active: false, settled: false });
+        return ok({ tab: id });
+      }
       assert.deepEqual(tab.argv, [process.execPath, "attach", "t1"]);
       assert.equal(tab.space, space.id);
       assert.equal(tab.focus, true);
@@ -213,6 +245,11 @@ test("manager, worktrees, exact-head review, duplicate prevention and quota take
   assert.equal(await cmd("run", "dev"), 0);
   assert.deepEqual(flags(1), sol);
   assert.equal(await cmd("run", "dev"), 1);
+  assert.equal(space.tabs.length, 2);
+  assert.match(space.tabs[1].name, /dev Implementação · codex t2/);
+  assert.equal(space.tabs[1].focus, false);
+  assert.equal(space.tabs[1].argv[4], "t2");
+  assert.equal(space.tabs[1].space, space.id);
   const worker = terms[1].cwd;
   assert.notEqual(worker, repo);
   writeFileSync(join(worker, "demo"), "fixture");
@@ -224,12 +261,18 @@ test("manager, worktrees, exact-head review, duplicate prevention and quota take
   assert.equal(terms.length, 2);
   online = true;
   assert.equal(await cmd("review", "dev"), 0);
+  assert.match(space.tabs[2].name, /dev-review Revisão · claude t3/);
+  assert.equal(space.tabs[2].focus, false);
   assert.ok(launches[2].includes("provider=claude"));
   assert.deepEqual(flags(2), opus);
   assert.ok(launches[2].at(-1).includes(git(worker, "rev-parse", "HEAD")));
   assert.equal(await cmd("fallback", "dev-review", "--claude-quota"), 1);
   const prev = terms.pop();
   assert.equal(await cmd("fallback", "dev-review", "--claude-quota"), 0);
+  assert.equal(space.tabs.length, 4);
+  assert.match(space.tabs[3].name, /dev-review-fresh Revisão · codex t4/);
+  assert.equal(space.tabs[0].active, true);
+  assert.equal(selections, 1);
   assert.ok(launches[3].includes("provider=codex"));
   assert.deepEqual(flags(3), sol);
   assert.notEqual(terms.at(-1).cwd, prev.cwd);
@@ -243,5 +286,17 @@ test("manager, worktrees, exact-head review, duplicate prevention and quota take
   assert.equal(receipt.quota, true);
   assert.equal(receipt.model, "gpt-6.2-sol");
   assert.equal(receipt.effort, "high");
+  const rows = [];
+  const log = console.log;
+  try {
+    console.log = (...args) => rows.push(args.join(" "));
+    Object.assign(terms[1], { state: "live", status: "done" });
+    Object.assign(terms[2], { state: "live", status: "blocked" });
+    assert.equal(await cmd("status"), 0);
+  } finally {
+    console.log = log;
+  }
+  assert.ok(rows.some((row) => row.includes("t2 done")));
+  assert.ok(rows.some((row) => row.includes("t4 blocked")));
   assert.equal(git(repo, "branch", "--show-current"), "main");
 });

@@ -8,6 +8,12 @@ Use Node 24, Git and Herdr Core. Run from this control checkout. In a Windows Co
 
 `doctor` checks versions and login state. Use `login claude` or `login codex` to log in separately. On Windows the launcher checks Herdr's user install, the stable Codex path and a desktop-managed Claude Code executable when no standalone CLI is available. Use CUBECORE_HC, CUBECORE_HERDR_APP, CUBECORE_CODEX or CUBECORE_CLAUDE for explicit executable paths. CLI logins are separate from desktop logins. The launcher opens a Gerente tab attached to the existing manager and selects it on subsequent runs. Without a matching window it attaches in the current interactive terminal. If neither view is available, use the printed ID and `cc hc attach ID`. Herdr Core remains the owner of the interactive processes.
 
+### Worker tabs
+
+Renzo wants one visible background tab per new implementation, review or replacement. The launcher records the worker address first. It then asks the open local Herdr window to append a tab in the manager's space, preserving the selected tab and focus. The [view](../../tools/herdr/worker-view.mjs) attaches to that address. It does not launch a second agent. Existing tasks keep their current layout. Do not backfill tabs, relaunch a worker to recover a view or reorganize the manager.
+
+Titles identify task, role, provider and address. The installed app supports background tabs and renames but has no tab color command. The title uses PT-BR status text and a green marker for a completed turn. A completed turn can report a failure. Verify the report, Git and CI independently. Idle, working and blocked remain distinct. Status refresh runs inside the view, slows down when idle or done, and ends on detach. If no local window is available or the UI fails, inspect the recorded address with `cc hc get ID` and `cc hc read ID`. Do not retry the launch.
+
 ## Startup checklist for the coordinator
 
 1. Read [AGENTS.md](../../AGENTS.md), the [board](README.md), [contracts](contracts.md) and [review procedure](review.md). Use [the pinned planning packet](https://github.com/RenzoGT/cubecore/blob/83e6eaad66f269641bbd23cb2a8d4c6171b1b79b/docs/harness/prompts/parallel-after-r5.md) and the handoff at that revision for current priorities. The board on this checkout's base predates those updates. Fetch origin, compare newer planning and main commits, inspect Git status and worktrees, and leave unrelated work alone.
@@ -52,7 +58,7 @@ Renzo authorized waves 2 and 3 on the merged #75 base. The seven queue entries a
 | 3 | 09 | #81 `09f9498` | Claude | #88 `02eed17` | Codex plan accepted for discussion. Three P2 items returned to the author. |
 | 3 | 09 R1 | #81 `8fd6bc4` | Claude | #89 `42119ff` | Accepted as a plan only. Keep API session review, #71, device evidence and owner approval for a trial or spending open. |
 
-For 03–08, return findings to the respective authors before any new review. No source PR is cleared for merge by this table. The launcher may label an idle or completed session as live. Reconcile `hc get`, remote commits and worktree state. Check disk space before more test runs. Run Go builds sequentially on constrained machines.
+For 03–08, return findings to the respective authors before any new review. No source PR is cleared for merge by this table. The launcher now shows activity from the terminal status. Reconcile `hc get`, remote commits and worktree state. Check disk space before more test runs. Run Go builds sequentially on constrained machines.
 
 Verify author mapping before dispatch if previous work was reassigned. Keep the React Native decision, PWA timing and local-only experiments. The suggested waves limit contention, especially for browser suites, API ports and disposable databases.
 
@@ -70,6 +76,20 @@ Renzo authorized five workstreams on `f8316be`. All six assignments in the queue
 | 14 | BE5-LEARN-B progress and paths | Codex | `feat/learn-progress` | `f8316be` |
 
 For this round require confirmation of view closure before changing owners. Bound the wait and refuse the switch on timeout. Move retirement to immediately before an issuing request, after human input. Keep the existing wire and storage formats. Verify 10b and 11 together before considering social integration. Neither isolated acceptance nor a green CI run clears #62 or G2. Review each clean pushed head in a fresh session with the opposite provider.
+
+#### Wave 4 evidence
+
+| ID | Author terminal and draft | Independent review | Decision |
+| --- | --- | --- | --- |
+| 10a | t1s #91 `4057c0f` | Claude t1z #95 `4b2f0de` | Changes requested for hidden tabs and the notice after refusal. |
+| 10a R2 | t1s #91 `e846554` | Claude t22 #97 `916dbda` | Proposal accepted. Three P3 items remain. Fix the recovery instruction and notice coverage before contract adoption. Browser behavior requires separate evidence. |
+| 10b | t1w #94 `75d77e5` | Claude t21 #98 `06bb48c` | Storage and identity scope accepted. Chrome 6/6 against 1/6 on the base. AUTH-07 stays open for premature confirmation and failed local writes. Verify F1, F2 and F4 with 11. |
+| 12 | t1x #92 `7d905eb` | Codex t20 #96 `a5943d7` | Standalone right-hand demo passes. Unit 20/20 and Chrome 38/38 on both trees. Two P3 follow-ups for identity documentation and focus on withdrawal. WEB5 still needs variant and goal binding, authorization at Start and independent return reads. |
+| 13 | t1v #90 `d0afece` | Claude t1y #93 `7bb0dc6` | Fixture package passes, including race, vet and rollback. Three P3 follow-ups remain. Trusted totals do not catch substitutions at equal counts. Real exports and durable storage are unverified. |
+
+For 14 the first native learn-v1 run passed 53/74. The test setup added pending definitions on top of the live B schema and tables. The coordinator assigned the composition tests and their instructions to the same author in a separate commit. Retain the approved contract, historical controls, drift comparisons and grants. Require the full suite independently of CI.
+
+Each correction that includes an earlier PR is a separate candidate. Do not merge both copies. No wave 4 merge, deployment or new infrastructure was authorized.
 
 ## Operating loop
 

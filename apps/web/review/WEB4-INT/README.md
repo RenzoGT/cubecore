@@ -13,6 +13,113 @@ Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verifi
 | Contracts               | be4-posts-1, be3-training-2, BE2 session contract, unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Accepted modules        | No change under `features/social/{data,feed,composer,community}`, `packages`, `services` or `docs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
+## R6 · No account change while a tab still shows the last one
+
+**Held candidate. It does not close #62 and claims no G2.** Three controls are unmet, two scenarios failed once and passed alone without a known cause, and one WEB1 test failed and was not repeated. See [Open results](#open-results).
+
+| Item            | Value                                                                                                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Answers         | [R5 review](https://github.com/RenzoGT/cubecore/blob/62a636b/docs/harness/reviews/web4-int-r5-review.md), with #77 at `67bf1ba` as context                                                         |
+| Branch and base | `fix/social-integration-r6` on `762b7fa`, which is #62 at `9601171` on main `f8316be`                                                                                                              |
+| Code and tests  | `51264d9ed8442e519b2bc27024b6c5112a00c4b5`. Its application code is what the final runs used. The matrix ran before three last lint edits to the test files. The next commit adds only this folder |
+| Raw results     | [r6-matrix.json](data/r6-matrix.json), every run listed below, failures included                                                                                                                   |
+
+### How a switch works now
+
+1. A tab takes a shared Web Lock named after the member before it shows private content. It then renders while it holds the gate write lock, so the permission is checked and cannot change in between.
+2. A sign-in closes the device permission. Before a request that can issue a session, it waits for every such lock, 2 s at most.
+3. A tab gives its lock back only after the content left its document. A closed or crashed tab loses it. A paused tab keeps it.
+4. If a tab does not confirm, the request is not sent. The person reads "Another tab is still showing the previous account and did not respond. Open or close that tab, then try again."
+
+The requests are `/auth/login/exchange` (except the password step, which only sends a code), `/auth/login/verify` and `/auth/signup/complete`. The check is in `identityRequest`, `web2/session.ts`. The 2 s limit follows the BE2-OWNER proposal at `4057c0f`.
+
+Also changed:
+
+- `pagehide` removes the content and the lock. Returning checks access again before it shows anything.
+- When the second viewer read is refused, the other tabs are told at once.
+- A social page that no server response has named, and that gets no answer, stays closed and links to the Timer.
+- The Timer shows "Signing out…" first, and "locked" only after the closed permission is stored. If storing fails it says so and offers another try.
+- `withGateWriteFence` read the clock before its transaction. A check that stored a later time in between looked like a clock moved back, and valid access was refused. It now reads the clock inside. The combination with 10b exposed this: 7 scenarios failed before the change. Afterwards 5 passed as written, `account-switch-sign-in` passed with the weaker expectation described below, and `account-switch-race` still fails.
+
+### Results by scenario
+
+A is signed in with a private draft and B signs in. "Before" is `762b7fa` with these tests.
+
+| Scenario                                                                                                           | Before                                        | R6                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `account-switch-paused-drafts`, `-timerDrafts`, `-timerHistory`, `-attachment`: A's tab is stopped by the debugger | Fails (`-drafts`, the one run in this round)  | Refused after 2.4 to 2.6 s, 0 issuing requests, session still A. After resuming and retrying: B, no content of A in the first task or frame, 0 solves for B, A's solve and draft kept |
+| `account-switch-busy-and-restored`: A's tab is busy                                                                | B's request left 915 ms before the tab closed | The tab closed 1 ms before the request                                                                                                                                                |
+| `session-ended-between-reads`, peers                                                                               | Not closed within 500 ms                      | Closed 25 to 72 ms after the refusal, 0 reads of their own                                                                                                                            |
+| `drafts-unresolved-owner`                                                                                          | 1 insertion                                   | 0 insertions                                                                                                                                                                          |
+| `sign-out-confirmation`                                                                                            | Fails                                         | "Locked" only with the stored gate. A failed write is reported                                                                                                                        |
+| `account-switch-unheld`, 8 switches                                                                                | Closed before the answer                      | Closed 7 to 17 ms before the request                                                                                                                                                  |
+| `account-switch-at-code`                                                                                           | Not run                                       | Closed when the code is sent, 0 insertions after it                                                                                                                                   |
+
+The full matrix has 34 scenarios on this head: 29 passed in every run, 2 failed once and then passed, 3 are unmet.
+
+### Open results
+
+| Result                                                                 | What is missing                                                                                                                                                                                                                                       |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `timer-unresolved-owner`, **unmet**: 1 insertion, 0 required           | The browser holds B's session, the permission is still A's and every answer is lost. The Timer cannot tell this from A coming back offline. It needs a BE2 signal that can be read offline, or a product decision                                     |
+| `drafts-renewal-opens-offline`, **unmet**: the list stays closed       | This is R5's own expectation, kept unchanged. It asks a social page to open for A with the same information that the control above requires to keep closed. `762b7fa` passes it. A sees these drafts in the Timer offline, or here after reconnecting |
+| `account-switch-paused-session-lock`, **unmet**: no message after 10 s | A stopped tab that also owns the session lock makes the sign-in wait without a limit. Nothing is sent, so nothing leaks. The limit belongs to `identity-flow.ts`, owned by 10b                                                                        |
+| `account-switch-paused-attachment`, 1 failure in 2 runs on this head   | The sign-in form stayed disabled for 10 s instead of refusing. It fits the row above, but that was not confirmed                                                                                                                                      |
+| `drafts-product-switch`, 1 failure in 2 runs on this head              | B's return to A was refused although A's earlier tabs were closed. Twenty more returns with traces did not repeat it. Cause unknown. The refusal is safe, but a person may have to try again                                                         |
+| `web1.test.mjs`, 5 of 6                                                | "keyboard tabs and confirmation…" timed out waiting for the gallery's demo video to play. This branch does not change the gallery. It ran beside other suites and was not repeated or compared with the base                                          |
+
+### Changed expectations since R5
+
+| Scenario                            | R5                                                    | R6                                                                                                                                                                     |
+| ----------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Request guard in every switch       | The tab may close up to 5 s after the request is held | Already closed when the request leaves. Stricter                                                                                                                       |
+| `account-switch-unheld`             | Closed before the answer                              | Closed before the request. Stricter                                                                                                                                    |
+| `session-ended-between-reads`       | One refusal, own tab, 3 s wait after it               | Two kinds of refusal and mounted peers under 500 ms. The wait after it is 1.5 s                                                                                        |
+| `drafts-late-answers`, renewal case | Opens offline right after renewal                     | Stays closed, opens after reconnecting. The R5 form is `drafts-renewal-opens-offline`, unmet                                                                           |
+| `drafts-unresolved-owner`           | Listed as an external dependency                      | Must pass. The Timer has its own control                                                                                                                               |
+| `account-switch-sign-in`            | "Your session ended" must appear when sign-in starts  | **Weaker.** Recorded as `closedAtStart`, not required. On this head it is still true for password and signup. Closure before the issuing request is required as before |
+| `account-switch-return`             | Back twice                                            | Waits for each page. Two quick Backs aborted each other in the test                                                                                                    |
+
+`account-switch-race` keeps R5's requirement that a password start closes A.
+
+### Together with 10b, `75d77e5`
+
+Textual merge without conflicts. Runs used tree `a7a9b1d1b59c1b770fe5e14fafd259606d710a5c`, then `95cc51fdb1ce15a667967778302892e1ebbba99e`, which differs only in `matrix.mjs`. With `51264d9` the tree is `efad10c6d12a22cef20838e26421e02b3d3cd9f0`. That one adds only the lint edits and was not run. Nothing combined was committed.
+
+- 10b's own suite: 6 of 6, with its fixed port changed to an assigned one.
+- 22 scenarios: 18 passed, the same 3 unmet, 1 failed.
+- **Open mismatch.** `account-switch-race` fails in both runs: 1 insertion, permission still A. 10b closes A when the code is sent and no longer when the password is sent, and R5 expected the earlier moment. The proposal accepted at `e846554` asks for closure before the issuing request, after the person's input. `account-switch-at-code` measures that rule and passes on both trees: permission none, tab closed first, 0 insertions afterwards. The coordinator decides whether the R5 expectation is retired.
+
+[10b's review](https://github.com/RenzoGT/cubecore/blob/06bb48c/docs/harness/reviews/herdr-10b-review.md) left three findings to this file set:
+
+| Finding                                  | State                                                                                                                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F1, locked shown too early               | Corrected and tested here and combined. Closing the tab as soon as the text appears, then restarting offline, was not run. The test checks that the gate was stored whenever the text was present |
+| F2, failed write reported as locked      | Corrected and tested here and combined, with another try                                                                                                                                          |
+| F4, content drawn before the first check | Corrected in code: the Timer renders inside the fence. The review's silent gate change at subscription was not repeated                                                                           |
+
+Only the combination gives these guarantees: a sign-out stored before it waits for the session lock, and offline access kept when a password sign-in is abandoned. Comparing the gate generation at the moment of sending is in neither head.
+
+### Checks
+
+| Check                                                | Result                                                                                                                                                   |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check:specs`, `test:harness`, `lint`, `check-types` | exit 0                                                                                                                                                   |
+| Integration units, `test:training`                   | 12, 59 passed                                                                                                                                            |
+| Timer browser, WEB2, WEB2-UI, `login-preferences`    | 7, 12, 9, 33 passed                                                                                                                                      |
+| Post drafts, two runs                                | 5, 5 passed. Before the clock change it failed 2 of 4 runs, and 1 of 6 with the base `browser-access.ts`, always on Chrome fetching `worker.js` again    |
+| `ui.mjs`                                             | 512 checks, no finding                                                                                                                                   |
+| `web1.test.mjs`                                      | 5 of 6, see above                                                                                                                                        |
+| `media-proxy.test.mjs`                               | 18 of 18 **before** the clock change. The last run was stopped: it lacked `CUBECORE_GO_ORIGIN`, so its peer listened on another port than the build used |
+| Motion, BE2 browser on a read-only build             | 23, 2 passed **before** the clock change only. Two motion tests first failed on a port clash in the test setup and passed alone                          |
+| Inventory test of #71 at an earlier revision         | 1 of 2. It must list the three paths now named in `web2/session.ts`                                                                                      |
+
+Full `pnpm verify` was not run.
+
+**Limits.** Windows 10, installed Chrome, Node 24.13.0, PostgreSQL 17, synthetic provider. A debugger pause is not a suspension by the system. Chrome did not restore either page from its cache (`no-store`), so restore was tested with synthetic events. Tabs still running an older version hold no lock and are not seen. A provider redirect that sets cookies skips this check and must stay disabled. A tab that holds a lock may not be frozen by Chrome. Safari, Firefox and phones were not tested.
+
+**Rollback:** revert `51264d9`. There is no storage or API change, and drafts, solves and pending sign-outs stay. The switch stops waiting for other tabs, and the "Before" column returns.
+
 ## R5 · Every transition that can change the account
 
 **Open result first.** `drafts-unresolved-owner` is **unmet** on both trees. When the browser holds B's session, the device permission still belongs to A and every answer is lost, A's draft enters the page once (0 while the answer is pending, 1 after the loss, 0 required). The matrix reports it apart from the passes and exits with an error. It is synthetic local evidence and shows no product incident. See [the dependency](#the-dependency).
@@ -316,7 +423,7 @@ node --experimental-strip-types $I/followers-probe.mjs $S "$out/followers.json"
 node --experimental-strip-types $I/skew-probe.mjs $S "$out/skew.json" 120000 -120000 0
 ```
 
-`matrix.mjs` exits with 1 while a scenario is unmet. `matrix.mjs` and the probes find Playwright from the working directory or `NODE_PATH`. Set `NODE_PATH="$tools/node_modules"` when it is not installed globally. BE2 limits sign-ins per source address for 15 minutes, so restart the Go server between long runs. It creates a new database each time. PowerShell sets the variables with `$env:NAME = 'value'`. The Windows path was not exercised here.
+`matrix.mjs` exits with 1 while a scenario is unmet. Scenario names after the output path run only those. The API allows 20 sign-ins per address and database, so run the matrix in batches, each on a new server. `CUBECORE_TEST_BROWSER=chrome` uses the installed Chrome. `matrix.mjs` and the probes find Playwright from the working directory or `NODE_PATH`. Set `NODE_PATH="$tools/node_modules"` when it is not installed globally. BE2 limits sign-ins per source address for 15 minutes, so restart the Go server between long runs. It creates a new database each time. PowerShell sets the variables with `$env:NAME = 'value'`. The Windows path was not exercised here.
 
 ## Real services: acceptance matrix
 
@@ -449,10 +556,10 @@ G2 stays pending on these limits, on the items above and on the lesson-to-practi
 - Live identity providers, object storage and real network conditions. Latency was emulated.
 - Social routes other than drafts offline. They have no offline shell.
 - The deployed sign-in page with a real provider. It has none yet, so the return was tested with a synthetic one.
-- The acceptance and interface matrices on Windows. Only the suites in [R2](#r2--reset-after-a-refused-upload) ran there.
+- The R5 acceptance and interface matrices on Windows. The R6 ones ran only there.
 
 Versions: Node 24.24.0, pnpm 9.11.0, Go 1.27.5, PostgreSQL 17.12 (`postgres:17-alpine`), Playwright 1.63.0 with Chromium 159.0.8154.112, esbuild 0.25.12, axe-core 4.11.1, Linux x64.
 
 ## Rollback
 
-To undo a single round, see the end of R5, R4, R3 and R2. Reverting the R1 commits restores the reviewed head, including the URL in proxy diagnostics. Drafts made offline stay in the same store and open at `/drafts`. To remove the integration, close the entry points first: remove `share` and the Home link from `training-app.tsx`, then the `app/(social)` pages. The catch-all route sends those addresses to sign-in again. Do not delete IndexedDB: drafts and pending publications live there and the Timer uses the same database. Published posts are not affected.
+To undo a single round, see the end of R6, R5, R4, R3 and R2. Reverting the R1 commits restores the reviewed head, including the URL in proxy diagnostics. Drafts made offline stay in the same store and open at `/drafts`. To remove the integration, close the entry points first: remove `share` and the Home link from `training-app.tsx`, then the `app/(social)` pages. The catch-all route sends those addresses to sign-in again. Do not delete IndexedDB: drafts and pending publications live there and the Timer uses the same database. Published posts are not affected.

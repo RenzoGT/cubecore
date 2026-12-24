@@ -1,0 +1,1638 @@
+{
+  "note": "Synthetic accounts. Each run is one matrix.mjs invocation on a new database.",
+  "head": [
+    {
+      "name": "drafts-renewal-opens-offline",
+      "observations": {
+        "gates": ["Could not verify access"]
+      },
+      "result": "unmet",
+      "dependsOn": "BE2-OWNER: a sign the page can read offline that tells the returning member from another member's session",
+      "error": "locator.waitFor: Timeout 5000ms exceeded.",
+      "seconds": 10.5,
+      "run": 1
+    },
+    {
+      "name": "account-switch-busy-and-restored",
+      "observations": {
+        "busy": {
+          "closedAfterBusy": true,
+          "closedBeforeMs": 1
+        },
+        "back /drafts": {
+          "persisted": false,
+          "atShow": false,
+          "frame": false,
+          "notRestored": [
+            "masked",
+            "response-cache-control-no-store",
+            "response-cache-control-no-store-with-js-network-request"
+          ]
+        },
+        "back /training#drafts": {
+          "persisted": false,
+          "atShow": false,
+          "frame": false,
+          "notRestored": [
+            "masked",
+            "response-cache-control-no-store",
+            "response-cache-control-no-store-with-js-network-request"
+          ]
+        },
+        "stored /drafts": {
+          "content": false,
+          "claims": 0
+        },
+        "stored /training#drafts": {
+          "content": false,
+          "claims": 0
+        }
+      },
+      "result": "pass",
+      "seconds": 10.8,
+      "run": 1
+    },
+    {
+      "name": "sign-out-confirmation",
+      "observations": {
+        "failedWrite": {
+          "deviceOwner": "a"
+        },
+        "whileWaiting": {
+          "deviceOwner": "a",
+          "saysLocked": false
+        },
+        "lockedOnlyWhenStored": true
+      },
+      "result": "pass",
+      "seconds": 2.4,
+      "run": 1
+    },
+    {
+      "name": "session-ended-between-reads",
+      "observations": {
+        "expired": {
+          "peers": {
+            "social": {
+              "closedAfterMs": 72,
+              "ownReads": 0
+            },
+            "timer": {
+              "closedAfterMs": 72,
+              "ownReads": 0
+            }
+          },
+          "shownAfterRefusal": 0,
+          "deviceOwner": "none",
+          "afterLoss": [0, 0, 0],
+          "afterColdStart": 0,
+          "returnOfA": "draft kept"
+        },
+        "invalid": {
+          "peers": {
+            "social": {
+              "closedAfterMs": 26,
+              "ownReads": 0
+            },
+            "timer": {
+              "closedAfterMs": 25,
+              "ownReads": 0
+            }
+          },
+          "shownAfterRefusal": 0,
+          "deviceOwner": "none",
+          "afterLoss": [0, 0, 0],
+          "afterColdStart": 0,
+          "returnOfA": "draft kept"
+        }
+      },
+      "result": "pass",
+      "seconds": 18.2,
+      "run": 1
+    },
+    {
+      "name": "account-switch-return",
+      "observations": {
+        "historyBack": 0,
+        "insertionsOfBForA": 0,
+        "unsyncedSolves": 1,
+        "coldStartOfA": "draft kept, B's draft absent",
+        "publicationCalls": 0
+      },
+      "result": "pass",
+      "seconds": 8.8,
+      "run": 1
+    },
+    {
+      "name": "drafts-unresolved-owner",
+      "observations": {
+        "deviceOwner": "a",
+        "unnamedWhilePending": 0,
+        "unnamedAfterLoss": 0,
+        "total": 0
+      },
+      "result": "pass",
+      "seconds": 6.6,
+      "run": 1
+    },
+    {
+      "name": "timer-unresolved-owner",
+      "observations": {
+        "deviceOwner": "a",
+        "unnamedWhilePending": 0,
+        "unnamedAfterLoss": 1
+      },
+      "result": "unmet",
+      "dependsOn": "BE2-OWNER: a boundary the Timer can read offline when the session changes outside the product's sign-in",
+      "error": "A's caption entered a page whose session is B's\n\n1 !== 0\n",
+      "seconds": 5.4,
+      "run": 1
+    },
+    {
+      "name": "account-switch-after-close",
+      "observations": {
+        "signOut": {
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        },
+        "offlineSignOut": {
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        },
+        "permissionExpired": {
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        },
+        "sessionEnded": {
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        }
+      },
+      "result": "pass",
+      "seconds": 25.6,
+      "run": 2
+    },
+    {
+      "name": "account-switch-race",
+      "observations": {
+        "renewalPending": {
+          "deviceOwner": "none",
+          "tabClosedFirst": true,
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        },
+        "issueAnswerLost": {
+          "deviceOwner": "none",
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0,
+          "inOpenTab": 0
+        },
+        "betweenReads": {
+          "deviceOwner": "none",
+          "insertions": 0
+        }
+      },
+      "result": "pass",
+      "seconds": 25.3,
+      "run": 2
+    },
+    {
+      "name": "account-switch-paused-drafts",
+      "observations": {
+        "refusedAfterMs": 2540,
+        "issuingRequests": 0,
+        "session": "a",
+        "deviceOwner": "none",
+        "sessionAfterRetry": "b",
+        "resumedUnderB": {
+          "task": false,
+          "frame": false
+        },
+        "afterResume": false,
+        "solvesOfB": 0,
+        "solvesOfA": 1
+      },
+      "result": "pass",
+      "seconds": 20.2,
+      "run": 2
+    },
+    {
+      "name": "account-switch-paused-timerDrafts",
+      "observations": {
+        "refusedAfterMs": 2392,
+        "issuingRequests": 0,
+        "session": "a",
+        "deviceOwner": "none",
+        "sessionAfterRetry": "b",
+        "resumedUnderB": {
+          "task": false,
+          "frame": false
+        },
+        "afterResume": false,
+        "solvesOfB": 0,
+        "solvesOfA": 1
+      },
+      "result": "pass",
+      "seconds": 22.2,
+      "run": 2
+    },
+    {
+      "name": "account-switch-paused-timerHistory",
+      "observations": {
+        "refusedAfterMs": 2408,
+        "issuingRequests": 0,
+        "session": "a",
+        "deviceOwner": "none",
+        "sessionAfterRetry": "b",
+        "resumedUnderB": {
+          "task": false,
+          "frame": false
+        },
+        "afterResume": false,
+        "solvesOfB": 0,
+        "solvesOfA": 1
+      },
+      "result": "pass",
+      "seconds": 18.8,
+      "run": 2
+    },
+    {
+      "name": "account-switch-paused-attachment",
+      "observations": {},
+      "result": "fail",
+      "error": "locator.waitFor: Timeout 10000ms exceeded.",
+      "seconds": 45.2,
+      "run": 2
+    },
+    {
+      "name": "social-01-access-changes",
+      "observations": {
+        "expiry": "closed, and locked after a cold start",
+        "pageErrors": 0,
+        "generation": "closed, and locked after a cold start"
+      },
+      "result": "pass",
+      "seconds": 8.4,
+      "run": 3
+    },
+    {
+      "name": "drafts-back",
+      "observations": {
+        "directEntry": "/feed",
+        "fromProfile": "/profile",
+        "directEntryOffline": "/training",
+        "pageErrors": 0
+      },
+      "result": "pass",
+      "seconds": 2.8,
+      "run": 3
+    },
+    {
+      "name": "drafts-lost-connection",
+      "observations": {
+        "gates": [],
+        "viewerReads": 2,
+        "back": "/training"
+      },
+      "result": "pass",
+      "seconds": 1.9,
+      "run": 3
+    },
+    {
+      "name": "drafts-late-answers",
+      "observations": {
+        "lateAnswer1": "local list kept, online after reconnecting",
+        "lateAnswer2": "local list kept, online after reconnecting",
+        "readsAfterFlapsOnline": 4,
+        "readsAfterFlapsOffline": 2,
+        "reconnectWithoutAnswer": "local list kept",
+        "renewalDuringDrop": "finished once, closed until reconnecting, open in the Timer"
+      },
+      "result": "pass",
+      "seconds": 19.2,
+      "run": 3
+    },
+    {
+      "name": "drafts-access-fences",
+      "observations": {
+        "notEnrolled": "closed offline, open after reconnecting",
+        "ownerInsertions": 1,
+        "mixedInsertions": {
+          "firstReadAnswered": {
+            "whileHeld": 0,
+            "total": 0,
+            "settled": true
+          },
+          "firstReadLost": {
+            "whileHeld": 0,
+            "total": 0,
+            "settled": true
+          },
+          "secondReadAnswered": {
+            "whileHeld": 0,
+            "total": 0,
+            "settled": true
+          },
+          "secondReadLost": {
+            "whileHeld": 0,
+            "total": 0,
+            "settled": true
+          }
+        },
+        "returnOfA": "draft kept, online and after a cold offline start",
+        "switchBetweenReads": "closed by the late answer",
+        "unnamedWhilePending": 0,
+        "expiredBefore": "closed",
+        "expiredAfter": "closed",
+        "signOut": "closed in both tabs, still closed after reconnecting"
+      },
+      "result": "pass",
+      "seconds": 43.7,
+      "run": 3
+    },
+    {
+      "name": "drafts-product-switch",
+      "observations": {
+        "previousTab": "closed",
+        "insertionsForB": 0
+      },
+      "result": "fail",
+      "error": "page.waitForURL: Timeout 30000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================",
+      "seconds": 39,
+      "run": 3
+    },
+    {
+      "name": "account-switch-sign-in",
+      "observations": {
+        "googleExchange": {
+          "deviceOwner": "none",
+          "tabClosedFirst": true,
+          "closedAtStart": false,
+          "reopenedForA": false,
+          "inOpenTab": 0,
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        },
+        "passwordCode": {
+          "deviceOwner": "none",
+          "tabClosedFirst": true,
+          "closedAtStart": true,
+          "reopenedForA": true,
+          "inOpenTab": 0,
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        },
+        "signup": {
+          "deviceOwner": "none",
+          "tabClosedFirst": true,
+          "closedAtStart": true,
+          "reopenedForA": true,
+          "inOpenTab": 0,
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        }
+      },
+      "result": "pass",
+      "seconds": 19.6,
+      "run": 3
+    },
+    {
+      "name": "social-04-interactions",
+      "observations": {
+        "reactionAfterLike": "LIKE",
+        "reactionCleared": true,
+        "rootComments": 1,
+        "replyCount": 1,
+        "crossTabSaved": true,
+        "savedAfterUnsave": 0,
+        "pageErrors": 0
+      },
+      "result": "pass",
+      "seconds": 18.9,
+      "run": 4
+    },
+    {
+      "name": "social-05-follower-removal",
+      "observations": {
+        "thirdActorUnavailable": true,
+        "removalAckDelayed": true,
+        "savedOmits": true,
+        "feedOmits": true,
+        "freshGrantRefused": true,
+        "previousGrantBeforeExpiry": 206,
+        "previousGrantAfterExpiry": 404,
+        "pageErrors": 0
+      },
+      "result": "pass",
+      "seconds": 64.4,
+      "run": 4
+    },
+    {
+      "name": "block-across-accounts",
+      "observations": {
+        "blockAckDelayed": true,
+        "feedOmits": true,
+        "blockedProfileRefused": true,
+        "pageErrors": 0
+      },
+      "result": "pass",
+      "seconds": 7.2,
+      "run": 4
+    },
+    {
+      "name": "lost-ack-publication",
+      "observations": {
+        "sameKey": true,
+        "postsWithMarker": 1,
+        "pageErrors": 0
+      },
+      "result": "pass",
+      "seconds": 0.7,
+      "run": 4
+    },
+    {
+      "name": "account-switch-during-upload",
+      "observations": {
+        "previousComposerClosed": true,
+        "bSeesADraft": false,
+        "aDraftKept": true,
+        "pageErrors": 0
+      },
+      "result": "pass",
+      "seconds": 6.2,
+      "run": 4
+    },
+    {
+      "name": "social-01-offline-draft",
+      "observations": {
+        "draftsBefore": 0,
+        "attemptsAfterDraft": 1,
+        "draftsAfterColdStart": 1,
+        "publicationCallsAfterReconnect": 0,
+        "followerSeesPostAfterReconnect": false,
+        "otherMemberSeesDraft": false,
+        "followerSeesPostBeforeConfirm": false,
+        "followerPosts": 1,
+        "pageErrors": 0
+      },
+      "result": "pass",
+      "seconds": 9.5,
+      "run": 4
+    },
+    {
+      "name": "account-switch-unheld",
+      "observations": {
+        "closedBeforeRequestMs": [14, 17, 8, 7, 8, 7, 9, 8]
+      },
+      "result": "pass",
+      "seconds": 8.8,
+      "run": 5
+    },
+    {
+      "name": "delayed-edit",
+      "observations": {
+        "editAckDelayed": true,
+        "revision": 2,
+        "readerSeesEdit": true,
+        "pageErrors": 0
+      },
+      "result": "pass",
+      "seconds": 5,
+      "run": 6
+    },
+    {
+      "name": "social-03-projections",
+      "observations": {
+        "plusTwoWithVideo": {
+          "source": "TIMER",
+          "rawMs": 914,
+          "penalty": "PLUS_TWO",
+          "effectiveMs": 2910,
+          "scrambleShared": true,
+          "methodShared": false,
+          "video": true,
+          "solve": true
+        },
+        "dnfAlone": {
+          "source": "MANUAL",
+          "rawMs": 12340,
+          "penalty": "DNF",
+          "effectiveMs": null,
+          "scrambleShared": false,
+          "methodShared": false,
+          "video": false,
+          "solve": false
+        },
+        "videoAlone": {
+          "source": null,
+          "rawMs": null,
+          "penalty": null,
+          "effectiveMs": null,
+          "scrambleShared": false,
+          "methodShared": false,
+          "video": true,
+          "solve": false
+        },
+        "noOfficialLabel": true,
+        "secondDeviceAttempts": 2,
+        "firstDeviceAfterRemoteDelete": 1,
+        "snapshotKept": true,
+        "pageErrors": 0
+      },
+      "result": "pass",
+      "seconds": 8.6,
+      "run": 6
+    },
+    {
+      "name": "deletion-and-stale-pages",
+      "observations": {
+        "deleteRequests": 1,
+        "savedOmits": true,
+        "commentsAndWritesRefused": true,
+        "staleFeedPage": {
+          "nodes": 0
+        },
+        "pageErrors": 0
+      },
+      "result": "pass",
+      "seconds": 5.4,
+      "run": 6
+    },
+    {
+      "name": "shared-link-sign-in",
+      "observations": {
+        "destinationKept": true,
+        "accessRechecked": true,
+        "pageErrors": 0
+      },
+      "result": "pass",
+      "seconds": 0.7,
+      "run": 6
+    },
+    {
+      "name": "sign-in-destinations",
+      "observations": {
+        "profileAfterSignIn": true,
+        "postAfterSignIn": true,
+        "destinationsRefused": 10,
+        "pageErrors": 0
+      },
+      "result": "pass",
+      "seconds": 4.7,
+      "run": 6
+    },
+    {
+      "name": "account-switch-at-code",
+      "observations": {
+        "whileTyping": {
+          "session": "a",
+          "deviceOwner": "none"
+        },
+        "atCode": {
+          "deviceOwner": "none",
+          "tabClosedFirst": true
+        },
+        "insertionsAfterCode": 0,
+        "afterSwitch": {
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        }
+      },
+      "result": "pass",
+      "seconds": 12.3,
+      "run": 7
+    },
+    {
+      "name": "drafts-product-switch",
+      "observations": {
+        "previousTab": "closed",
+        "insertionsForB": 0,
+        "returnOfA": "draft kept"
+      },
+      "result": "pass",
+      "seconds": 21.3,
+      "run": 8
+    },
+    {
+      "name": "account-switch-paused-attachment",
+      "observations": {
+        "refusedAfterMs": 2567,
+        "issuingRequests": 0,
+        "session": "a",
+        "deviceOwner": "none",
+        "sessionAfterRetry": "b",
+        "resumedUnderB": {
+          "task": false,
+          "frame": false
+        },
+        "afterResume": false,
+        "solvesOfB": 0,
+        "solvesOfA": 1
+      },
+      "result": "pass",
+      "seconds": 19.4,
+      "run": 8
+    },
+    {
+      "name": "account-switch-paused-session-lock",
+      "observations": {
+        "refusedWithin10s": false,
+        "issuingRequests": 0
+      },
+      "result": "unmet",
+      "dependsOn": "identity-flow.ts: a limit on the wait for the session lock before an issuing request",
+      "error": "The wait for the session has no limit",
+      "seconds": 12.7,
+      "run": 8
+    }
+  ],
+  "combinedWith75d77e5": [
+    {
+      "name": "social-01-access-changes",
+      "observations": {
+        "expiry": "closed, and locked after a cold start",
+        "pageErrors": 0,
+        "generation": "closed, and locked after a cold start"
+      },
+      "result": "pass",
+      "seconds": 9.4,
+      "run": 1
+    },
+    {
+      "name": "account-switch-busy-and-restored",
+      "observations": {
+        "busy": {
+          "closedAfterBusy": true,
+          "closedBeforeMs": 3
+        },
+        "back /drafts": {
+          "persisted": false,
+          "atShow": false,
+          "frame": false,
+          "notRestored": [
+            "masked",
+            "response-cache-control-no-store",
+            "response-cache-control-no-store-with-js-network-request"
+          ]
+        },
+        "back /training#drafts": {
+          "persisted": false,
+          "atShow": false,
+          "frame": false,
+          "notRestored": [
+            "masked",
+            "response-cache-control-no-store",
+            "response-cache-control-no-store-with-js-network-request"
+          ]
+        },
+        "stored /drafts": {
+          "content": false,
+          "claims": 0
+        },
+        "stored /training#drafts": {
+          "content": false,
+          "claims": 0
+        }
+      },
+      "result": "pass",
+      "seconds": 16.9,
+      "run": 1
+    },
+    {
+      "name": "sign-out-confirmation",
+      "observations": {
+        "failedWrite": {
+          "deviceOwner": "a"
+        },
+        "whileWaiting": {
+          "deviceOwner": "none",
+          "saysLocked": true
+        },
+        "lockedOnlyWhenStored": true
+      },
+      "result": "pass",
+      "seconds": 3.4,
+      "run": 1
+    },
+    {
+      "name": "session-ended-between-reads",
+      "observations": {
+        "expired": {
+          "peers": {
+            "social": {
+              "closedAfterMs": 47,
+              "ownReads": 0
+            },
+            "timer": {
+              "closedAfterMs": 47,
+              "ownReads": 0
+            }
+          },
+          "shownAfterRefusal": 0,
+          "deviceOwner": "none",
+          "afterLoss": [0, 0, 0],
+          "afterColdStart": 0,
+          "returnOfA": "draft kept"
+        },
+        "invalid": {
+          "peers": {
+            "social": {
+              "closedAfterMs": 15,
+              "ownReads": 0
+            },
+            "timer": {
+              "closedAfterMs": 15,
+              "ownReads": 0
+            }
+          },
+          "shownAfterRefusal": 0,
+          "deviceOwner": "none",
+          "afterLoss": [0, 0, 0],
+          "afterColdStart": 0,
+          "returnOfA": "draft kept"
+        }
+      },
+      "result": "pass",
+      "seconds": 12.7,
+      "run": 1
+    },
+    {
+      "name": "account-switch-return",
+      "observations": {
+        "historyBack": 0,
+        "insertionsOfBForA": 0,
+        "unsyncedSolves": 1,
+        "coldStartOfA": "draft kept, B's draft absent",
+        "publicationCalls": 0
+      },
+      "result": "pass",
+      "seconds": 7.3,
+      "run": 1
+    },
+    {
+      "name": "drafts-unresolved-owner",
+      "observations": {
+        "deviceOwner": "a",
+        "unnamedWhilePending": 0,
+        "unnamedAfterLoss": 0,
+        "total": 0
+      },
+      "result": "pass",
+      "seconds": 4.6,
+      "run": 1
+    },
+    {
+      "name": "timer-unresolved-owner",
+      "observations": {
+        "deviceOwner": "a",
+        "unnamedWhilePending": 0,
+        "unnamedAfterLoss": 1
+      },
+      "result": "unmet",
+      "dependsOn": "BE2-OWNER: a boundary the Timer can read offline when the session changes outside the product's sign-in",
+      "error": "A's caption entered a page whose session is B's\n\n1 !== 0\n",
+      "seconds": 5,
+      "run": 1
+    },
+    {
+      "name": "account-switch-after-close",
+      "observations": {
+        "signOut": {
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        },
+        "offlineSignOut": {
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        },
+        "permissionExpired": {
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        },
+        "sessionEnded": {
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        }
+      },
+      "result": "pass",
+      "seconds": 35,
+      "run": 2
+    },
+    {
+      "name": "account-switch-race",
+      "observations": {
+        "renewalPending": {
+          "deviceOwner": "none",
+          "tabClosedFirst": true,
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        },
+        "issueAnswerLost": {
+          "deviceOwner": "none",
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0,
+          "inOpenTab": 0
+        },
+        "betweenReads": {
+          "deviceOwner": "a",
+          "insertions": 1
+        }
+      },
+      "result": "fail",
+      "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n+   deviceOwner: 'a',\n+   insertions: 1\n-   deviceOwner: 'none',\n-   insertions: 0\n  }\n",
+      "seconds": 14.7,
+      "run": 2
+    },
+    {
+      "name": "account-switch-paused-drafts",
+      "observations": {
+        "refusedAfterMs": 2540,
+        "issuingRequests": 0,
+        "session": "a",
+        "deviceOwner": "none",
+        "sessionAfterRetry": "b",
+        "resumedUnderB": {
+          "task": false,
+          "frame": false
+        },
+        "afterResume": false,
+        "solvesOfB": 0,
+        "solvesOfA": 1
+      },
+      "result": "pass",
+      "seconds": 16.8,
+      "run": 2
+    },
+    {
+      "name": "account-switch-paused-timerDrafts",
+      "observations": {
+        "refusedAfterMs": 2396,
+        "issuingRequests": 0,
+        "session": "a",
+        "deviceOwner": "none",
+        "sessionAfterRetry": "b",
+        "resumedUnderB": {
+          "task": false,
+          "frame": false
+        },
+        "afterResume": false,
+        "solvesOfB": 0,
+        "solvesOfA": 1
+      },
+      "result": "pass",
+      "seconds": 15.7,
+      "run": 2
+    },
+    {
+      "name": "account-switch-paused-timerHistory",
+      "observations": {
+        "refusedAfterMs": 2404,
+        "issuingRequests": 0,
+        "session": "a",
+        "deviceOwner": "none",
+        "sessionAfterRetry": "b",
+        "resumedUnderB": {
+          "task": false,
+          "frame": false
+        },
+        "afterResume": false,
+        "solvesOfB": 0,
+        "solvesOfA": 1
+      },
+      "result": "pass",
+      "seconds": 15,
+      "run": 2
+    },
+    {
+      "name": "account-switch-paused-attachment",
+      "observations": {
+        "refusedAfterMs": 2403,
+        "issuingRequests": 0,
+        "session": "a",
+        "deviceOwner": "none",
+        "sessionAfterRetry": "b",
+        "resumedUnderB": {
+          "task": false,
+          "frame": false
+        },
+        "afterResume": false,
+        "solvesOfB": 0,
+        "solvesOfA": 1
+      },
+      "result": "pass",
+      "seconds": 15.9,
+      "run": 2
+    },
+    {
+      "name": "account-switch-during-upload",
+      "observations": {
+        "previousComposerClosed": true,
+        "bSeesADraft": false,
+        "aDraftKept": true,
+        "pageErrors": 0
+      },
+      "result": "pass",
+      "seconds": 12,
+      "run": 3
+    },
+    {
+      "name": "social-01-offline-draft",
+      "observations": {
+        "draftsBefore": 0,
+        "attemptsAfterDraft": 1,
+        "draftsAfterColdStart": 1,
+        "publicationCallsAfterReconnect": 0,
+        "followerSeesPostAfterReconnect": false,
+        "otherMemberSeesDraft": false,
+        "followerSeesPostBeforeConfirm": false,
+        "followerPosts": 1,
+        "pageErrors": 0
+      },
+      "result": "pass",
+      "seconds": 14.2,
+      "run": 3
+    },
+    {
+      "name": "drafts-late-answers",
+      "observations": {
+        "lateAnswer1": "local list kept, online after reconnecting",
+        "lateAnswer2": "local list kept, online after reconnecting",
+        "readsAfterFlapsOnline": 4,
+        "readsAfterFlapsOffline": 2,
+        "reconnectWithoutAnswer": "local list kept",
+        "renewalDuringDrop": "finished once, closed until reconnecting, open in the Timer"
+      },
+      "result": "pass",
+      "seconds": 19.3,
+      "run": 3
+    },
+    {
+      "name": "drafts-access-fences",
+      "observations": {
+        "notEnrolled": "closed offline, open after reconnecting",
+        "ownerInsertions": 1,
+        "mixedInsertions": {
+          "firstReadAnswered": {
+            "whileHeld": 0,
+            "total": 0,
+            "settled": true
+          },
+          "firstReadLost": {
+            "whileHeld": 0,
+            "total": 0,
+            "settled": true
+          },
+          "secondReadAnswered": {
+            "whileHeld": 0,
+            "total": 0,
+            "settled": true
+          },
+          "secondReadLost": {
+            "whileHeld": 0,
+            "total": 0,
+            "settled": true
+          }
+        },
+        "returnOfA": "draft kept, online and after a cold offline start",
+        "switchBetweenReads": "closed by the late answer",
+        "unnamedWhilePending": 0,
+        "expiredBefore": "closed",
+        "expiredAfter": "closed",
+        "signOut": "closed in both tabs, still closed after reconnecting"
+      },
+      "result": "pass",
+      "seconds": 30.7,
+      "run": 3
+    },
+    {
+      "name": "drafts-product-switch",
+      "observations": {
+        "previousTab": "closed",
+        "insertionsForB": 0,
+        "returnOfA": "draft kept"
+      },
+      "result": "pass",
+      "seconds": 5.4,
+      "run": 3
+    },
+    {
+      "name": "account-switch-sign-in",
+      "observations": {
+        "googleExchange": {
+          "deviceOwner": "none",
+          "tabClosedFirst": true,
+          "closedAtStart": false,
+          "reopenedForA": false,
+          "inOpenTab": 0,
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        },
+        "passwordCode": {
+          "deviceOwner": "none",
+          "tabClosedFirst": true,
+          "closedAtStart": false,
+          "reopenedForA": true,
+          "inOpenTab": 0,
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        },
+        "signup": {
+          "deviceOwner": "none",
+          "tabClosedFirst": true,
+          "closedAtStart": false,
+          "reopenedForA": true,
+          "inOpenTab": 0,
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        }
+      },
+      "result": "pass",
+      "seconds": 15.7,
+      "run": 3
+    },
+    {
+      "name": "account-switch-race",
+      "observations": {
+        "renewalPending": {
+          "deviceOwner": "none",
+          "tabClosedFirst": true,
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        },
+        "issueAnswerLost": {
+          "deviceOwner": "none",
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0,
+          "inOpenTab": 0
+        },
+        "betweenReads": {
+          "deviceOwner": "a",
+          "insertions": 1
+        }
+      },
+      "result": "fail",
+      "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n+   deviceOwner: 'a',\n+   insertions: 1\n-   deviceOwner: 'none',\n-   insertions: 0\n  }\n",
+      "seconds": 21,
+      "run": 4
+    },
+    {
+      "name": "account-switch-at-code",
+      "observations": {
+        "whileTyping": {
+          "session": "a",
+          "deviceOwner": "a"
+        },
+        "atCode": {
+          "deviceOwner": "none",
+          "tabClosedFirst": true
+        },
+        "insertionsAfterCode": 0,
+        "afterSwitch": {
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        }
+      },
+      "result": "pass",
+      "seconds": 10.8,
+      "run": 4
+    },
+    {
+      "name": "drafts-renewal-opens-offline",
+      "observations": {
+        "gates": ["Could not verify access"]
+      },
+      "result": "unmet",
+      "dependsOn": "BE2-OWNER: a sign the page can read offline that tells the returning member from another member's session",
+      "error": "locator.waitFor: Timeout 5000ms exceeded.",
+      "seconds": 11.5,
+      "run": 5
+    },
+    {
+      "name": "account-switch-paused-session-lock",
+      "observations": {
+        "refusedWithin10s": false,
+        "issuingRequests": 0
+      },
+      "result": "unmet",
+      "dependsOn": "identity-flow.ts: a limit on the wait for the session lock before an issuing request",
+      "error": "The wait for the session has no limit",
+      "seconds": 11.9,
+      "run": 5
+    }
+  ],
+  "base762b7fa": [
+    {
+      "name": "account-switch-paused-drafts",
+      "observations": {},
+      "result": "fail",
+      "error": "locator.waitFor: Timeout 10000ms exceeded.",
+      "seconds": 46.8,
+      "run": 1
+    },
+    {
+      "name": "drafts-unresolved-owner",
+      "observations": {
+        "deviceOwner": "a",
+        "unnamedWhilePending": 0,
+        "unnamedAfterLoss": 1
+      },
+      "result": "fail",
+      "error": "A's caption entered a page whose session is B's\n\n1 !== 0\n",
+      "seconds": 5.1,
+      "run": 1
+    },
+    {
+      "name": "account-switch-busy-and-restored",
+      "observations": {
+        "busy": {
+          "closedAfterBusy": true,
+          "closedBeforeMs": -915
+        }
+      },
+      "result": "fail",
+      "error": "The expression evaluated to a falsy value:\n\n  assert.ok(sent >= left)\n",
+      "seconds": 4.3,
+      "run": 2
+    },
+    {
+      "name": "session-ended-between-reads",
+      "observations": {},
+      "result": "fail",
+      "error": "The expression evaluated to a falsy value:\n\n  assert.ok(left - refusedAt < 500)\n",
+      "seconds": 4.1,
+      "run": 2
+    },
+    {
+      "name": "drafts-renewal-opens-offline",
+      "observations": {
+        "gates": []
+      },
+      "result": "pass",
+      "seconds": 4.6,
+      "run": 3
+    },
+    {
+      "name": "sign-out-confirmation",
+      "observations": {},
+      "result": "fail",
+      "error": "locator.waitFor: Timeout 30000ms exceeded.",
+      "seconds": 32.1,
+      "run": 3
+    }
+  ],
+  "combinedBeforeClockFix": [
+    {
+      "name": "social-01-access-changes",
+      "observations": {
+        "expiry": "closed, and locked after a cold start",
+        "pageErrors": 0,
+        "generation": "closed, and locked after a cold start"
+      },
+      "result": "pass",
+      "seconds": 8.6,
+      "run": 1
+    },
+    {
+      "name": "account-switch-busy-and-restored",
+      "observations": {
+        "busy": {
+          "closedAfterBusy": true,
+          "closedBeforeMs": 2
+        },
+        "back /drafts": {
+          "persisted": false,
+          "atShow": false,
+          "frame": false,
+          "notRestored": [
+            "masked",
+            "response-cache-control-no-store",
+            "response-cache-control-no-store-with-js-network-request"
+          ]
+        }
+      },
+      "result": "fail",
+      "error": "locator.fill: Timeout 30000ms exceeded.",
+      "seconds": 41.5,
+      "run": 1
+    },
+    {
+      "name": "sign-out-confirmation",
+      "observations": {
+        "failedWrite": {
+          "deviceOwner": "a"
+        },
+        "whileWaiting": {
+          "deviceOwner": "none",
+          "saysLocked": true
+        },
+        "lockedOnlyWhenStored": true
+      },
+      "result": "pass",
+      "seconds": 3.2,
+      "run": 1
+    },
+    {
+      "name": "session-ended-between-reads",
+      "observations": {
+        "expired": {
+          "peers": {
+            "social": {
+              "closedAfterMs": 54,
+              "ownReads": 0
+            },
+            "timer": {
+              "closedAfterMs": 55,
+              "ownReads": 0
+            }
+          },
+          "shownAfterRefusal": 0,
+          "deviceOwner": "none",
+          "afterLoss": [0, 0, 0],
+          "afterColdStart": 0,
+          "returnOfA": "draft kept"
+        },
+        "invalid": {
+          "peers": {
+            "social": {
+              "closedAfterMs": 14,
+              "ownReads": 0
+            },
+            "timer": {
+              "closedAfterMs": 14,
+              "ownReads": 0
+            }
+          },
+          "shownAfterRefusal": 0,
+          "deviceOwner": "none",
+          "afterLoss": [0, 0, 0],
+          "afterColdStart": 0,
+          "returnOfA": "draft kept"
+        }
+      },
+      "result": "pass",
+      "seconds": 13.1,
+      "run": 1
+    },
+    {
+      "name": "account-switch-return",
+      "observations": {
+        "historyBack": 0,
+        "insertionsOfBForA": 0,
+        "unsyncedSolves": 1,
+        "coldStartOfA": "draft kept, B's draft absent",
+        "publicationCalls": 0
+      },
+      "result": "pass",
+      "seconds": 7.6,
+      "run": 1
+    },
+    {
+      "name": "drafts-unresolved-owner",
+      "observations": {
+        "deviceOwner": "a",
+        "unnamedWhilePending": 0,
+        "unnamedAfterLoss": 0,
+        "total": 0
+      },
+      "result": "pass",
+      "seconds": 5.4,
+      "run": 1
+    },
+    {
+      "name": "timer-unresolved-owner",
+      "observations": {
+        "deviceOwner": "a",
+        "unnamedWhilePending": 0,
+        "unnamedAfterLoss": 1
+      },
+      "result": "unmet",
+      "dependsOn": "BE2-OWNER: a boundary the Timer can read offline when the session changes outside the product's sign-in",
+      "error": "A's caption entered a page whose session is B's\n\n1 !== 0\n",
+      "seconds": 5.3,
+      "run": 1
+    },
+    {
+      "name": "account-switch-after-close",
+      "observations": {},
+      "result": "fail",
+      "error": "locator.fill: Timeout 30000ms exceeded.",
+      "seconds": 31.4,
+      "run": 2
+    },
+    {
+      "name": "account-switch-race",
+      "observations": {
+        "renewalPending": {
+          "deviceOwner": "none",
+          "tabClosedFirst": true,
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        },
+        "issueAnswerLost": {
+          "deviceOwner": "none",
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0,
+          "inOpenTab": 0
+        },
+        "betweenReads": {
+          "deviceOwner": "a",
+          "insertions": 1
+        }
+      },
+      "result": "fail",
+      "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n+   deviceOwner: 'a',\n+   insertions: 1\n-   deviceOwner: 'none',\n-   insertions: 0\n  }\n",
+      "seconds": 17.7,
+      "run": 2
+    },
+    {
+      "name": "account-switch-paused-drafts",
+      "observations": {},
+      "result": "fail",
+      "error": "The expression evaluated to a falsy value:\n\n  assert.ok(await visible(tab, sentinel))\n",
+      "seconds": 19.8,
+      "run": 2
+    },
+    {
+      "name": "account-switch-paused-timerHistory",
+      "observations": {
+        "refusedAfterMs": 2391,
+        "issuingRequests": 0,
+        "session": "a",
+        "deviceOwner": "none",
+        "sessionAfterRetry": "b",
+        "resumedUnderB": {
+          "task": false,
+          "frame": false
+        },
+        "afterResume": false,
+        "solvesOfB": 0,
+        "solvesOfA": 1
+      },
+      "result": "pass",
+      "seconds": 17.6,
+      "run": 2
+    },
+    {
+      "name": "drafts-late-answers",
+      "observations": {},
+      "result": "fail",
+      "error": "Expected values to be strictly equal:\n\n0 !== 1\n",
+      "seconds": 20.3,
+      "run": 3
+    },
+    {
+      "name": "drafts-access-fences",
+      "observations": {
+        "notEnrolled": "closed offline, open after reconnecting",
+        "ownerInsertions": 1,
+        "mixedInsertions": {
+          "firstReadAnswered": {
+            "whileHeld": 0,
+            "total": 0,
+            "settled": true
+          },
+          "firstReadLost": {
+            "whileHeld": 0,
+            "total": 0,
+            "settled": true
+          },
+          "secondReadAnswered": {
+            "whileHeld": 0,
+            "total": 0,
+            "settled": true
+          },
+          "secondReadLost": {
+            "whileHeld": 0,
+            "total": 0,
+            "settled": true
+          }
+        },
+        "returnOfA": "draft kept, online and after a cold offline start",
+        "switchBetweenReads": "closed by the late answer",
+        "unnamedWhilePending": 0,
+        "expiredBefore": "closed"
+      },
+      "result": "fail",
+      "error": "locator.waitFor: Timeout 20000ms exceeded.",
+      "seconds": 49.6,
+      "run": 3
+    },
+    {
+      "name": "drafts-product-switch",
+      "observations": {
+        "previousTab": "closed",
+        "insertionsForB": 0,
+        "returnOfA": "draft kept"
+      },
+      "result": "pass",
+      "seconds": 6,
+      "run": 3
+    },
+    {
+      "name": "account-switch-sign-in",
+      "observations": {
+        "googleExchange": {
+          "deviceOwner": "none",
+          "tabClosedFirst": true,
+          "reopenedForA": false,
+          "inOpenTab": 0,
+          "afterLoss": 0,
+          "afterColdStart": 0,
+          "total": 0
+        }
+      },
+      "result": "fail",
+      "error": "locator.waitFor: Timeout 30000ms exceeded.",
+      "seconds": 42.2,
+      "run": 3
+    }
+  ],
+  "headBeforeClockFix": [
+    {
+      "name": "drafts-renewal-opens-offline",
+      "result": "unmet",
+      "run": 1,
+      "error": "locator.waitFor: Timeout 5000ms exceeded."
+    },
+    {
+      "name": "account-switch-busy-and-restored",
+      "result": "pass",
+      "run": 1
+    },
+    {
+      "name": "sign-out-confirmation",
+      "result": "pass",
+      "run": 1
+    },
+    {
+      "name": "session-ended-between-reads",
+      "result": "pass",
+      "run": 1
+    },
+    {
+      "name": "account-switch-return",
+      "result": "pass",
+      "run": 1
+    },
+    {
+      "name": "drafts-unresolved-owner",
+      "result": "pass",
+      "run": 1
+    },
+    {
+      "name": "timer-unresolved-owner",
+      "result": "unmet",
+      "run": 1,
+      "error": "A's caption entered a page whose session is B's\n\n1 !== 0\n"
+    },
+    {
+      "name": "account-switch-after-close",
+      "result": "pass",
+      "run": 2
+    },
+    {
+      "name": "account-switch-race",
+      "result": "pass",
+      "run": 2
+    },
+    {
+      "name": "account-switch-paused-drafts",
+      "result": "pass",
+      "run": 2
+    },
+    {
+      "name": "account-switch-paused-timerDrafts",
+      "result": "pass",
+      "run": 2
+    },
+    {
+      "name": "account-switch-paused-timerHistory",
+      "result": "pass",
+      "run": 2
+    },
+    {
+      "name": "account-switch-paused-attachment",
+      "result": "pass",
+      "run": 2
+    },
+    {
+      "name": "social-01-access-changes",
+      "result": "pass",
+      "run": 3
+    },
+    {
+      "name": "drafts-back",
+      "result": "pass",
+      "run": 3
+    },
+    {
+      "name": "drafts-lost-connection",
+      "result": "pass",
+      "run": 3
+    },
+    {
+      "name": "drafts-late-answers",
+      "result": "pass",
+      "run": 3
+    },
+    {
+      "name": "drafts-access-fences",
+      "result": "pass",
+      "run": 3
+    },
+    {
+      "name": "drafts-product-switch",
+      "result": "pass",
+      "run": 3
+    },
+    {
+      "name": "account-switch-sign-in",
+      "result": "pass",
+      "run": 3
+    },
+    {
+      "name": "social-04-interactions",
+      "result": "pass",
+      "run": 4
+    },
+    {
+      "name": "social-05-follower-removal",
+      "result": "pass",
+      "run": 4
+    },
+    {
+      "name": "block-across-accounts",
+      "result": "pass",
+      "run": 4
+    },
+    {
+      "name": "lost-ack-publication",
+      "result": "pass",
+      "run": 4
+    },
+    {
+      "name": "account-switch-during-upload",
+      "result": "pass",
+      "run": 4
+    },
+    {
+      "name": "social-01-offline-draft",
+      "result": "pass",
+      "run": 4
+    },
+    {
+      "name": "account-switch-unheld",
+      "result": "pass",
+      "run": 5
+    },
+    {
+      "name": "delayed-edit",
+      "result": "pass",
+      "run": 6
+    },
+    {
+      "name": "social-03-projections",
+      "result": "pass",
+      "run": 6
+    },
+    {
+      "name": "deletion-and-stale-pages",
+      "result": "pass",
+      "run": 6
+    },
+    {
+      "name": "shared-link-sign-in",
+      "result": "pass",
+      "run": 6
+    },
+    {
+      "name": "sign-in-destinations",
+      "result": "pass",
+      "run": 6
+    }
+  ]
+}

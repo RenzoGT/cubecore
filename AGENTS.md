@@ -10,6 +10,8 @@ Use the [roadmap](docs/harness/roadmap.md) for timing and the full MVP backlog. 
 
 For frontend changes, use the [approved visual standard](docs/design/studio/frontend.md) and [light and dark screens](docs/design/studio/README.md). The coordinator opens one draft PR per active branch and merges the approved revision after the [review checks](docs/harness/review.md#working-loop) pass.
 
+After every confirmed PR merge, the coordinator [retires its local worktree](docs/harness/herdr.md#after-every-merge) and verifies removal. Reconcile missed merges on startup. Always preserve the primary checkout, unfinished work, branches, receipts, credentials and databases.
+
 Start with [the feature index](specs/README.md), [product decisions](docs/product/prd.md) and the relevant [architecture record](docs/adr/README.md). Distinguish accepted direction, proposals, verified experiments and live application behavior. The founder reviews in Portuguese. Write repository material, code and commit messages in English. Localized product copy is an exception.
 
 ## Before changing a slice

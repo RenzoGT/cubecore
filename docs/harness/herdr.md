@@ -15,6 +15,8 @@ Use Node 24, Git and Herdr Core. Run from this control checkout. In a Windows Co
 3. Summarize live, delivered, blocked and available tasks. Wait for a dispatch request unless Renzo already specified the work. Launch only eligible, unclaimed tasks. Work in the foreground and keep monitoring requested work until it completes or requires a human decision. Do not promise monitoring while the manager is closed.
 4. Use the CLI commands below for worker creation. Do not use internal subagents, unattended permission overrides, shared working directories, or global settings changes. Workers never dispatch workers. For GitHub use the connected GitHub tools when present or authenticated gh. Without either, use Git for refs and pushes, report PR actions pending and let the desktop coordinator handle those actions. Do not push to main.
 
+Before dispatch, run the [post-merge reconciliation](#after-every-merge) for any PR merged elsewhere or while the coordinator was offline. Compare free space with the planned worktrees and temporary builds. Serialize disk-heavy tests when space is tight.
+
 ## Provider rule and queue
 
 Claude delivery → new Codex reviewer. Codex delivery → new Claude reviewer. This applies to code, proposals and corrections. Preserve the author on corrections. The manager reconciles findings and never acts as the independent reviewer. Record the actual provider, not just the Git account. If multiple providers contributed separate deliverables, split the verdicts. Use these defaults for every new Herdr session.
@@ -73,6 +75,18 @@ node tools/herdr/cc.mjs review 09
 - For corrections return the review to its author via `hc send` on that worker's verified terminal. Update the review SHA and use a new review ID and report for the next round. Never reuse an old approval. Recheck the actual target and latest main, review requirements, CI and test evidence. Open draft PRs, then merge only approved revisions under the owner's mandate. Verify main after every merge.
 - When quota exhaustion is confirmed before launch, append `--claude-quota` to the affected run or review. If Claude exhausted its quota during review, preserve the incomplete work, wait for the original terminal to close, then run e.g. `node tools/herdr/cc.mjs fallback 04 --claude-quota`. This creates a new Codex reviewer on an independent branch. Never kill an active session to force fallback.
 - Inspect previously launched work after restart with status and `hc get` by address. Outliving children remain observable, but a replacement coordinator does not automatically become their parent. Poll their individual addresses with `hc wait ID` and reconcile their remote commits. Finished, idle and blocked are distinct from approved.
+
+## After every merge
+
+The coordinator owns cleanup, including documentation and review PRs. Perform it immediately after verifying each merge and before claiming the PR is finished. At every handoff, compare local worktrees with merged GitHub PRs again. This catches external merges and retries blocked removals, including on other PCs when the coordinator next runs there.
+
+1. Fetch origin. Confirm the repository, merged state, base, merge commit, exact final head SHA and source branch with GitHub. Match both the branch and head against `git worktree list --porcelain`. A closed or approved PR, a deleted remote branch and an ancestor of main alone are insufficient. For a squash or rebase use GitHub's original PR head. Never infer the source branch from a commit title.
+2. Exclude the primary and current checkouts, active control and dispatch paths, worktrees with a newer head, locks, shared paths, in-progress Git operations or any other active task. Confirm the Git common directory and the resolved path. Check `git -C PATH status --porcelain=v1 --ignored=matching`. Hold local edits, untracked work, credentials, databases, unknown ignored paths and irreplaceable evidence. Only disposable generated files may be discarded.
+3. Check the receipt, exact terminal address, cwd and `hc get` state. Renzo permits a normal exit of a completed CubeCore terminal only when it blocks removal of this merged worktree. Check that its input is empty first. Never end a working, blocked, unrelated or unverified session. Stop only the task's own temporary processes, preserving databases. If the coordinator itself owns the checkout, hand off to a different control worktree first.
+4. From a separate checkout recheck the head, branch and clean status immediately before running `git -c core.longpaths=true worktree remove -- PATH` with the verified absolute path. Never force removal, reset a branch, delete a branch, prune unrelated entries or recursively delete a failed checkout. Preserve the Git history and Herdr receipts. If a clean checkout is already absent from both the registry and disk, cleanup is complete.
+5. Verify absence in both `git worktree list --porcelain` and the filesystem. On Windows a successful unregister can leave a locked directory. After the verified terminal exits, remove only an empty, unregistered directory at the same verified path. Record the PR, head, result and any residual blocker. Retry deferred cases at the next reconciliation without blocking unrelated work.
+
+For finished reviews also retire disposable snapshots and build caches owned by that review after the evidence is published. Keep the review worktree until its own PR merges. Avoid broad cleanup of temporary directories, dependency stores or volumes.
 
 ## Queue maintenance and rollback
 

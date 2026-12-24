@@ -126,6 +126,8 @@ test("manager, worktrees, exact-head review, duplicate prevention and quota take
   const terms = [],
     launches = [];
   let online = true;
+  const space = { id: "s1", folder: repo, active: true, tabs: [] };
+  let selections = 0;
   const ok = (data) => ({
     status: 0,
     stdout: JSON.stringify(data),
@@ -136,8 +138,29 @@ test("manager, worktrees, exact-head review, duplicate prevention and quota take
     assert.equal(p, process.execPath);
     if (args[0] === "login") return ok({});
     if (args[0] === "auth") return ok({ loggedIn: online });
-    if (args[0] === "ls") return ok({ terminals: terms });
-    if (args[0] === "do") return ok({});
+    if (args[0] === "ls")
+      return args.includes("--json")
+        ? ok({ terminals: terms })
+        : ok({ spaces: [space] });
+    if (args[0] === "do" && args[1] === "tab.new") {
+      const tab = JSON.parse(args[2]);
+      assert.deepEqual(tab.argv, [process.execPath, "attach", "t1"]);
+      assert.equal(tab.space, space.id);
+      assert.equal(tab.focus, true);
+      space.tabs.push({
+        id: "tab1",
+        name: tab.name,
+        active: true,
+        settled: false,
+      });
+      return ok({ tab: "tab1" });
+    }
+    if (args[0] === "do" && args[1] === "tab.select") {
+      assert.deepEqual(args.slice(2), ["--id", "tab1"]);
+      selections++;
+      space.tabs[0].active = true;
+      return ok({ ok: true });
+    }
     assert.equal(args[0], "run");
     assert.ok(args.includes("--bg") && args.includes("--outlive-parent"));
     const r = {
@@ -158,7 +181,11 @@ test("manager, worktrees, exact-head review, duplicate prevention and quota take
     return process.exitCode;
   }
   assert.equal(await cmd("start"), 0);
+  assert.equal(space.tabs.length, 1);
+  space.tabs[0].active = false;
   assert.equal(await cmd("start"), 0);
+  assert.equal(selections, 1);
+  assert.equal(space.tabs.length, 1);
   assert.equal(terms.length, 1);
   assert.equal(await cmd("run", "dev"), 0);
   assert.equal(await cmd("run", "dev"), 1);

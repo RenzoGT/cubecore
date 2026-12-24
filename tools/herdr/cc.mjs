@@ -103,9 +103,61 @@ function doctor() {
   console.log("Start the manager: node tools/herdr/cc.mjs start");
 }
 function focus(addr) {
-  console.log("Manager", addr, "| attach manually:", bin("hc"), "attach", addr);
   const app = findTool("herdr-app");
-  if (app) proc(app, ["do", "agent.focus", "--terminal", addr], 5000);
+  const title = "Gerente " + addr;
+  if (app) {
+    try {
+      // agent.focus can return ok without showing a detached terminal.
+      const spaces = () => JSON.parse(run(app, ["ls"], 5000)).spaces;
+      const key = (p) =>
+        process.platform === "win32" ? resolve(p).toLowerCase() : resolve(p);
+      const available = spaces().filter(
+        (s) => !s.machine && s.folder && key(s.folder) === key(cwd),
+      );
+      const space = available.find((s) => s.active) ?? available[0];
+      if (space) {
+        const existing = space.tabs.find((t) => t.name === title && !t.settled);
+        let tabId = existing?.id;
+        if (tabId) {
+          run(app, ["do", "tab.select", "--id", tabId], 5000);
+        } else {
+          const tab = {
+            space: space.id,
+            name: title,
+            folder: cwd,
+            focus: true,
+            argv: [bin("hc"), "attach", addr],
+          };
+          tabId = JSON.parse(
+            run(app, ["do", "tab.new", JSON.stringify(tab)], 5000),
+          ).tab;
+        }
+        if (
+          tabId &&
+          spaces().some(
+            (s) =>
+              s.active &&
+              s.id === space.id &&
+              s.tabs.some((t) => t.id === tabId && t.active && !t.settled),
+          )
+        ) {
+          console.log("Herdr | " + title);
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn("Herdr window:", err.message);
+    }
+  }
+  if (
+    process.stdin.isTTY &&
+    process.stdout.isTTY &&
+    process.env.HC_TERMINAL_ID !== addr
+  ) {
+    const r = spawnSync(bin("hc"), ["attach", addr], { cwd, stdio: "inherit" });
+    if (r.status === 0) return;
+  }
+  console.log("Manager " + addr + " | cc hc attach " + addr);
 }
 function launch(name, dir, provider, prompt, labels = []) {
   if (live().some((t) => t.name === name))

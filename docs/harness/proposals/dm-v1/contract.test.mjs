@@ -720,6 +720,19 @@ test("a block moves the revision of each member whose view it changes", () => {
   }
 });
 
+test("a suspension moves the member's own revision and only the views it changes", () => {
+  for (const [steps, who, ...expected] of examples.statusRevisions.rows) {
+    const w = world();
+    for (const step of steps) actions[step](w, w.snapshot().requests[0]?.id);
+    const added = ["suspended", "active"].map((status) => {
+      const before = [A, B].map(w.revision);
+      w.setMember(ids[who], { status });
+      return [A, B].map((id, i) => w.revision(id) - before[i]);
+    });
+    assert.deepEqual(added, expected, `${steps.join()}, ${who}`);
+  }
+});
+
 test("time, follows and authorization do not end a pause, but contact from the other side does", () => {
   const w = world({ authorized: [[P, A]] });
   w.withdraw(A, w.ask(A, P).requestId);

@@ -169,6 +169,19 @@
       [["A requests B", "B accepts", "A blocks B", "A unblocks B"], 1, 1, "ACCEPTED"]
     ]
   },
+  "statusRevisions": {
+    "note": "Steps, then the revisions added for A and for B by a suspension and by the following reactivation.",
+    "rows": [
+      [["A requests B"], "A", [1, 1], [1, 1]],
+      [["A requests B"], "B", [1, 1], [1, 1]],
+      [["A requests B", "B declines"], "A", [1, 0], [1, 0]],
+      [["A requests B", "B declines"], "B", [1, 1], [1, 1]],
+      [["A requests B", "A withdraws"], "A", [1, 0], [1, 0]],
+      [["A requests B", "A withdraws"], "B", [0, 1], [0, 1]],
+      [["A requests B", "B accepts"], "A", [1, 1], [1, 1]],
+      [["A requests B", "B accepts"], "B", [1, 1], [1, 1]]
+    ]
+  },
   "copy": {
     "contactUnavailable": {
       "screen": "I12 I17",

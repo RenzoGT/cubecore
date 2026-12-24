@@ -159,9 +159,9 @@ messageSummary.revision changes for a member when that member's lists, counters,
 | --- | --- | --- |
 | Block or unblock | setMemberBlocked | Each of the two whose lists change |
 | Contact authorization granted or removed | The future authorization operation | Each of the two whose lists change |
-| Eligibility, suspension, reactivation or deletion in progress | Login, onboarding and account operations | The member and each counterpart, where their lists change |
+| Eligibility, suspension, reactivation or deletion in progress | Login, onboarding and account operations | The member, whose own access changes, and each counterpart whose lists change |
 
-The step reads what each side sees of the pair before the change and compares it afterwards. Looking only afterwards misses a request that the change itself closed. When A blocks B with a request waiting, both revisions move. If B had declined it, only A's moves, because B's list did not contain it. Sharing nothing moves neither.
+The step reads what each side sees of the pair before the change and compares it afterwards. Looking only afterwards misses a request that the change itself closed. When A blocks B with a request waiting, both revisions move. If B had declined it, only A's moves, because B's list did not contain it. Sharing nothing moves neither. A suspension follows the same rule for each counterpart: if B declined A's request, suspending or reactivating A moves only A's revision.
 
 The step also cancels [waiting notices](#notices). It only updates the counterparts' mailboxes, which exist since the first request, so it needs no lock on those members. An authorization that ends by date needs its owner to commit that end, because a clock changes no revision. Reads check access on their own and deny at once, even if an owner forgets the step.
 

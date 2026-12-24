@@ -239,17 +239,19 @@ END $$;
 -- One member changes for all counterparts. Their mailboxes exist already, so
 -- this only updates them and needs no lock on another member.
 CREATE FUNCTION probe_status(m uuid, value text) RETURNS text LANGUAGE plpgsql AS $$
-DECLARE peers uuid[]; mine text[]; theirs text[]; changed uuid[]; p uuid;
+DECLARE peers uuid[]; theirs text[]; changed uuid[]; p uuid; was text;
 BEGIN
-  PERFORM 1 FROM members WHERE id = m FOR UPDATE;
+  SELECT status INTO was FROM members WHERE id = m FOR UPDATE;
   SELECT array_agg(DISTINCT CASE WHEN member_low = m THEN member_high ELSE member_low END) INTO peers FROM (
     SELECT member_low, member_high FROM dm_conversations WHERE m IN (member_low, member_high)
     UNION SELECT member_low, member_high FROM dm_requests WHERE m IN (member_low, member_high) AND state IN ('PENDING', 'DECLINED')) shared;
-  SELECT array_agg(probe_view(m, i) ORDER BY n), array_agg(probe_view(i, m) ORDER BY n)
-    INTO mine, theirs FROM unnest(peers) WITH ORDINALITY x(i, n);
+  SELECT array_agg(probe_view(i, m) ORDER BY n) INTO theirs FROM unnest(peers) WITH ORDINALITY x(i, n);
   UPDATE members SET status = value WHERE id = m;
-  SELECT array_agg(i) || array_agg(m) FILTER (WHERE probe_view(m, i) <> mine[n]) INTO changed
-    FROM unnest(peers) WITH ORDINALITY x(i, n) WHERE probe_view(i, m) <> theirs[n] OR probe_view(m, i) <> mine[n];
+  -- Each counterpart is judged by its own view. A member who declined sees
+  -- nothing of the sender, so the sender's suspension must not reach it.
+  SELECT array_agg(i) INTO changed FROM unnest(peers) WITH ORDINALITY x(i, n) WHERE probe_view(i, m) <> theirs[n];
+  -- The member gains or loses access to every list at once.
+  IF was <> value THEN changed := changed || m; END IF;
   FOR p IN SELECT DISTINCT i FROM unnest(changed) i ORDER BY i LOOP
     UPDATE dm_mailboxes SET revision = revision + 1 WHERE member_id = p;
   END LOOP;
@@ -736,6 +738,65 @@ test(
       ),
       "0",
     );
+  },
+);
+
+test(
+  "a suspension and a reactivation move each side by its own view",
+  options,
+  async () => {
+    const { rows } = JSON.parse(read("./examples.json")).statusRevisions;
+    const answers = {
+      "B accepts": [B, "ACCEPTED"],
+      "B declines": [B, "DECLINED"],
+      "A withdraws": [A, "WITHDRAWN"],
+    };
+    const views = async () => [
+      await call(one, "view", A, B),
+      await call(one, "view", B, A),
+    ];
+    for (const [[, ...steps], who, ...expected] of rows) {
+      const label = `${steps.join() || "waiting"}, ${who}`;
+      await reset();
+      const { request } = await ask(one, A, B);
+      for (const step of steps) {
+        const [member, state] = answers[step];
+        assert.equal(await answer(one, member, request, state), "OK", label);
+      }
+      const open = await views();
+      if (steps[0] === "B declines") assert.deepEqual(open, [request, ""]);
+      const added = [];
+      for (const status of ["suspended", "active"]) {
+        const before = await revisions(A, B);
+        await call(one, "status", who === "A" ? A : B, status);
+        const after = await revisions(A, B);
+        added.push(after.map((r, i) => r - before[i]));
+        assert.deepEqual(
+          await views(),
+          status === "active" ? open : ["", ""],
+          label,
+        );
+        // Saying the same status again changes nothing.
+        await call(one, "status", who === "A" ? A : B, status);
+        assert.deepEqual(await revisions(A, B), after, label);
+      }
+      assert.deepEqual(added, expected, label);
+    }
+
+    // One suspension, two counterparts. B declined and C still waits.
+    await reset();
+    await answer(one, B, (await ask(one, A, B)).request, "DECLINED");
+    await ask(one, A, C);
+    for (const status of ["suspended", "active"]) {
+      const before = await revisions(A, B, C);
+      await call(one, "status", A, status);
+      const after = await revisions(A, B, C);
+      assert.deepEqual(
+        after.map((r, i) => r - before[i]),
+        [1, 0, 1],
+        status,
+      );
+    }
   },
 );
 

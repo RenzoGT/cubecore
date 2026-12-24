@@ -11,7 +11,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 6.2
+    "seconds": 5.4
   },
   {
     "name": "social-05-follower-removal",
@@ -26,7 +26,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 62.4
+    "seconds": 62.6
   },
   {
     "name": "block-across-accounts",
@@ -37,7 +37,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 6.8
+    "seconds": 6.9
   },
   {
     "name": "delayed-edit",
@@ -48,7 +48,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 4.1
+    "seconds": 4.3
   },
   {
     "name": "lost-ack-publication",
@@ -58,7 +58,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 0.7
+    "seconds": 1
   },
   {
     "name": "account-switch-during-upload",
@@ -69,7 +69,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 6.1
+    "seconds": 6.3
   },
   {
     "name": "social-01-offline-draft",
@@ -85,7 +85,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 10.4
+    "seconds": 11.8
   },
   {
     "name": "social-01-access-changes",
@@ -95,16 +95,16 @@
       "generation": "closed, and locked after a cold start"
     },
     "result": "pass",
-    "seconds": 6.8
+    "seconds": 7
   },
   {
     "name": "social-03-projections",
     "observations": {
       "plusTwoWithVideo": {
         "source": "TIMER",
-        "rawMs": 909,
+        "rawMs": 911,
         "penalty": "PLUS_TWO",
-        "effectiveMs": 2900,
+        "effectiveMs": 2910,
         "scrambleShared": true,
         "methodShared": false,
         "video": true,
@@ -137,7 +137,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 8.6
+    "seconds": 11
   },
   {
     "name": "deletion-and-stale-pages",
@@ -151,7 +151,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 5.4
+    "seconds": 5.5
   },
   {
     "name": "shared-link-sign-in",
@@ -161,7 +161,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 0.6
+    "seconds": 0.8
   },
   {
     "name": "sign-in-destinations",
@@ -172,7 +172,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 5.4
+    "seconds": 7.2
   },
   {
     "name": "drafts-back",
@@ -183,6 +183,41 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 2.7
+    "seconds": 2.8
+  },
+  {
+    "name": "drafts-lost-connection",
+    "observations": {
+      "gates": [],
+      "viewerReads": 2,
+      "back": "/training"
+    },
+    "result": "pass",
+    "seconds": 2
+  },
+  {
+    "name": "drafts-late-answers",
+    "observations": {
+      "lateAnswer1": "local list kept, online after reconnecting",
+      "lateAnswer2": "local list kept, online after reconnecting",
+      "readsAfterFlapsOnline": 4,
+      "readsAfterFlapsOffline": 2,
+      "reconnectWithoutAnswer": "local list kept",
+      "renewalDuringDrop": "finished once, still signed in"
+    },
+    "result": "pass",
+    "seconds": 17.7
+  },
+  {
+    "name": "drafts-access-fences",
+    "observations": {
+      "notEnrolled": "closed offline, open after reconnecting",
+      "accountSwitch": "closed for A by the late answer, B saw no draft",
+      "expiredBefore": "closed",
+      "expiredAfter": "closed",
+      "signOut": "closed in both tabs, still closed after reconnecting"
+    },
+    "result": "pass",
+    "seconds": 11.9
   }
 ]

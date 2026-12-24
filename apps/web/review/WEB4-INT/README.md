@@ -1,16 +1,62 @@
 # WEB4-INT · Social integration
 
-Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verified identity and connects them to the Timer. R1 answers the review at `e8cccbc`. R2 fixes the connection reset that the coordinator found on Windows. Both need an independent retest. This record does not declare G2 complete.
+Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verified identity and connects them to the Timer. R1 answers the review at `e8cccbc`. R2 fixes the connection reset that the coordinator found on Windows, and its media correction was accepted. R3 fixes the Drafts finding that kept R2 on hold and needs an independent retest. This record does not declare G2 complete.
 
-| Item                    | Value                                                                                                                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Task                    | 01 WEB4-INT, packet at `d61eecf` (`planning/web4-refresh`, not merged)                                                                                                          |
-| Branch                  | `feat/social-integration`                                                                                                                                                       |
-| Base                    | `e7d0f128c81821e735d6e89002507c0cc2cd8503`, tree `9afdfe8ae01f5c0d41dc4b07fb24f92b94956a94`                                                                                     |
-| Reviewed head           | `133fc9e5e56a710d264c7c78db4ebc041fa15235`, [review](https://github.com/RenzoGT/cubecore/blob/e8cccbc116687114d69934173ff16259fb59dd26/docs/harness/reviews/web4-int-review.md) |
-| Application code tested | `ff6986f8726da2d04a726c5ac68b902ae71670ad`. Later commits change only this folder                                                                                               |
-| Contracts               | be4-posts-1, be3-training-2, BE2 session contract, unchanged                                                                                                                    |
-| Accepted modules        | No change under `features/social/{data,feed,composer,community}`, `packages`, `services` or `docs`                                                                              |
+| Item                    | Value                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Task                    | 01 WEB4-INT, packet at `d61eecf` (`planning/web4-refresh`, not merged)                                                                                                                                                                                                                                                                |
+| Branch                  | `feat/social-integration`                                                                                                                                                                                                                                                                                                             |
+| Base                    | `e7d0f128c81821e735d6e89002507c0cc2cd8503`, tree `9afdfe8ae01f5c0d41dc4b07fb24f92b94956a94`                                                                                                                                                                                                                                           |
+| Reviewed heads          | `133fc9e`, [review](https://github.com/RenzoGT/cubecore/blob/e8cccbc116687114d69934173ff16259fb59dd26/docs/harness/reviews/web4-int-review.md). `85bc48bda26add4b3cabb080ea483647f5cdcd91`, [R2 retest](https://github.com/RenzoGT/cubecore/blob/b06ed1fba74a184a091ca12dfffd03d5956289ac/docs/harness/reviews/web4-int-r2-retest.md) |
+| Application code tested | `34fa24e633ee227a4725fdf160d7a1c54eae36bd`. Later commits change only this folder                                                                                                                                                                                                                                                     |
+| Combination tested      | The same code with main `f0aca83259307758ca22a7bf52a93de529a10227`, merged without conflicts in a disposable copy, tree `b71d743f743cad616eb9b0a0b4b807fbcc29a303`                                                                                                                                                                    |
+| Contracts               | be4-posts-1, be3-training-2, BE2 session contract, unchanged                                                                                                                                                                                                                                                                          |
+| Accepted modules        | No change under `features/social/{data,feed,composer,community}`, `packages`, `services` or `docs`                                                                                                                                                                                                                                    |
+
+## R3 · Drafts when the connection drops during the access check
+
+An enrolled member opened `/drafts` and lost the connection while access was still being checked. The screen said "Could not verify access" and offered only "Try again", although the local permission, the list and the cached Timer were all available.
+
+**Cause.** `useSocialScope` runs one check at a time. The `offline` event joined the online check in progress instead of starting another. When that check failed there was no open session to keep, so it showed the error, and nothing looked at the new connection state until a click or the next minute.
+
+**Fix.** In `scope.ts`, a connection change now starts a new check that replaces the one in progress.
+
+- The answer of a replaced check is ignored, whether it succeeds or fails. It cannot open an online session in an offline tab or show the error screen.
+- The offline check does not wait for the held request. The list opens while that request is still pending.
+- Online checks take turns. A replaced check that is still waiting ends without a request, so repeated changes leave one check for the last state.
+- The replaced check is not aborted. It may be renewing the session, and BE2 signs the member out when a renewal answer is lost.
+- Account, generation, expiry and sign-out fences are the same. Only connection events start a replacement, so there is no retry loop.
+
+![Before: error screen without Back. After: the draft list and Back](screens/drafts-connection.webp)
+
+The regressions run in `matrix.mjs` on the real API. `drafts-lost-connection` was written and failed before the fix. The other two were added with it and then run against the old code. Each holds a chosen viewer request that the API has already answered, waits for the page's own `offline` event and then finishes the request as the case needs.
+
+| Scenario                 | Covers                                                                                                                                                                                                                                | `85bc48b` code                       | R3     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------ |
+| `drafts-lost-connection` | The reported sequence: first viewer request done, second held, offline, disconnect error. Drafts and Back open without a click, the error screen never appears and Back opens the cached Timer                                        | Fails with "Could not verify access" | Passes |
+| `drafts-late-answers`    | Either request answered late, eight and nine connection changes in a row, reconnection without an answer, renewal in progress. Counts viewer requests, looks for duplicated drafts and for any preview, upload or publication request | Fails at the first case              | Passes |
+| `drafts-access-fences`   | Member without offline training, account B behind A's late answer, permission expired before the drop and with the list open, sign-out in another tab. Drafts stay closed, also after reconnecting                                    | Fails at the first case              | Passes |
+| `drafts-back`            | Unchanged. It disconnects right after opening `/drafts`, which is where the retest saw the timeout                                                                                                                                    | Depends on timing                    | Passes |
+
+The `85bc48b` column was run with that version of `scope.ts`: the first row on the old head itself, and all three rows on the combination with main.
+
+| Check                                                  | Head, `34fa24e`                               | With main `f0aca83`                    |
+| ------------------------------------------------------ | --------------------------------------------- | -------------------------------------- |
+| `matrix.mjs`, production build, real Go and PostgreSQL | 16 of 16, no page error                       | 16 of 16, no page error                |
+| `ui.mjs`, 12 routes and four offline screens           | 512 checks, no finding                        | 512 checks, no finding                 |
+| `pnpm check:specs`, `pnpm test:harness`, `pnpm verify` | exit 0                                        | exit 0                                 |
+| `media-proxy.test.mjs`                                 | 16 of 16                                      | 16 of 16                               |
+| `skew-probe.mjs`, media through the proxy              | Range 206 and expiry 404 at all three offsets | Not run. Main does not touch the proxy |
+| Timer: `test:training`, Timer browser, motion          | 59, 7, 23 passed                              | 59, 7, 23 passed                       |
+| Sign-in: BE2, WEB1, WEB2, WEB2-UI                      | 2, 6, 11, 9 passed                            | 2, 6, 12, 9 passed                     |
+| `login-preferences.test.mjs`, only in main             | Not in this branch                            | 33 passed                              |
+| Integration units, post drafts                         | 9, 5 passed                                   | 9, 5 passed                            |
+
+No test was skipped and there are no retries. Feed, composer, community and DATA browser suites were not repeated, because they do not load the changed file.
+
+Limits: Chromium only, with the browser's offline emulation. In a real network change the request can fail just before the browser reports it. The error screen may then show for a moment until the event starts the new check. The Timer has its own access check, which already falls back to the local permission when a request fails, and it was not changed. A tab that signs out while another tab holds a pending request still waits for that request, for up to 12 s, as before.
+
+Rollback: revert `34fa24e`. Drafts keep their data. The error screen returns when the connection drops during the check, and "Try again" opens the list.
 
 ## R2 · Reset after a refused upload
 
@@ -125,23 +171,24 @@ node --experimental-strip-types $I/skew-probe.mjs $S "$out/skew.json" 120000 -12
 
 ## Real services: acceptance matrix
 
-Production Next build, BE4 local integration server and PostgreSQL 17.12, up to three accounts per scenario. Synthetic identity and the shipped `blue.mp4`. Raw result in [matrix.json](data/matrix.json): 13 of 13 passed with no page error.
+Production Next build, BE4 local integration server and PostgreSQL 17.12, up to three accounts per scenario. Synthetic identity and the shipped `blue.mp4`. Raw result at `34fa24e` in [matrix.json](data/matrix.json): 16 of 16 passed with no page error.
 
-| Scenario                       | Criteria           | Observed                                                                                                                                                                                                                                                       |
-| ------------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `social-01-offline-draft`      | SOCIAL-01, 02      | See [SOCIAL-01](#social-01)                                                                                                                                                                                                                                    |
-| `social-01-access-changes`     | SOCIAL-01          | See [SOCIAL-01](#social-01)                                                                                                                                                                                                                                    |
-| `lost-ack-publication`         | SOCIAL-02/03       | The committed response was dropped. Check publication reused the same key and left one post                                                                                                                                                                    |
-| `social-03-projections`        | SOCIAL-02/03       | Timer +2 with video, manual DNF alone and video alone. Unselected fields are absent and there is no WCA label. A second device received both attempts and deleted one. The published snapshot stayed                                                           |
-| `social-04-interactions`       | SOCIAL-04          | Reaction set and cleared, comment and one reply, private save refreshed in another tab and removed from Saved                                                                                                                                                  |
-| `social-05-follower-removal`   | SOCIAL-05, PROFILE | Acknowledgement delayed 2.5 s. The deep link, Saved, feed and new grants close for the removed follower. A third account never sees the post. The earlier grant returned 206 before its deadline and 404 after                                                 |
-| `block-across-accounts`        | SOCIAL-05          | Delayed acknowledgement, and feed and profile close on the other side                                                                                                                                                                                          |
-| `delayed-edit`                 | SOCIAL-03          | Edit acknowledged after 3 s. Both accounts see revision 2                                                                                                                                                                                                      |
-| `deletion-and-stale-pages`     | SOCIAL-05          | A double click sent one delete. Comments, reactions and an old feed cursor return nothing after removal                                                                                                                                                        |
-| `account-switch-during-upload` | UI, PROFILE        | Upload held while another account signed in. The first tab closed the composer, the second account saw no draft and the first account recovered its own                                                                                                        |
-| `shared-link-sign-in`          | PROFILE-06         | Access to a shared and a restricted post is decided for the new member                                                                                                                                                                                         |
-| `sign-in-destinations`         | PROFILE-06         | The production sign-in component with a synthetic provider and the real API. A profile and a post return after another member signs in. External, protocol-relative, encoded, script and non-canonical destinations end at the Timer or never leave the origin |
-| `drafts-back`                  | UI                 | Back by keyboard on direct entry, after navigation and offline                                                                                                                                                                                                 |
+| Scenario                                                                | Criteria           | Observed                                                                                                                                                                                                                                                       |
+| ----------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `social-01-offline-draft`                                               | SOCIAL-01, 02      | See [SOCIAL-01](#social-01)                                                                                                                                                                                                                                    |
+| `social-01-access-changes`                                              | SOCIAL-01          | See [SOCIAL-01](#social-01)                                                                                                                                                                                                                                    |
+| `lost-ack-publication`                                                  | SOCIAL-02/03       | The committed response was dropped. Check publication reused the same key and left one post                                                                                                                                                                    |
+| `social-03-projections`                                                 | SOCIAL-02/03       | Timer +2 with video, manual DNF alone and video alone. Unselected fields are absent and there is no WCA label. A second device received both attempts and deleted one. The published snapshot stayed                                                           |
+| `social-04-interactions`                                                | SOCIAL-04          | Reaction set and cleared, comment and one reply, private save refreshed in another tab and removed from Saved                                                                                                                                                  |
+| `social-05-follower-removal`                                            | SOCIAL-05, PROFILE | Acknowledgement delayed 2.5 s. The deep link, Saved, feed and new grants close for the removed follower. A third account never sees the post. The earlier grant returned 206 before its deadline and 404 after                                                 |
+| `block-across-accounts`                                                 | SOCIAL-05          | Delayed acknowledgement, and feed and profile close on the other side                                                                                                                                                                                          |
+| `delayed-edit`                                                          | SOCIAL-03          | Edit acknowledged after 3 s. Both accounts see revision 2                                                                                                                                                                                                      |
+| `deletion-and-stale-pages`                                              | SOCIAL-05          | A double click sent one delete. Comments, reactions and an old feed cursor return nothing after removal                                                                                                                                                        |
+| `account-switch-during-upload`                                          | UI, PROFILE        | Upload held while another account signed in. The first tab closed the composer, the second account saw no draft and the first account recovered its own                                                                                                        |
+| `shared-link-sign-in`                                                   | PROFILE-06         | Access to a shared and a restricted post is decided for the new member                                                                                                                                                                                         |
+| `sign-in-destinations`                                                  | PROFILE-06         | The production sign-in component with a synthetic provider and the real API. A profile and a post return after another member signs in. External, protocol-relative, encoded, script and non-canonical destinations end at the Timer or never leave the origin |
+| `drafts-back`                                                           | UI                 | Back by keyboard on direct entry, after navigation and offline                                                                                                                                                                                                 |
+| `drafts-lost-connection`, `drafts-late-answers`, `drafts-access-fences` | SOCIAL-01, UI      | See [R3](#r3--drafts-when-the-connection-drops-during-the-access-check)                                                                                                                                                                                        |
 
 A grant already issued keeps working until its deadline of at most 60 s. That is the accepted BE4 behavior.
 
@@ -169,7 +216,7 @@ A grant already issued keeps working until its deadline of at most 60 s. That is
 | `tests/social/data/local.test.mjs`, real Go and expiring media, on base and on the branch                                 | 2 passed on each                |
 | `tests/training/be3-local.test.mjs`, real Go, on base and on the branch                                                   | **fails on both**, see findings |
 
-At `ff6986f`, `verify`, media proxy, the acceptance matrix and the clock probe ran again. That commit changes only the media route and its test, so the suites below were not repeated. `verify`, training, media proxy, integration, Timer browser, BE2, motion, WEB1 and WEB2 ran at `c7153a6`. Feed, composer, community, post drafts, DATA browser and WEB2-UI ran at `6479037`. The commit between them moves markup in `training-app.tsx`, which those harnesses do not load. The probes and both live tests also ran at `6479037`. The interface matrix ran at `c7153a6`. Unit suites ran at `c7153a6`. BE2 needs a build with the default contract, which is what `pnpm verify` leaves behind.
+The runs at `34fa24e` are listed in [R3](#r3--drafts-when-the-connection-drops-during-the-access-check). At `ff6986f`, `verify`, media proxy, the acceptance matrix and the clock probe ran again. That commit changes only the media route and its test, so the suites below were not repeated. `verify`, training, media proxy, integration, Timer browser, BE2, motion, WEB1 and WEB2 ran at `c7153a6`. Feed, composer, community, post drafts, DATA browser and WEB2-UI ran at `6479037`. The commit between them moves markup in `training-app.tsx`, which those harnesses do not load. The probes and both live tests also ran at `6479037`. The interface matrix ran at `c7153a6`. Unit suites ran at `c7153a6`. BE2 needs a build with the default contract, which is what `pnpm verify` leaves behind.
 
 WEB1 now expects `/login?returnTo=/profile/lu` for that one route. This is the deliberate change for PROFILE-06; every other expectation is the same.
 
@@ -220,12 +267,16 @@ None of these branches or contracts was changed.
 - **Serialization (R3).** Every call takes the cross-tab identity lock and confirms the account first, so the feed never has more than one GraphQL request in flight. Twenty posters take 8.1 s with 150 ms per request. See the trade-off above.
 - **Upload progress.** The client reports only 0 and the total.
 
-### PR #54, settings
+### Shared settings on social screens
 
-At `14a2ec34ef1ece6fa4ba5f669b06ddfba6c13164`, not retested independently. A throwaway merge has no text conflict; the merged result was not built or tested here. Two things block it on social screens, as its own record says:
+[PR #54](https://github.com/RenzoGT/cubecore/pull/54) is in main since `dfc5d4c`. Mounting its panel on social routes is separate integration work and is not part of this patch:
 
 - No social route mounts `SettingsPanel`. A pending choice is stored only when `/training` opens.
-- The social layout passes only `locale`. It must pass locale and theme, and a language change must not change the scope key or open drafts remount.
+- The social layout passes only `locale`. It must pass locale and theme, and a language change must not change the scope key or remount open drafts.
+
+### Unknown media addresses
+
+An address under `/media/` that is not one of the two proxy routes redirects to `/login`. The page body repeats the query that the caller sent. The headers, the destination and the logs do not contain it, and no media service is called. The [R2 retest](https://github.com/RenzoGT/cubecore/blob/b06ed1fba74a184a091ca12dfffd03d5956289ac/docs/harness/reviews/web4-int-r2-retest.md) rates it P3 and suggests an empty 404 with `no-store`. Not changed here.
 
 ### PR #58, local preview
 
@@ -242,6 +293,8 @@ At `9e43d394e80a921080e939d149536783d495cfeb`. Its gateway (`tools/local-preview
 
 ## Not tested
 
+G2 stays pending on these limits, on the items above and on the lesson-to-practice and WCA work.
+
 - Physical phones, Safari, Firefox and screen readers. Touch, sizes and reduced motion were emulated in Chromium.
 - Live identity providers, object storage and real network conditions. Latency was emulated.
 - Social routes other than drafts offline. They have no offline shell.
@@ -252,4 +305,4 @@ Versions: Node 24.24.0, pnpm 9.11.0, Go 1.27.5, PostgreSQL 17.12 (`postgres:17-a
 
 ## Rollback
 
-Reverting the R1 commits restores the reviewed head, including the URL in proxy diagnostics. Drafts made offline stay in the same store and open at `/drafts`. To remove the integration, close the entry points first: remove `share` and the Home link from `training-app.tsx`, then the `app/(social)` pages. The catch-all route sends those addresses to sign-in again. Do not delete IndexedDB: drafts and pending publications live there and the Timer uses the same database. Published posts are not affected.
+To undo a single round, see the end of R3 and R2. Reverting the R1 commits restores the reviewed head, including the URL in proxy diagnostics. Drafts made offline stay in the same store and open at `/drafts`. To remove the integration, close the entry points first: remove `share` and the Home link from `training-app.tsx`, then the `app/(social)` pages. The catch-all route sends those addresses to sign-in again. Do not delete IndexedDB: drafts and pending publications live there and the Timer uses the same database. Published posts are not affected.

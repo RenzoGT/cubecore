@@ -1,0 +1,67 @@
+{
+  "defaults": {
+    "uploadsPerMember": 0.2,
+    "clipSeconds": 24,
+    "retainedCohorts": 6,
+    "sourceMb": 20,
+    "sourceStageDays": 1,
+    "renditionMb": 8,
+    "posterMb": 0.06,
+    "playsPerMember": 50,
+    "extraPlays": 0,
+    "deliveredSecondsPerPlay": 24,
+    "deliveredMbPerPlay": 8,
+    "posterReadsPerPlay": 1,
+    "rangeReadsPerPlay": 3,
+    "putRequestsPerSource": 1,
+    "listRequestsPerMonth": 30,
+    "reconcileReadsPerSource": 1,
+    "attemptsPerClip": 1.1,
+    "discardedReadyPerUpload": 0.05,
+    "extraStagedSourcesPerUpload": 0.1,
+    "streamOutstandingGrants": 8,
+    "streamReservedSecondsPerGrant": 60,
+    "workerSecondsPerAttempt": 45,
+    "workerCount": 1,
+    "burstUploadsPerMinute": 0.5,
+    "selfOpsHours": 2,
+    "managedOpsHours": 0.5,
+    "opsUsdPerHour": 30,
+    "r2OtherGbMonths": 0,
+    "r2OtherClassA": 0,
+    "r2OtherClassB": 0,
+    "r2UsdPerGbMonth": 0.0185,
+    "muxOtherDeliveryMinutes": 0,
+    "fxBrlPerUsd": 5.7256,
+    "reserveFraction": 0.1,
+    "appBudgetBrl": 150,
+    "videoBudgetUsd": 5,
+    "warnFraction": 0.8
+  },
+  "scenarios": {
+    "small beta": {
+      "members": 100,
+      "baseAppUsd": 13.532,
+      "r2OtherGbMonths": 2
+    },
+    "growth": {
+      "members": 1000,
+      "baseAppUsd": 21.82,
+      "r2OtherGbMonths": 10,
+      "burstUploadsPerMinute": 1,
+      "selfOpsHours": 3,
+      "managedOpsHours": 1
+    },
+    "peak": {
+      "members": 10000,
+      "baseAppUsd": 63.255,
+      "r2OtherGbMonths": 30,
+      "extraPlays": 100000,
+      "streamOutstandingGrants": 40,
+      "workerCount": 4,
+      "burstUploadsPerMinute": 5,
+      "selfOpsHours": 5,
+      "managedOpsHours": 2
+    }
+  }
+}

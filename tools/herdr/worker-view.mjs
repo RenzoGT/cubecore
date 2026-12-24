@@ -6,12 +6,19 @@ const here = fileURLToPath(import.meta.url);
 
 export function caption(label, state) {
   const status = {
+    connecting: "Conectando",
     working: "Trabalhando",
     blocked: "🟠 Bloqueado",
     done: "🟢 Concluído",
     idle: "Aguardando",
+    error: "🔴 Erro",
+    detached: "Desconectado",
   };
-  return (status[state] ?? "Conectando") + " · " + label;
+  return (
+    (Object.hasOwn(status, state) ? status[state] : "Estado desconhecido") +
+    " · " +
+    label
+  );
 }
 
 export function showWorker({ app, hc, run, cwd, record, manager }) {
@@ -46,7 +53,7 @@ export function showWorker({ app, hc, run, cwd, record, manager }) {
     return true;
   const tab = {
     space: space.id,
-    name: caption(label),
+    name: caption(label, "connecting"),
     folder: cwd,
     focus: false,
     argv: [process.execPath, here, hc, app, address, record.name, label],
@@ -57,50 +64,71 @@ export function showWorker({ app, hc, run, cwd, record, manager }) {
 }
 
 // A view owns its attachment and title only. Closing it leaves the worker alive.
-function attach(hc, app, address, name, label) {
-  const read = (exe, ...args) =>
-    JSON.parse(
-      execFileSync(exe, args, {
-        encoding: "utf8",
-        windowsHide: true,
-        timeout: 5000,
-        stdio: ["ignore", "pipe", "ignore"],
-      }),
-    );
-  const view = spawn(hc, ["attach", address], { stdio: "inherit" });
-  let title = caption(label);
+function invoke(exe, ...args) {
+  return execFileSync(exe, args, {
+    encoding: "utf8",
+    windowsHide: true,
+    timeout: 5000,
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+}
+
+export function attach(
+  hc,
+  app,
+  address,
+  name,
+  label,
+  io = { spawn, invoke, setTimeout, clearTimeout },
+) {
+  const view = io.spawn(hc, ["attach", address], { stdio: "inherit" });
+  let title = caption(label, "connecting");
+  let requested;
   let id;
   let timer;
+  function rename(next) {
+    if (next === title && !requested) return;
+    const tabs = JSON.parse(io.invoke(app, "ls"))
+      .spaces.filter((s) => !s.machine)
+      .flatMap((s) => s.tabs)
+      .filter(
+        (t) =>
+          !t.settled &&
+          (!id || t.id === id) &&
+          (t.name === title || (requested && t.name === requested)),
+      );
+    // Retry missing listings, but never take over a manually renamed view.
+    if (tabs.length !== 1 || !tabs[0].id) return;
+    id = tabs[0].id;
+    title = tabs[0].name;
+    requested = undefined;
+    if (next === title) return;
+    requested = next;
+    // Read back the actual title on the next tick even if the reply is lost.
+    io.invoke(app, "do", "tab.rename", JSON.stringify({ id, name: next }));
+  }
   function refresh() {
     let delay = 5000;
     try {
-      const target = read(hc, "get", address);
+      const target = JSON.parse(io.invoke(hc, "get", address));
       if (target.address !== address || target.name !== name) return;
       const state = target.status?.state;
       if (state === "done" || state === "idle") delay = 20000;
-      const next = caption(label, state);
-      if (next !== title) {
-        const tabs = read(app, "ls")
-          .spaces.filter((s) => !s.machine)
-          .flatMap((s) => s.tabs)
-          .filter(
-            (t) => !t.settled && t.name === title && (!id || t.id === id),
-          );
-        if (tabs.length === 1 && tabs[0].id) {
-          id = tabs[0].id;
-          read(app, "do", "tab.rename", JSON.stringify({ id, name: next }));
-          title = next;
-        } else if (id) return; // Respect manual renames and closed views.
-      }
+      rename(caption(label, state));
     } catch {
       // A transient window error must never interrupt the attachment.
     }
-    timer = setTimeout(refresh, delay);
+    timer = io.setTimeout(refresh, delay);
   }
-  timer = setTimeout(refresh, 1500);
+  timer = io.setTimeout(refresh, 1500);
   view.on("error", () => console.error("Cannot attach to " + address));
   view.on("close", (code) => {
-    clearTimeout(timer);
+    io.clearTimeout(timer);
+    try {
+      rename(caption(label, "detached"));
+    } catch {
+      // The window may have closed with the attachment.
+    }
     process.exitCode = code ?? 1;
   });
 }

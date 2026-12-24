@@ -14,7 +14,8 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 import { syncBuiltinESMExports } from "node:module";
 import child from "node:child_process";
 import { modelArgs, readQueue, route, verifyPins } from "./lib.mjs";
-import { caption, showWorker } from "./worker-view.mjs";
+import { attach, caption, showWorker } from "./worker-view.mjs";
+import { EventEmitter } from "node:events";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const queue = readQueue(join(here, "queue.json"));
@@ -106,6 +107,69 @@ test("worker tabs show states, respect existing views and require a local space"
   assert.equal(view(), true);
   spaces[0].tabs = [{ terminals: [{ terminal: "t5" }] }];
   assert.equal(view(), true);
+});
+
+test("an attachment recovers missed replies and listings and stops on detach", (t) => {
+  const previous = process.exitCode;
+  t.after(() => {
+    process.exitCode = previous;
+  });
+  const tab = { id: "v", name: caption("dev", "connecting") };
+  const view = new EventEmitter();
+  let tick, state;
+  let missing = false;
+  let loseReply = true;
+  attach("hc", "app", "t7", "cc-dev", "dev", {
+    spawn(exe, args) {
+      assert.equal(exe, "hc");
+      assert.deepEqual(args, ["attach", "t7"]);
+      return view;
+    },
+    invoke(exe, command, arg, data) {
+      if (command === "get")
+        return JSON.stringify({
+          name: "cc-dev",
+          address: "t7",
+          status: { state },
+        });
+      if (command === "ls")
+        return JSON.stringify({ spaces: missing ? [] : [{ tabs: [tab] }] });
+      assert.deepEqual([exe, command, arg], ["app", "do", "tab.rename"]);
+      const change = JSON.parse(data);
+      assert.equal(change.id, tab.id);
+      tab.name = change.name;
+      if (loseReply) {
+        loseReply = false;
+        throw Error("lost reply");
+      }
+      return "ok";
+    },
+    setTimeout(callback) {
+      tick = callback;
+      return 17;
+    },
+    clearTimeout(handle) {
+      assert.equal(handle, 17);
+      tick = null;
+    },
+  });
+  const step = (value) => {
+    state = value;
+    tick();
+    return tab.name;
+  };
+  assert.match(step("working"), /Trabalhando/);
+  missing = true;
+  assert.match(step("blocked"), /Trabalhando/);
+  missing = false;
+  assert.match(step("blocked"), /Bloqueado/);
+  assert.match(step("error"), /🔴 Erro/);
+  assert.match(step(undefined), /Estado desconhecido/);
+  assert.match(step("other"), /Estado desconhecido/);
+  assert.match(step("done"), /🟢 Concluído/);
+  view.emit("close", 0);
+  assert.equal(tick, null);
+  assert.match(tab.name, /Desconectado/);
 });
 
 // Real local Git with a throwaway bare remote. Never contacts a service or agent.

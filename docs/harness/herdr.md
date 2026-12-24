@@ -14,6 +14,10 @@ Renzo wants one visible background tab per new implementation, review or replace
 
 Titles identify task, role, provider and address. The installed app supports background tabs and renames but has no tab color command. The title uses PT-BR status text and a green marker for a completed turn. A completed turn can report a failure. Verify the report, Git and CI independently. Idle, working and blocked remain distinct. Status refresh runs inside the view, slows down when idle or done, and ends on detach. If no local window is available or the UI fails, inspect the recorded address with `cc hc get ID` and `cc hc read ID`. Do not retry the launch.
 
+Herdr App 0.1.21 and hc 0.1.23 were observed on Windows. The first new review appeared once with the manager still selected. The second showed the working and green completion labels. One sample showed the new view selected before the manager was selected again. The launcher always requests background placement and never changes selection afterwards. Do not override a manual selection.
+
+After review #100, new views show an explicit error indicator, retry missing listings and lost rename replies, and try to mark a detached view. A title is valid only while attached. A closed window may prevent the last update. Older views keep the behavior they started with. This change does not resolve the remaining #76 issues.
+
 ## Startup checklist for the coordinator
 
 1. Read [AGENTS.md](../../AGENTS.md), the [board](README.md), [contracts](contracts.md) and [review procedure](review.md). Use [the pinned planning packet](https://github.com/RenzoGT/cubecore/blob/83e6eaad66f269641bbd23cb2a8d4c6171b1b79b/docs/harness/prompts/parallel-after-r5.md) and the handoff at that revision for current priorities. The board on this checkout's base predates those updates. Fetch origin, compare newer planning and main commits, inspect Git status and worktrees, and leave unrelated work alone.

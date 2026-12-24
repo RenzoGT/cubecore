@@ -1,0 +1,14 @@
+[
+  {
+    "name": "session-ended-between-reads",
+    "observations": {
+      "shownAfterRefusal": 1,
+      "deviceOwner": "a",
+      "afterLoss": 1,
+      "afterColdStart": 1
+    },
+    "result": "fail",
+    "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n+   afterColdStart: 1,\n+   afterLoss: 1,\n+   deviceOwner: 'a',\n+   shownAfterRefusal: 1\n-   afterColdStart: 0,\n-   afterLoss: 0,\n-   deviceOwner: 'none',\n-   shownAfterRefusal: 0\n  }\n",
+    "seconds": 7.5
+  }
+]

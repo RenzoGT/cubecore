@@ -26,10 +26,15 @@ import {
   logoutTraining,
   trainingSession,
 } from "./training-session.ts";
-import { TrainingScreen } from "./training-screen.tsx";
+import { SavedTimer } from "./saved-timer.tsx";
+import {
+  LocalDrafts,
+  useLocalView,
+} from "../social/integration/local-drafts.tsx";
 import "./training.css";
 
 type Ready = {
+  db: IDBDatabase;
   access: Access;
   store: AccountStore;
   initial: AccountRecords;
@@ -66,6 +71,10 @@ export function TrainingApp({
   }, [locale]);
   const refresh = useRef<() => Promise<void>>(async () => {});
   const ready = state.kind === "ready" ? state.data : null;
+  const local = useLocalView();
+  // After a draft view the Timer remounts and starts from what is saved now.
+  const [reread, setReread] = useState(false);
+  if (local.view && !reread) setReread(true);
   const message =
     locale === "pt-BR"
       ? {
@@ -78,6 +87,9 @@ export function TrainingApp({
           logout: "Sair",
           logoutFailed:
             "A saída do treino foi registrada neste dispositivo. A sessão será encerrada quando a conexão voltar.",
+          home: "Início",
+          share: "Compartilhar",
+          drafts: "Rascunhos",
         }
       : {
           loading: "Checking access…",
@@ -89,6 +101,9 @@ export function TrainingApp({
           logout: "Sign out",
           logoutFailed:
             "Training is locked on this device. Sign-out will finish when the connection returns.",
+          home: "Home",
+          share: "Share",
+          drafts: "Drafts",
         };
 
   useEffect(() => {
@@ -154,7 +169,10 @@ export function TrainingApp({
                   onProgress,
                 )
             : undefined;
-          setState({ kind: "ready", data: { access, store, initial, onSync } });
+          setState({
+            kind: "ready",
+            data: { db: current, access, store, initial, onSync },
+          });
         } catch {
           if (isCurrent()) {
             watching();
@@ -257,6 +275,19 @@ export function TrainingApp({
     }
   }
 
+  if (ready && local.view)
+    return (
+      <LocalDrafts
+        key={ready.access.member + ":" + ready.access.generation}
+        view={local.view}
+        db={ready.db}
+        access={ready.access}
+        locale={locale}
+        onOpen={local.open}
+        onBack={local.back}
+      />
+    );
+
   return (
     <>
       {/* Splash for a slow start: nothing before 400 ms; the cube lands in the header mark. */}
@@ -270,6 +301,20 @@ export function TrainingApp({
         <Brand />
         {ready && (
           <div className="training-actions">
+            {/* Offline, the social Home cannot open; private drafts can. */}
+            {ready.access.mode === "ONLINE" ? (
+              // A plain link: this component also runs in the offline shell.
+              <a className="training-home-link" href={"/feed"}>
+                {message.home}
+              </a>
+            ) : (
+              <Button
+                variant="quiet"
+                onClick={() => local.open({ kind: "drafts" })}
+              >
+                {message.drafts}
+              </Button>
+            )}
             {ready.access.mode === "ONLINE" && offline !== "ready" && (
               <Button variant="secondary" disabled={working} onClick={enroll}>
                 {message.enroll}
@@ -283,14 +328,28 @@ export function TrainingApp({
         )}
       </header>
       {ready ? (
-        <TrainingScreen
+        <SavedTimer
           key={ready.access.generation}
+          reread={reread}
           locale={locale}
           store={ready.store}
           initial={ready.initial}
           offline={offline}
           onSync={ready.onSync}
           syncReadOnly={!trainingWritesEnabled}
+          share={{
+            label: message.share,
+            // WEB4-INT: a private draft bound to the saved attempt. The
+            // composer requires sync and an explicit preview before
+            // publishing. Offline it opens here, inside the cached Timer.
+            open: (attemptId) => {
+              if (ready.access.mode === "ONLINE" && navigator.onLine)
+                window.location.assign(
+                  "/compose/attempt/" + encodeURIComponent(attemptId),
+                );
+              else local.open({ kind: "attempt", id: attemptId });
+            },
+          }}
         />
       ) : (
         <main className="entry-main">

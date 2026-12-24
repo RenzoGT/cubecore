@@ -432,3 +432,18 @@ body:has(.training[data-focus]) { overflow: hidden; }
   text-align: center;
   pointer-events: none;
 }
+
+/* WEB4-INT: return to the social Home from the Timer toolbar. */
+.training-home-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  padding-inline: var(--space-8);
+  color: var(--link);
+  font-weight: 650;
+  text-decoration: none;
+}
+.training-home-link:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}

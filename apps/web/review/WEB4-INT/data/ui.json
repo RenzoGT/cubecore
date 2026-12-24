@@ -1,0 +1,85 @@
+{
+  "browser": "159.0.8154.112",
+  "checks": 512,
+  "routes": [
+    {
+      "route": "feed",
+      "atlas": "H01"
+    },
+    {
+      "route": "discovery",
+      "atlas": "H02"
+    },
+    {
+      "route": "post",
+      "atlas": "H15"
+    },
+    {
+      "route": "post-unavailable",
+      "atlas": "H26 N08"
+    },
+    {
+      "route": "saved",
+      "atlas": "H25"
+    },
+    {
+      "route": "edit",
+      "atlas": "H22"
+    },
+    {
+      "route": "profile-own",
+      "atlas": "P01"
+    },
+    {
+      "route": "profile-other",
+      "atlas": "P06"
+    },
+    {
+      "route": "requests",
+      "atlas": "P09"
+    },
+    {
+      "route": "drafts",
+      "atlas": "C19"
+    },
+    {
+      "route": "composer",
+      "atlas": "C01"
+    },
+    {
+      "route": "timer",
+      "atlas": "T01"
+    }
+  ],
+  "viewports": [
+    "320",
+    "390",
+    "430",
+    "landscape",
+    "desktop",
+    "320-text200",
+    "390-text200"
+  ],
+  "findings": [],
+  "pageErrors": [],
+  "interactions": {
+    "firstTabIsSkipLink": true,
+    "skipMovesToContent": true,
+    "keyboardStopsWithoutVisibleFocus": [],
+    "navigationReachedByKeyboard": true,
+    "keyboardNavigation": true,
+    "doubleTapReaction": "LIKE",
+    "secondDoubleTapReaction": "LIKE",
+    "rapid-no-preference": {
+      "lastTabSelected": true,
+      "runningAfterSettle": 0,
+      "pageErrors": 0
+    },
+    "rapid-reduce": {
+      "lastTabSelected": true,
+      "runningAfterSettle": 0,
+      "pageErrors": 0
+    },
+    "reducedMotionTransforms": 0
+  }
+}

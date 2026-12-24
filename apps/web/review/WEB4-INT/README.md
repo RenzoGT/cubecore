@@ -1,0 +1,458 @@
+# WEB4-INT · Social integration
+
+Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verified identity and connects them to the Timer. R1 answers the review at `e8cccbc`. R2 fixes the connection reset that the coordinator found on Windows, and its media correction was accepted. R3 fixes the Drafts finding that kept R2 on hold, and its connectivity correction was accepted. R4 fixes the account boundary that kept R3 on hold, and its retest kept the hold for the transitions it had not shown. R5 covers every client transition and fixes one more case. One synthetic state stays **unmet** and depends on the shared session contract, so R5 does not declare the P1 resolved. This record does not declare G2 complete.
+
+| Item                    | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Task                    | 01 WEB4-INT, packet at `d61eecf` (`planning/web4-refresh`, not merged)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Branch                  | `feat/social-integration`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Base                    | `e7d0f128c81821e735d6e89002507c0cc2cd8503`, tree `9afdfe8ae01f5c0d41dc4b07fb24f92b94956a94`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Reviewed heads          | `133fc9e`, [review](https://github.com/RenzoGT/cubecore/blob/e8cccbc116687114d69934173ff16259fb59dd26/docs/harness/reviews/web4-int-review.md). `85bc48b`, [R2 retest](https://github.com/RenzoGT/cubecore/blob/b06ed1fba74a184a091ca12dfffd03d5956289ac/docs/harness/reviews/web4-int-r2-retest.md). `eb11a17d6ca6281140e746372969ba6e5ef61a3b`, [R3 retest](https://github.com/RenzoGT/cubecore/blob/114c639ba2f84bbd2a278e1d36e8e1bb208df12e/docs/harness/reviews/web4-int-r3-retest.md). `3df9eea92fe9dbf2999305fd860ad9e9b1ad17b9`, [R4 retest](https://github.com/RenzoGT/cubecore/blob/0cce44eec62d8a41120c9c7c595fa613b5b93609/docs/harness/reviews/web4-int-r4-retest.md) |
+| Application code tested | `2017af3d753949dd1f269abe898d07df9f90db65`. Later commits change only tests and this folder                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Combination tested      | The same code with main `f0aca83259307758ca22a7bf52a93de529a10227`, merged without conflicts in a disposable copy, tree `d1ace325f277bd241e3f77933e97d7e23a119959`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Contracts               | be4-posts-1, be3-training-2, BE2 session contract, unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Accepted modules        | No change under `features/social/{data,feed,composer,community}`, `packages`, `services` or `docs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+## R5 · Every transition that can change the account
+
+**Open result first.** `drafts-unresolved-owner` is **unmet** on both trees. When the browser holds B's session, the device permission still belongs to A and every answer is lost, A's draft enters the page once (0 while the answer is pending, 1 after the loss, 0 required). The matrix reports it apart from the passes and exits with an error. It is synthetic local evidence and shows no product incident. See [the dependency](#the-dependency).
+
+### What can change the owner
+
+The API issues a session in three places only, `issueSession` in `services/api/internal/identity/login.go`. The client calls each from `features/web2/identity-flow.ts`, inside the origin's session lock and after `closeCurrentTrainingGate()` has stored a locked permission with a new generation. If that write fails, the request is not sent.
+
+| Entry                                                                            | Changes owner              | Permission and generation                                                                                                           | Scenario                                                    |
+| -------------------------------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Google sign-in of a known member, `/auth/login/exchange`                         | Yes                        | A to locked before the request, then B with a new generation                                                                        | `account-switch-sign-in`, `account-switch-unheld`           |
+| Password and email code, `/auth/login/verify`                                    | Yes, at the code           | Locked at the start. A may open again while the code is awaited, because A is still signed in. Locked again before the code is sent | `account-switch-sign-in`, `drafts-product-switch`           |
+| Signup, `/auth/signup/complete`                                                  | Yes, at the profile        | The same, locked again before the profile is sent                                                                                   | `account-switch-sign-in`                                    |
+| The former owner returns                                                         | Yes, B to A                | The same as any sign-in. A gets a new generation and must enable offline again                                                      | `account-switch-return`                                     |
+| Sign-out, online or offline                                                      | No, ends A                 | Locked before the request. A pending sign-out finishes before any other answer is used                                              | `account-switch-after-close`                                |
+| Offline permission or grant expires                                              | No, ends A                 | Locked, new generation                                                                                                              | `account-switch-after-close`                                |
+| Session refused or revoked by the server                                         | No, ends A                 | Locked when the refusal is seen. R5 adds the refusal of the second read                                                             | `account-switch-after-close`, `session-ended-between-reads` |
+| Renewal, `/auth/refresh`                                                         | No, same member and family | Unchanged                                                                                                                           | `account-switch-race`, `drafts-late-answers`                |
+| Reopening, restoring or reconnecting a page                                      | No                         | Checked again. Verified B replaces a permission of A                                                                                | All switch scenarios                                        |
+| Email verification in signup, resend, recovery, linking Google, enabling offline | No                         | Unchanged                                                                                                                           | Code reading only                                           |
+
+**Test only.** `replaceSession` and the direct cookie copies in `matrix.mjs` put a session in the browser without the sign-in flow. `drafts-access-fences`, `drafts-unresolved-owner` and `account-switch-during-upload` use such a state. No client entry read here produces it. That is an argument from the code and from the scenarios below, not proof that it cannot be reached.
+
+### What each switch shows
+
+A has a private draft and offline enabled, and A's Drafts are open in another tab. The positive control requires the observer to count A's caption there first. The observer runs from before the page's first script and counts every inserted node.
+
+| Moment                                               | Expected and observed                                                    |
+| ---------------------------------------------------- | ------------------------------------------------------------------------ |
+| Before                                               | A's draft visible, at least 1 insertion                                  |
+| At the request that issues B's session               | Device permission `none`. A's open list already closed by itself         |
+| After, connected                                     | The open tab changes to B's empty list. 0 insertions of A's draft        |
+| After, a new page with no name and every answer lost | 0 insertions                                                             |
+| After, cold offline start of the Timer at `#drafts`  | "Training locked", 0 insertions                                          |
+| Reconnected                                          | B's empty list. The new page made no publication, preview or upload call |
+
+This holds for Google, password with code and signup, and for B signing in after each of the four ways to end A's access.
+
+| Special case                                                         | Result                                                                                                                      |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| B's sign-in waits while A's tab renews                               | It runs after the renewal, permission `none`, 0 insertions                                                                  |
+| B's session is issued and its cookies stored, but the answer is lost | Permission `none`, 0 insertions in the open, new and cold pages                                                             |
+| B's sign-in closes the permission between A's two reads              | 0 insertions, although the second read still answers for A                                                                  |
+| Browser Back to A's address after the switch                         | A new load, 0 insertions                                                                                                    |
+| B's own private draft when A returns                                 | 0 insertions for A                                                                                                          |
+| A returns                                                            | Draft kept, 1 unsynced solve kept, keyboard Back to the Timer offline, cold start opens A's draft only, 0 publication calls |
+| Nothing held, 8 switches in a row                                    | A's list left the open tab 32 to 86 ms before the answer with B's session arrived                                           |
+
+The other scenarios hold the issuing request until the open tab has closed. The product does not wait for other tabs, so `account-switch-unheld` measures the real order. It is a measurement on one machine and not an acknowledgement between tabs. A tab that the system suspended can only close when it runs again.
+
+### The fix
+
+The social shell reads the viewer twice in each check. If the server ended the session after the first read, the refusal of the second was dropped. The open list stayed until a later check, at most a minute away, and the permission still opened it offline.
+
+`scope.ts` now treats that refusal as the Timer treats a refused session: it closes the scope and locks the permission, unless a newer sign-in already replaced it. A lost connection or a service error still proves nothing and changes nothing. The draft stays and opens when A signs in again.
+
+| After the refusal                        | R4, [before](data/r5-before.json) | R5     |
+| ---------------------------------------- | --------------------------------- | ------ |
+| A's open list                            | Still shown after 3 s             | Closed |
+| Device permission                        | A                                 | None   |
+| Connection lost, open tab and cold Timer | 1 insertion each                  | 0      |
+
+### The dependency
+
+- **State.** B's cookies, A's unlocked permission, no name from the page request and no answer at all. The device sees exactly what it sees when A comes back offline.
+- **Expected.** 0 insertions, with A's own cold offline start still working.
+- **Why it is not fixed here.** Closing Drafts whenever nobody is named would remove the offline recovery that R3 and R4 were accepted for, is a product decision, and would leave the cached Timer open. A longer wait proves nothing about identity.
+- **What is needed from the contract owner.** Either the rule that every session issued in or adopted by this browser first locks the device permission under the same session lock, with the complete list of supported entries, or another boundary that the device can read offline. The client entries above already follow the first form. The [BE2-OWNER proposal](https://github.com/RenzoGT/cubecore/blob/507cfa1f9d80be25c753abe4947d37f3184f53a5/docs/harness/proposals/offline-owner/README.md) prefers it. It is under review and was not assumed.
+- **Known risk.** A provider callback that sets cookies in a redirect would skip `identity-flow.ts`. The trial at `spike/google-apple` has that shape (`GET /auth/federated/finish`). It must lock the permission first or stay disabled.
+
+### Checks
+
+| Check                                                                         | Head, `2017af3`                   | With main `f0aca83`               |
+| ----------------------------------------------------------------------------- | --------------------------------- | --------------------------------- |
+| `matrix.mjs`, production build with be3-training-2, real Go and PostgreSQL 17 | 22 passed, 1 unmet, no page error | 22 passed, 1 unmet, no page error |
+| `account-switch-unheld`, added after that run                                 | Passed                            | Passed                            |
+| `ui.mjs`                                                                      | 512 checks, no finding            | 512 checks, no finding            |
+| `pnpm install --frozen-lockfile`, `check:specs`, `test:harness`, `verify`     | exit 0                            | exit 0                            |
+| `media-proxy.test.mjs`                                                        | 18 of 18                          | 18 of 18                          |
+| Timer: `test:training`, Timer browser, motion                                 | 59, 7, 23 passed                  | 59, 7, 23 passed                  |
+| Sign-in and session: BE2, WEB1, WEB2, WEB2-UI                                 | 2, 6, 11, 9 passed                | 2, 6, 12, 9 passed                |
+| `login-preferences.test.mjs`, only in main                                    | Not in this branch                | 33 passed                         |
+| Integration units, post drafts                                                | 9, 5 passed                       | 9, 5 passed                       |
+
+**Initial failures, kept apart from the results above.** All happened while writing the scenarios, and the full runs in the table were not repeated.
+
+- `session-ended-between-reads` failed on the R4 code because of the application. That is the defect fixed here.
+- Its next run closed everything but could not reopen A's draft, because the test put back the cookies it had just revoked. A now signs in.
+- `account-switch-sign-in` reused A's session, which B's sign-in had revoked. Each case now creates its own A.
+- `account-switch-after-close` waited for the wrong locked message in the cold Timer. Before that change the check did not require the Timer to load.
+
+`skew-probe.mjs` was not repeated, because no media code changed. The skew result is the one from R4. Feed, composer, community and DATA browser suites were not repeated either.
+
+**Limits.** Chromium on Linux with a synthetic provider and synthetic mail. Back was a new load because `/drafts` and `/training` send `no-store`, which keeps Chromium from restoring them. Safari, Firefox, suspended tabs, phones, an old cached Timer version and a real provider redirect were not tested. The P3 for unknown media addresses, the settings panel, DATA, PR #58 and G2 stay separate, as listed in [Pending by owner](#pending-by-owner).
+
+Rollback: revert `2017af3`. Drafts keep their data. The refused second read is then dropped again, and the new scenarios leave with it.
+
+## R4 · Another member's drafts while identity is unsettled
+
+In a synthetic control the browser already held B's session while the device permission still belonged to A. Losing the connection before the first viewer answer opened A's draft list. The product's own sign-in closes the previous permission first, so it does not reach this state.
+
+**Cause.** Offline, `useSocialScope` took the owner from the device permission alone. That permission names the last member this device verified, not the member of the current session. The browser cannot read its session cookies, so the page had nothing to compare it with. R3 made this visible because it no longer waited for the held answer.
+
+**Fix.** Two facts now have to agree before local content opens:
+
+- The social layout asks the API who the page's session belongs to, with the unchanged `Me` query, and passes only the member ID to that same browser. The read sends the access cookie alone, never renews, logs nothing and gives up after 1.5 s. If the API cannot say, the page opens without a name.
+- Until an online check has moved the device permission to the member who answered, that permission opens content only for the named member. For anyone else the page shows "Could not verify access" and no draft component is mounted. Reconnecting opens the right account without a click.
+- If nobody was named, for example because the access cookie expired, an answer still on its way is awaited before anything opens.
+- If the second viewer read names another member than the first, the open list closes, even when that check had already been replaced.
+
+A's data is not touched. Nothing is cleared, delayed by a timer or hidden with CSS. The Timer, the API and the shared contracts are unchanged.
+
+| Case                                                                   | R3                                                                                  | R4                                              |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------- |
+| B's session, A's permission, first answer held, offline, then answered | A's caption entered the page                                                        | 0 insertions                                    |
+| The same, answer lost                                                  | A's caption entered the page, and B's list did not open within 10 s of reconnecting | 0 insertions, B's empty list opens              |
+| The same, second answer held, then answered or lost                    | 0 insertions                                                                        | 0 insertions                                    |
+| Session changes hands between the two reads                            | Not measured                                                                        | A's list closes when the late answer arrives    |
+| B with an expired access cookie, renewal pending                       | Not measured                                                                        | 0 insertions while pending. See the limit below |
+| A authorized, the same observer (positive control)                     | 1 insertion                                                                         | 1 insertion                                     |
+| A returns                                                              | Draft intact                                                                        | Draft intact, also after a cold offline start   |
+| Product sign-in from A to B and back, `drafts-product-switch`          | 0 insertions, draft intact for A                                                    | The same                                        |
+
+**How it is observed.** `watchText` installs a `MutationObserver` before the page's first script and counts every inserted node that contains the synthetic caption, from before mounting until B's list has settled after reconnecting. A node that is removed at once still counts. Only counts and states are recorded. The previous version of `drafts-access-fences` waited for A's caption to appear in B's page and then checked that it left, so it passed on the defect. The new assertion was run first on the R3 code and failed there: [r4-before.json](data/r4-before.json).
+
+One R3 expectation changed. In `drafts-late-answers`, an offline page whose renewal is pending no longer opens the list before the renewal ends. It opens right after, without a click. All other expectations are the same.
+
+| Check                                                                         | Head, `94b30dc`                               | With main `f0aca83`     |
+| ----------------------------------------------------------------------------- | --------------------------------------------- | ----------------------- |
+| `matrix.mjs`, production build with be3-training-2, real Go and PostgreSQL 17 | 17 of 17, no page error                       | 17 of 17, no page error |
+| `ui.mjs`, 12 routes and four offline screens                                  | 512 checks, no finding                        | 512 checks, no finding  |
+| `skew-probe.mjs`, media through the proxy                                     | Range 206 and expiry 404 at all three offsets | The same                |
+| `pnpm install --frozen-lockfile`, `check:specs`, `test:harness`, `verify`     | exit 0                                        | exit 0                  |
+| `media-proxy.test.mjs`, with two new tests for the session read               | 18 of 18                                      | 18 of 18                |
+| Timer: `test:training`, Timer browser, motion                                 | 59, 7, 23 passed                              | 59, 7, 23 passed        |
+| Sign-in and session: BE2, WEB1, WEB2, WEB2-UI                                 | 2, 6, 11, 9 passed                            | 2, 6, 12, 9 passed      |
+| `login-preferences.test.mjs`, only in main                                    | Not in this branch                            | 33 passed               |
+| Integration units, post drafts                                                | 9, 5 passed                                   | 9, 5 passed             |
+
+No test was skipped or retried. While writing them, two of the new checks failed because of the test and not the application: one waited for B's list without recording the R3 state first, and one replayed A's cookies for an answer meant for B. Feed, composer, community and DATA browser suites were not repeated, because they do not load the changed files. The two new tests check that the session read is one fixed query, carries only the access cookie, leaves no secret in the page or the logs, and that the page still opens when the API is closed, silent, broken, expired or unavailable. That read adds one local API call to each full page load of a social route.
+
+Everything ran on Linux with Chromium. Commands are in [Try it](#try-it-on-a-loopback-machine). Add scenario names at the end of the `matrix.mjs` command to run only those.
+
+**Limit: what this layer cannot know.** If B's access cookie has expired, or the API could not answer the page request, and the browser then loses every answer as well, the page has no sign of B. That state is identical to A returning offline, so A's list opens until the next answer. The matrix records it as `unnamedAfterLoss` without requiring it. The same holds for a cold offline start of the Timer, which trusts the last verified member by design, and for a tab that was already open for A when its cookies are replaced outside the product. The product's sign-in reaches none of these, because it closes the permission before it starts.
+
+The smallest change that would close it belongs to the BE2 contract owner: an opaque account marker that the page can read, set and cleared together with the session cookies. The device would compare it with its own permission before opening anything offline. It was not added here.
+
+Rollback: revert `94b30dc`. Drafts keep their data, and the R3 behavior in the table returns.
+
+## R3 · Drafts when the connection drops during the access check
+
+An enrolled member opened `/drafts` and lost the connection while access was still being checked. The screen said "Could not verify access" and offered only "Try again", although the local permission, the list and the cached Timer were all available.
+
+**Cause.** `useSocialScope` runs one check at a time. The `offline` event joined the online check in progress instead of starting another. When that check failed there was no open session to keep, so it showed the error, and nothing looked at the new connection state until a click or the next minute.
+
+**Fix.** In `scope.ts`, a connection change now starts a new check that replaces the one in progress.
+
+- The answer of a replaced check is ignored, whether it succeeds or fails. It cannot open an online session in an offline tab or show the error screen.
+- The offline check does not wait for the held request. The list opens while that request is still pending.
+- Online checks take turns. A replaced check that is still waiting ends without a request, so repeated changes leave one check for the last state.
+- The replaced check is not aborted. It may be renewing the session, and BE2 signs the member out when a renewal answer is lost.
+- Account, generation, expiry and sign-out fences are the same. Only connection events start a replacement, so there is no retry loop.
+
+![Before: error screen without Back. After: the draft list and Back](screens/drafts-connection.webp)
+
+The regressions run in `matrix.mjs` on the real API. `drafts-lost-connection` was written and failed before the fix. The other two were added with it and then run against the old code. Each holds a chosen viewer request that the API has already answered, waits for the page's own `offline` event and then finishes the request as the case needs.
+
+| Scenario                 | Covers                                                                                                                                                                                                                                | `85bc48b` code                       | R3     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------ |
+| `drafts-lost-connection` | The reported sequence: first viewer request done, second held, offline, disconnect error. Drafts and Back open without a click, the error screen never appears and Back opens the cached Timer                                        | Fails with "Could not verify access" | Passes |
+| `drafts-late-answers`    | Either request answered late, eight and nine connection changes in a row, reconnection without an answer, renewal in progress. Counts viewer requests, looks for duplicated drafts and for any preview, upload or publication request | Fails at the first case              | Passes |
+| `drafts-access-fences`   | Member without offline training, account B behind A's late answer, permission expired before the drop and with the list open, sign-out in another tab. Drafts stay closed, also after reconnecting                                    | Fails at the first case              | Passes |
+| `drafts-back`            | Unchanged. It disconnects right after opening `/drafts`, which is where the retest saw the timeout                                                                                                                                    | Depends on timing                    | Passes |
+
+The `85bc48b` column was run with that version of `scope.ts`: the first row on the old head itself, and all three rows on the combination with main.
+
+| Check                                                  | Head, `34fa24e`                               | With main `f0aca83`                    |
+| ------------------------------------------------------ | --------------------------------------------- | -------------------------------------- |
+| `matrix.mjs`, production build, real Go and PostgreSQL | 16 of 16, no page error                       | 16 of 16, no page error                |
+| `ui.mjs`, 12 routes and four offline screens           | 512 checks, no finding                        | 512 checks, no finding                 |
+| `pnpm check:specs`, `pnpm test:harness`, `pnpm verify` | exit 0                                        | exit 0                                 |
+| `media-proxy.test.mjs`                                 | 16 of 16                                      | 16 of 16                               |
+| `skew-probe.mjs`, media through the proxy              | Range 206 and expiry 404 at all three offsets | Not run. Main does not touch the proxy |
+| Timer: `test:training`, Timer browser, motion          | 59, 7, 23 passed                              | 59, 7, 23 passed                       |
+| Sign-in: BE2, WEB1, WEB2, WEB2-UI                      | 2, 6, 11, 9 passed                            | 2, 6, 12, 9 passed                     |
+| `login-preferences.test.mjs`, only in main             | Not in this branch                            | 33 passed                              |
+| Integration units, post drafts                         | 9, 5 passed                                   | 9, 5 passed                            |
+
+No test was skipped and there are no retries. Feed, composer, community and DATA browser suites were not repeated, because they do not load the changed file.
+
+Limits: Chromium only, with the browser's offline emulation. In a real network change the request can fail just before the browser reports it. The error screen may then show for a moment until the event starts the new check. The Timer has its own access check, which already falls back to the local permission when a request fails, and it was not changed. A tab that signs out while another tab holds a pending request still waits for that request, for up to 12 s, as before.
+
+Rollback: revert `34fa24e`. Drafts keep their data. The error screen returns when the connection drops during the check, and "Try again" opens the list.
+
+## R2 · Reset after a refused upload
+
+On Windows the coordinator saw `media-proxy.test.mjs` fail 12/13 at `3ba56a5`: `GET /media/upload` ended in `read ECONNRESET` after about 5.9 s.
+
+**Cause: the production route.** When the API answered or failed before reading a whole upload, the route stopped reading too. The rest of the body stayed on the browser's connection, which Next had already offered for reuse. A trace of the server showed the socket paused with 64 KB buffered and the request never completed. The next request on that connection was never parsed and was reset when the keep-alive time ended, at 6 s. The rejected GET was only the next in line, and it never reached the API.
+
+| Question                           | Answer                                                                                                                                                                             |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Method test alone                  | Passes on `3ba56a5`. The route answers 405 on a fresh connection                                                                                                                   |
+| Same test after the 32 MiB refusal | Depends on reuse. Node reuses a connection only when the client had already sent the whole body, and that depends on the platform's socket buffers. This is why Linux passed 13/13 |
+| One connection pinned, on Linux    | Fails on `3ba56a5` for 413, for a dropped connection and for a closed API: two resets and one reply delayed by 6 s                                                                 |
+| Test transport                     | Not the cause. The shared agent exposed the defect and is still used                                                                                                               |
+
+**Fix.** `api-proxy.ts` reads and discards the rest of the body after an early answer or a failure. The status, `no-store` and the silent diagnostics do not change.
+
+**Tests.** Three regressions pin one connection per agent, send 1 and 32 MiB, and require the next request on it to answer 405 in under 3 s with nothing forwarded. The method test now asserts the exact status of eight rejections, each on a fresh connection and on the shared one, instead of "300 or above". The connection regressions are what detects this defect. The method test alone does not, because the shared connection may already be closed when it runs. A reset fails any of them. There are no retries or skipped tests.
+
+| Run at `ff6986f`                                                                     | Platform                         | Result                                                                    |
+| ------------------------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------------- |
+| `media-proxy.test.mjs`, three complete runs                                          | Linux x64                        | 16 of 16, three times, 7.0 s each                                         |
+| The same file against the route of `3ba56a5`                                         | Linux x64                        | 13 of 16. The three new regressions fail                                  |
+| `pnpm check:specs`, `pnpm test:harness`, `pnpm verify`                               | Linux x64                        | exit 0                                                                    |
+| `matrix.mjs`, real Go and PostgreSQL, SOCIAL-01 included                             | Linux x64                        | 13 of 13                                                                  |
+| `skew-probe.mjs`, media through the proxy                                            | Linux x64                        | Grants, Range 206 and expiry 404 at all three offsets                     |
+| `media-proxy.test.mjs`, three complete runs                                          | Windows 10 (19045), Node 24.13.0 | 16 of 16, three times, 8.2 s each, none skipped                           |
+| Integration units, `check:specs`, `test:harness`, `verify` without cache             | same                             | 9 of 9, exit 0                                                            |
+| Suite of `3ba56a5` at `3ba56a5`: complete, method test alone, after the large upload | same                             | 12 of 13, passes, fails. Both failures are `read ECONNRESET` after 5.85 s |
+| New suite against the route of `3ba56a5`                                             | same                             | 13 of 16. The three new regressions reset after 6.0 to 6.2 s              |
+
+Limits: the discard ends with the upload or with Node's own five minute limit for receiving a request. Next reads request bodies without back pressure, so a slow API can leave up to one upload in memory. Windows ran on one machine with the synthetic API, without the acceptance matrix. No browser was used to provoke the refusal; the connection behavior was measured with Node's HTTP client.
+
+Rollback: revert `ff6986f`. Uploads that succeed do not change. A refused upload can again delay or reset the next request on its connection.
+
+## R1 · Review findings
+
+| Finding                                     | Result                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| P1, media capability in proxy diagnostics   | **Fixed.** Reproduced on `133fc9e` with synthetic sentinels: on both routes, a refused, dropped or malformed upstream reply printed the complete URL to stderr. Route handlers now replace those two rewrites. A failure logs `media proxy upload 502 ECONNREFUSED` and nothing else, and answers an empty 502 with `no-store` |
+| P1, offline Timer cannot open Share         | **Fixed.** Share opens a private draft inside the cached Timer. See SOCIAL-01 below                                                                                                                                                                                                                                            |
+| P2, profile link loses its destination      | **Fixed.** Canonical profiles and posts return after sign-in. Ten other destinations are refused                                                                                                                                                                                                                               |
+| P2, `/server-clock` without `Cache-Control` | **Fixed.** `no-store` on success and failure. The `Date` is taken from the API on every request and an aged reply is refused                                                                                                                                                                                                   |
+| P3, Drafts has no Back                      | **Fixed.** Labelled button, reachable by keyboard. On a direct entry it leads to Home, or to the Timer when offline                                                                                                                                                                                                            |
+| P2, DATA serialization and progress         | Not changed. See [Pending by owner](#pending-by-owner)                                                                                                                                                                                                                                                                         |
+
+[media-proxy.json](data/media-proxy.json) lists the same tests before and after. The capability also stays out of `next dev` request logs. Limits kept as in the rewrite: 30 s without traffic on the connection ends the exchange. Only the needed headers cross, and cookies never do. A 32 MiB upload was compared byte for byte.
+
+### SOCIAL-01
+
+`social-01-offline-draft` starts with the Timer enrolled, a cold offline start and no earlier draft:
+
+1. Solve and save. The scenario fails when Share is missing. It fails that way on `133fc9e`.
+2. Share, write a caption and close. The solve stays in the Timer.
+3. Close every tab and start again offline. The draft opens from Drafts and from its own address.
+4. Reconnect with the draft open. It stays open and private, no preview, upload or publication request is sent, and the follower sees nothing.
+5. Another member on the same device sees no draft online or offline, and the direct addresses of the draft and of the attempt show nothing.
+6. The author syncs, reviews and publishes explicitly. The second account sees exactly one post.
+
+`social-01-access-changes` covers a page that was already open when the connection dropped. Grant expiry (device clock moved eight days) and sign-out in another offline tab both close the open draft and keep it closed after a cold start.
+
+![Offline solve, private draft, cold start, reconnection, follower and closed access](screens/social-01.webp)
+
+The service worker answers only `/training`, so the views live in its fragment: `#attempt/:id`, `#draft/:id`, `#edit/:id` and `#drafts`. They hold no server client and cannot publish. After a reconnection, Continue opens the same draft at `/compose/draft/:id`. Offline, Drafts replaces the Home link in the Timer toolbar. A video chosen offline is not stored, as in the accepted composer, and has to be chosen again. The offline shell grew from 284 KB to 338 KB of script and from 34 KB to 41 KB of styles, before compression.
+
+## What was built
+
+- `app/(social)` mounts one persistent shell for `/feed`, `/feed/discovery`, `/saved`, `/requests`, `/drafts`, `/compose`, `/compose/draft/:id`, `/compose/attempt/:id`, `/post/:id`, `/post/:id/edit` and `/profile/:handle`.
+- `features/social/integration` holds the account scope, typed adapters without casts, the change bus, the server clock, strict route parsing, localized shell copy and the slots between modules. There is no second sign-in, global viewer cache or sample data.
+- On session loss, the scope emits the session event, aborts requests, closes the bus, disposes interactions and then the clock, all in the same call and before React receives new props.
+- `/media/upload`, `/media/view` and `/server-clock` are route handlers that call the API origin fixed at build time. No other media path is served. Social routes send `private, no-store` and `no-referrer`. Without a BE2 session cookie they redirect to sign-in. Only a canonical post or profile is kept as the return destination.
+- The Timer offers Share after a save, and still does after a penalty edit. It is hidden during inspection and solving and for a deleted attempt. Offline it opens a local draft. Nothing is added to the recording path.
+
+## Try it on a loopback machine
+
+Requires Docker, Go 1.27.5, Node 24 and pnpm 9.11.0. Everything is synthetic and disposable. In `services/api`:
+
+```sh
+docker compose -p cubecore-int -f compose.yaml up -d
+export CUBECORE_API_TEST_DATABASE_URL='postgres://cubecore_api:cubecore_api@127.0.0.1:5433/postgres?sslmode=disable'
+export CUBECORE_API_REQUIRE_DB_TESTS=1
+export CUBECORE_API_LOCAL_SERVER=127.0.0.1:3002
+export CUBECORE_API_LOCAL_CONTROL=127.0.0.1:3012
+export CUBECORE_API_LOCAL_ORIGIN=http://localhost:3000
+go test -count=1 -timeout 0 -run '^TestLocalIntegrationServer$' -v ./internal/app
+```
+
+In a second terminal, from the repository root:
+
+```sh
+pnpm install --frozen-lockfile
+NEXT_PUBLIC_CUBECORE_TRAINING_CONTRACT=be3-training-2 pnpm --filter web build
+pnpm --filter web exec next start --hostname localhost --port 3000
+```
+
+In a third terminal, `$tools` is an empty directory outside the repository:
+
+```sh
+npm install --prefix "$tools" --no-package-lock esbuild@0.25.12 axe-core@4.11.1 playwright@1.63.0 pg@8.16.3
+I=apps/web/tests/social/integration
+S="http://localhost:3000/ http://127.0.0.1:3002/ http://127.0.0.1:3012/"
+node $I/walkthrough.mjs http://localhost:3000/ http://127.0.0.1:3012/ "$out" pt-BR "$tools"
+# With the Go server stopped: its port is used by a synthetic peer.
+node --test $I/media-proxy.test.mjs
+node --experimental-strip-types $I/matrix.mjs $S "$out/matrix"
+node --experimental-strip-types $I/ui.mjs $S "$tools" "$out/ui"
+node --experimental-strip-types $I/r3-probe.mjs $S "$out/r3.json" 0 150
+node --experimental-strip-types $I/followers-probe.mjs $S "$out/followers.json"
+node --experimental-strip-types $I/skew-probe.mjs $S "$out/skew.json" 120000 -120000 0
+```
+
+`matrix.mjs` exits with 1 while a scenario is unmet. `matrix.mjs` and the probes find Playwright from the working directory or `NODE_PATH`. Set `NODE_PATH="$tools/node_modules"` when it is not installed globally. BE2 limits sign-ins per source address for 15 minutes, so restart the Go server between long runs. It creates a new database each time. PowerShell sets the variables with `$env:NAME = 'value'`. The Windows path was not exercised here.
+
+## Real services: acceptance matrix
+
+Production Next build, BE4 local integration server and PostgreSQL 17.12, up to three accounts per scenario. Synthetic identity and the shipped `blue.mp4`. Raw result at `2017af3` in [matrix.json](data/matrix.json): 23 passed and `drafts-unresolved-owner` unmet, with no page error. The last entry, `account-switch-unheld`, was added and run after the others.
+
+| Scenario                                                                                         | Criteria               | Observed                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `social-01-offline-draft`                                                                        | SOCIAL-01, 02          | See [SOCIAL-01](#social-01)                                                                                                                                                                                                                                    |
+| `social-01-access-changes`                                                                       | SOCIAL-01              | See [SOCIAL-01](#social-01)                                                                                                                                                                                                                                    |
+| `lost-ack-publication`                                                                           | SOCIAL-02/03           | The committed response was dropped. Check publication reused the same key and left one post                                                                                                                                                                    |
+| `social-03-projections`                                                                          | SOCIAL-02/03           | Timer +2 with video, manual DNF alone and video alone. Unselected fields are absent and there is no WCA label. A second device received both attempts and deleted one. The published snapshot stayed                                                           |
+| `social-04-interactions`                                                                         | SOCIAL-04              | Reaction set and cleared, comment and one reply, private save refreshed in another tab and removed from Saved                                                                                                                                                  |
+| `social-05-follower-removal`                                                                     | SOCIAL-05, PROFILE     | Acknowledgement delayed 2.5 s. The deep link, Saved, feed and new grants close for the removed follower. A third account never sees the post. The earlier grant returned 206 before its deadline and 404 after                                                 |
+| `block-across-accounts`                                                                          | SOCIAL-05              | Delayed acknowledgement, and feed and profile close on the other side                                                                                                                                                                                          |
+| `delayed-edit`                                                                                   | SOCIAL-03              | Edit acknowledged after 3 s. Both accounts see revision 2                                                                                                                                                                                                      |
+| `deletion-and-stale-pages`                                                                       | SOCIAL-05              | A double click sent one delete. Comments, reactions and an old feed cursor return nothing after removal                                                                                                                                                        |
+| `account-switch-during-upload`                                                                   | UI, PROFILE            | Upload held while another account signed in. The first tab closed the composer, the second account saw no draft and the first account recovered its own                                                                                                        |
+| `shared-link-sign-in`                                                                            | PROFILE-06             | Access to a shared and a restricted post is decided for the new member                                                                                                                                                                                         |
+| `sign-in-destinations`                                                                           | PROFILE-06             | The production sign-in component with a synthetic provider and the real API. A profile and a post return after another member signs in. External, protocol-relative, encoded, script and non-canonical destinations end at the Timer or never leave the origin |
+| `drafts-back`                                                                                    | UI                     | Back by keyboard on direct entry, after navigation and offline                                                                                                                                                                                                 |
+| `drafts-lost-connection`, `drafts-late-answers`, `drafts-access-fences`, `drafts-product-switch` | SOCIAL-01, UI, PROFILE | See [R4](#r4--another-members-drafts-while-identity-is-unsettled) and [R3](#r3--drafts-when-the-connection-drops-during-the-access-check)                                                                                                                      |
+| `account-switch-*`, `session-ended-between-reads`, `drafts-unresolved-owner`                     | AUTH-08, SOCIAL-01     | See [R5](#r5--every-transition-that-can-change-the-account)                                                                                                                                                                                                    |
+
+A grant already issued keeps working until its deadline of at most 60 s. That is the accepted BE4 behavior.
+
+### DATA review f3c3834
+
+| Point                         | Result                                                                                                                                                                                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R3, cold feed with 20 posters | 20 grants, 24 `me` calls, never more than one GraphQL request in flight. No added latency: 20th poster at 0.7 s. With 150 ms per request: 8.1 s, median lock wait 2.7 s, maximum 6.1 s. [Data](data/r3-serialization.json)                              |
+| Server-relative deadline      | With the device at +120 s, −120 s and 0: fresh grants opened, upload, preview and publication worked, and old grants returned 404. Buffered playback was cut between 0.4 and 0.7 s before the deadline, read every 250 ms. [Data](data/clock-skew.json) |
+| Followers past 20             | 22 accepted members over two pages, two pending requesters never listed, 21 after a removal. [Data](data/followers-past-20.json)                                                                                                                        |
+| Transfer progress             | The real client reports only 0 and the total. Intermediate percentages exist only in fixtures                                                                                                                                                           |
+
+**R3 trade-off, not changed.** Each call takes the cross-tab identity lock and confirms the account first. That guarantees a renewal cannot race and a response cannot reach another account, but it makes the feed wait on slow networks. Two options for the DATA owner: request posters in a batch, or reuse one identity check for reads issued in the same short window. Both need a review of account isolation.
+
+## Fixtures and existing suites
+
+| Command                                                                                                                   | Result                          |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `pnpm install --frozen-lockfile`                                                                                          | exit 0                          |
+| `pnpm verify`                                                                                                             | exit 0                          |
+| `pnpm --filter web test:training`                                                                                         | 59 passed                       |
+| `node --test docs/harness/training-v1/contract.test.mjs`                                                                  | 4 passed                        |
+| Unit: integration 9, media proxy 16, DATA 14, feed 16, media scope 5, community 14, data binding 6, motion 10             | all passed                      |
+| Browser: feed 37, composer 18, community 54, post drafts 5, DATA 1, motion 23, Timer 7, BE2 2, WEB1 6, WEB2 11, WEB2-UI 9 | all passed                      |
+| `tests/social/data/local.test.mjs`, real Go and expiring media, on base and on the branch                                 | 2 passed on each                |
+| `tests/training/be3-local.test.mjs`, real Go, on base and on the branch                                                   | **fails on both**, see findings |
+
+The runs at `94b30dc` are listed in [R4](#r4--another-members-drafts-while-identity-is-unsettled) and those at `34fa24e` in [R3](#r3--drafts-when-the-connection-drops-during-the-access-check). At `ff6986f`, `verify`, media proxy, the acceptance matrix and the clock probe ran again. That commit changes only the media route and its test, so the suites below were not repeated. `verify`, training, media proxy, integration, Timer browser, BE2, motion, WEB1 and WEB2 ran at `c7153a6`. Feed, composer, community, post drafts, DATA browser and WEB2-UI ran at `6479037`. The commit between them moves markup in `training-app.tsx`, which those harnesses do not load. The probes and both live tests also ran at `6479037`. The interface matrix ran at `c7153a6`. Unit suites ran at `c7153a6`. BE2 needs a build with the default contract, which is what `pnpm verify` leaves behind.
+
+WEB1 now expects `/login?returnTo=/profile/lu` for that one route. This is the deliberate change for PROFILE-06; every other expectation is the same.
+
+Three defects were found and fixed here: a signed-out visitor received the social shell instead of the redirect (caught by the unmodified WEB1 test), the comment field covered the bottom navigation, and the follow button overflowed the post header at 320 px with 200% text.
+
+## Interface
+
+[ui.json](data/ui.json): 12 routes and four offline screens, PT-BR and English, light and dark, 320, 390 and 430 px, landscape, desktop, and 200% text at 320 and 390 px. 512 checks found no overflow, clipped control, covered navigation or axe violation. Keyboard order, the skip link and visible focus passed. Double tap likes once and never unlikes. Twelve quick navigation switches and eight tab switches settled on the last choice in normal and reduced motion, with no animation left running. Clips: [normal](rapid-navigation-no-preference.webm), [reduced](rapid-navigation-reduce.webm).
+
+| Sheet                                                                                                                                                        | Content                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| [publish-flow](screens/publish-flow.webp)                                                                                                                    | Timer, private draft, preview, author, second account          |
+| [routes A](screens/routes-a-pt-BR-light.webp) · [dark](screens/routes-a-pt-BR-dark.webp) · [English](screens/routes-a-en-light.webp)                         | Following, For you, post, own profile, other profile, requests |
+| [routes B](screens/routes-b-pt-BR-light.webp) · [dark](screens/routes-b-pt-BR-dark.webp) · [English](screens/routes-b-en-light.webp)                         | Saved, drafts, composer, edit, Timer, unavailable post         |
+| [offline](screens/offline-pt-BR-light.webp) · [dark](screens/offline-pt-BR-dark.webp) · [English](screens/offline-en-light.webp)                             | Timer, draft, drafts, after reconnection                       |
+| [text 200%](screens/text-200.webp) · [landscape](screens/landscape.webp) · [desktop](screens/desktop.webp)                                                   | Main routes                                                    |
+| [publication](screens/publication-states.webp) · [access](screens/access-removal.webp) · [account switch and return](screens/account-switch-and-return.webp) | States from the acceptance matrix                              |
+
+Safe areas use `env(safe-area-inset-*)` in the shell and modules. They were not seen on a notched device.
+
+### Atlas mapping
+
+| Path                                                       | Atlas                             |
+| ---------------------------------------------------------- | --------------------------------- |
+| Timer, result and Share                                    | T01, T16 → C11                    |
+| Composer, preview, unconfirmed, changed preview, drafts    | C01, C13, C15, C16, C19           |
+| Following, For you, post, edit, delete, Saved, unavailable | H01, H02, H15, H22, H23, H25, H26 |
+| Loading and refresh                                        | N02, H03, H04, H06                |
+| Own profile, other profile, requests, followers, removal   | P01, P06, P09, P10, P12           |
+| Session ended, offline, unavailable page                   | N04, N05, N08                     |
+
+Differences from the Atlas, recorded and not invented around:
+
+- Navigation shows Home, Timer and Profile. Explore and Learn have no accepted route yet.
+- Notifications are absent and the inbox icon is inactive.
+- Reactions are Like, Love, Fire and Clap, from the contract. H14 shows five others.
+- Profile posts, solves, WCA results and training statistics say that they are not available.
+- Video stays at 32 MiB. The 500 MB target is not implemented.
+- The feed tab does not change the address when switched by hand.
+- Timer to composer is a page load, because the Timer has its own offline shell. The shared card has no transition across it.
+
+## Pending by owner
+
+None of these branches or contracts was changed.
+
+### DATA
+
+- **Serialization (R3).** Every call takes the cross-tab identity lock and confirms the account first, so the feed never has more than one GraphQL request in flight. Twenty posters take 8.1 s with 150 ms per request. See the trade-off above.
+- **Upload progress.** The client reports only 0 and the total.
+
+### Shared settings on social screens
+
+[PR #54](https://github.com/RenzoGT/cubecore/pull/54) is in main since `dfc5d4c`. Mounting its panel on social routes is separate integration work and is not part of this patch:
+
+- No social route mounts `SettingsPanel`. A pending choice is stored only when `/training` opens.
+- The social layout passes only `locale`. It must pass locale and theme, and a language change must not change the scope key or remount open drafts.
+
+### Unknown media addresses
+
+An address under `/media/` that is not one of the two proxy routes redirects to `/login`. The page body repeats the query that the caller sent. The headers, the destination and the logs do not contain it, and no media service is called. The [R2 retest](https://github.com/RenzoGT/cubecore/blob/b06ed1fba74a184a091ca12dfffd03d5956289ac/docs/harness/reviews/web4-int-r2-retest.md) rates it P3 and suggests an empty 404 with `no-store`. Not changed here.
+
+### PR #58, local preview
+
+At `9e43d394e80a921080e939d149536783d495cfeb`. Its gateway (`tools/local-preview/preview.mjs:254`) admits GET, HEAD and POST. `PUT /media/upload` never reaches this application, so a video cannot be sent in that preview. The launcher needs its own retest with this branch.
+
+### be3-local, training
+
+`tests/training/be3-local.test.mjs:355` waits for "Sync complete" while a conflict is still kept. It fails at the same line on the base and on this code. The likely cause is the WEB-MOTION rule that reports a kept conflict as such, so the expectation looks stale. The test was not changed. The Windows cookie loss that the reviewer saw at line 271 was not reproduced on Linux.
+
+### Other modules
+
+- **Composer.** The heading shows a focus ring on opening. Rows in Drafts are centered instead of aligned left.
+- **WEB-MOTION.** The feed's sliding pages and expandable video own their markup, so the shared primitives for those two were not connected.
+
+## Not tested
+
+G2 stays pending on these limits, on the items above and on the lesson-to-practice and WCA work.
+
+- Physical phones, Safari, Firefox and screen readers. Touch, sizes and reduced motion were emulated in Chromium.
+- Live identity providers, object storage and real network conditions. Latency was emulated.
+- Social routes other than drafts offline. They have no offline shell.
+- The deployed sign-in page with a real provider. It has none yet, so the return was tested with a synthetic one.
+- The acceptance and interface matrices on Windows. Only the suites in [R2](#r2--reset-after-a-refused-upload) ran there.
+
+Versions: Node 24.24.0, pnpm 9.11.0, Go 1.27.5, PostgreSQL 17.12 (`postgres:17-alpine`), Playwright 1.63.0 with Chromium 159.0.8154.112, esbuild 0.25.12, axe-core 4.11.1, Linux x64.
+
+## Rollback
+
+To undo a single round, see the end of R5, R4, R3 and R2. Reverting the R1 commits restores the reviewed head, including the URL in proxy diagnostics. Drafts made offline stay in the same store and open at `/drafts`. To remove the integration, close the entry points first: remove `share` and the Home link from `training-app.tsx`, then the `app/(social)` pages. The catch-all route sends those addresses to sign-in again. Do not delete IndexedDB: drafts and pending publications live there and the Timer uses the same database. Published posts are not affected.

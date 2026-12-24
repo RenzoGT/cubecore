@@ -144,9 +144,14 @@
   border-radius: var(--radius-card);
   text-align: start;
 }
-.learn-catalog-state h2 {
+.learn-catalog-state :is(h1, h2) {
   font: var(--type-subtitle);
   letter-spacing: var(--tracking-subtitle);
+}
+.learn-library-read {
+  display: grid;
+  gap: var(--space-16);
+  min-inline-size: 0;
 }
 .learn-text-link {
   display: inline-flex;

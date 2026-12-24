@@ -27,6 +27,8 @@ const pt = {
   loading: "Verificando acesso ao Aprender",
   loadingLesson: "Abrindo a aula",
   catalogLoading: "Buscando algoritmos",
+  catalogFailedTitle: "Não foi possível carregar os algoritmos",
+  catalogFailed: "Tente carregar a lista novamente.",
   locked: "Entre para aprender",
   lockedDetail: "Use sua conta CubeCore para abrir a biblioteca.",
   signIn: "Entrar",
@@ -50,6 +52,8 @@ const pt = {
   drillPending: "O treino cronometrado deste caso ainda não está disponível.",
   fingerTip: "Dica de dedo",
   changed: "A aula foi atualizada. O algoritmo volta ao início.",
+  variantRemoved:
+    "A variante selecionada saiu desta versão. A primeira variante disponível está selecionada.",
   caseNumber: (number: number) => `Caso ${number}`,
   revision: (date: string, revision: number) =>
     `Revisada em ${date} · Versão ${revision}`,
@@ -82,6 +86,8 @@ const en: typeof pt = {
   loading: "Checking access to Learn",
   loadingLesson: "Opening the lesson",
   catalogLoading: "Loading algorithms",
+  catalogFailedTitle: "Could not load algorithms",
+  catalogFailed: "Try loading the list again.",
   locked: "Sign in to Learn",
   lockedDetail: "Use your CubeCore account to open the library.",
   signIn: "Sign in",
@@ -105,6 +111,8 @@ const en: typeof pt = {
   drillPending: "Timed practice for this case is unavailable.",
   fingerTip: "Finger trick",
   changed: "This lesson was updated. The algorithm restarts at the beginning.",
+  variantRemoved:
+    "Your selected variant is unavailable in this revision. The first available variant is selected.",
   caseNumber: (number) => `Case ${number}`,
   revision: (date, revision) => `Reviewed on ${date} · Version ${revision}`,
   stepCount: (count) => (count === 1 ? "1 move" : `${count} moves`),

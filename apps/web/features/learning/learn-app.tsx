@@ -93,6 +93,7 @@ function LearnContent({
   const paths = useRef<HTMLButtonElement>(null);
   const algorithms = useRef<HTMLButtonElement>(null);
   const session = state.kind === "ready" ? state.session : null;
+  const foreground = state.foreground === true;
   const restore = useCallback((heading: HTMLElement, allowCard = false) => {
     const active = document.activeElement;
     const previous = lastFocused.current;
@@ -185,7 +186,7 @@ function LearnContent({
       }}
     >
       {!slug && <h1>{copy.learn}</h1>}
-      {state.kind === "checking" && (
+      {state.kind === "checking" && !foreground && (
         <CatalogLoading>{copy.loading}</CatalogLoading>
       )}
       {state.kind === "offline" && (
@@ -195,15 +196,19 @@ function LearnContent({
           action={retry}
           icon="offline"
           restore={restore}
+          primary={Boolean(slug)}
+          announce
         />
       )}
       {state.kind === "failed" && (
         <CatalogState
-          title={copy.failedTitle}
-          detail={copy.failed}
+          title={slug ? copy.failedTitle : copy.catalogFailedTitle}
+          detail={slug ? copy.failed : copy.catalogFailed}
           action={retry}
           icon="error"
           restore={restore}
+          primary={Boolean(slug)}
+          announce
         />
       )}
       {state.kind === "locked" && (
@@ -212,6 +217,8 @@ function LearnContent({
           detail={copy.lockedDetail}
           icon="lock"
           restore={restore}
+          primary={Boolean(slug)}
+          announce
           action={
             <Link
               className="learn-text-link"
@@ -231,13 +238,14 @@ function LearnContent({
           }
           requestedVariant={requestedVariant}
           session={session}
+          foreground={foreground}
           locale={locale}
           onReturn={returnToCatalog}
           onSessionFailure={onSessionFailure}
           restore={restore}
         />
       ) : (
-        session && (
+        (session || foreground) && (
           <>
             <div className="learn-tabs" role="tablist" aria-label={copy.learn}>
               {tabs.map((item) => (
@@ -275,6 +283,7 @@ function LearnContent({
               {tab === "algorithms" && (
                 <CatalogLibrary
                   session={session}
+                  foreground={foreground}
                   locale={locale}
                   filters={filters}
                   onFilter={(filters) => setCatalog({ locale, filters })}

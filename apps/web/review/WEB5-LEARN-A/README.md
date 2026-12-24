@@ -37,6 +37,24 @@ Start the [existing Go integration server](../../../../services/api/docs/trainin
 
 ### Limits and rollback
 
-The connected suite used two cases. Multi-page catalog navigation, Safari and Firefox, physical devices, screen-reader speech, real GPU performance and production identity providers remain unverified. Full `pnpm verify` and the connected G2 journey were outside the run. Synthetic lesson text needs editorial approval before publication.
+The initial connected suite used two cases. R1 below covers multiple pages. Safari and Firefox, physical devices, screen-reader speech, real GPU performance and production identity providers remain unverified. Full `pnpm verify` and the connected G2 journey were outside the run. Synthetic lesson text needs editorial approval before publication.
 
 Revert the WEB5-LEARN-A implementation commit to remove the route, generated operations, destination allowlist entry and catalog binding. This returns the web tree to the reviewed standalone player. The web slice has no migration or persisted learning data to undo. The Learn catalog and BE5's UUID storage remain on the server at the base revision.
+
+## R1 · Review #114
+
+R1 follows the [independent review](https://github.com/RenzoGT/cubecore/blob/f0e75f6/docs/harness/reviews/herdr-15-review.md) of `61b224dff28ab002860f9c8d20db3c278fd3ab0c`. It retains the existing BE5-A operations and the WEB5-B and C boundaries.
+
+| Finding | Observed in installed Chrome against Go and PostgreSQL |
+| --- | --- |
+| P2 · Window revalidation | Held fresh catalog and lesson replies while content and controls were hidden and inaccessible. The same account recovered the draft search, unsubmitted category, selection and scroll in Algorithms. The same case revision recovered move 4, its original focus and scroll. Replacing the BE2 cookies during held replies discarded the original account's draft and player state. |
+| P2 · Revision and hand | An address requested the right hand and the learner selected the left. After reconnecting to a new revision, the left hand stayed selected at move zero. A subsequent revision removed that variant and showed a localized notice with the first available variant at move zero. Withdrawal closed the player. |
+| P3 · Cursor | Traversed two filtered pages of 20 and 2 cases. Go refused a test request with `BAD_USER_INPUT` and `INVALID_CURSOR`. The client sent one fresh request for page one with the same language, category and search. |
+| P3 · Refusal | Offline on the case at 320 CSS pixels showed an `h1` and an alert in English/light and PT-BR/dark, while focus stayed on Settings. Axe found no violations in either state. |
+| P3 · Catalog failure | An injected 503 showed the catalog-specific message in each language. Retry reloaded the list. |
+
+The connected suite passed 9/9, including the four author scenarios. The standalone player passed 38/38 and the unit suite passed 25/25. The generated file matched its prior output across two consecutive generations and `--check`. Route types, TypeScript, scoped ESLint, `pnpm check:specs`, `pnpm test:harness`, and the staged whitespace check passed. The first connected run had three test failures. The pagination fixture depended on a case withdrawn earlier in the suite, and the alert selector also matched the Next route announcer. The retest uses a dedicated filtered result set and scopes the alert to the refusal panel.
+
+Window focus was simulated in headless installed Chrome. The cursor test used a refused request rather than rotating a server secret. Screen-reader speech, physical devices, other browsers, a production build and G2 remain outside the observed run. R1 used the same dedicated ports as the author run and stopped its services and database at handoff.
+
+Revert the R1 commit independently to restore the initial WEB5-LEARN-A behavior. No data or migrations are involved in this rollback.

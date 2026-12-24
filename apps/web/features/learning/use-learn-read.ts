@@ -2,13 +2,16 @@ import { useEffect, useState } from "react";
 import { failureKind, requireOnline } from "./catalog-client.ts";
 import type { LearnFailure, LearnSession } from "./catalog-client.ts";
 
-export type ReadState<T> =
-  | { kind: "checking" | LearnFailure }
-  | { kind: "ready"; value: T };
+type Result<T> = { kind: LearnFailure } | { kind: "ready"; value: T };
+type ReadState<T> =
+  | Result<T>
+  | { kind: "checking" }
+  | { kind: "rechecking"; value: T };
 export type SessionFailure = (kind: "locked" | "changed") => void;
 
 export function useLearnRead<T>(
   session: LearnSession | null,
+  foreground: boolean,
   read: (session: LearnSession, signal: AbortSignal) => Promise<T>,
   onFailure: SessionFailure,
 ): [ReadState<T>, () => void] {
@@ -17,7 +20,7 @@ export function useLearnRead<T>(
     session: LearnSession;
     read: typeof read;
     attempt: number;
-    result: ReadState<T>;
+    result: Result<T>;
   }>();
   useEffect(() => {
     if (!session) return;
@@ -25,7 +28,7 @@ export function useLearnRead<T>(
     const { signal } = pending;
     const active = () => !signal.aborted && !session.signal.aborted;
     void (async () => {
-      let result: ReadState<T>;
+      let result: Result<T>;
       try {
         const value = await read(session, signal);
         requireOnline(signal);
@@ -44,14 +47,18 @@ export function useLearnRead<T>(
     return () => pending.abort();
   }, [session, read, attempt, onFailure]);
 
-  const current =
-    session &&
-    !session.signal.aborted &&
-    loaded?.session === session &&
-    loaded.read === read &&
-    loaded.attempt === attempt;
-  return [
-    current ? loaded.result : { kind: "checking" },
-    () => setAttempt((count) => count + 1),
-  ];
+  const retry = () => setAttempt((count) => count + 1);
+  if (loaded?.read !== read || loaded.attempt !== attempt)
+    return [{ kind: "checking" }, retry];
+  if (session && !session.signal.aborted && loaded.session === session)
+    return [loaded.result, retry];
+  // Keep the DOM for this exact read while its replacement is checked. The
+  // host hides and disables it until the new read confirms access.
+  if (
+    foreground &&
+    loaded.result.kind === "ready" &&
+    (!session || loaded.session.member === session.member)
+  )
+    return [{ kind: "rechecking", value: loaded.result.value }, retry];
+  return [{ kind: "checking" }, retry];
 }

@@ -31,6 +31,20 @@ let memberA;
 let memberB;
 let suneRevision;
 
+function additionalCase(index) {
+  const revision = structuredClone(antiSune.revisions[0]);
+  revision.content.texts.EN.title = `Catalog fixture ${index}`;
+  revision.content.texts.PT_BR.title = `Caso de teste ${index}`;
+  return {
+    ...antiSune,
+    id: `71000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+    slug: `catalog-fixture-${index}`,
+    position: 100 + index,
+    number: null,
+    revisions: [revision],
+  };
+}
+
 function publish(command, args, input) {
   execFileSync(resolve(executable), [command, ...args], {
     input: input === undefined ? undefined : JSON.stringify(input),
@@ -112,6 +126,8 @@ before(
     await signup(base, "a", "/learn/" + sune.slug);
     suneRevision = await ensurePublished(base, sune);
     await ensurePublished(base, antiSune);
+    for (let index = 1; index <= 22; index++)
+      await ensurePublished(base, additionalCase(index));
     memberA = await base.cookies(origin);
     await base.close();
     const other = await browser.newContext();
@@ -153,6 +169,43 @@ const step = (page, index) =>
   move(page, index)
     .getAttribute("aria-current")
     .then((current) => assert.equal(current, "step"));
+
+async function holdRead(t, page, operation) {
+  const reached = Promise.withResolvers();
+  const held = Promise.withResolvers();
+  let used = false;
+  t.after(() => held.resolve());
+  await page.route("**/graphql", async (route) => {
+    const { query } = route.request().postDataJSON();
+    if (used || !query.startsWith(`query ${operation}(`)) {
+      await route.continue();
+      return;
+    }
+    used = true;
+    try {
+      const response = await route.fetch();
+      reached.resolve();
+      await held.promise;
+      await route.fulfill({ response });
+    } catch (error) {
+      reached.reject(error);
+      await route.abort().catch(() => {});
+    }
+  });
+  return { reached: reached.promise, release: held.resolve };
+}
+
+const refocusWindow = (page) =>
+  page.evaluate(() => window.dispatchEvent(new Event("focus")));
+
+async function scrollToPlace(page) {
+  const position = await page.evaluate(() => {
+    window.scrollTo(0, 500);
+    return window.scrollY;
+  });
+  assert.ok(position > 0);
+  return position;
+}
 
 for (const theme of ["light", "dark"]) {
   test(
@@ -391,41 +444,21 @@ test(
     await move(page, 3).click();
     await step(page, 3);
 
-    let hold;
-    let answer;
-    const reached = new Promise((resolve) => {
-      answer = resolve;
-    });
-    const release = new Promise((resolve) => {
-      hold = resolve;
-    });
-    t.after(() => hold());
-    let intercepted = false;
-    await page.route("**/graphql", async (route) => {
-      if (
-        intercepted ||
-        !route.request().postDataJSON().query.startsWith("query LearnLesson")
-      ) {
-        await route.continue();
-        return;
-      }
-      intercepted = true;
-      const response = await route.fetch();
-      answer();
-      await release;
-      await route.fulfill({ response }).catch(() => {});
-    });
-    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-    await reached;
+    const held = await holdRead(t, page, "LearnLesson");
+    await refocusWindow(page);
+    await held.reached;
+    await page
+      .getByRole("heading", { name: "Anti-Sune" })
+      .waitFor({ state: "hidden" });
     await context.addCookies(memberB);
-    hold();
+    held.release();
     await settle(page, "Anti-Sune");
     assert.equal(await page.locator(".learn-moves button").count(), 0);
     await page.getByRole("button", { name: "View step by step" }).click();
     await step(page, 0);
 
     await context.clearCookies();
-    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await refocusWindow(page);
     await settle(page, "Sign in to Learn");
     assert.equal(
       await page.getByRole("heading", { name: "Anti-Sune" }).count(),
@@ -444,15 +477,20 @@ test(
   async (t) => {
     const context = await openContext(t, "light", "en");
     const page = await context.newPage();
-    await page.goto(origin + "/learn/" + sune.slug + "?variant=left-hand");
+    await page.goto(origin + "/learn/" + sune.slug + "?variant=right-hand");
     await settle(page, "Sune");
+    await page.getByRole("radio", { name: "Right hand" }).press("ArrowRight");
+    const left = page.getByRole("radio", { name: "Left hand" });
+    assert.equal(await left.isChecked(), true);
     await page.getByRole("button", { name: "View step by step" }).click();
     await move(page, 4).click();
     await step(page, 4);
 
     async function offline() {
       await context.setOffline(true);
-      await settle(page, "You are offline");
+      await page
+        .getByRole("heading", { name: "You are offline", level: 1 })
+        .waitFor();
       assert.equal(await page.locator(".learn-moves button").count(), 0);
       await page.getByRole("button", { name: "Try again" }).focus();
     }
@@ -472,12 +510,32 @@ test(
       .filter({ hasText: "This lesson was updated." })
       .waitFor();
     await step(page, 0);
+    assert.equal(await left.isChecked(), true);
+    assert.equal(await move(page, 0).innerText(), "L′");
 
     await offline();
-    publish("withdraw", [sune.id, revision]);
+    const rightOnly = structuredClone(content);
+    rightOnly.variants.splice(1);
+    for (const text of Object.values(rightOnly.texts)) text.variants.splice(1);
+    const withoutLeft = String(suneRevision + 2);
+    publish("publish", [sune.id, withoutLeft, reviewedAt], rightOnly);
+    await context.setOffline(false);
+    await page
+      .getByRole("status")
+      .filter({
+        hasText: "Your selected variant is unavailable in this revision.",
+      })
+      .waitFor();
+    await step(page, 0);
+    assert.equal(await move(page, 0).innerText(), "R");
+
+    await offline();
+    publish("withdraw", [sune.id, withoutLeft]);
     await context.setOffline(false);
     await settle(page, "Lesson withdrawn");
-    await focusIs(page.getByRole("heading", { name: "Lesson withdrawn" }));
+    await focusIs(
+      page.getByRole("heading", { name: "Lesson withdrawn", level: 1 }),
+    );
     assert.equal(await page.locator(".learn-moves button").count(), 0);
     await page.getByRole("button", { name: "Back to algorithms" }).click();
     await page.locator(`#learn-case-${antiSune.id}`).waitFor();
@@ -486,3 +544,224 @@ test(
     await settle(page, "Case not found");
   },
 );
+
+test(
+  "R1: foreground revalidation keeps the catalog draft, selection, focus and scroll",
+  { timeout: 60_000 },
+  async (t) => {
+    const context = await openContext(t, "light", "en");
+    const page = await context.newPage();
+    await page.goto(origin + "/learn?tab=algorithms");
+    await settle(page, "Cases");
+    const search = page.getByRole("searchbox");
+    const category = page.getByRole("combobox", { name: "Category" });
+    await category.selectOption("PLL");
+    await search.fill("U2 unsubmitted");
+    await search.evaluate((input) => input.setSelectionRange(0, 2));
+    const position = await scrollToPlace(page);
+
+    const held = await holdRead(t, page, "LearnAlgorithms");
+    await refocusWindow(page);
+    await held.reached;
+    await search.waitFor({ state: "hidden" });
+    assert.equal(await page.getByRole("heading", { name: "Cases" }).count(), 0);
+    held.release();
+    await settle(page, "Cases");
+    await focusIs(search);
+    assert.equal(await search.inputValue(), "U2 unsubmitted");
+    assert.equal(await category.inputValue(), "PLL");
+    assert.deepEqual(
+      await search.evaluate((input) => [
+        input.selectionStart,
+        input.selectionEnd,
+      ]),
+      [0, 2],
+    );
+    assert.equal(await page.evaluate(() => window.scrollY), position);
+
+    const oldOwner = await holdRead(t, page, "LearnAlgorithms");
+    await refocusWindow(page);
+    await oldOwner.reached;
+    await search.waitFor({ state: "hidden" });
+    await context.addCookies(memberB);
+    oldOwner.release();
+    await settle(page, "Cases");
+    assert.equal(await search.inputValue(), "");
+    assert.equal(await category.inputValue(), "");
+    assert.equal(
+      await search.evaluate((input) => document.activeElement === input),
+      false,
+    );
+  },
+);
+
+test(
+  "R1: foreground revalidation keeps the authorized player move, focus and scroll",
+  { timeout: 60_000 },
+  async (t) => {
+    const context = await openContext(t, "dark", "en");
+    const page = await context.newPage();
+    await page.goto(origin + "/learn/" + antiSune.slug);
+    await settle(page, "Anti-Sune");
+    await page.getByRole("button", { name: "View step by step" }).click();
+    const selected = move(page, 3);
+    await selected.click();
+    await selected.focus();
+    await step(page, 3);
+    const position = await scrollToPlace(page);
+
+    const held = await holdRead(t, page, "LearnLesson");
+    await refocusWindow(page);
+    await held.reached;
+    await page
+      .getByRole("heading", { name: "Anti-Sune" })
+      .waitFor({ state: "hidden" });
+    assert.equal(await page.getByRole("slider").count(), 0);
+    held.release();
+    await settle(page, "Anti-Sune");
+    await step(page, 3);
+    await focusIs(selected);
+    assert.equal(await page.evaluate(() => window.scrollY), position);
+  },
+);
+
+test(
+  "R1: a refused cursor restarts the filtered catalog",
+  { timeout: 60_000 },
+  async (t) => {
+    const context = await openContext(t, "light", "en");
+    const page = await context.newPage();
+    await page.goto(origin + "/learn?tab=algorithms");
+    await settle(page, "Cases");
+    await page.getByRole("combobox", { name: "Category" }).selectOption("OLL");
+    await page.getByRole("searchbox").fill("Catalog fixture");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    const next = page.getByRole("button", { name: "Next page" });
+    const previous = page.getByRole("button", { name: "Previous page" });
+    const firstCard = page.locator(`#learn-case-${additionalCase(1).id}`);
+    const lastCard = page.locator(`#learn-case-${additionalCase(22).id}`);
+    await next.click();
+    await lastCard.waitFor();
+    assert.equal(await page.locator(".learn-card").count(), 2);
+    await previous.click();
+    await firstCard.waitFor();
+    assert.equal(await page.locator(".learn-card").count(), 20);
+
+    const refused = Promise.withResolvers();
+    const reads = [];
+    await page.route("**/graphql", async (route) => {
+      const operation = route.request().postDataJSON();
+      if (!operation.query.startsWith("query LearnAlgorithms(")) {
+        await route.continue();
+        return;
+      }
+      reads.push(operation.variables);
+      if (reads.length !== 1) {
+        await route.continue();
+        return;
+      }
+      try {
+        const response = await route.fetch({
+          postData: {
+            ...operation,
+            variables: { ...operation.variables, after: "invalid-cursor" },
+          },
+        });
+        const body = await response.json();
+        await route.fulfill({ response });
+        refused.resolve(body.errors?.[0]?.extensions);
+      } catch (error) {
+        refused.reject(error);
+      }
+    });
+    await next.click();
+    const failure = await refused.promise;
+    assert.equal(failure.code, "BAD_USER_INPUT");
+    assert.equal(failure.reason, "INVALID_CURSOR");
+    await firstCard.waitFor();
+    assert.equal(reads.length, 2);
+    assert.ok(reads[0].after);
+    assert.deepEqual(reads[1], {
+      locale: "EN",
+      search: "Catalog fixture",
+      category: "OLL",
+    });
+    assert.equal(await previous.count(), 0);
+    assert.equal(
+      await page.getByRole("combobox", { name: "Category" }).inputValue(),
+      "OLL",
+    );
+  },
+);
+
+for (const [theme, locale, title, settings, offline, detail] of [
+  [
+    "light",
+    "en",
+    "Could not load algorithms",
+    "Settings",
+    "You are offline",
+    "We need to confirm your access",
+  ],
+  [
+    "dark",
+    "pt-BR",
+    "Não foi possível carregar os algoritmos",
+    "Configurações",
+    "Você está sem conexão",
+    "Precisamos confirmar seu acesso",
+  ],
+]) {
+  test(
+    `R1: announced case refusal and catalog failure in ${locale}`,
+    { timeout: 60_000 },
+    async (t) => {
+      const context = await openContext(t, theme, locale);
+      const page = await context.newPage();
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.goto(origin + "/learn/" + antiSune.slug);
+      await settle(page, "Anti-Sune");
+      const external = page.getByRole("button", { name: settings });
+      await external.focus();
+      await context.setOffline(true);
+      await page.getByRole("heading", { name: offline, level: 1 }).waitFor();
+      assert.match(
+        await page
+          .locator(".learn-catalog-state")
+          .getByRole("alert")
+          .innerText(),
+        new RegExp(detail, "u"),
+      );
+      await focusIs(external);
+      await page.evaluate(axe);
+      assert.deepEqual(
+        await page.evaluate(async () =>
+          (await window.axe.run()).violations.map(({ id }) => id),
+        ),
+        [],
+      );
+      await context.setOffline(false);
+      await settle(page, "Anti-Sune");
+      await focusIs(external);
+
+      let failed = false;
+      await page.route("**/graphql", async (route) => {
+        const { query } = route.request().postDataJSON();
+        if (!failed && query.startsWith("query LearnAlgorithms(")) {
+          failed = true;
+          await route.fulfill({ status: 503, json: {} });
+          return;
+        }
+        await route.continue();
+      });
+      await page.goto(origin + "/learn?tab=algorithms");
+      await settle(page, title);
+      await page
+        .getByRole("button", {
+          name: locale === "en" ? "Try again" : "Tentar de novo",
+        })
+        .click();
+      await page.locator(`#learn-case-${antiSune.id}`).waitFor();
+    },
+  );
+}

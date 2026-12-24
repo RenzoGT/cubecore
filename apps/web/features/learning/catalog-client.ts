@@ -25,6 +25,7 @@ export type LearnFailure =
   | "offline"
   | "locked"
   | "failed"
+  | "invalid-cursor"
   | "missing"
   | "changed";
 
@@ -91,6 +92,12 @@ async function execute<T>(
     if ((await verifiedMember(request, false)) !== session.member)
       throw new LearnReadError("changed");
     const failure = graphqlError(response, envelope, false);
+    if (
+      field === "learnAlgorithms" &&
+      failure?.code === "BAD_USER_INPUT" &&
+      failure.reason === "INVALID_CURSOR"
+    )
+      throw new LearnReadError("invalid-cursor");
     if (failure?.code === "NOT_FOUND") throw new LearnReadError("missing");
     if (
       failure ||

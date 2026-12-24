@@ -5,7 +5,7 @@ import { withSessionLock } from "../web2/session.ts";
 import { failureKind, verifiedMember } from "./catalog-client.ts";
 import type { LearnSession } from "./catalog-client.ts";
 
-type State = { generation: number } & (
+type State = { generation: number; foreground?: boolean } & (
   | { kind: "checking" | "offline" | "locked" | "failed" }
   | { kind: "ready"; session: LearnSession }
 );
@@ -23,14 +23,22 @@ export function useLearnSession() {
     let pending: AbortController | undefined;
     let member: string | undefined;
     let generation = 0;
+    let checking = false;
+    let ready = false;
 
     function lock() {
       pending?.abort();
       member = undefined;
+      ready = false;
+      checking = false;
       setState({ kind: "locked", generation: ++generation });
     }
 
-    function check(retire = false) {
+    function check(retire = false, revisit = false) {
+      if (revisit && checking) return;
+      const foreground = revisit && ready;
+      ready = false;
+      checking = false;
       pending?.abort();
       if (retire) {
         member = undefined;
@@ -45,21 +53,27 @@ export function useLearnSession() {
         signal,
         AbortSignal.timeout(12_000),
       ]);
-      setState({ kind: "checking", generation });
+      checking = true;
+      setState({ kind: "checking", generation, foreground });
       void withSessionLock(() => verifiedMember(checkSignal, true), checkSignal)
         .then((id) => {
           if (signal.aborted) return;
+          checking = false;
           if (!navigator.onLine) return check();
-          if (member && member !== id) generation++;
+          const sameMember = member === id;
+          if (member && !sameMember) generation++;
           member = id;
+          ready = true;
           setState({
             kind: "ready",
             session: { member: id, signal },
             generation,
+            foreground: foreground && sameMember,
           });
         })
         .catch((error: unknown) => {
           if (signal.aborted) return;
+          checking = false;
           const kind = failureKind(error, navigator.onLine);
           if (kind === "locked") lock();
           else
@@ -73,7 +87,7 @@ export function useLearnSession() {
     recheck.current = check;
     refuse.current = lock;
     const revisit = () => {
-      if (document.visibilityState === "visible") check();
+      if (document.visibilityState === "visible") check(false, true);
     };
     const options = { signal: events.signal };
     const channel =

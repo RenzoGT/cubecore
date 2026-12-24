@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import type { MouseEvent } from "react";
 import { Button } from "@repo/ui/button";
 import { Icon } from "@repo/ui/icon";
@@ -10,7 +10,11 @@ import type { CaseCard } from "./catalog-case.ts";
 import { readAlgorithms } from "./catalog-client.ts";
 import type { LearnSession } from "./catalog-client.ts";
 import { catalogCopy } from "./catalog-copy.ts";
-import { CatalogLoading, CatalogState } from "./catalog-state.tsx";
+import {
+  CatalogLoading,
+  CatalogState,
+  useRevalidationLocation,
+} from "./catalog-state.tsx";
 import type { RestoreFocus } from "./catalog-state.tsx";
 import type { LearnCategory } from "./generated/catalog.ts";
 import type { LessonLocale } from "./contract.ts";
@@ -31,6 +35,7 @@ export function caseAddress(card: CaseCard) {
 
 export function CatalogLibrary({
   session,
+  foreground,
   locale,
   filters,
   onFilter,
@@ -39,6 +44,7 @@ export function CatalogLibrary({
   restore,
 }: {
   session: LearnSession | null;
+  foreground: boolean;
   locale: LessonLocale;
   filters: Filters;
   onFilter: (filters: Filters) => void;
@@ -47,6 +53,7 @@ export function CatalogLibrary({
   restore: RestoreFocus;
 }) {
   const copy = catalogCopy(locale);
+  const region = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const after = filters.cursors.at(-1);
   const read = useCallback(
@@ -63,14 +70,29 @@ export function CatalogLibrary({
       ),
     [locale, filters.search, filters.category, after],
   );
-  const [state, retry] = useLearnRead(session, read, onSessionFailure);
+  const [state, retry] = useLearnRead(
+    session,
+    foreground,
+    read,
+    onSessionFailure,
+  );
+  useRevalidationLocation(
+    region,
+    state.kind === "rechecking",
+    state.kind === "ready",
+  );
+
+  const resetCursor = state.kind === "invalid-cursor" && Boolean(after);
+  useEffect(() => {
+    if (resetCursor) onFilter({ ...filters, cursors: [] });
+  }, [resetCursor, onFilter, filters]);
 
   useLayoutEffect(() => {
     if (state.kind === "ready" && title.current) restore(title.current, true);
   }, [state, restore]);
 
   return (
-    <>
+    <div className="learn-library-read" ref={region}>
       <form
         className="learn-filter"
         onSubmit={(event) => {
@@ -115,14 +137,15 @@ export function CatalogLibrary({
           {copy.searchAction}
         </Button>
       </form>
-      {state.kind === "checking" ? (
+      {state.kind === "checking" || resetCursor ? (
         <CatalogLoading>{copy.catalogLoading}</CatalogLoading>
-      ) : state.kind !== "ready" ? (
+      ) : !("value" in state) ? (
         <CatalogState
-          title={copy.failedTitle}
-          detail={copy.failed}
+          title={copy.catalogFailedTitle}
+          detail={copy.catalogFailed}
           icon="error"
           restore={restore}
+          announce
           action={<Button onClick={retry}>{copy.retry}</Button>}
         />
       ) : (
@@ -211,6 +234,6 @@ export function CatalogLibrary({
           )}
         </section>
       )}
-    </>
+    </div>
   );
 }

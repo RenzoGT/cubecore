@@ -13,7 +13,11 @@ import type { PreparedCase } from "./catalog-case.ts";
 import { LearnReadError, readLesson } from "./catalog-client.ts";
 import type { LearnSession } from "./catalog-client.ts";
 import { catalogCopy } from "./catalog-copy.ts";
-import { CatalogLoading, CatalogState } from "./catalog-state.tsx";
+import {
+  CatalogLoading,
+  CatalogState,
+  useRevalidationLocation,
+} from "./catalog-state.tsx";
 import type { RestoreFocus } from "./catalog-state.tsx";
 import type { LessonLocale } from "./contract.ts";
 import { LessonPlayer } from "./lesson-player.tsx";
@@ -36,6 +40,7 @@ export function CatalogCaseScreen({
   requestedVariant,
   locale,
   session,
+  foreground,
   onReturn,
   onSessionFailure,
   restore,
@@ -45,6 +50,7 @@ export function CatalogCaseScreen({
   requestedVariant: string | null;
   locale: LessonLocale;
   session: LearnSession | null;
+  foreground: boolean;
   onReturn: () => void;
   onSessionFailure: SessionFailure;
   restore: RestoreFocus;
@@ -66,14 +72,19 @@ export function CatalogCaseScreen({
     },
     [slug, expectedId, locale],
   );
-  const [state, retry] = useLearnRead(session, read, onSessionFailure);
+  const [state, retry] = useLearnRead(
+    session,
+    foreground,
+    read,
+    onSessionFailure,
+  );
   const back = (
     <Button variant="secondary" onClick={onReturn}>
       {copy.backToCatalog}
     </Button>
   );
 
-  if (!session) return null;
+  if (!session && !foreground) return null;
   if (state.kind === "checking")
     return <CatalogLoading>{copy.loadingLesson}</CatalogLoading>;
   if (state.kind === "missing")
@@ -86,12 +97,14 @@ export function CatalogCaseScreen({
         restore={restore}
       />
     );
-  if (state.kind !== "ready")
+  if (!("value" in state))
     return (
       <CatalogState
         title={copy.failedTitle}
         detail={copy.failed}
         icon="error"
+        primary
+        announce
         action={
           <div className="learn-pagination">
             <Button onClick={retry}>{copy.retry}</Button>
@@ -102,6 +115,8 @@ export function CatalogCaseScreen({
       />
     );
   if (state.value.kind === "withdrawn" || state.value.kind === "guide") {
+    if (state.kind === "rechecking")
+      return <CatalogLoading>{copy.loadingLesson}</CatalogLoading>;
     const withdrawn = state.value.kind === "withdrawn";
     return (
       <EndedCase
@@ -120,6 +135,7 @@ export function CatalogCaseScreen({
       data={data}
       locale={locale}
       requestedVariant={requestedVariant}
+      rechecking={state.kind === "rechecking"}
       resume={resume}
       onReturn={onReturn}
       restore={restore}
@@ -134,13 +150,14 @@ function EndedCase({
   useLayoutEffect(() => {
     resume.current = null;
   }, [resume]);
-  return <CatalogState {...props} />;
+  return <CatalogState {...props} primary announce />;
 }
 
 function CaseContent({
   data,
   locale,
   requestedVariant,
+  rechecking,
   resume,
   onReturn,
   restore,
@@ -148,6 +165,7 @@ function CaseContent({
   data: PreparedCase;
   locale: LessonLocale;
   requestedVariant: string | null;
+  rechecking: boolean;
   resume: RefObject<Resume | null>;
   onReturn: () => void;
   restore: RestoreFocus;
@@ -158,13 +176,13 @@ function CaseContent({
     const last = resume.current;
     const sameLesson = last?.id === id;
     const sameRevision = sameLesson && last.revision === revision;
-    const wanted = sameRevision ? last.variant : requestedVariant;
-    const variant =
-      data.variants.find((item) => item.variant.key === wanted) ??
-      data.variants[0]!;
+    const wanted = sameLesson ? last.variant : requestedVariant;
+    const match = data.variants.find((item) => item.variant.key === wanted);
+    const variant = match ?? data.variants[0]!;
     return {
       variant,
       changed: sameLesson && !sameRevision,
+      variantRemoved: sameLesson && !match,
       step:
         sameRevision && last.variant === variant.variant.key ? last.step : 0,
       open: sameLesson && last.playerOpen,
@@ -177,10 +195,15 @@ function CaseContent({
     return instance;
   });
   const [showPlayer, setShowPlayer] = useState(initial.open);
+  const region = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const openButton = useRef<HTMLButtonElement>(null);
   const moveFocus = useRef(false);
   const { variant, lesson, playable } = selected;
+  useRevalidationLocation(region, rechecking, !rechecking);
+  useLayoutEffect(() => {
+    if (rechecking) player.pause();
+  }, [player, rechecking]);
   const label = [
     "3×3",
     copy.categories[data.data.category],
@@ -254,6 +277,7 @@ function CaseContent({
 
   return (
     <article
+      ref={region}
       className={
         showPlayer ? "learn-case-view learn-lesson" : "learn-case-view"
       }
@@ -276,6 +300,7 @@ function CaseContent({
       {initial.changed && (
         <p className="learn-notice" role="status">
           {copy.changed}
+          {initial.variantRemoved && ` ${copy.variantRemoved}`}
         </p>
       )}
       {!showPlayer && (

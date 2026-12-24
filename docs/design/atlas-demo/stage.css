@@ -1,0 +1,124 @@
+/* The Studio sheet supplies the type, mark, palette and theme variables. */
+html, body, #app { width:100%; height:100%; overflow:hidden }
+* { animation:none !important; transition:none !important }
+.screen, #splash, #end { position:absolute; inset:0; overflow:hidden; background:var(--paper); color:var(--ink) }
+.line, .badge, .soft, .primary, .tile { display:flex; align-items:center; gap:10px }
+.grow { flex:1 }
+.head { height:62px; padding:6px 20px 0; gap:21px; position:relative }
+.mid { position:absolute; left:50%; transform:translateX(-50%); text-align:center; font-weight:700; font-size:18px; letter-spacing:-.04em }
+.sub, .item span, #tip, #hold, #status { color:var(--muted); font-size:14px; font-weight:430; letter-spacing:-.015em }
+.sub { font-size:13px; line-height:1.35 }
+.alert { position:relative }
+.alert:after { content:""; position:absolute; top:0; right:-1px; background:#fa5b1c; width:8px; height:8px; border:2px solid var(--paper); border-radius:100% }
+.choices { height:45px; border-bottom:1px solid var(--line); color:var(--muted); gap:28px; justify-content:center; font-weight:520 }
+.choices b { position:relative; color:var(--ink) }
+.choices b:after { content:""; position:absolute; inset:auto -5px -12px; height:3px; background:#ffbe17; border-radius:5px }
+#viewport { position:absolute; inset:107px 0 0; overflow:hidden }
+#refresh { position:absolute; bottom:100%; width:100%; color:var(--muted); font-size:13px; display:grid; justify-items:center; padding-bottom:6px }
+#mini { height:55px; width:55px }
+.post { padding:0 20px; border-bottom:1px solid var(--line); font-size:15.5px; line-height:1.48; letter-spacing:-.018em }
+.author { height:67px; line-height:1.4; font-size:15px }
+.media { width:100%; height:220px; position:relative; isolation:isolate; display:grid; place-items:center; border-radius:18px; overflow:hidden }
+.media img { height:96%; position:absolute; filter:drop-shadow(0 8px 9px #05163166) }
+.media .stamp, .lengthTag, .watch { position:absolute; display:flex; align-items:center; justify-content:center; gap:4px; height:auto; margin:0; width:auto; font-size:12px; padding:4px 9px; border-radius:9px; background:#061525ca; color:white; font-weight:650 }
+.media .stamp { top:12px; left:12px }
+.lengthTag { bottom:12px; right:12px }
+.watch { width:48px; height:48px; border-radius:50%; border:1px solid #fff8; padding-left:12px }
+.reading { height:54px; gap:8px }
+.reading strong, .sample strong { white-space:nowrap; font-size:31px; letter-spacing:-.055em }
+.reading small, .sample small { display:inline; font-size:18px; font-weight:600; letter-spacing:-.03em; margin-left:-4px }
+.badge, .chips b { font-size:12px; font-weight:650; color:var(--link); background:var(--tint); gap:4px; border-radius:30px; padding:3px 8px; letter-spacing:-.018em }
+.yellow { color:var(--medal); background:var(--gold) }
+.hashes, .eyebrow { color:var(--link); margin-top:4px; font-weight:580; font-size:14px }
+.reactions { gap:18px; font-size:14px; height:53px; font-weight:530 }
+.reactions > div { display:flex; align-items:center }
+.reactions svg { margin-right:6px }
+.reactions .save { margin:0 }
+.digit { overflow:hidden; height:20px; line-height:20px }
+#bookmark { position:relative }
+#ink { position:absolute; inset:0; color:var(--link) }
+#ink svg, #love svg { fill:currentColor }
+#picture { height:224px; width:224px; filter:drop-shadow(0 8px 9px #62241285) }
+#love { position:absolute; color:white; filter:drop-shadow(0 3px 10px #40241855) }
+.caption { margin:12px 0 }
+#lesson { background:var(--surface); border-radius:15px; padding:10px 14px 10px 10px; gap:12px; font-size:18px }
+#lesson svg:first-child { width:52px; height:52px }
+.eyebrow { font-size:13px; margin:0; font-weight:650 }
+#savedToast { position:absolute; bottom:81px; left:18px; right:18px; padding:15px; border-radius:15px; background:var(--ink); color:var(--paper); box-shadow:0 6px 16px #06101b25; font-size:14px }
+#savedToast b { color:#ffcf55 }
+#bottom { position:absolute; height:69px; inset:auto 0 0; border-top:1px solid var(--line); background:var(--paper); display:flex; color:var(--muted) }
+#bottom > div:not(#indicator) { width:20%; display:grid; place-content:center; justify-items:center; gap:4px; font-size:12px; font-weight:530; letter-spacing:-.01em }
+#bottom > div.active { color:var(--link); font-weight:720 !important }
+#indicator { position:absolute; width:32px; height:3px; background:var(--link); top:-1px; left:calc(10% - 16px); border-radius:0 0 8px 8px }
+[data-theme="dark"] #indicator { background:#ffbe17 }
+.pad, #learn, .bio { padding:0 20px }
+#learn .head { padding:3px 0 0 }
+#caseIcons { gap:20px }
+#expand { position:absolute; right:0 }
+#stage { position:relative; overflow:hidden; margin-top:10px; border-radius:19px; background:radial-gradient(ellipse at 50% 30%,var(--surface),var(--stage)) }
+#model, #initial { position:absolute; top:50%; left:50%; width:416px; height:416px; margin:-208px; filter:drop-shadow(0 7px 8px #12374d23) }
+#pattern { position:absolute; right:31px; top:50%; margin-top:-43px; width:86px }
+#moves { display:flex; gap:5px; margin:12px 0 }
+#moves div { flex:1; background:var(--surface); height:44px; border-radius:11px; display:grid; place-content:center; font-size:19px; font-weight:680; letter-spacing:-.035em }
+#moves .on { background:var(--link); color:var(--paper) }
+.chips { margin-bottom:8px; height:26px }
+.chips b:first-child { background:var(--surface); color:var(--ink) }
+.item { height:55px; font-size:15px; gap:10px; letter-spacing:-.02em }
+.item b { font-weight:600 }
+.item > svg { margin-left:-4px; color:var(--muted) }
+.tile { background:var(--surface); height:38px; width:38px; border-radius:11px; justify-content:center }
+.foot { position:absolute; left:20px; right:20px; bottom:19px; display:grid; gap:10px }
+.soft, .primary { background:var(--surface); color:var(--ink); border-radius:14px; justify-content:center; height:49px; padding:0 13px; font-weight:650; gap:7px }
+.primary { background:var(--primary); color:var(--label); font-size:16px }
+#player { position:absolute; bottom:0; height:191px; left:20px; right:20px }
+#track { border-radius:4px; height:4px; background:var(--line); margin-top:12px }
+#track div { background:var(--link); height:100%; border-radius:4px; position:relative }
+#track div:after { content:""; position:absolute; width:11px; height:11px; border-radius:100%; background:inherit; right:-5px; top:-3.5px }
+.line.controls { justify-content:space-between; height:89px; padding:0 8px; margin:0 }
+#play { display:grid; place-items:center; background:var(--primary); color:var(--label); height:60px; width:60px; border-radius:50% }
+#play svg.restart { fill:none !important; stroke:currentColor }
+#play .pause { stroke-width:4 }
+.extra .soft, .edit .soft, .timerHead .soft { font-size:14px; height:39px; border-radius:11px }
+.timerHead { padding:15px 20px; gap:8px }
+#ready, #result { position:absolute; inset:69px 0 0; text-align:center; padding:0 20px }
+.notation { margin:8px auto 14px; font-size:18px; line-height:1.6; font-weight:590; text-wrap:balance }
+#ready > svg { width:120px; display:block; margin:auto }
+.tools { justify-content:center; gap:35px; margin:19px 0 56px }
+.tools svg:first-child { transform:rotate(180deg) }
+.digits { font-size:100px; font-weight:675; line-height:1.15; letter-spacing:-.075em; padding-right:.075em }
+#hold, #status { margin-top:11px; font-size:15px }
+#stats { position:absolute; inset:auto 0 69px; border-top:1px solid var(--line); height:69px; justify-content:space-around; text-align:center; padding:0 14px }
+#stats strong { font-size:20px; letter-spacing:-.035em }
+#focus { text-align:center; padding:24px }
+#clock { margin:0; color:var(--ink); position:absolute; width:100%; left:0; top:50%; transform:translateY(-50%); font-size:135px; line-height:1 }
+#result { padding-top:62px; isolation:isolate }
+#pb { display:flex; justify-content:center; margin-bottom:10px }
+#pb .badge { font-size:14px; padding:5px 13px }
+#glow { position:absolute; inset:55px 0 auto; height:290px; z-index:-1; background:radial-gradient(ellipse,#ffcf545c,transparent 69%) }
+#status { margin:8px 0 24px }
+.penalties { margin:10px 0; gap:8px }
+.penalties div { flex:1; height:46px }
+.penalties + .penalties div:first-child { flex:2.3; background:var(--tint); color:var(--link) }
+.penalties + .penalties div:last-child { background:#fff0ed; color:#a73628 }
+#next { text-wrap:balance; position:absolute; bottom:159px; width:356px; text-align:left; font-weight:590; line-height:1.6 }
+.coverArt { width:auto; margin:6px 20px 0; height:113px }
+.edit { position:relative; margin:-36px 20px 0; align-items:end }
+.edit svg { border:4px solid var(--paper) }
+.bio h1 { margin-bottom:3px; font-size:26px }
+.bio .sub { margin-bottom:9px; font-size:15px }
+.numbers { font-size:14px; margin:15px 0 }
+#profile .choices { font-size:14px; gap:20px }
+.user { height:77px; font-size:17px }
+.label { font-size:13px; color:var(--muted); font-weight:650; margin:19px 0 6px }
+.appearance .pad { padding-top:10px }
+.option { padding:16px; border-radius:15px; border:1px solid var(--line); margin-bottom:11px; gap:14px }
+.chosen { color:var(--link); border-color:var(--link); background:var(--tint) }
+.radio { height:21px; width:21px; border-radius:50%; border:1.5px solid var(--muted) }
+.chosen .radio { border:6px solid var(--link) }
+.appearance .label { margin-top:33px }
+.sample { padding:19px; background:var(--surface); border-radius:17px; font-size:14px }
+.sample strong { display:block; margin-top:5px }
+#splash > div { position:absolute; top:201px; width:100%; text-align:center; font-size:41px; font-weight:750; letter-spacing:-.06em }
+#hero { position:absolute; top:280px; left:89px; width:218px; height:218px }
+#end { display:grid; place-items:center }
+#end .brand { transform:scale(1.8) }

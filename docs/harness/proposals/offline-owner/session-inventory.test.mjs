@@ -86,7 +86,7 @@ const inventory = [
   "apps/web/lib/device-preferences.ts document.cookie =",
 ];
 
-test("production session issuers and cookie entry points match the reviewed inventory", () => {
+test("session-issuer and cookie-writer references match the scoped source inventory", () => {
   const files = [
     ...["internal", "cmd"].flatMap((dir) => productionFiles(`services/api/${dir}`, /(?<!_test)\.go$/)),
     ...["app", "components", "features", "lib"].flatMap((dir) => productionFiles(`apps/web/${dir}`, /\.[jt]sx?$/)),
@@ -95,7 +95,22 @@ test("production session issuers and cookie entry points match the reviewed inve
       .filter((file) => existsSync(join(root, file))),
   ];
   const actual = files.flatMap((file) => references(file, readFileSync(join(root, file), "utf8")));
-  assert.deepEqual(actual.sort(), [...inventory].sort(), "Review the issuer and adopter inventory before enabling a changed path");
+  assert.deepEqual(
+    actual.sort(),
+    [...inventory].sort(),
+    "Review the session-issuer and cookie-writer source references before enabling a changed path",
+  );
+});
+
+test("read-only viewer and cookie lookups do not count as issuer or writer references", () => {
+  assert.deepEqual(
+    references("session-member.ts", [
+      "const jar = await cookies();",
+      'const access = jar.get("__Host-cubecore_access");',
+      'return fetch("/graphql", { headers: { Cookie: access.value } });',
+    ].join("\n")),
+    [],
+  );
 });
 
 test("the source check detects an additional issuer, shared writer or direct cookie header", () => {

@@ -61,13 +61,20 @@ const refreshMs = 60_000;
  *
  * A check only counts for the connection it started with. When that changes,
  * a new check takes over and the earlier answer is ignored.
+ *
+ * The local permission belongs to the last member this device verified. The
+ * session may already be another member's. Until an online answer has
+ * reconciled the two, the local permission opens content only for
+ * `sessionMember`, the member the server named when it sent the page. When
+ * it named nobody, an answer still on its way is awaited first.
  */
-export function useSocialScope(): {
+export function useSocialScope(sessionMember: string | null): {
   state: ScopeState;
   refresh: () => void;
 } {
   const [state, setState] = useState<ScopeState>({ kind: "loading" });
   const refresh = useRef<() => void>(() => {});
+  const loadedFor = useRef(sessionMember);
 
   useEffect(() => {
     const lifetime = new AbortController();
@@ -79,6 +86,8 @@ export function useSocialScope(): {
     let latest: symbol | undefined;
     let queue: Promise<void> = Promise.resolve();
     let epoch = 0;
+    let named = loadedFor.current;
+    let reconciled = false;
 
     const retire = () => {
       const previous = current;
@@ -102,14 +111,16 @@ export function useSocialScope(): {
     // Starts a check that replaces the one in progress. The replaced check is
     // not aborted: it may be renewing the session, and a lost renewal signs
     // the member out. Online checks take turns, so a replaced one that is
-    // still waiting ends without a request. Offline needs no turn.
+    // still waiting ends without a request. Offline needs a turn only while
+    // nobody has said whose session this is.
     const check = () => {
       const own = Symbol("check");
       latest = own;
       const started = epoch;
       const isCurrent = () =>
         !signal.aborted && started === epoch && latest === own;
-      const turn = navigator.onLine ? queue : undefined;
+      const connected = navigator.onLine;
+      const turn = connected || (!reconciled && !named) ? queue : undefined;
       const done = (async () => {
         try {
           await turn;
@@ -117,15 +128,27 @@ export function useSocialScope(): {
           const db = await database;
           signal.throwIfAborted();
           const access = await trainingSession(db, signal);
+          // The device gate now follows the member who answered.
+          if (access?.mode === "ONLINE") reconciled = true;
           if (!isCurrent()) return;
           if (!access) {
             lock(current ? "ended" : "signed-out");
             return;
           }
+          if (!reconciled && named && named !== access.member)
+            throw new Error("SESSION_CHANGED");
           let viewer: Viewer | null = null;
           if (access.mode === "ONLINE") {
             // Under the session lock, renewing at most once like DATA does.
             const read = await currentViewer(signal);
+            if (signal.aborted) return;
+            if (read.kind === "ready" && read.viewer.id !== access.member) {
+              // The session changed hands between the two reads. This holds
+              // for a replaced check too: its answer is newer than the gate.
+              named = read.viewer.id;
+              reconciled = false;
+              if (current?.scope.access.member === access.member) lock("ended");
+            }
             if (!isCurrent()) return;
             if (read.kind !== "ready" || read.viewer.id !== access.member)
               throw new Error("SESSION_CHANGED");
@@ -187,7 +210,7 @@ export function useSocialScope(): {
       })().finally(() => {
         if (latest === own) latest = undefined;
       });
-      if (turn) queue = done;
+      if (connected) queue = done;
     };
     const run = () => {
       if (!latest) check();

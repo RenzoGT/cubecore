@@ -65,13 +65,16 @@ function Gate({
  */
 export function SocialApp({
   locale,
+  sessionMember,
   children,
 }: {
   locale: ShellLocale;
+  /** Whose session loaded this page, when the API could say. */
+  sessionMember: string | null;
   children: ReactNode;
 }) {
   const copy = shellCopy[locale];
-  const { state, refresh } = useSocialScope();
+  const { state, refresh } = useSocialScope(sessionMember);
   const router = useRouter();
   const pathname = usePathname();
   const depth = useRef(0);

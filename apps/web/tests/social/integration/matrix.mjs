@@ -1178,7 +1178,7 @@ await scenario("drafts-back", async (seen) => {
  * The server answers before the hold, so `finish("answer")` delivers a real
  * late response and `finish("disconnect")` a network failure.
  */
-async function holdViewer(page, nth) {
+async function holdViewer(page, nth, answerFor) {
   const reached = Promise.withResolvers();
   const decided = Promise.withResolvers();
   const finished = Promise.withResolvers();
@@ -1201,7 +1201,17 @@ async function holdViewer(page, nth) {
       return route.continue().catch(() => {});
     }
     if (++seen.viewerReads !== nth) return route.continue().catch(() => {});
-    const response = await route.fetch();
+    // The request still carries the cookies it was sent with. `answerFor`
+    // lets the API answer it for the member who took over the session.
+    const cookie = answerFor
+      ?.cookies()
+      .map(({ name, value }) => name + "=" + value)
+      .join("; ");
+    const response = await route.fetch(
+      cookie
+        ? { headers: { ...(await route.request().allHeaders()), cookie } }
+        : {},
+    );
     reached.resolve();
     if ((await decided.promise) === "answer") await route.fulfill({ response });
     else await route.abort("internetdisconnected");
@@ -1228,6 +1238,35 @@ async function holdViewer(page, nth) {
 }
 
 const publication = /Preview|Create|Edit|Upload/u;
+
+/**
+ * Count every time a text enters the page, from before its first script
+ * runs. A node that is removed again before the next assertion still counts:
+ * the observer receives the inserted nodes, not the resulting page.
+ * Returns a reader for the current count. The text itself is never recorded.
+ */
+async function watchText(page, text) {
+  await page.addInitScript((expected) => {
+    globalThis.insertions = 0;
+    new MutationObserver((records) => {
+      for (const { type, target, addedNodes } of records)
+        for (const node of type === "characterData" ? [target] : addedNodes)
+          if (node.textContent?.includes(expected)) globalThis.insertions++;
+    }).observe(document, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  }, text);
+  return () => page.evaluate(() => globalThis.insertions);
+}
+
+/** Replace the browser's session without the product's sign-in. */
+async function replaceSession(context, member) {
+  await context.clearCookies();
+  await live.setLocale(context, app, "en");
+  await context.addCookies(member.cookies());
+}
 
 /** A private draft on this device, then offline training enabled. */
 async function enrolledDraft(member, text) {
@@ -1380,14 +1419,18 @@ await scenario("drafts-late-answers", async (seen) => {
     await page.goto(app + "/drafts");
     await reached.promise;
     await held.connection(false);
-    await page.getByText(text).waitFor({ timeout: 5000 });
+    // Without a valid access cookie the server named nobody for this page, so
+    // the list waits for the renewal instead of guessing whose session it is.
+    await page.waitForTimeout(1000);
+    assert.equal(await page.getByText(text).count(), 0);
     release.resolve();
     await settle(async () => assert.deepEqual(renewals, ["finished"]));
+    await page.getByText(text).waitFor({ timeout: 5000 });
     await held.connection(true);
     await settle(async () => assert.equal(await shell(page), 1));
     assert.deepEqual(renewals, ["finished"]);
     assert.deepEqual(await held.gates(), []);
-    seen.renewalDuringDrop = "finished once, still signed in";
+    seen.renewalDuringDrop = "finished once, then the list opened";
   }
   assert.deepEqual(errors, []);
 });
@@ -1397,10 +1440,10 @@ await scenario("drafts-access-fences", async (seen) => {
   const a = await seed.actor("fa", nextSource());
   const b = await seed.actor("fb", nextSource());
   const text = "Fenced draft " + randomUUID().slice(0, 4);
-  const begin = async (context, nth, prepare) => {
+  const begin = async (context, nth, prepare, answerFor) => {
     const page = await context.newPage();
     await prepare?.(page);
-    const held = await holdViewer(page, nth);
+    const held = await holdViewer(page, nth, answerFor);
     await page.goto(app + "/drafts");
     await held.reached;
     return { page, held };
@@ -1426,13 +1469,87 @@ await scenario("drafts-access-fences", async (seen) => {
     await context.close();
   }
 
-  // Another tab signed in as B. The late answer is the first to say so.
+  // Control for the observation below: it does see A's caption for A.
   {
     const context = await enrolledDraft(a, text);
-    await context.clearCookies();
-    await live.setLocale(context, app, "en");
-    await context.addCookies(b.cookies());
-    const { page, held } = await begin(context, 1);
+    const insertions = {};
+    const { page, held } = await begin(context, 1, async (page) => {
+      insertions.read = await watchText(page, text);
+    });
+    await held.connection(false);
+    await held.finish("disconnect");
+    await page.getByText(text).waitFor();
+    seen.ownerInsertions = await insertions.read();
+    assert.ok(seen.ownerInsertions > 0, "The observer must see an open draft");
+    await context.close();
+  }
+
+  // Synthetic control: the cookies are B's while the device gate is still
+  // A's. The product's sign-in closes that gate first, see
+  // drafts-product-switch. A's caption must never enter B's page, not even
+  // for one render, from before the page mounts until B's list has settled.
+  seen.mixedInsertions = {};
+  for (const [name, nth, ending] of [
+    ["firstReadAnswered", 1, "answer"],
+    ["firstReadLost", 1, "disconnect"],
+    ["secondReadAnswered", 2, "answer"],
+    ["secondReadLost", 2, "disconnect"],
+  ]) {
+    const context = await enrolledDraft(a, text);
+    await replaceSession(context, b);
+    let insertions;
+    const { page, held } = await begin(context, nth, async (page) => {
+      insertions = await watchText(page, text);
+    });
+    await held.connection(false);
+    // Long enough for an offline check to open a list.
+    await page.waitForTimeout(1000);
+    const whileHeld = await insertions();
+    await held.finish(ending);
+    await page.waitForTimeout(1000);
+    await held.connection(true);
+    const settled = await page
+      .getByText("No drafts yet")
+      .waitFor({ timeout: 10_000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    await page.waitForTimeout(1000);
+    const total = await insertions();
+    seen.mixedInsertions[name] = { whileHeld, total, settled };
+    assert.ok(!held.seen.operations.some((name) => publication.test(name)));
+
+    // A's data is kept: it opens for A again, online and after a cold start.
+    await replaceSession(context, a);
+    await page.unroute("**/graphql");
+    await page.reload();
+    await page.getByText(text).waitFor();
+    assert.ok((await insertions()) > 0);
+    if (name === "firstReadLost") {
+      await enableOffline(page);
+      await page.close();
+      await context.setOffline(true);
+      const cold = await context.newPage();
+      await cold.goto(app + "/training#drafts");
+      await cold.getByText(text).waitFor();
+      seen.returnOfA = "draft kept, online and after a cold offline start";
+    }
+    await context.close();
+  }
+  assert.ok(
+    Object.values(seen.mixedInsertions).every(
+      ({ total, settled }) => total === 0 && settled,
+    ),
+    "A's caption entered B's page, or B's list did not open",
+  );
+
+  // The session changes hands between the two reads. The first one answered
+  // for A, so A's list may open. The late second answer closes it.
+  {
+    const context = await enrolledDraft(a, text);
+    const { page, held } = await begin(context, 2, null, b);
+    await replaceSession(context, b);
     await held.connection(false);
     await page.getByText(text).waitFor();
     await held.finish("answer");
@@ -1441,14 +1558,37 @@ await scenario("drafts-access-fences", async (seen) => {
     await held.connection(true);
     await page.getByText("No drafts yet").waitFor();
     assert.equal(await page.getByText(text).count(), 0);
-    // Back to A: the draft is still there, for A only.
-    await context.clearCookies();
-    await live.setLocale(context, app, "en");
-    await context.addCookies(a.cookies());
-    await page.unroute("**/graphql");
-    await page.reload();
-    await page.getByText(text).waitFor();
-    seen.accountSwitch = "closed for A by the late answer, B saw no draft";
+    seen.switchBetweenReads = "closed by the late answer";
+    await context.close();
+  }
+
+  // B's access cookie has expired, so nobody is named until a renewal and a
+  // viewer read are answered. Nothing opens while the renewal is pending.
+  {
+    const context = await enrolledDraft(a, text);
+    await replaceSession(context, b);
+    await context.clearCookies({ name: "__Host-cubecore_access" });
+    const page = await context.newPage();
+    const insertions = await watchText(page, text);
+    const held = await holdViewer(page, 0);
+    const reached = Promise.withResolvers();
+    const lost = Promise.withResolvers();
+    await page.route("**/auth/refresh", async (route) => {
+      reached.resolve();
+      await lost.promise;
+      await route.abort("internetdisconnected");
+    });
+    await page.goto(app + "/drafts");
+    await reached.promise;
+    await held.connection(false);
+    await page.waitForTimeout(1000);
+    seen.unnamedWhilePending = await insertions();
+    assert.equal(seen.unnamedWhilePending, 0);
+    lost.resolve();
+    await page.waitForTimeout(1500);
+    // Known limit, recorded and not required: with every answer lost, the
+    // page cannot tell this from A returning offline. See the review record.
+    seen.unnamedAfterLoss = await insertions();
     await context.close();
   }
 
@@ -1497,6 +1637,53 @@ await scenario("drafts-access-fences", async (seen) => {
     seen.signOut = "closed in both tabs, still closed after reconnecting";
     await context.close();
   }
+});
+
+// The same switch through the product's own sign-in, which closes the
+// previous gate before it starts.
+await scenario("drafts-product-switch", async (seen) => {
+  const a = await seed.actor("pa", nextSource());
+  const b = await seed.actor("pb", nextSource());
+  const text = "Switched draft " + randomUUID().slice(0, 4);
+  const context = await enrolledDraft(a, text);
+  await loginWithSyntheticProvider(context, [a, b]);
+  const before = await context.newPage();
+  await before.goto(app + "/drafts");
+  await before.getByText(text).waitFor();
+  const signIn = async (member) => {
+    const page = await context.newPage();
+    await page.goto(app + "/login");
+    await signInAs(page, member);
+    await page.close();
+  };
+
+  await signIn(b);
+  await before.getByText("Your session ended").waitFor();
+  assert.equal(await before.getByText(text).count(), 0);
+  seen.previousTab = "closed";
+  await before.close();
+
+  const page = await context.newPage();
+  const insertions = await watchText(page, text);
+  const held = await holdViewer(page, 1);
+  await page.goto(app + "/drafts");
+  await held.reached;
+  await held.connection(false);
+  await page.waitForTimeout(1000);
+  await held.finish("answer");
+  await page.waitForTimeout(1000);
+  await held.connection(true);
+  await page.getByText("No drafts yet").waitFor();
+  await page.waitForTimeout(1000);
+  seen.insertionsForB = await insertions();
+  assert.equal(seen.insertionsForB, 0);
+  await page.close();
+
+  await signIn(a);
+  const again = await context.newPage();
+  await again.goto(app + "/drafts");
+  await again.getByText(text).waitFor();
+  seen.returnOfA = "draft kept";
 });
 
 await browser.close();

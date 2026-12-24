@@ -1,0 +1,47 @@
+# DM-CONTRACT-R2-REVIEW
+
+**Request changes on [`37ca92dc6b35dda59d49bafe3c6b8a14cc6bdf3b`](https://github.com/RenzoGT/cubecore/commit/37ca92dc6b35dda59d49bafe3c6b8a14cc6bdf3b) as a contract proposal.** The original protected-authorization revocation case passes in the model. The PostgreSQL probe still misses invalidation for a sender-side block and lets a revoked request qualify as report evidence. SOCIAL-06 and SOCIAL-07 remain open. Keep messaging disabled. [Acceptance cases](../../../specs/social/README.md)
+
+Review branch `docs/herdr-16-review` starts at the assigned base `f8316be6cbeb3c932c2150735a961a1407b70810`. The planning packet, board and round handoff were read at `83e6eaad66f269641bbd23cb2a8d4c6171b1b79b`. The delivery already contains the assigned base and #72 at `e2a3b9516882edc37f958e4e4e491544cc9d5bae`. The base-to-head delta adds eight files under `docs/harness/proposals/dm-v1/`. Independent exports of the submitted head and its simulated combination with the base both resolved to tree `9141c06e3dc7d429bdb10b2fb24f0bd3459ef3ab`. The same verdict applies to both. [Prior review at `8db1be8`](https://github.com/RenzoGT/cubecore/blob/8db1be8/docs/harness/reviews/dm-contract-review.md)
+
+## Findings
+
+| Severity | Observed on both exports | Author follow-up |
+| --- | --- | --- |
+| P1 · The SQL block probe drops a request without advancing either revision | A sends B a request. The two mailbox revisions are `1:1`. A blocks B. The request becomes `WITHDRAWN`, and revisions stay `1:1`. `probe_block` changes the state before `probe_closed` tests for an outstanding row. With no conversation, it finds nothing to invalidate. The model advances both revisions. | Make the transaction probe account for the views lost by the block. Assert both revision changes and the removed request after a sender blocks the recipient, including the case with no existing conversation. Preserve the recipient-side block and the sender's refusal privacy. [Block probe](https://github.com/RenzoGT/cubecore/blob/37ca92dc6b35dda59d49bafe3c6b8a14cc6bdf3b/docs/harness/proposals/dm-v1/database.test.mjs#L189-L216) |
+| P2 · The SQL received-list probe marks a revoked request as shown | C sends B a request. B has never fetched it. Revoke the contact authorization and confirm that `probe_open` is false and `shown_at` is empty. `probe_received(B)` still returns the request ID and sets `shown_at`. A report then copies one evidence row. The probe checks pending state without rechecking contact access. | Make the received-list evidence prove that visibility and page selection bound both marking and return. Add revoke-before-list and list-before-revoke cases. In the first order require zero returned rows, zero marks and zero report copies. In the second require that only the previously returned text stays reportable. [Received-list and evidence probes](https://github.com/RenzoGT/cubecore/blob/37ca92dc6b35dda59d49bafe3c6b8a14cc6bdf3b/docs/harness/proposals/dm-v1/database.test.mjs#L235-L253) |
+| P2 · Acceptance replay changes report eligibility despite the no-write rule | A sends B a request and B accepts. A sends a later message. A report by B selecting that message returns `UNAVAILABLE`. B replays the original acceptance ID. The current conversation includes the later message, and the model marks it shown. The same report now succeeds. The replay does preserve the mailbox revision and skips another consent transition. | Align the README, SDL and model on whether a replay that returns incoming text can record the same visibility mark as a read. Test the later-message case and make the intended result explicit when the GraphQL selection omits the text. [Replay rule](https://github.com/RenzoGT/cubecore/blob/37ca92dc6b35dda59d49bafe3c6b8a14cc6bdf3b/docs/harness/proposals/dm-v1/README.md#L127-L143) · [Model replay](https://github.com/RenzoGT/cubecore/blob/37ca92dc6b35dda59d49bafe3c6b8a14cc6bdf3b/docs/harness/proposals/dm-v1/model.mjs#L540-L553) |
+| P3 · The pause rules omit a valid route through a declined reverse request | A withdraws from B. B requests A. A declines. With no mutual follows, A can now start with `DIRECT`. The model accepts B's earlier request, opens the conversation and clears both pauses. This goes beyond the two openings described in the pause section. | State whether replying to a declined reverse request counts as explicit consent from the paused member. Add the ordered case and agree on the rule before binding the SDL to it. [Pause rule](https://github.com/RenzoGT/cubecore/blob/37ca92dc6b35dda59d49bafe3c6b8a14cc6bdf3b/docs/harness/proposals/dm-v1/README.md#L63-L82) · [Model route](https://github.com/RenzoGT/cubecore/blob/37ca92dc6b35dda59d49bafe3c6b8a14cc6bdf3b/docs/harness/proposals/dm-v1/model.mjs#L135-L148) |
+
+## Disposition of the prior findings
+
+| Prior item | Retest at `37ca92d` |
+| --- | --- |
+| P1 · Symmetric withdrawal pauses | The two withdrawal orders preserve both pauses. Block/unblock and passage of time leave the pause intact. Reverse request acceptance opens the pair. The separate declined-reverse-request case needs the clarification above. |
+| P1 · Revocation and revisions | Explicit protected-authorization revocation advances both revisions, hides the lists and denies further reads in the model. The SQL probe passes revocation against a send and suspension across multiple counterparts. The sender-side block fails the same invariant in the SQL probe. |
+| P2 · Receipt replay | Current access gates replays after accept, decline, withdraw, block and revocation. Reports replay from the reporter's session. Settings and read position are explicit exemptions. Acceptance replay still needs the visibility-mark rule above. |
+| P2 · Direct first-text budget | The model charges both contact and send budgets for a direct start, only the send budget for a direct reply to a declined request, and the check budget for covered refusals. Accepted requests and successful replays incur no second debit. The SQL probe exercises shared request/contact and refusal debits across connections. |
+| P2 · Report selection | The model rejects unseen and mixed foreign selections, preserves seen then withdrawn evidence, and keeps evidence reviewer-only under a live grant. The SQL withdrawal race passes. The SQL revoke-before-list case fails. |
+| P2 · Stale notice after renewed consent | The model keeps an old notice cancelled after unblock and renewed consent on the same conversation. The SQL probe confirms the cancellation survives and rejects a late acknowledgement. |
+| P3 · A stricter preference and a waiting request | The prose and fixtures agree that the request stays answerable. Both stricter policies pass and the sender's projection and revision stay steady. |
+
+## Checks
+
+| Check | Pinned head | Base combination |
+| --- | --- | --- |
+| `node --test docs/harness/proposals/dm-v1/contract.test.mjs` | LF 47/47, CRLF 47/47 | LF 47/47, CRLF 47/47 |
+| `node --test docs/harness/proposals/dm-v1/database.test.mjs` | LF 9/9, CRLF 9/9 | LF 9/9, CRLF 9/9 |
+| `pnpm check:specs` and `pnpm test:harness` | 0 exit, 123 files and 43 IDs, harness 4/4 | 0 exit, 123 files and 43 IDs, harness 4/4 |
+| Independent model and PostgreSQL probes | All four findings reproduced; sender-side block also confirmed correct in the model | Same observations |
+
+On the review branch, `pnpm check:specs` scanned 122 files and 43 acceptance IDs, and `pnpm test:harness` passed 4/4. Both exited 0.
+
+Windows, Node `v24.13.0`, pnpm `9.11.0`, PostgreSQL `17.12`. Each line-ending variant checked the 21 proposal, service SDL and migration inputs. The model suite also checks mixed endings. The database suite and independent probes used only synthetic records in fresh databases on `127.0.0.1:55516`, with migration Up sections 1–6 and the delivered SQL sketch. PostgreSQL initially reported restricted-token errors 87 and 3 through `pg_ctl`. Direct loopback startup succeeded. Each test database was dropped and the owned cluster was stopped.
+
+## Limits and handoff
+
+The SQL runs establish results for the sketch and the test transactions. The database probe uses a synthetic eligibility predicate and models acknowledgement without an actual notice worker. Real sessions, nested GraphQL resolution, generated bindings, commit-to-delivery races, cached client text, time-based authorization expiry and renewal, devices and load remain unverified. The existing Go Block path still locks the actor before the target. The proposal calls for ascending member lock order before integration. Post removal, media access and comment cleanup from SOCIAL-07 are outside dm-v1. [Existing Go Block path](https://github.com/RenzoGT/cubecore/blob/f8316be6cbeb3c932c2150735a961a1407b70810/services/api/internal/social/interactions.go#L179-L218)
+
+The owning author should return the revised proposal with focused regression evidence on a new pinned SHA. Retest the head and its combination with the assigned base. Leave age assurance, protected-contact policy, pause length, throttling, retention, reviewer authority and moderation decisions open. Keep product activation gated on accepted policy and end-to-end proof.
+
+Rollback of the proposal is a revert of `37ca92dc6b35dda59d49bafe3c6b8a14cc6bdf3b` if integrated. The review changes only this file and can be reverted through the review procedure. Neither rollback requires application or database recovery.

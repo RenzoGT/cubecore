@@ -58,6 +58,9 @@ const refreshMs = 60_000;
  *   3. close the old bus and clock, then render the new scope.
  *
  * Screens are keyed by `scope.key`, so they remount for the next session.
+ *
+ * A check only counts for the connection it started with. When that changes,
+ * a new check takes over and the earlier answer is ignored.
  */
 export function useSocialScope(): {
   state: ScopeState;
@@ -73,7 +76,8 @@ export function useSocialScope(): {
     let current: { scope: SocialScope; controller: AbortController } | null =
       null;
     let watching = () => {};
-    let inFlight: Promise<void> | undefined;
+    let latest: symbol | undefined;
+    let queue: Promise<void> = Promise.resolve();
     let epoch = 0;
 
     const retire = () => {
@@ -95,12 +99,21 @@ export function useSocialScope(): {
       setState({ kind: "locked", reason });
     };
 
-    const run = () => {
-      if (inFlight) return inFlight;
+    // Starts a check that replaces the one in progress. The replaced check is
+    // not aborted: it may be renewing the session, and a lost renewal signs
+    // the member out. Online checks take turns, so a replaced one that is
+    // still waiting ends without a request. Offline needs no turn.
+    const check = () => {
+      const own = Symbol("check");
+      latest = own;
       const started = epoch;
-      const isCurrent = () => !signal.aborted && started === epoch;
-      inFlight = (async () => {
+      const isCurrent = () =>
+        !signal.aborted && started === epoch && latest === own;
+      const turn = navigator.onLine ? queue : undefined;
+      const done = (async () => {
         try {
+          await turn;
+          if (!isCurrent()) return;
           const db = await database;
           signal.throwIfAborted();
           const access = await trainingSession(db, signal);
@@ -172,21 +185,24 @@ export function useSocialScope(): {
           if (isCurrent() && !current) setState({ kind: "failed" });
         }
       })().finally(() => {
-        inFlight = undefined;
+        if (latest === own) latest = undefined;
       });
-      return inFlight;
+      if (turn) queue = done;
+    };
+    const run = () => {
+      if (!latest) check();
     };
 
-    refresh.current = () => void run();
-    void run();
-    const timer = setInterval(() => void run(), refreshMs);
-    window.addEventListener("online", () => void run(), { signal });
-    window.addEventListener("offline", () => void run(), { signal });
-    window.addEventListener("pageshow", () => void run(), { signal });
+    refresh.current = run;
+    run();
+    const timer = setInterval(run, refreshMs);
+    window.addEventListener("online", check, { signal });
+    window.addEventListener("offline", check, { signal });
+    window.addEventListener("pageshow", run, { signal });
     document.addEventListener(
       "visibilitychange",
       () => {
-        if (!document.hidden) void run();
+        if (!document.hidden) run();
       },
       { signal },
     );

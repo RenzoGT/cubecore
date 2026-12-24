@@ -1172,6 +1172,333 @@ await scenario("drafts-back", async (seen) => {
   assert.equal(seen.pageErrors, 0);
 });
 
+/**
+ * Hold one viewer read of the initial access check (the first is the
+ * Timer's, the second the social shell's) and log what the tab goes through.
+ * The server answers before the hold, so `finish("answer")` delivers a real
+ * late response and `finish("disconnect")` a network failure.
+ */
+async function holdViewer(page, nth) {
+  const reached = Promise.withResolvers();
+  const decided = Promise.withResolvers();
+  const finished = Promise.withResolvers();
+  const seen = { viewerReads: 0, operations: [] };
+  await page.addInitScript(() => {
+    /* global document, MutationObserver */
+    globalThis.connection = [];
+    globalThis.titles = new Set();
+    for (const type of ["offline", "online"])
+      addEventListener(type, () => globalThis.connection.push(type));
+    new MutationObserver(() => {
+      for (const title of document.querySelectorAll(".si-gate-body strong"))
+        globalThis.titles.add(title.textContent);
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.route("**/graphql", async (route) => {
+    const body = route.request().postDataJSON();
+    if (!body?.query?.startsWith("query Me ")) {
+      seen.operations.push(body?.operationName);
+      return route.continue().catch(() => {});
+    }
+    if (++seen.viewerReads !== nth) return route.continue().catch(() => {});
+    const response = await route.fetch();
+    reached.resolve();
+    if ((await decided.promise) === "answer") await route.fulfill({ response });
+    else await route.abort("internetdisconnected");
+    finished.resolve();
+  });
+  return {
+    seen,
+    reached: reached.promise,
+    finish: (how) => {
+      decided.resolve(how);
+      return finished.promise;
+    },
+    /** Switch the connection and wait until the page itself was told. */
+    connection: async (online) => {
+      const count = await page.evaluate(() => globalThis.connection.length);
+      await page.context().setOffline(!online);
+      await page.waitForFunction(
+        (before) => globalThis.connection.length > before,
+        count,
+      );
+    },
+    gates: () => page.evaluate(() => [...globalThis.titles]),
+  };
+}
+
+const publication = /Preview|Create|Edit|Upload/u;
+
+/** A private draft on this device, then offline training enabled. */
+async function enrolledDraft(member, text) {
+  const { context, page } = await open(member);
+  await page.goto(app + "/compose");
+  await page.getByRole("textbox", { name: "Caption" }).fill(text);
+  await page.getByText("Draft saved on this device").waitFor();
+  await enableOffline(page);
+  await page.close();
+  return context;
+}
+
+// Drafts when the connection drops during the initial access check: the
+// Timer's viewer read is answered, the social shell's is still open.
+await scenario("drafts-lost-connection", async (seen) => {
+  const a = await seed.actor("da", nextSource());
+  const text = "Kept draft " + randomUUID().slice(0, 4);
+  const context = await enrolledDraft(a, text);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const held = await holdViewer(page, 2);
+  await page.goto(app + "/drafts");
+  await held.reached;
+  await held.connection(false);
+  await held.finish("disconnect");
+  // No click from here on.
+  const back = page.getByRole("button", { name: "Back", exact: true });
+  await settle(async () => {
+    seen.gates = await held.gates();
+    assert.ok(
+      (await back.isVisible()) && (await page.getByText(text).isVisible()),
+      "Drafts and Back must open without a click, saw " +
+        JSON.stringify(seen.gates),
+    );
+  });
+  assert.deepEqual(seen.gates, []);
+  seen.viewerReads = held.seen.viewerReads;
+  assert.equal(seen.viewerReads, 2);
+  await shot(page, "drafts-lost-connection");
+  await back.click();
+  await page.waitForURL(app + "/training");
+  await page.locator("[data-timer-pad]").waitFor();
+  seen.back = "/training";
+  assert.equal(await page.evaluate(() => navigator.onLine), false);
+  assert.deepEqual(errors, []);
+});
+
+// The same held read when its answer comes late, and when the connection
+// comes back or flaps before it does.
+await scenario("drafts-late-answers", async (seen) => {
+  const a = await seed.actor("la", nextSource());
+  const text = "Late draft " + randomUUID().slice(0, 4);
+  const context = await enrolledDraft(a, text);
+  const errors = [];
+  const start = async (nth) => {
+    const page = await context.newPage();
+    page.on("pageerror", (error) => errors.push(error.message));
+    const held = await holdViewer(page, nth);
+    await page.goto(app + "/drafts");
+    await held.reached;
+    return { page, held, draft: page.getByText(text) };
+  };
+  const shell = (page) => page.locator(".si-shell[data-online]").count();
+
+  // A late answer never puts the online shell in an offline tab.
+  for (const nth of [1, 2]) {
+    const { page, held, draft } = await start(nth);
+    await held.connection(false);
+    // The list does not wait for the held read.
+    await draft.waitFor({ timeout: 5000 });
+    await held.finish("answer");
+    await page.waitForTimeout(1000);
+    assert.equal(await shell(page), 0);
+    assert.ok(await draft.isVisible());
+    assert.equal(held.seen.viewerReads, nth);
+    assert.deepEqual(held.seen.operations, []);
+
+    // The next connection verifies once and opens the online shell.
+    await held.connection(true);
+    await settle(async () => assert.equal(await shell(page), 1));
+    await draft.waitFor();
+    await page.waitForTimeout(1000);
+    assert.equal(held.seen.viewerReads, nth + 2);
+    assert.deepEqual(await held.gates(), []);
+    seen["lateAnswer" + nth] = "local list kept, online after reconnecting";
+    await page.close();
+  }
+
+  // Flapping while the read is held leaves one check, for the last state.
+  for (const online of [true, false]) {
+    const { page, held, draft } = await start(2);
+    for (let turn = 0; turn < 4; turn++) {
+      await held.connection(false);
+      await held.connection(true);
+    }
+    if (!online) await held.connection(false);
+    await page.waitForTimeout(500);
+    assert.equal(held.seen.viewerReads, 2);
+    await held.finish("disconnect");
+    await draft.waitFor();
+    await settle(async () => assert.equal(await shell(page), online ? 1 : 0));
+    await page.waitForTimeout(3000);
+    seen["readsAfterFlaps" + (online ? "Online" : "Offline")] =
+      held.seen.viewerReads;
+    assert.equal(held.seen.viewerReads, online ? 4 : 2);
+    assert.equal(await draft.count(), 1);
+    assert.deepEqual(await held.gates(), []);
+    assert.ok(!held.seen.operations.some((name) => publication.test(name)));
+    await context.setOffline(false);
+    await page.close();
+  }
+
+  // Reconnecting without an answer keeps the local list.
+  const { page, held, draft } = await start(2);
+  await held.connection(false);
+  await draft.waitFor();
+  await page.route("**/graphql", (route) => route.abort("connectionreset"));
+  await held.finish("disconnect");
+  await held.connection(true);
+  await page.waitForTimeout(1500);
+  assert.ok(await draft.isVisible());
+  assert.equal(await shell(page), 0);
+  assert.deepEqual(await held.gates(), []);
+  seen.reconnectWithoutAnswer = "local list kept";
+  await context.setOffline(false);
+  await page.close();
+
+  // A renewal in progress is left to finish. Dropping its answer would lose
+  // the new session secret and sign the member out.
+  {
+    const page = await context.newPage();
+    const held = await holdViewer(page, 0);
+    const reached = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    const renewals = [];
+    page.on("requestfinished", (request) => {
+      if (request.url().endsWith("/auth/refresh")) renewals.push("finished");
+    });
+    page.on("requestfailed", (request) => {
+      if (request.url().endsWith("/auth/refresh")) renewals.push("failed");
+    });
+    await page.route("**/auth/refresh", async (route) => {
+      const response = await route.fetch();
+      reached.resolve();
+      await release.promise;
+      await route.fulfill({ response });
+    });
+    await context.clearCookies({ name: "__Host-cubecore_access" });
+    await page.goto(app + "/drafts");
+    await reached.promise;
+    await held.connection(false);
+    await page.getByText(text).waitFor({ timeout: 5000 });
+    release.resolve();
+    await settle(async () => assert.deepEqual(renewals, ["finished"]));
+    await held.connection(true);
+    await settle(async () => assert.equal(await shell(page), 1));
+    assert.deepEqual(renewals, ["finished"]);
+    assert.deepEqual(await held.gates(), []);
+    seen.renewalDuringDrop = "finished once, still signed in";
+  }
+  assert.deepEqual(errors, []);
+});
+
+// What must stay closed when the connection drops during the check.
+await scenario("drafts-access-fences", async (seen) => {
+  const a = await seed.actor("fa", nextSource());
+  const b = await seed.actor("fb", nextSource());
+  const text = "Fenced draft " + randomUUID().slice(0, 4);
+  const begin = async (context, nth, prepare) => {
+    const page = await context.newPage();
+    await prepare?.(page);
+    const held = await holdViewer(page, nth);
+    await page.goto(app + "/drafts");
+    await held.reached;
+    return { page, held };
+  };
+  const gate = (page, title) =>
+    page.locator(".si-gate-body").getByText(title).waitFor();
+  const closed = async (page) => {
+    assert.equal(await page.getByText(text).count(), 0);
+    assert.equal(await page.locator(".si-shell").count(), 0);
+  };
+
+  // Never enrolled: no local list, and the next connection opens it.
+  {
+    const { context } = await open(b);
+    const { page, held } = await begin(context, 2);
+    await held.connection(false);
+    await held.finish("disconnect");
+    await gate(page, "Sign in to see the community");
+    await closed(page);
+    await held.connection(true);
+    await page.getByText("No drafts yet").waitFor();
+    seen.notEnrolled = "closed offline, open after reconnecting";
+    await context.close();
+  }
+
+  // Another tab signed in as B. The late answer is the first to say so.
+  {
+    const context = await enrolledDraft(a, text);
+    await context.clearCookies();
+    await live.setLocale(context, app, "en");
+    await context.addCookies(b.cookies());
+    const { page, held } = await begin(context, 1);
+    await held.connection(false);
+    await page.getByText(text).waitFor();
+    await held.finish("answer");
+    await gate(page, "Your session ended");
+    await closed(page);
+    await held.connection(true);
+    await page.getByText("No drafts yet").waitFor();
+    assert.equal(await page.getByText(text).count(), 0);
+    // Back to A: the draft is still there, for A only.
+    await context.clearCookies();
+    await live.setLocale(context, app, "en");
+    await context.addCookies(a.cookies());
+    await page.unroute("**/graphql");
+    await page.reload();
+    await page.getByText(text).waitFor();
+    seen.accountSwitch = "closed for A by the late answer, B saw no draft";
+    await context.close();
+  }
+
+  // The offline permission ends before the drop, then while the list is open.
+  for (const before of [true, false]) {
+    const context = await enrolledDraft(a, text);
+    const { page, held } = await begin(context, 2, (page) =>
+      page.clock.install(),
+    );
+    const expire = () => page.clock.setSystemTime(Date.now() + 8 * 86_400_000);
+    if (before) await expire();
+    await held.connection(false);
+    if (!before) {
+      await page.getByText(text).waitFor();
+      await expire();
+    }
+    await gate(
+      page,
+      before ? "Sign in to see the community" : "Your session ended",
+    );
+    await held.finish("answer");
+    await page.waitForTimeout(1000);
+    await closed(page);
+    seen[before ? "expiredBefore" : "expiredAfter"] = "closed";
+    await context.close();
+  }
+
+  // Sign-out in another offline tab while the read is still held.
+  {
+    const context = await enrolledDraft(a, text);
+    const { page, held } = await begin(context, 2);
+    await held.connection(false);
+    await page.getByText(text).waitFor();
+    const other = await context.newPage();
+    await other.goto(app + "/training");
+    await other.getByRole("button", { name: "Sign out" }).click();
+    await held.finish("answer");
+    await gate(page, "Your session ended");
+    await closed(page);
+    await other.getByText("Training is locked on this device").waitFor();
+    // Reconnecting finishes the sign-out and opens nothing.
+    await held.connection(true);
+    await gate(page, "Sign in to see the community");
+    await closed(page);
+    assert.deepEqual(held.seen.operations, []);
+    seen.signOut = "closed in both tabs, still closed after reconnecting";
+    await context.close();
+  }
+});
+
 await browser.close();
 await writeFile(
   join(out, "matrix.json"),

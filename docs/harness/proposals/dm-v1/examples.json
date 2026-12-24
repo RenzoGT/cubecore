@@ -1,0 +1,242 @@
+{
+  "contract": "dm-v1 proposal",
+  "note": "Synthetic members and text. eligibility is internal to the service and never leaves it.",
+  "now": "2026-12-23T12:00:00.000Z",
+  "quotas": {
+    "note": "Test values only. The product numbers are undecided.",
+    "requests": 3,
+    "windowMs": 86400000,
+    "sendsPerMinute": 5,
+    "contactChecksPerMinute": 30
+  },
+  "members": {
+    "A": {
+      "id": "10000000-0000-4000-8000-000000000001",
+      "handle": "fixture_ada",
+      "displayName": "Ada Fixture",
+      "status": "active",
+      "eligibility": "ADULT"
+    },
+    "B": {
+      "id": "10000000-0000-4000-8000-000000000002",
+      "handle": "fixture_beto",
+      "displayName": "Beto Fixture",
+      "status": "active",
+      "eligibility": "ADULT"
+    },
+    "C": {
+      "id": "10000000-0000-4000-8000-000000000003",
+      "handle": "fixture_cora",
+      "displayName": "Cora Fixture",
+      "status": "active",
+      "eligibility": "ADULT"
+    },
+    "P": {
+      "id": "10000000-0000-4000-8000-000000000004",
+      "handle": "fixture_pia",
+      "displayName": "Pia Fixture",
+      "status": "active",
+      "eligibility": "PROTECTED"
+    },
+    "Q": {
+      "id": "10000000-0000-4000-8000-000000000005",
+      "handle": "fixture_quim",
+      "displayName": "Quim Fixture",
+      "status": "active",
+      "eligibility": "PROTECTED"
+    },
+    "U": {
+      "id": "10000000-0000-4000-8000-000000000006",
+      "handle": "fixture_uri",
+      "displayName": "Uri Fixture",
+      "status": "active",
+      "eligibility": "UNRESOLVED"
+    },
+    "S": {
+      "id": "10000000-0000-4000-8000-000000000007",
+      "handle": "fixture_saul",
+      "displayName": "Saul Fixture",
+      "status": "suspended",
+      "eligibility": "ADULT"
+    }
+  },
+  "unknownMemberId": "10000000-0000-4000-8000-000000000999",
+  "requestText": "Hi! Do you use Roux or CFOP for one-handed?",
+  "responses": {
+    "unavailableContact": {
+      "route": "UNAVAILABLE",
+      "conversationId": null,
+      "requestId": null
+    },
+    "errors": [
+      {
+        "errors": [
+          {
+            "message": "resource unavailable",
+            "path": ["conversation"],
+            "extensions": {
+              "code": "UNAVAILABLE"
+            }
+          }
+        ],
+        "data": null
+      },
+      {
+        "errors": [
+          {
+            "message": "review the current state again",
+            "path": ["startConversation"],
+            "extensions": {
+              "code": "CONFLICT",
+              "reason": "ROUTE_CHANGED"
+            }
+          }
+        ],
+        "data": null
+      }
+    ]
+  },
+  "access": {
+    "third": {
+      "actor": "C",
+      "route": "REQUEST",
+      "request": "NONE",
+      "history": "NONE",
+      "send": "UNAVAILABLE",
+      "report": "UNAVAILABLE"
+    },
+    "rows": [
+      ["WAITING", "A", "REQUEST_SENT", "SENT", "NONE", "UNAVAILABLE", "NO_TEXT"],
+      ["WAITING", "B", "REQUEST_RECEIVED", "RECEIVED", "NONE", "UNAVAILABLE", "YES"],
+      ["DECLINED", "A", "REQUEST_SENT", "SENT", "NONE", "UNAVAILABLE", "NO_TEXT"],
+      ["DECLINED", "B", "DIRECT", "NONE", "NONE", "UNAVAILABLE", "YES"],
+      ["WITHDRAWN", "A", "UNAVAILABLE", "NONE", "NONE", "UNAVAILABLE", "NO_TEXT"],
+      ["WITHDRAWN", "B", "REQUEST", "NONE", "NONE", "UNAVAILABLE", "YES"],
+      ["WITHDRAWN_UNSEEN", "A", "UNAVAILABLE", "NONE", "NONE", "UNAVAILABLE", "NO_TEXT"],
+      ["WITHDRAWN_UNSEEN", "B", "REQUEST", "NONE", "NONE", "UNAVAILABLE", "UNAVAILABLE"],
+      ["ACCEPTED", "A", "CONVERSATION", "NONE", "READ", "YES", "YES"],
+      ["ACCEPTED", "B", "CONVERSATION", "NONE", "READ", "YES", "YES"],
+      ["B_BLOCKED_A", "A", "UNAVAILABLE", "NONE", "NONE", "UNAVAILABLE", "YES"],
+      ["B_BLOCKED_A", "B", "UNAVAILABLE", "NONE", "READ", "CONVERSATION_CLOSED", "YES"],
+      ["B_UNBLOCKED_A", "A", "REQUEST", "NONE", "READ", "CONVERSATION_CLOSED", "YES"],
+      ["B_UNBLOCKED_A", "B", "REQUEST", "NONE", "READ", "CONVERSATION_CLOSED", "YES"]
+    ]
+  },
+  "races": [
+    ["B accepts", "B accepts on another device", "OK", "CONVERSATION"],
+    ["B accepts", "B declines", "CONFLICT / REQUEST_ANSWERED", "CONVERSATION"],
+    ["B declines", "B accepts", "CONFLICT / REQUEST_ANSWERED", "REQUEST_SENT"],
+    ["B accepts", "A withdraws", "CONFLICT / REQUEST_ANSWERED", "CONVERSATION"],
+    ["A withdraws", "B accepts", "UNAVAILABLE", "UNAVAILABLE"],
+    ["B declines", "A withdraws", "OK", "UNAVAILABLE"],
+    ["B accepts", "B blocks A", "OK", "UNAVAILABLE"],
+    ["B blocks A", "B accepts", "UNAVAILABLE", "UNAVAILABLE"],
+    ["B blocks A", "A withdraws", "UNAVAILABLE", "UNAVAILABLE"],
+    ["A requests B", "B requests A", "CONFLICT / ROUTE_CHANGED", "REQUEST_SENT"],
+    ["A requests B", "A requests B on another device", "CONFLICT / ROUTE_CHANGED", "REQUEST_SENT"],
+    ["B blocks A", "A requests B", "UNAVAILABLE", "UNAVAILABLE"],
+    ["B sets NOBODY", "A requests B", "UNAVAILABLE", "UNAVAILABLE"],
+    ["A requests B", "B sets NOBODY", "OK", "REQUEST_SENT"],
+    ["B sets NOBODY", "B accepts", "OK", "CONVERSATION"],
+    ["B sets NOBODY", "A withdraws", "OK", "UNAVAILABLE"]
+  ],
+  "pauses": [
+    [["A requests B", "A withdraws"], "UNAVAILABLE", "REQUEST"],
+    [["A requests B", "A withdraws", "B requests A", "B withdraws"], "UNAVAILABLE", "UNAVAILABLE"],
+    [["B requests A", "B withdraws", "A requests B", "A withdraws"], "UNAVAILABLE", "UNAVAILABLE"],
+    [["A requests B", "A withdraws", "B requests A"], "REQUEST_RECEIVED", "REQUEST_SENT"],
+    [["A requests B", "A withdraws", "B requests A", "A declines"], "DIRECT", "REQUEST_SENT"],
+    [["A requests B", "A withdraws", "B requests A", "A declines", "A writes to B"], "CONVERSATION", "CONVERSATION"],
+    [["A requests B", "A withdraws", "B requests A", "A declines", "B withdraws"], "UNAVAILABLE", "UNAVAILABLE"],
+    [["A requests B", "A withdraws", "B blocks A", "B unblocks A"], "UNAVAILABLE", "REQUEST"],
+    [["A requests B", "A withdraws", "A blocks B", "A unblocks B"], "UNAVAILABLE", "REQUEST"],
+    [["A requests B", "A blocks B", "A unblocks B"], "UNAVAILABLE", "REQUEST"],
+    [["A requests B", "B blocks A", "B unblocks A"], "REQUEST_SENT", "DIRECT"],
+    [["A requests B", "A withdraws", "B requests A", "A accepts"], "CONVERSATION", "CONVERSATION"],
+    [["A requests B", "A withdraws", "B requests A", "A accepts", "B blocks A", "B unblocks A"], "REQUEST", "REQUEST"]
+  ],
+  "blockRevisions": {
+    "note": "Steps, revisions added by the last step for A and for B, and the final state of the request.",
+    "rows": [
+      [["A requests B", "A blocks B"], 1, 1, "WITHDRAWN"],
+      [["A requests B", "B blocks A"], 1, 1, "DECLINED"],
+      [["A requests B", "B declines", "A blocks B"], 1, 0, "WITHDRAWN"],
+      [["A requests B", "B declines", "B blocks A"], 1, 0, "DECLINED"],
+      [["A requests B", "B blocks A", "B unblocks A"], 1, 0, "DECLINED"],
+      [["A requests B", "A blocks B", "A unblocks B"], 0, 0, "WITHDRAWN"],
+      [["A requests B", "A blocks B", "A blocks B"], 0, 0, "WITHDRAWN"],
+      [["A requests B", "B accepts", "A blocks B"], 1, 1, "ACCEPTED"],
+      [["A requests B", "B accepts", "A blocks B", "A unblocks B"], 1, 1, "ACCEPTED"]
+    ]
+  },
+  "statusRevisions": {
+    "note": "Steps, then the revisions added for A and for B by a suspension and by the following reactivation.",
+    "rows": [
+      [["A requests B"], "A", [1, 1], [1, 1]],
+      [["A requests B"], "B", [1, 1], [1, 1]],
+      [["A requests B", "B declines"], "A", [1, 0], [1, 0]],
+      [["A requests B", "B declines"], "B", [1, 1], [1, 1]],
+      [["A requests B", "A withdraws"], "A", [1, 0], [1, 0]],
+      [["A requests B", "A withdraws"], "B", [0, 1], [0, 1]],
+      [["A requests B", "B accepts"], "A", [1, 1], [1, 1]],
+      [["A requests B", "B accepts"], "B", [1, 1], [1, 1]]
+    ]
+  },
+  "copy": {
+    "contactUnavailable": {
+      "screen": "I12 I17",
+      "pt-BR": "Não dá para enviar mensagem agora. Esta pessoa não está recebendo novas mensagens.",
+      "en": "You can’t send a message right now. This person isn’t receiving new messages."
+    },
+    "goesAsRequest": {
+      "screen": "I18",
+      "pt-BR": "Vai como solicitação. {name} decide se quer conversar. Até lá, você pode enviar uma única mensagem, só de texto.",
+      "en": "This goes as a request. {name} decides whether to talk. Until then you can send one text-only message."
+    },
+    "requestSent": {
+      "screen": "I19",
+      "pt-BR": "Sua solicitação foi enviada. Você pode escrever de novo se {name} aceitar.",
+      "en": "Your request was sent. You can write again if {name} accepts."
+    },
+    "routeChanged": {
+      "screen": "I18",
+      "pt-BR": "Algo mudou enquanto você escrevia. Confira antes de enviar.",
+      "en": "Something changed while you were writing. Check before sending."
+    },
+    "rateLimited": {
+      "screen": "I16",
+      "pt-BR": "Você já enviou várias solicitações. Tente de novo mais tarde. Suas conversas continuam normais.",
+      "en": "You’ve sent several requests. Try again later. Your conversations still work as usual."
+    },
+    "slowDown": {
+      "screen": "I10 I17",
+      "pt-BR": "Espere um pouco e tente de novo. Seu texto continua aqui.",
+      "en": "Wait a moment and try again. Your text is still here."
+    },
+    "closedByYou": {
+      "screen": "I14",
+      "pt-BR": "Você bloqueou essa pessoa. Vocês não trocam mais mensagens.",
+      "en": "You blocked this person. You no longer exchange messages."
+    },
+    "reportScope": {
+      "screen": "R02",
+      "pt-BR": "Só as mensagens que você escolher vão para a análise.",
+      "en": "Only the messages you choose are sent for review."
+    },
+    "noticeRequest": {
+      "screen": "new",
+      "pt-BR": "Você tem uma nova solicitação de mensagem.",
+      "en": "You have a new message request."
+    },
+    "noticeAccepted": {
+      "screen": "new",
+      "pt-BR": "Uma solicitação de mensagem foi aceita.",
+      "en": "A message request was accepted."
+    },
+    "noticeMessage": {
+      "screen": "new",
+      "pt-BR": "Você tem uma nova mensagem.",
+      "en": "You have a new message."
+    }
+  }
+}

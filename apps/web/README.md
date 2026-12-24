@@ -4,7 +4,10 @@ The CubeCore sign-in entry is available at `/` and `/login`. Other application p
 redirect to sign-in while live sessions are pending. The sign-in controls
 are disabled and have no credential submission path. Only language and
 appearance preferences write cookies. The default locale is Brazilian
-Portuguese, and the default appearance follows the device.
+Portuguese, and the default appearance follows the device, or light when the
+device states no preference. The sign-in header switches language with one flag.
+Appearance is offered in Settings after sign-in. See
+[WEB-LOGIN](review/WEB-LOGIN/README.md) for the behavior, tests and recordings.
 
 Start with [the WEB2-UI retest](../../docs/harness/reviews/web2-ui.md#retest) and the [approved visual standard](../../docs/design/studio/frontend.md). Preserve the [reviewed viewer responses](../../docs/harness/contracts.md#web2-viewer-fixtures) and [WEB2 regression coverage](../../docs/harness/reviews/web2.md).
 

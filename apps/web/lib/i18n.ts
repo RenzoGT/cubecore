@@ -3,9 +3,14 @@ export type Locale = (typeof locales)[number];
 
 export const themes = ["system", "light", "dark"] as const;
 export type Theme = (typeof themes)[number];
+export type Preferences = { locale: Locale; theme: Theme };
 
 export function isLocale(value: unknown): value is Locale {
   return locales.some((locale) => locale === value);
+}
+
+export function otherLocale(locale: Locale): Locale {
+  return locale === "pt-BR" ? "en" : "pt-BR";
 }
 
 export function isTheme(value: unknown): value is Theme {
@@ -23,10 +28,15 @@ const en = {
   unavailableDetail:
     "Come back when sign-in is available to access your account.",
   language: "Language",
+  switchLanguage: "Switch language to Portuguese",
+  languageError: "Could not change the language. Try again.",
+  settings: "Settings",
+  close: "Close",
   appearance: "Appearance",
   system: "System",
   light: "Light",
   dark: "Dark",
+  systemHint: "System follows this device’s appearance.",
   skip: "Skip to content",
 };
 
@@ -42,10 +52,15 @@ const ptBR: typeof en = {
   unavailableDetail:
     "Volte quando o login estiver disponível para acessar sua conta.",
   language: "Idioma",
+  switchLanguage: "Mudar idioma para inglês",
+  languageError: "Não foi possível mudar o idioma. Tente novamente.",
+  settings: "Configurações",
+  close: "Fechar",
   appearance: "Aparência",
   system: "Sistema",
   light: "Claro",
   dark: "Escuro",
+  systemHint: "Sistema acompanha a aparência deste aparelho.",
   skip: "Pular para o conteúdo",
 };
 

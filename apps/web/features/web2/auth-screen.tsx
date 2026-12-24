@@ -292,7 +292,7 @@ export function AuthScreen({
 
   return (
     <>
-      <header className="entry-header">
+      <header className="entry-header" data-signed-out="">
         {phase === "login" ? (
           <Brand />
         ) : (
@@ -323,7 +323,7 @@ export function AuthScreen({
           aria-labelledby="auth-heading"
         >
           {(phase === "login" || phase === "signup") && (
-            <LoginArtwork locale={locale} />
+            <LoginArtwork />
           )}
           <div>
             {phase !== "signup" && phase !== "login" && (

@@ -956,7 +956,7 @@ test("no horizontal overflow at 320/390/430 px, landscape, desktop, both themes 
   report.layouts = results.length;
 });
 
-test("production login follows the shared economy policy: Save-Data or low battery → flat cube, controls intact", { timeout: 120_000 }, async () => {
+test("production login follows the shared economy policy: Save-Data or low battery → static poster, form intact", { timeout: 120_000 }, async () => {
   const economy = {
     none: () => {},
     saveData: () => Object.defineProperty(navigator, "connection", { value: { saveData: true } }),
@@ -965,28 +965,26 @@ test("production login follows the shared economy policy: Save-Data or low batte
         value: () => Promise.resolve({ level: 0.12, charging: false, addEventListener() {} }),
       }),
   };
-  const renderers = {};
   for (const [name, script] of Object.entries(economy)) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
     await context.addInitScript(script);
     const page = await context.newPage();
-    await page.goto(nextUrl + "/login");
-    const camera = page.locator(".login-cube-camera");
-    const expected = name === "none" ? "css" : "flat";
-    await camera.locator(".login-cube-rig, .cc-cube-flat").first().waitFor({ state: "attached" });
-    // Wait out the economy probes (battery resolves after the first paint).
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    assert.equal(await camera.locator(".login-cube-rig").count(), name === "none" ? 1 : 0, name + ": CSS 3D rig");
-    assert.equal(await camera.locator(".cc-cube-flat").count(), name === "none" ? 0 : 1, name + ": flat cube");
-    renderers[name] = [await camera.getAttribute("data-renderer"), expected];
-    const pause = page.getByRole("button", { name: "Pausar animação do cubo" });
-    await pause.click();
-    await page.getByRole("button", { name: "Retomar animação do cubo" }).click();
-    await pause.waitFor();
-    if (evidence && name !== "none") await page.locator(".login-artwork").screenshot({ path: join(evidence, `login-economy-${name}.png`) });
+    await page.goto(nextUrl + "/login", { waitUntil: "networkidle" });
+    const artwork = page.locator(".login-artwork");
+    if (name === "none") await artwork.locator(".login-cube-rig").waitFor({ state: "attached" });
+    else await sleep(500);
+    assert.equal(await artwork.locator(".login-cube-rig").count(), name === "none" ? 1 : 0, name + ": CSS 3D rig");
+    if (name !== "none") {
+      assert.equal(await artwork.getAttribute("data-state"), "poster", name);
+      assert.match(await artwork.evaluate((el) => getComputedStyle(el).backgroundImage), /cube-turn\.webp/u, name + ": poster");
+    }
+    assert.equal(await artwork.getByRole("button").count(), 0, name + ": no control on decoration");
+    // The form works whatever the artwork does.
+    await page.getByRole("button", { name: "Recupere sua senha" }).click();
+    await page.getByLabel("Endereço de e-mail").fill("ada@cubecore.example");
+    if (evidence && name !== "none") await artwork.screenshot({ path: join(evidence, `login-economy-${name}.png`) });
     await context.close();
   }
-  for (const [name, [actual, expected]] of Object.entries(renderers)) assert.equal(actual, expected, name + " renderer");
 });
 
 test("production: no Three.js on the Timer or login routes, offline shell clean, transfer sizes", { timeout: 120_000 }, async () => {

@@ -97,18 +97,9 @@ export function LiveEntry({
       await operation();
     } catch (error) {
       const reason = error instanceof IdentityError ? error.code : "NETWORK";
-      const errors: Record<string, string> = {
-        ACCOUNT_EXISTS: copy.accountExists,
-        HANDLE_TAKEN: copy.handleTaken,
-        HANDLE_INVALID: copy.handleInvalid,
-        PROOF_REJECTED: copy.invalidCredentials,
-        CODE_REJECTED: copy.codeInvalid,
-        LOGIN_EXPIRED: copy.codeExpired,
-        NETWORK: copy.network,
-      };
       if (error instanceof IdentityError && error.retryAfter)
         setRetryAt(Date.now() + error.retryAfter * 1000);
-      setIssue(errors[reason] ?? copy.unavailable);
+      setIssue(reason);
     } finally {
       active.current = false;
       setBusy(false);
@@ -158,6 +149,16 @@ export function LiveEntry({
     });
   }
 
+  // Resolved while rendering, so a visible error follows a language change.
+  const issues: Record<string, string> = {
+    ACCOUNT_EXISTS: copy.accountExists,
+    HANDLE_TAKEN: copy.handleTaken,
+    HANDLE_INVALID: copy.handleInvalid,
+    PROOF_REJECTED: copy.invalidCredentials,
+    CODE_REJECTED: copy.codeInvalid,
+    LOGIN_EXPIRED: copy.codeExpired,
+    NETWORK: copy.network,
+  };
   const challenge = pending?.challenge;
   const resendAt = Math.max(
     Date.parse(challenge?.resendAvailableAt ?? "") || 0,
@@ -340,7 +341,7 @@ export function LiveEntry({
           {copy.backLogin}
         </Button>
       )}
-      {issue && <p role="alert">{issue}</p>}
+      {issue && <p role="alert">{issues[issue] ?? copy.unavailable}</p>}
     </>
   );
 }

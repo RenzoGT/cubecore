@@ -208,20 +208,22 @@ async function save(page, name) {
   await page.screenshot({ path, scale: "css", animations: "disabled" });
 }
 
-async function setPreference(page, name, value) {
-  if (name === "theme")
-    await page
-      .locator('input[name="theme"][value="' + value + '"] + span')
-      .click();
-  else await page.locator(`select[name="${name}"]`).selectOption(value);
+// Theme is chosen in Settings after sign-in. Here a saved choice is a cookie.
+async function savePreferences(page, preferences) {
+  await page.context().addCookies(
+    Object.entries(preferences).map(([name, value]) => ({
+      name: `cc-${name}`,
+      value,
+      url: app,
+    })),
+  );
+}
+
+async function switchLanguage(page, name, expected) {
+  await page.getByRole("button", { name, exact: true }).click();
   await page.waitForFunction(
-    ([key, expected]) => {
-      const root = document.documentElement;
-      return key === "locale"
-        ? root.lang === expected
-        : (root.dataset.theme ?? "system") === expected;
-    },
-    [name, value],
+    (lang) => document.documentElement.lang === lang,
+    expected,
   );
 }
 
@@ -278,20 +280,28 @@ test("entry preferences, labels, keyboard focus and disabled credentials", async
       "Pular para o conteúdo",
     );
     await page.keyboard.press("Tab");
-    assert.equal(await page.locator(":focus").getAttribute("name"), "locale");
+    assert.equal(
+      await page.locator(":focus").getAttribute("aria-label"),
+      "Mudar idioma para inglês",
+    );
     assert.equal(
       await page
         .locator(":focus")
         .evaluate((el) => getComputedStyle(el).outlineWidth),
       "2px",
     );
+    // The flag is the only header control. The next stop is in the content.
     await page.keyboard.press("Tab");
-    assert.equal(await page.locator(":focus").getAttribute("name"), "theme");
+    assert.equal(
+      await page.locator(":focus").textContent(),
+      "Recupere sua senha",
+    );
+    assert.equal(await page.locator('[name="theme"]').count(), 0);
     assert.ok(await page.getByLabel("Endereço de e-mail").isDisabled());
     assert.ok(await page.getByLabel("Senha", { exact: true }).isDisabled());
     assert.ok(await page.getByRole("button", { name: "Entrar" }).isDisabled());
-    await setPreference(page, "locale", "en");
-    await setPreference(page, "theme", "light");
+    await switchLanguage(page, "Mudar idioma para inglês", "en");
+    await savePreferences(page, { theme: "light" });
     await page.reload();
     assert.equal(await page.locator("html").getAttribute("lang"), "en");
     assert.equal(
@@ -299,11 +309,14 @@ test("entry preferences, labels, keyboard focus and disabled credentials", async
       "light",
     );
     await page.getByRole("heading", { name: "Sign in to CubeCore" }).waitFor();
+    // An explicit choice made before this change survives a language switch.
+    await switchLanguage(page, "Switch language to Portuguese", "pt-BR");
     assert.equal(
-      await page.locator('input[name="theme"]:checked').inputValue(),
+      await page
+        .locator("html")
+        .evaluate((root) => getComputedStyle(root).colorScheme),
       "light",
     );
-    await setPreference(page, "theme", "system");
   });
 });
 
@@ -329,9 +342,10 @@ test("responsive entry and gallery in both languages and themes with automated c
         (locale === "pt-BR" && theme === "light") ||
         (locale === "en" && theme === "dark");
       await withPage(options, async (page) => {
+        await savePreferences(page, { theme });
         await page.goto(app);
-        if (locale === "en") await setPreference(page, "locale", locale);
-        await setPreference(page, "theme", theme);
+        if (locale === "en")
+          await switchLanguage(page, "Mudar idioma para inglês", "en");
         await noHorizontalOverflow(page);
         await checkAxe(page);
         if (capture) await save(page, `entry-${device}-${theme}`);
@@ -522,7 +536,7 @@ test("keyboard tabs and confirmation, post controls, upload states and error sem
   });
 });
 
-test("UI-03 login cube moves, pauses, resumes and falls back without blocking the form", async () => {
+test("UI-03 login cube presents once, rests and falls back without blocking the form", async () => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     ...(captureDirectory && process.argv.includes("--record")
@@ -537,31 +551,24 @@ test("UI-03 login cube moves, pauses, resumes and falls back without blocking th
   const page = await context.newPage();
   try {
     await page.goto(app + "/login");
-    const pause = page.getByRole("button", { name: "Pausar animação do cubo" });
-    await pause.waitFor();
+    const artwork = page.locator(".login-artwork");
     const rig = page.locator(".login-cube-rig");
-    const orbit = await rig.getAttribute("style");
+    await rig.waitFor({ state: "attached" });
+    const first = await rig.getAttribute("style");
     await page.waitForFunction(
       (value) =>
         document.querySelector(".login-cube-rig")?.getAttribute("style") !==
         value,
-      orbit,
+      first,
     );
-    await setTimeout(2400);
-    await pause.click();
-    const paused = await rig.getAttribute("style");
-    await setTimeout(250);
-    assert.equal(await rig.getAttribute("style"), paused);
+    // Real time. The frame-exact timeline is in login-preferences.test.mjs.
     await page
-      .getByRole("button", { name: "Retomar animação do cubo" })
-      .click();
-    await page.waitForFunction(
-      (value) =>
-        document.querySelector(".login-cube-rig")?.getAttribute("style") !==
-        value,
-      paused,
-    );
-    await setTimeout(950);
+      .locator('.login-artwork[data-state="resting"]')
+      .waitFor({ timeout: 5000 });
+    const rest = await rig.getAttribute("style");
+    await setTimeout(1000);
+    assert.equal(await rig.getAttribute("style"), rest);
+    assert.equal(await artwork.getByRole("button").count(), 0);
     await save(page, "login-motion-390-pt");
   } finally {
     const video = page.video();
@@ -579,13 +586,11 @@ test("UI-03 login cube moves, pauses, resumes and falls back without blocking th
     },
     async (page) => {
       await page.goto(app + "/login");
-      await setPreference(page, "locale", "en");
+      await switchLanguage(page, "Mudar idioma para inglês", "en");
       assert.equal(await page.locator(".login-cube-rig").count(), 0);
       assert.equal(
-        await page
-          .getByRole("button", { name: "Pause cube animation" })
-          .count(),
-        0,
+        await page.locator(".login-artwork").getAttribute("data-state"),
+        "poster",
       );
       assert.ok(
         await page

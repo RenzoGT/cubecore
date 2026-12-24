@@ -59,11 +59,72 @@ a {
     max(var(--gutter), env(safe-area-inset-right)) var(--space-8)
     max(var(--gutter), env(safe-area-inset-left));
 }
-.preferences {
+.entry-header[data-signed-out] {
+  column-gap: 8px;
+}
+/* Mark left, flag right, always one row. The wordmark stops growing before it
+   would push the flag away on narrow screens with enlarged text. */
+.entry-header[data-signed-out]:not(:has(.language-error)) {
+  flex-wrap: nowrap;
+}
+.entry-header[data-signed-out] .brand-lockup {
+  gap: 8px;
+  font-size: min(1.375rem, max(22px, 6.5vw));
+  white-space: nowrap;
+}
+.language-form {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  min-inline-size: 0;
+  margin-inline-start: auto;
+}
+.language-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+  /* The target reaches into the gutter so the flag itself ends on the edge. */
+  margin-inline: auto -7px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.language-toggle:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: -1px;
+}
+.flag {
+  display: block;
+  inline-size: 30px;
+  block-size: 21px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--stroke);
+}
+.language-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--danger);
+  font: var(--type-detail);
+  text-align: end;
+}
+.settings-panel[open] {
+  display: grid;
+  gap: var(--space-24);
+}
+.settings-panel h2 {
+  font-size: min(1.5rem, 11vw);
+}
+.settings-panel legend {
+  margin-block-end: var(--space-8);
+  font: var(--type-action);
+}
+.settings-hint {
+  margin: var(--space-8) 0 0;
+  color: var(--secondary);
+  font: var(--type-detail);
 }
 .entry-main {
   display: grid;
@@ -89,6 +150,8 @@ a {
 .entry-login h1 {
   margin: 0;
   font: var(--type-title);
+  /* Enlarged text on a narrow phone must not split a word. */
+  font-size: min(2.0625rem, 14vw);
   letter-spacing: var(--tracking-title);
   text-wrap: balance;
 }
@@ -130,17 +193,10 @@ a {
   visibility: hidden;
 }
 .login-artwork[data-animated] .login-cube-camera { visibility: visible; }
-.login-artwork-control {
-  position: absolute;
-  inset: auto var(--space-8) var(--space-8) auto;
-  min-inline-size: var(--target-min);
-  padding: var(--space-8);
-  background: var(--surface);
-}
 @media (prefers-reduced-motion: reduce) {
   .login-artwork[data-animated] {
     background: url("/art/cube-turn.webp") center / auto 112% no-repeat,
       #00699d url("/art/cube-banner.svg") center / cover no-repeat;
   }
-  .login-artwork .login-cube-camera, .login-artwork .login-artwork-control { visibility: hidden; }
+  .login-artwork .login-cube-camera { visibility: hidden; }
 }

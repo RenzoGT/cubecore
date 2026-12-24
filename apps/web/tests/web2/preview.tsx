@@ -1,4 +1,5 @@
-import { PreferenceControls as Preferences } from "../../components/preference-controls";
+import { LanguageToggle } from "../../components/language-toggle";
+import { SettingsPanel } from "../../components/settings-panel";
 import { Picker } from "@repo/ui/choice";
 import {
   useCallback,
@@ -24,6 +25,7 @@ import {
 import {
   isLocale,
   isTheme,
+  otherLocale,
   type Locale,
   type Theme,
 } from "../../lib/i18n";
@@ -304,14 +306,6 @@ function Preview() {
     );
   }
 
-  const preferences = (
-    <Preferences
-      locale={locale}
-      theme={theme}
-      setLocale={setLocale}
-      setTheme={setTheme}
-    />
-  );
   return (
     <div className="web2-root">
       {!viewer && (
@@ -366,7 +360,16 @@ function Preview() {
               actions={profiles}
             />
           </ProductPreview>
-          {preferences}
+          <div className="preferences">
+            <SettingsPanel
+              locale={locale}
+              theme={theme}
+              onChange={(change) => {
+                if (change.locale) setLocale(change.locale);
+                if (change.theme) setTheme(change.theme);
+              }}
+            />
+          </div>
           {controls()}
         </>
       ) : (
@@ -378,7 +381,12 @@ function Preview() {
           demoPassword={fixture.passwordFor(demoAccount)}
           signupPassword={demoPassword}
           notice={notice}
-          preferences={preferences}
+          preferences={
+            <LanguageToggle
+              locale={locale}
+              onClick={() => setLocale(otherLocale(locale))}
+            />
+          }
           mailbox={() => ({
             code: fixture.code,
             hasReset: fixture.hasResetMail,

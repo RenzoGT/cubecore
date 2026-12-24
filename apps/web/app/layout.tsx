@@ -9,7 +9,15 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: "CubeCore", description: messages[locale].description };
 }
 
-export const viewport: Viewport = { viewportFit: "cover" };
+export async function generateViewport(): Promise<Viewport> {
+  const { theme } = await readPreferences();
+  // Paints the canvas in the right scheme before the stylesheet arrives.
+  // System without an available preference resolves to light.
+  return {
+    viewportFit: "cover",
+    colorScheme: theme === "system" ? "light dark" : theme,
+  };
+}
 
 export default async function RootLayout({
   children,

@@ -546,6 +546,7 @@
   outline-offset: 3px;
 }
 .web2-root > .preferences {
+  display: flex;
   justify-content: center;
   margin-block-end: var(--space-8);
 }

@@ -162,7 +162,7 @@ function focus(addr) {
   }
   console.log("Manager " + addr + " | cc hc attach " + addr);
 }
-function launch(name, dir, provider, prompt, labels = []) {
+function launch(name, dir, provider, prompt, labels = [], job) {
   if (live().some((t) => t.name === name))
     throw Error("Terminal already active: " + name);
   const args = [
@@ -180,12 +180,18 @@ function launch(name, dir, provider, prompt, labels = []) {
     "provider=" + provider,
   ];
   const manager = name === "cc-manager";
-  const { model, effort } = modelProfile(provider, manager);
+  const { model, effort } = modelProfile(provider, manager, job);
   if (manager) args.push("--no-parent");
   args.push("--label", "model=" + model, "--label", "effort=" + effort);
   for (const l of labels) args.push("--label", l);
   const t = JSON.parse(
-    hc(...args, "--", bin(provider), ...modelArgs(provider, manager), prompt),
+    hc(
+      ...args,
+      "--",
+      bin(provider),
+      ...modelArgs(provider, manager, job),
+      prompt,
+    ),
   );
   if (!t.address)
     throw Error("No terminal address. Inspect hc ls before retrying.");
@@ -248,7 +254,7 @@ function control() {
       const entry = records.find((r) => r.id === j.id);
       const t = terms.find((x) => x.name === terminalName(j.id));
       const provider = entry?.provider || route(j);
-      const profile = entry ?? (t ? {} : modelProfile(provider));
+      const profile = entry ?? (t ? {} : modelProfile(provider, false, j));
       console.log(
         j.id,
         j.name,
@@ -372,7 +378,7 @@ function control() {
     return console.log({
       name,
       provider,
-      ...modelProfile(provider),
+      ...modelProfile(provider, false, job),
       worktree,
       branch: job.branch,
       prompt,
@@ -390,7 +396,7 @@ function control() {
     id: job.id,
     job,
     provider,
-    ...modelProfile(provider),
+    ...modelProfile(provider, false, job),
     quota,
     worktree,
     base: queue.base,
@@ -401,10 +407,14 @@ function control() {
   // Atomic reservation first. Keep a failed reservation for manual reconciliation.
   writeFileSync(path(job.id), JSON.stringify(record, null, 2), { flag: "wx" });
   git("worktree", "add", "--no-track", "-b", job.branch, worktree, queue.base);
-  const t = launch(name, worktree, provider, prompt, [
-    "job=" + job.id,
-    "role=" + (job.review ? "review" : "author"),
-  ]);
+  const t = launch(
+    name,
+    worktree,
+    provider,
+    prompt,
+    ["job=" + job.id, "role=" + (job.review ? "review" : "author")],
+    job,
+  );
   record.address = t.address;
   writeFileSync(path(job.id), JSON.stringify(record, null, 2));
   console.log(job.id, provider, t.address, job.branch, worktree);

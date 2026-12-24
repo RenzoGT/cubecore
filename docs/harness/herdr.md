@@ -121,6 +121,10 @@ The original Claude author in t1t continues 11 on #103. The coordinator prepared
 
 All three new assignments were dispatched on `f8316be`. Keep WEB5-B/C, persistent import, messaging implementation, live providers and infrastructure outside this round. Check for new work and moving heads before any new assignment. The queue includes historical IDs for existing receipts. Do not replay them.
 
+### Atlas video
+
+Renzo requested GPT-6.3 Astra High specifically for a mobile product walkthrough. The launcher routes only the Codex implementation of `atlas-video` on `chore/atlas-demo` to this profile. The worker remains a worker. Existing manager, implementation, review and fallback defaults are unchanged. Terminal t2s started with the requested flags on `f8316be`. Use the Atlas as visual reference and the approved studio and motion standards for the simulation. Keep the render, generator and evidence isolated in `docs/design/atlas-demo/`. This is neither live product evidence nor approval to publish outside the repository.
+
 ## Operating loop
 
 Examples below use the portable entry point. These illustrate the lifecycle only. Do not replay dispatched IDs. Verify author completion and the clean pushed revision before review.

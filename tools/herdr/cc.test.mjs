@@ -32,6 +32,18 @@ const high = ["--config", 'model_reasoning_effort="high"'];
 const sol = ["--model", "gpt-6.2-sol", ...high];
 const astra = ["--model", "gpt-6.3-astra", ...high];
 const opus = ["--model", "claude-opus-5-6", "--effort", "high"];
+
+test("Astra is reserved for the requested Atlas video outside management", () => {
+  const job = {
+    id: "atlas-video",
+    executor: "codex",
+    branch: "chore/atlas-demo",
+  };
+  assert.deepEqual(modelArgs("codex", false, job), astra);
+  assert.deepEqual(modelArgs("codex", false, { ...job, id: "other" }), sol);
+  assert.deepEqual(modelArgs("codex", false, { ...job, review: {} }), sol);
+  assert.deepEqual(modelArgs("claude", false, { ...job, review: {} }), opus);
+});
 test("implementation and review use the same worker profiles in both directions", () => {
   assert.deepEqual(modelArgs("codex", true), astra);
   assert.throws(() => modelArgs("claude", true));

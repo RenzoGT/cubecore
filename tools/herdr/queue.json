@@ -3,6 +3,14 @@
   "planning": "83e6eaad66f269641bbd23cb2a8d4c6171b1b79b",
   "jobs": [
     {
+      "id": "atlas-video",
+      "name": "ATLAS-MOTION-WALKTHROUGH",
+      "branch": "chore/atlas-demo",
+      "scope": "docs/design/atlas-demo/ only, including generator, concise README, preview cover and final MP4",
+      "executor": "codex",
+      "goal": "Renzo specifically requests GPT-6.3 Astra High to create an actual polished silent video of CubeCore operating as a real app. Deliver docs/design/atlas-demo/cubecore.mp4 and a polished cover.jpg in your worktree, plus reproducible source. Use docs/design/atlas/ inventory, previews, transitions and local source, approved studio HTML, local fonts, assets and motion guidelines. Inspect the actual visuals. Authentic PT-BR mobile app, edge-to-edge 9:16 portrait 1080x1920 (720x1280 acceptable if resource constrained), 30 fps, 35-55 s natural legible pacing. One coherent interactive experience, not a deck. Original branded app opening animation, enter populated feed, pull down to refresh with indicator and changed content, natural momentum, like/save, move through real destinations, open a case and show Sune moves with real cube geometry if shown, use Timer start/stop and a saved result, profile/settings and theme change, graceful end. Pick a cohesive sequence that reads well. Implement believable touch feedback, accurate navigation and transitions with continuity, no browser UI, no captions or debug overlays. Avoid fake claims, use fictional data only. No copyrighted characters, no audio/music. No product app edits. This is a private design demo. No paid services, external content, downloads or publication outside the assigned repo. Use local FFmpeg/ffprobe, installed Chrome headless and ../web4-c-review-tools, no installations. Disk is very tight. Stream frames directly to FFmpeg with bounded memory and threads, no frame directory or large intermediates. Use local HTML/CSS/JS if useful. Target H264 yuv420p faststart under 25MB. Inspect sampled frames including transitions, fix issues, verify final playback, dimensions and duration. Preserve unrelated data. No live desktop screenshots, no actual login, no database. No delegation. Commit source, evidence and final video to the assigned branch only. Report exact path and SHA, duration, QA and limitations."
+    },
+    {
       "id": "15",
       "name": "WEB5-LEARN-A",
       "branch": "feat/learn-web",

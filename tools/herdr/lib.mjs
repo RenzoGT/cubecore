@@ -74,16 +74,25 @@ export function validate(job) {
 }
 
 // These are process-local options. Reattaching a live terminal never changes its model.
-export function modelProfile(provider, manager = false) {
+export function modelProfile(provider, manager = false, job) {
+  // Renzo selected Astra for the Atlas walkthrough only. Reviews retain their normal routing.
+  const atlas =
+    job?.id === "atlas-video" &&
+    !job.review &&
+    job.executor === "codex" &&
+    job.branch === "chore/atlas-demo";
   if (provider === "codex")
-    return { model: manager ? "gpt-6.3-astra" : "gpt-6.2-sol", effort: "high" };
+    return {
+      model: manager || atlas ? "gpt-6.3-astra" : "gpt-6.2-sol",
+      effort: "high",
+    };
   if (provider === "claude" && !manager)
     return { model: "claude-opus-5-6", effort: "high" };
   throw Error("Unsupported Herdr provider or role");
 }
 
-export function modelArgs(provider, manager = false) {
-  const { model, effort } = modelProfile(provider, manager);
+export function modelArgs(provider, manager = false, job) {
+  const { model, effort } = modelProfile(provider, manager, job);
   return [
     "--model",
     model,

@@ -11,7 +11,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 5.1
+    "seconds": 5.4
   },
   {
     "name": "social-05-follower-removal",
@@ -26,7 +26,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 61.8
+    "seconds": 62.3
   },
   {
     "name": "block-across-accounts",
@@ -37,7 +37,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 7.1
+    "seconds": 6.8
   },
   {
     "name": "delayed-edit",
@@ -48,7 +48,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 4.3
+    "seconds": 3.9
   },
   {
     "name": "lost-ack-publication",
@@ -58,7 +58,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 1
+    "seconds": 0.8
   },
   {
     "name": "account-switch-during-upload",
@@ -69,7 +69,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 6.3
+    "seconds": 6
   },
   {
     "name": "social-01-offline-draft",
@@ -85,7 +85,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 11.2
+    "seconds": 10.7
   },
   {
     "name": "social-01-access-changes",
@@ -95,7 +95,7 @@
       "generation": "closed, and locked after a cold start"
     },
     "result": "pass",
-    "seconds": 6.9
+    "seconds": 6.7
   },
   {
     "name": "social-03-projections",
@@ -137,7 +137,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 9.1
+    "seconds": 8.2
   },
   {
     "name": "deletion-and-stale-pages",
@@ -151,7 +151,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 5.3
+    "seconds": 5.4
   },
   {
     "name": "shared-link-sign-in",
@@ -161,7 +161,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 0.6
+    "seconds": 0.7
   },
   {
     "name": "sign-in-destinations",
@@ -172,7 +172,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 6.3
+    "seconds": 6.2
   },
   {
     "name": "drafts-back",
@@ -183,7 +183,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 3
+    "seconds": 2.8
   },
   {
     "name": "drafts-lost-connection",
@@ -193,7 +193,7 @@
       "back": "/training"
     },
     "result": "pass",
-    "seconds": 2
+    "seconds": 2.2
   },
   {
     "name": "drafts-late-answers",
@@ -206,7 +206,7 @@
       "renewalDuringDrop": "finished once, then the list opened"
     },
     "result": "pass",
-    "seconds": 18.6
+    "seconds": 18.4
   },
   {
     "name": "drafts-access-fences",
@@ -238,13 +238,12 @@
       "returnOfA": "draft kept, online and after a cold offline start",
       "switchBetweenReads": "closed by the late answer",
       "unnamedWhilePending": 0,
-      "unnamedAfterLoss": 1,
       "expiredBefore": "closed",
       "expiredAfter": "closed",
       "signOut": "closed in both tabs, still closed after reconnecting"
     },
     "result": "pass",
-    "seconds": 38.1
+    "seconds": 35.6
   },
   {
     "name": "drafts-product-switch",
@@ -255,5 +254,135 @@
     },
     "result": "pass",
     "seconds": 6.7
+  },
+  {
+    "name": "account-switch-sign-in",
+    "observations": {
+      "googleExchange": {
+        "deviceOwner": "none",
+        "tabClosedFirst": true,
+        "reopenedForA": false,
+        "inOpenTab": 0,
+        "afterLoss": 0,
+        "afterColdStart": 0,
+        "total": 0
+      },
+      "passwordCode": {
+        "deviceOwner": "none",
+        "tabClosedFirst": true,
+        "reopenedForA": true,
+        "inOpenTab": 0,
+        "afterLoss": 0,
+        "afterColdStart": 0,
+        "total": 0
+      },
+      "signup": {
+        "deviceOwner": "none",
+        "tabClosedFirst": true,
+        "reopenedForA": true,
+        "inOpenTab": 0,
+        "afterLoss": 0,
+        "afterColdStart": 0,
+        "total": 0
+      }
+    },
+    "result": "pass",
+    "seconds": 17.8
+  },
+  {
+    "name": "account-switch-after-close",
+    "observations": {
+      "signOut": {
+        "afterLoss": 0,
+        "afterColdStart": 0,
+        "total": 0
+      },
+      "offlineSignOut": {
+        "afterLoss": 0,
+        "afterColdStart": 0,
+        "total": 0
+      },
+      "permissionExpired": {
+        "afterLoss": 0,
+        "afterColdStart": 0,
+        "total": 0
+      },
+      "sessionEnded": {
+        "afterLoss": 0,
+        "afterColdStart": 0,
+        "total": 0
+      }
+    },
+    "result": "pass",
+    "seconds": 26.3
+  },
+  {
+    "name": "account-switch-race",
+    "observations": {
+      "renewalPending": {
+        "deviceOwner": "none",
+        "tabClosedFirst": true,
+        "afterLoss": 0,
+        "afterColdStart": 0,
+        "total": 0
+      },
+      "issueAnswerLost": {
+        "deviceOwner": "none",
+        "afterLoss": 0,
+        "afterColdStart": 0,
+        "total": 0,
+        "inOpenTab": 0
+      },
+      "betweenReads": {
+        "deviceOwner": "none",
+        "insertions": 0
+      }
+    },
+    "result": "pass",
+    "seconds": 19.6
+  },
+  {
+    "name": "session-ended-between-reads",
+    "observations": {
+      "shownAfterRefusal": 0,
+      "deviceOwner": "none",
+      "afterLoss": 0,
+      "afterColdStart": 0,
+      "returnOfA": "draft kept"
+    },
+    "result": "pass",
+    "seconds": 7.8
+  },
+  {
+    "name": "account-switch-return",
+    "observations": {
+      "historyBack": 0,
+      "insertionsOfBForA": 0,
+      "unsyncedSolves": 1,
+      "coldStartOfA": "draft kept, B's draft absent",
+      "publicationCalls": 0
+    },
+    "result": "pass",
+    "seconds": 8.6
+  },
+  {
+    "name": "drafts-unresolved-owner",
+    "observations": {
+      "deviceOwner": "a",
+      "unnamedWhilePending": 0,
+      "unnamedAfterLoss": 1
+    },
+    "result": "unmet",
+    "dependsOn": "BE2-OWNER: a boundary the device can read offline when the session changes",
+    "error": "A's caption entered a page whose session is B's\n\n1 !== 0\n",
+    "seconds": 4.2
+  },
+  {
+    "name": "account-switch-unheld",
+    "observations": {
+      "closedBeforeAnswerMs": [48, 47, 44, 32, 36, 39, 39, 86]
+    },
+    "result": "pass",
+    "seconds": 12.5
   }
 ]

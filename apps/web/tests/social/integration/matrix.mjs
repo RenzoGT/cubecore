@@ -1914,6 +1914,64 @@ await scenario("account-switch-sign-in", async (seen) => {
   }
 });
 
+// The same switch with nothing held. The sign-in does not wait for the other
+// tabs, so this compares when A's caption left the open tab with when the
+// answer that carries B's cookies arrived.
+await scenario("account-switch-unheld", async (seen) => {
+  const google = async (label) => ({
+    ...(await seed.actor(label, nextSource(), "google")),
+    provider: "google",
+  });
+  const a = await google("ta");
+  const b = await google("tb");
+  const text = "Timed draft " + randomUUID().slice(0, 4);
+  const members = [b];
+  const context = await enrolledDraft(a, text);
+  await loginWithSyntheticProvider(context, members);
+  const tab = await observedTab(context, text);
+  await tab.page.evaluate((caption) => {
+    new MutationObserver(() => {
+      if (document.body.textContent.includes(caption)) globalThis.left = null;
+      else globalThis.left ??= Date.now();
+    }).observe(document.body, { childList: true, subtree: true });
+  }, text);
+  const signIn = async (member) => {
+    members.splice(0, 1, member);
+    const login = await context.newPage();
+    await login.goto(app + "/login");
+    await login.evaluate(() => {
+      const send = globalThis.fetch;
+      globalThis.fetch = async (...request) => {
+        const response = await send(...request);
+        if (String(request[0]).endsWith("/auth/login/exchange"))
+          globalThis.sessionStorage.setItem("answered", String(Date.now()));
+        return response;
+      };
+    });
+    await googleSignIn(login);
+    const answered = await login.evaluate(() =>
+      Number(globalThis.sessionStorage.getItem("answered")),
+    );
+    await login.close();
+    assert.ok(answered > 0);
+    return answered;
+  };
+  seen.closedBeforeAnswerMs = [];
+  for (let round = 0; round < 8; round++) {
+    const answered = await signIn(b);
+    await settle(async () =>
+      assert.equal(await tab.page.getByText(text).count(), 0),
+    );
+    const left = await tab.page.evaluate(() => globalThis.left);
+    seen.closedBeforeAnswerMs.push(answered - left);
+    await signIn(a);
+    await recheck(tab.page);
+    await tab.page.getByText(text).waitFor();
+  }
+  assert.ok(seen.closedBeforeAnswerMs.every((margin) => margin >= 0));
+  await context.close();
+});
+
 // A's access ends first, in each way the client supports, and then B signs
 // in. The Google button issues the session in one request.
 await scenario("account-switch-after-close", async (seen) => {

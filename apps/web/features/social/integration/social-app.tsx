@@ -115,8 +115,16 @@ export function SocialApp({
   if (state.kind === "loading") body = null;
   else if (state.kind === "failed")
     body = (
-      <Gate title={copy.failedTitle} detail={copy.failedDetail}>
+      <Gate
+        title={copy.failedTitle}
+        detail={state.offline ? copy.failedOfflineDetail : copy.failedDetail}
+      >
         <Button onClick={refresh}>{copy.retry}</Button>
+        {state.offline && (
+          <a className="si-link-button" href={"/training"}>
+            {copy.openTimer}
+          </a>
+        )}
       </Gate>
     );
   else if (state.kind === "locked")

@@ -1,17 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { createInteractions } from "../community/index.ts";
 import type { Interactions } from "../community/index.ts";
 import { createSocialClient } from "../data/index.ts";
 import type { SocialSession } from "../data/index.ts";
 import type { Access } from "../../training/access.ts";
-import { watchAccess } from "../../training/browser-access.ts";
+import { retireAccess, watchAccess } from "../../training/browser-access.ts";
 import {
-  invalidateGate,
   openTrainingDatabase,
+  withGateWriteFence,
 } from "../../training/database.ts";
 import { trainingSession } from "../../training/training-session.ts";
+import { openView } from "../../web2/open-views.ts";
+import type { OpenView } from "../../web2/open-views.ts";
 import { currentViewer } from "../../web2/session.ts";
 import { createReceiptLog, socialAdapters } from "./adapters.ts";
 import type { ReceiptLog, SocialAdapters } from "./adapters.ts";
@@ -45,7 +48,8 @@ export type SocialScope = {
 export type ScopeState =
   | { kind: "loading" }
   | { kind: "locked"; reason: "signed-out" | "ended" }
-  | { kind: "failed" }
+  /** Offline, only the Timer can still open this device's drafts. */
+  | { kind: "failed"; offline: boolean }
   | { kind: "ready"; scope: SocialScope };
 
 const refreshMs = 60_000;
@@ -69,7 +73,12 @@ const refreshMs = 60_000;
  * session may already be another member's. Until an online answer has
  * reconciled the two, the local permission opens content only for
  * `sessionMember`, the member the server named when it sent the page. When
- * it named nobody, an answer still on its way is awaited first.
+ * it named nobody, nothing opens until an answer does: a returning member
+ * and another member's session look the same from here. The Timer remains
+ * the offline entry.
+ *
+ * Content is shown only under a claim that other tabs can see (open-views),
+ * so a sign-in can wait for this tab to close, or be refused.
  */
 export function useSocialScope(sessionMember: string | null): {
   state: ScopeState;
@@ -91,6 +100,7 @@ export function useSocialScope(sessionMember: string | null): {
     let epoch = 0;
     let named = loadedFor.current;
     let reconciled = false;
+    let view: OpenView | null = null;
 
     const retire = () => {
       const previous = current;
@@ -103,12 +113,68 @@ export function useSocialScope(sessionMember: string | null): {
       previous.scope.online?.clock.dispose();
     };
 
-    const lock = (reason: "signed-out" | "ended") => {
-      epoch++;
+    // The content leaves the document before this tab gives up its claim.
+    const close = (next: Exclude<ScopeState, { kind: "ready" }>) => {
       watching();
       watching = () => {};
       retire();
-      setState({ kind: "locked", reason });
+      flushSync(() => setState(next));
+      view?.release();
+      view = null;
+    };
+
+    const lock = (reason: "signed-out" | "ended") => {
+      epoch++;
+      close({ kind: "locked", reason });
+    };
+
+    const locked = () => lock(current ? "ended" : "signed-out");
+
+    const open = (
+      db: IDBDatabase,
+      access: Access,
+      viewer: Viewer | null,
+      key: string,
+    ) => {
+      retire();
+      const controller = new AbortController();
+      const session: SocialSession = {
+        viewerId: access.member,
+        generation: access.generation,
+        signal: controller.signal,
+      };
+      // Retiring a scope aborts its controller before anything else runs.
+      const getSession = () => (controller.signal.aborted ? null : session);
+      const bus = createChangeBus(access.member);
+      let online: SocialScope["online"] = null;
+      if (viewer) {
+        const client = createSocialClient({
+          getSession,
+          uploadOrigin: location.origin,
+        });
+        const clock = createServerClock();
+        const receipts = createReceiptLog();
+        const clients = socialAdapters(client, clock, receipts);
+        const interactions = createInteractions({
+          viewerId: access.member,
+          client: clients.interactions,
+          onInvalidate: (change) => bus.emit(change),
+        });
+        bus.subscribe((change) => interactions.handleChange(change));
+        online = { clients, interactions, clock, receipts };
+      }
+      const scope: SocialScope = {
+        key,
+        access,
+        viewer,
+        session,
+        getSession,
+        store: liveDraftStore(db, access, () => scope.access),
+        bus,
+        online,
+      };
+      current = { scope, controller };
+      flushSync(() => setState({ kind: "ready", scope }));
     };
 
     // Starts a check that replaces the one in progress. The replaced check is
@@ -135,10 +201,10 @@ export function useSocialScope(sessionMember: string | null): {
           if (access?.mode === "ONLINE") reconciled = true;
           if (!isCurrent()) return;
           if (!access) {
-            lock(current ? "ended" : "signed-out");
+            locked();
             return;
           }
-          if (!reconciled && named && named !== access.member)
+          if (!reconciled && named !== access.member)
             throw new Error("SESSION_CHANGED");
           let viewer: Viewer | null = null;
           if (access.mode === "ONLINE") {
@@ -149,10 +215,10 @@ export function useSocialScope(sessionMember: string | null): {
               // Refused after the first read named the member: the session is
               // over. The Timer treats it the same way, so the device gate
               // closes too, unless a newer sign-in already replaced it.
-              if (isCurrent()) lock(current ? "ended" : "signed-out");
+              if (isCurrent()) locked();
               else if (current?.scope.access.generation === access.generation)
                 lock("ended");
-              await invalidateGate(db, access);
+              await retireAccess(db, access);
               return;
             }
             if (read.kind === "ready" && read.viewer.id !== access.member) {
@@ -172,53 +238,31 @@ export function useSocialScope(sessionMember: string | null): {
             };
           }
           const key = [access.member, access.generation, access.mode].join(":");
-          watching();
-          watching = watchAccess(db, access, Date.now, () => lock("ended"));
           if (current?.scope.key === key) {
+            watching();
+            watching = watchAccess(db, access, Date.now, locked);
             current.scope.access = access;
             return;
           }
-          retire();
-          const controller = new AbortController();
-          const session: SocialSession = {
-            viewerId: access.member,
-            generation: access.generation,
-            signal: controller.signal,
-          };
-          // Retiring a scope aborts its controller before anything else runs.
-          const getSession = () => (controller.signal.aborted ? null : session);
-          const bus = createChangeBus(access.member);
-          let online: SocialScope["online"] = null;
-          if (viewer) {
-            const client = createSocialClient({
-              getSession,
-              uploadOrigin: location.origin,
-            });
-            const clock = createServerClock();
-            const receipts = createReceiptLog();
-            const clients = socialAdapters(client, clock, receipts);
-            const interactions = createInteractions({
-              viewerId: access.member,
-              client: clients.interactions,
-              onInvalidate: (change) => bus.emit(change),
-            });
-            bus.subscribe((change) => interactions.handleChange(change));
-            online = { clients, interactions, clock, receipts };
+          if (view && view.member !== access.member) close({ kind: "loading" });
+          watching();
+          watching = watchAccess(db, access, Date.now, locked);
+          if (!view) {
+            const opened = await openView(access.member, signal);
+            if (!isCurrent()) {
+              opened.release();
+              return;
+            }
+            view = opened;
           }
-          const scope: SocialScope = {
-            key,
-            access,
-            viewer,
-            session,
-            getSession,
-            store: liveDraftStore(db, access, () => scope.access),
-            bus,
-            online,
-          };
-          current = { scope, controller };
-          setState({ kind: "ready", scope });
+          // The gate is checked and cannot close until the content is in the
+          // document, where a sign-in elsewhere waits for the claim above.
+          await withGateWriteFence(db, access, Date.now, async () => {
+            if (isCurrent()) open(db, access, viewer, key);
+          });
         } catch {
-          if (isCurrent() && !current) setState({ kind: "failed" });
+          if (isCurrent() && !current)
+            close({ kind: "failed", offline: !navigator.onLine });
         }
       })().finally(() => {
         if (latest === own) latest = undefined;
@@ -234,6 +278,17 @@ export function useSocialScope(sessionMember: string | null): {
     const timer = setInterval(run, refreshMs);
     window.addEventListener("online", check, { signal });
     window.addEventListener("offline", check, { signal });
+    // A page kept for Back holds no content, and verifies again on its return.
+    window.addEventListener(
+      "pagehide",
+      ({ persisted }) => {
+        if (!persisted) return;
+        epoch++;
+        latest = undefined;
+        close({ kind: "loading" });
+      },
+      { signal },
+    );
     window.addEventListener("pageshow", run, { signal });
     document.addEventListener(
       "visibilitychange",
@@ -247,6 +302,7 @@ export function useSocialScope(sessionMember: string | null): {
       clearInterval(timer);
       watching();
       retire();
+      view?.release();
       void database.then(
         (db) => db.close(),
         () => {},

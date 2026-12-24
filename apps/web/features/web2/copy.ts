@@ -72,6 +72,8 @@ const en = {
   cancel: "Cancel",
   unavailable: "Service temporarily unavailable",
   network: "Couldn’t connect. Check your connection and try again.",
+  viewsOpen:
+    "Another tab is still showing the previous account and did not respond. Open or close that tab, then try again.",
   retry: "Try again",
   expired: "Your session expired. Sign in again to continue.",
   signedOut: "You signed out.",
@@ -237,6 +239,8 @@ const ptBR: typeof en = {
   googleCancelled: "A autenticação com Google foi cancelada.",
   cancel: "Cancelar",
   unavailable: "Serviço temporariamente indisponível",
+  viewsOpen:
+    "Outra aba ainda mostra a conta anterior e não respondeu. Abra ou feche essa aba e tente de novo.",
   network:
     "Não foi possível conectar. Verifique sua conexão e tente novamente.",
   retry: "Tentar novamente",

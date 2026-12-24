@@ -1,3 +1,4 @@
+import { viewsClosed } from "./open-views.ts";
 import { meOperation, readViewer } from "./viewer.ts";
 import type { ViewerResponse } from "./viewer.ts";
 
@@ -54,11 +55,25 @@ export async function identityResponse<T>(
   };
 }
 
+// The requests that can put another member's session in this browser. A
+// password proof only sends a code.
+function issuesSession(path: string, body?: object) {
+  return (
+    path === "/auth/login/verify" ||
+    path === "/auth/signup/complete" ||
+    (path === "/auth/login/exchange" &&
+      !(body && "method" in body && body.method === "PASSWORD"))
+  );
+}
+
 export async function identityRequest<T>(
   path: string,
   body?: object,
   signal?: AbortSignal,
 ) {
+  // The caller has closed the gate. Wait until no tab shows what it opened.
+  if (issuesSession(path, body) && !(await viewsClosed()))
+    throw new IdentityError("VIEWS_OPEN");
   const response = await identityResponse<T>(path, body, signal);
   const issue = response.body.errors?.[0]?.extensions;
   if (

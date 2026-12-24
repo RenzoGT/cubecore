@@ -22,8 +22,10 @@ export function withGateWriteFence<T>(
 ) {
   if (!navigator.locks) return Promise.reject(new Error("ACCESS_LOCKED"));
   return writeGate(async () => {
-    const checkedAt = clock();
-    await checkGate(db, access, () => checkedAt);
+    // Read inside the transaction. Another check may store a later time while
+    // this one waits, and an earlier reading would look like a clock rollback.
+    let checkedAt = 0;
+    await checkGate(db, access, () => (checkedAt = clock()));
     return run(() => {
       const now = clock();
       if (!Number.isFinite(now) || now < checkedAt || now >= access.until)

@@ -17,6 +17,8 @@ const en = {
     "Nothing from the previous account stays on screen. Sign in again to continue.",
   failedTitle: "Could not verify access",
   failedDetail: "Check your connection and try again.",
+  failedOfflineDetail:
+    "This page opens when you reconnect. The Timer keeps working offline.",
   retry: "Try again",
   signIn: "Sign in",
   offlineTitle: "You are offline",
@@ -53,6 +55,8 @@ const ptBR: typeof en = {
     "Nada da conta anterior fica na tela. Entre de novo para continuar.",
   failedTitle: "Não foi possível verificar o acesso",
   failedDetail: "Confira sua conexão e tente de novo.",
+  failedOfflineDetail:
+    "Esta página abre quando você se reconectar. O Timer continua funcionando sem conexão.",
   retry: "Tentar novamente",
   signIn: "Entrar",
   offlineTitle: "Você está sem conexão",

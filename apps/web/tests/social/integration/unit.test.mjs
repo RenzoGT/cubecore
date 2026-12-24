@@ -21,6 +21,13 @@ import {
   socialAdapters,
 } from "../../../features/social/integration/adapters.ts";
 
+import {
+  closureLimitMs,
+  openView,
+  viewsClosed,
+} from "../../../features/web2/open-views.ts";
+import { identityRequest } from "../../../features/web2/session.ts";
+
 const post = "5b0b6c1e-7d4f-4e55-9a7f-0c6a1d2b3c4d";
 const draft = "0f6a2b3c-4d5e-4f60-8a71-b2c3d4e5f607";
 
@@ -259,4 +266,72 @@ test("local Timer views accept only the draft list and opaque identifiers", () =
     "#//evil.example",
   ])
     assert.equal(parseLocalView(hash), null, hash);
+});
+
+const never = new AbortController().signal;
+
+test("a switch waits for every open view and is refused at the limit", async () => {
+  assert.equal(await viewsClosed(), true);
+  const first = await openView("a", never);
+  const second = await openView("a", never);
+  assert.equal(await viewsClosed("a"), true, "Its own member does not block");
+
+  const waiting = viewsClosed();
+  first.release();
+  setTimeout(second.release, 200);
+  assert.equal(await waiting, true);
+
+  const stuck = await openView("a", never);
+  const started = Date.now();
+  await assert.rejects(openView("b", never), /VIEWS_OPEN/u);
+  assert.ok(Date.now() - started >= closureLimitMs - 50);
+  stuck.release();
+  assert.equal(await viewsClosed(), true, "The refused view kept no claim");
+});
+
+test("a late or unknown confirmation is a refusal", async (t) => {
+  const view = await openView("a", never);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const waiting = viewsClosed();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  t.mock.timers.setTime(Date.now() + closureLimitMs);
+  view.release();
+  assert.equal(await waiting, false);
+  t.mock.timers.reset();
+  t.mock.method(navigator.locks, "query", async () => {
+    throw new Error("unavailable");
+  });
+  assert.equal(await viewsClosed(), false);
+});
+
+test("only requests that can issue a session need the views closed", async (t) => {
+  const sent = [];
+  t.mock.method(globalThis, "fetch", async (path) => {
+    sent.push(path);
+    return Response.json({ data: { step: "SIGNED_IN" } });
+  });
+  const view = await openView("a", never);
+  const issuing = [
+    ["/auth/login/exchange", { method: "GOOGLE" }],
+    ["/auth/login/verify", {}],
+    ["/auth/signup/complete", {}],
+  ];
+  await Promise.all(
+    issuing.map(([path, body]) =>
+      assert.rejects(identityRequest(path, body), { code: "VIEWS_OPEN" }),
+    ),
+  );
+  assert.deepEqual(sent, []);
+  const free = [
+    ["/auth/login/exchange", { method: "PASSWORD" }],
+    ["/auth/login/start", {}],
+    ["/auth/signup/verify", {}],
+    ["/auth/refresh", {}],
+    ["/auth/logout", {}],
+  ];
+  for (const [path, body] of free) await identityRequest(path, body);
+  assert.equal(sent.length, free.length);
+  view.release();
+  for (const [path, body] of issuing) await identityRequest(path, body);
+  assert.equal(sent.length, free.length + issuing.length);
 });

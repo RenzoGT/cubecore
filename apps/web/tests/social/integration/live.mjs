@@ -23,6 +23,16 @@ export function playwright(toolsDir) {
   return require("playwright");
 }
 
+/** CUBECORE_TEST_BROWSER=chrome uses the installed Chrome. */
+export function launch(toolsDir, options = {}) {
+  // eslint-disable-next-line turbo/no-undeclared-env-vars
+  const channel = process.env.CUBECORE_TEST_BROWSER;
+  return playwright(toolsDir).chromium.launch({
+    ...options,
+    ...(channel ? { channel } : {}),
+  });
+}
+
 export function loopback(value, name) {
   const url = new URL(value);
   assert.ok(

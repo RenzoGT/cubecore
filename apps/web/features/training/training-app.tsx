@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@repo/ui/button";
 import { Splash } from "@repo/ui/cube-loader";
 import { Brand } from "../../components/brand";
@@ -9,7 +10,14 @@ import { rememberPreferences, usePreferences } from "../../lib/device-preference
 import type { Preferences } from "../../lib/i18n";
 import type { Access } from "./access.ts";
 import { watchAccess } from "./browser-access.ts";
-import { accountStore, openTrainingDatabase } from "./database.ts";
+import { openView } from "../web2/open-views.ts";
+import type { OpenView } from "../web2/open-views.ts";
+import {
+  accountStore,
+  openTrainingDatabase,
+  readGate,
+  withGateWriteFence,
+} from "./database.ts";
 import type { AccountStore } from "./database.ts";
 import { verifyOffline } from "./offline.ts";
 import {
@@ -44,7 +52,7 @@ type Ready = {
   ) => Promise<AccountRecords>;
 };
 type State =
-  | { kind: "loading" | "locked" | "failed" }
+  | { kind: "loading" | "closing" | "locked" | "failed" }
   | { kind: "ready"; data: Ready };
 
 export function TrainingApp({
@@ -62,7 +70,9 @@ export function TrainingApp({
   const [state, setState] = useState<State>({ kind: "loading" });
   const [offline, setOffline] = useState<"ready" | "failed">();
   const [working, setWorking] = useState(false);
-  const [logoutFailed, setLogoutFailed] = useState(false);
+  // "pending": locked here, the server is told later. "unsaved": still open.
+  const [logoutIssue, setLogoutIssue] = useState<"pending" | "unsaved">();
+  const leaving = useRef(false);
   const db = useRef<IDBDatabase | null>(null);
   // Only names the first session. Changing language must not reopen the store.
   const sessionLocale = useRef(locale);
@@ -79,6 +89,7 @@ export function TrainingApp({
     locale === "pt-BR"
       ? {
           loading: "Verificando acesso…",
+          closing: "Saindo…",
           locked: "Treino bloqueado",
           signIn: "Entrar",
           failed: "Não foi possível verificar o acesso",
@@ -87,12 +98,15 @@ export function TrainingApp({
           logout: "Sair",
           logoutFailed:
             "A saída do treino foi registrada neste dispositivo. A sessão será encerrada quando a conexão voltar.",
+          logoutUnsaved:
+            "Não foi possível sair neste dispositivo. Seu treino continua disponível aqui. Tente de novo.",
           home: "Início",
           share: "Compartilhar",
           drafts: "Rascunhos",
         }
       : {
           loading: "Checking access…",
+          closing: "Signing out…",
           locked: "Training locked",
           signIn: "Sign in",
           failed: "Could not verify access",
@@ -101,6 +115,8 @@ export function TrainingApp({
           logout: "Sign out",
           logoutFailed:
             "Training is locked on this device. Sign-out will finish when the connection returns.",
+          logoutUnsaved:
+            "Could not sign out on this device. Your training is still available here. Try again.",
           home: "Home",
           share: "Share",
           drafts: "Drafts",
@@ -113,8 +129,19 @@ export function TrainingApp({
     let watching = () => {};
     let inFlight: Promise<void> | undefined;
     let epoch = 0;
+    let view: OpenView | null = null;
+    // The records leave the document before this tab gives up its claim.
+    const close = (kind: "loading" | "locked" | "failed") => {
+      watching();
+      watching = () => {};
+      flushSync(() => setState({ kind }));
+      view?.release();
+      view = null;
+    };
     const run = () => {
       if (inFlight) return inFlight;
+      // A sign-out has hidden the records. Its result decides what opens next.
+      if (leaving.current) return Promise.resolve();
       const started = epoch;
       const isCurrent = () => !signal.aborted && started === epoch;
       inFlight = (async () => {
@@ -124,11 +151,12 @@ export function TrainingApp({
           db.current = current;
           const access = await trainingSession(current, signal);
           if (!isCurrent()) return;
-          watching();
           if (!access) {
-            setState({ kind: "locked" });
+            close("locked");
             return;
           }
+          watching();
+          if (view && view.member !== access.member) close("loading");
           const store = accountStore(current, access);
           let initial = await store.read();
           if (!Object.keys(initial.base).length && !initial.queue.length) {
@@ -147,8 +175,16 @@ export function TrainingApp({
           watching = watchAccess(current, access, Date.now, () => {
             epoch++;
             setOffline(undefined);
-            setState({ kind: "locked" });
+            close("locked");
           });
+          if (!view) {
+            const opened = await openView(access.member, signal);
+            if (!isCurrent()) {
+              opened.release();
+              return;
+            }
+            view = opened;
+          }
           const transport =
             access.mode === "ONLINE"
               ? graphqlTrainingTransport(
@@ -169,15 +205,20 @@ export function TrainingApp({
                   onProgress,
                 )
             : undefined;
-          setState({
-            kind: "ready",
-            data: { db: current, access, store, initial, onSync },
+          // The gate is checked and cannot close until the records are in the
+          // document, where a sign-in elsewhere waits for the claim above.
+          await withGateWriteFence(current, access, Date.now, async () => {
+            if (!isCurrent() || leaving.current) return;
+            flushSync(() => {
+              setLogoutIssue(undefined);
+              setState({
+                kind: "ready",
+                data: { db: current, access, store, initial, onSync },
+              });
+            });
           });
         } catch {
-          if (isCurrent()) {
-            watching();
-            setState({ kind: "failed" });
-          }
+          if (isCurrent() && !leaving.current) close("failed");
         }
       })().finally(() => {
         inFlight = undefined;
@@ -189,7 +230,22 @@ export function TrainingApp({
     const clock = setInterval(run, 60_000);
     window.addEventListener("online", run, { signal });
     window.addEventListener("offline", run, { signal });
-    window.addEventListener("pageshow", run, { signal });
+    // A page kept for Back holds no records, and verifies again on its return.
+    window.addEventListener(
+      "pagehide",
+      ({ persisted }) => {
+        if (!persisted) return;
+        epoch++;
+        close("loading");
+      },
+      { signal },
+    );
+    window.addEventListener(
+      "pageshow",
+      ({ persisted }) =>
+        void (persisted ? Promise.resolve(inFlight).then(run) : run()),
+      { signal },
+    );
     document.addEventListener(
       "visibilitychange",
       () => {
@@ -200,6 +256,7 @@ export function TrainingApp({
     return () => {
       lifetime.abort();
       watching();
+      view?.release();
       clearInterval(clock);
       db.current = null;
       void database.then(
@@ -262,14 +319,23 @@ export function TrainingApp({
 
   async function logout() {
     if (!db.current || working) return;
+    const current = db.current;
+    leaving.current = true;
     setWorking(true);
     setOffline(undefined);
-    setState({ kind: "locked" });
+    setLogoutIssue(undefined);
+    // Hidden at once. "Locked" appears when the closed gate is stored: the
+    // watcher reports it.
+    setState({ kind: "closing" });
     try {
-      await logoutTraining(db.current);
+      await logoutTraining(current);
       window.location.replace("/login");
     } catch {
-      setLogoutFailed(true);
+      const gate = await readGate(current).catch(() => undefined);
+      const stored = gate === null || gate?.member === null;
+      setLogoutIssue(stored ? "pending" : "unsaved");
+      setState({ kind: stored ? "locked" : "failed" });
+      leaving.current = false;
     } finally {
       setWorking(false);
     }
@@ -354,16 +420,23 @@ export function TrainingApp({
       ) : (
         <main className="entry-main">
           <p role="status">
-            {logoutFailed
-              ? message.logoutFailed
-              : message[state.kind === "ready" ? "loading" : state.kind]}
+            {state.kind === "failed" && logoutIssue === "unsaved"
+              ? message.logoutUnsaved
+              : state.kind !== "closing" && logoutIssue === "pending"
+                ? message.logoutFailed
+                : message[state.kind === "ready" ? "loading" : state.kind]}
           </p>
-          {state.kind !== "loading" && (
+          {state.kind !== "loading" && state.kind !== "closing" && (
             <div className="training-actions">
-              <Button onClick={() => void refresh.current()}>
+              <Button
+                disabled={working}
+                onClick={() =>
+                  void (logoutIssue === "unsaved" ? logout() : refresh.current())
+                }
+              >
                 {message.retry}
               </Button>
-              {!logoutFailed && (
+              {!logoutIssue && (
                 <a href={"/login?returnTo=/training"}>{message.signIn}</a>
               )}
             </div>

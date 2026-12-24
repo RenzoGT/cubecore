@@ -1,3 +1,4 @@
+/* global requestAnimationFrame, PageTransitionEvent */
 // WEB4-INT acceptance matrix on the real local stack (production Next build,
 // BE4 local integration server, disposable PostgreSQL 17). Synthetic
 // accounts A (author), B (approved follower) and C (third actor).
@@ -33,20 +34,30 @@ const clip = fileURLToPath(
 
 const web = fileURLToPath(new URL("../../../", import.meta.url));
 
-const { chromium } = live.playwright();
-const browser = await chromium.launch();
+const browser = await live.launch();
 const results = [];
 let source = 60;
 const nextSource = () => "127.0.0." + source++;
 
 async function open(member, { locale = "en", width = 390, height = 844 } = {}) {
   const context = await browser.newContext({ viewport: { width, height } });
+  watchThrottling(context);
   await live.setLocale(context, app, locale);
   if (member) await context.addCookies(member.cookies());
   const page = await context.newPage();
   page.errors = [];
   page.on("pageerror", (error) => page.errors.push(error.message));
   return { context, page };
+}
+
+// BE2 limits sign-ins per address for 15 minutes. A run that reaches the limit
+// says so, instead of ending in a navigation timeout.
+const throttled = [];
+function watchThrottling(context) {
+  context.on("response", (response) => {
+    if (response.status() === 429)
+      throttled.push(new URL(response.url()).pathname);
+  });
 }
 
 async function shot(page, name) {
@@ -96,6 +107,7 @@ async function scenario(name, fn, dependsOn) {
   if (only.length && !only.includes(name)) return;
   const record = { name, observations: {} };
   const started = Date.now();
+  throttled.length = 0;
   try {
     await fn(record.observations);
     record.result = "pass";
@@ -107,6 +119,14 @@ async function scenario(name, fn, dependsOn) {
     record.result = dependsOn ? "unmet" : "fail";
     if (dependsOn) record.dependsOn = dependsOn;
     record.error = String(error?.message ?? error).slice(0, 500);
+    if (throttled.length) {
+      record.result = "fail";
+      record.error =
+        "HTTP 429 on " +
+        throttled.join(", ") +
+        ". Restart the Go server for a new database. " +
+        record.error;
+    }
   }
   await Promise.all(browser.contexts().map((context) => context.close()));
   record.seconds = Math.round((Date.now() - started) / 100) / 10;
@@ -1330,6 +1350,42 @@ await scenario("drafts-lost-connection", async (seen) => {
   assert.deepEqual(errors, []);
 });
 
+/**
+ * An enrolled member's page with an expired access cookie. The connection
+ * drops during the renewal, which is left to finish: dropping its answer
+ * would lose the new session secret and sign the member out.
+ */
+async function renewalDuringDrop(context, text) {
+  const page = await context.newPage();
+  const held = await holdViewer(page, 0);
+  const reached = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const renewals = [];
+  page.on("requestfinished", (request) => {
+    if (request.url().endsWith("/auth/refresh")) renewals.push("finished");
+  });
+  page.on("requestfailed", (request) => {
+    if (request.url().endsWith("/auth/refresh")) renewals.push("failed");
+  });
+  await page.route("**/auth/refresh", async (route) => {
+    const response = await route.fetch();
+    reached.resolve();
+    await release.promise;
+    await route.fulfill({ response });
+  });
+  await context.clearCookies({ name: "__Host-cubecore_access" });
+  await page.goto(app + "/drafts");
+  await reached.promise;
+  await held.connection(false);
+  // Without a valid access cookie the server named nobody for this page, so
+  // the list waits for the renewal instead of guessing whose session it is.
+  await page.waitForTimeout(1000);
+  assert.equal(await page.getByText(text).count(), 0);
+  release.resolve();
+  await settle(async () => assert.deepEqual(renewals, ["finished"]));
+  return { page, held, renewals };
+}
+
 // The same held read when its answer comes late, and when the connection
 // comes back or flaps before it does.
 await scenario("drafts-late-answers", async (seen) => {
@@ -1413,42 +1469,41 @@ await scenario("drafts-late-answers", async (seen) => {
   // A renewal in progress is left to finish. Dropping its answer would lose
   // the new session secret and sign the member out.
   {
-    const page = await context.newPage();
-    const held = await holdViewer(page, 0);
-    const reached = Promise.withResolvers();
-    const release = Promise.withResolvers();
-    const renewals = [];
-    page.on("requestfinished", (request) => {
-      if (request.url().endsWith("/auth/refresh")) renewals.push("finished");
-    });
-    page.on("requestfailed", (request) => {
-      if (request.url().endsWith("/auth/refresh")) renewals.push("failed");
-    });
-    await page.route("**/auth/refresh", async (route) => {
-      const response = await route.fetch();
-      reached.resolve();
-      await release.promise;
-      await route.fulfill({ response });
-    });
-    await context.clearCookies({ name: "__Host-cubecore_access" });
-    await page.goto(app + "/drafts");
-    await reached.promise;
-    await held.connection(false);
-    // Without a valid access cookie the server named nobody for this page, so
-    // the list waits for the renewal instead of guessing whose session it is.
-    await page.waitForTimeout(1000);
+    const { page, held, renewals } = await renewalDuringDrop(context, text);
+    // R6: a renewal names nobody. The list stays closed, the Timer still
+    // opens it offline, and reconnecting opens it here without a click.
+    await page.getByText("Could not verify access").waitFor();
     assert.equal(await page.getByText(text).count(), 0);
-    release.resolve();
-    await settle(async () => assert.deepEqual(renewals, ["finished"]));
-    await page.getByText(text).waitFor({ timeout: 5000 });
+    const timer = await context.newPage();
+    await timer.goto(app + "/training#drafts");
+    await timer.getByText(text).waitFor();
+    await timer.close();
     await held.connection(true);
     await settle(async () => assert.equal(await shell(page), 1));
+    await page.getByText(text).waitFor();
     assert.deepEqual(renewals, ["finished"]);
-    assert.deepEqual(await held.gates(), []);
-    seen.renewalDuringDrop = "finished once, then the list opened";
+    assert.deepEqual(await held.gates(), ["Could not verify access"]);
+    seen.renewalDuringDrop =
+      "finished once, closed until reconnecting, open in the Timer";
   }
   assert.deepEqual(errors, []);
 });
+
+// The R3 to R5 expectation for the same renewal, kept as it was: A's list opens
+// offline right after it. drafts-unresolved-owner asks for the opposite on a
+// page that has the same information, so only one of the two can hold.
+await scenario(
+  "drafts-renewal-opens-offline",
+  async (seen) => {
+    const a = await seed.actor("lr", nextSource());
+    const text = "Renewed draft " + randomUUID().slice(0, 4);
+    const context = await enrolledDraft(a, text);
+    const { page, held } = await renewalDuringDrop(context, text);
+    seen.gates = await held.gates();
+    await page.getByText(text).waitFor({ timeout: 5000 });
+  },
+  "BE2-OWNER: a sign the page can read offline that tells the returning member from another member's session",
+);
 
 // What must stay closed when the connection drops during the check.
 await scenario("drafts-access-fences", async (seen) => {
@@ -1745,20 +1800,14 @@ const recheck = (page) =>
   page.evaluate(() => globalThis.dispatchEvent(new Event("online")));
 
 /**
- * Hold the request that will issue the next member's session until A's tab
- * has closed by itself, and read the device permission at that moment.
+ * At the request that will issue the next member's session, read the device
+ * permission and whether A's tab had already closed. Nothing waits here.
  */
 async function guardIssue(context, path, tab, text, a) {
   const issued = {};
   await context.route("**" + path, async (route) => {
     issued.deviceOwner = await deviceOwner(route.request().frame().page(), a);
-    await settle(
-      async () => assert.equal(await tab.getByText(text).count(), 0),
-      { timeout: 5000, every: 50 },
-    ).then(
-      () => (issued.tabClosedFirst = true),
-      () => (issued.tabClosedFirst = false),
-    );
+    issued.tabClosedFirst = (await tab.getByText(text).count()) === 0;
     await route.continue();
   });
   return issued;
@@ -1896,17 +1945,23 @@ await scenario("account-switch-sign-in", async (seen) => {
     const login = await context.newPage();
     await login.goto(app + "/login");
     let reopenedForA = false;
+    let closedAtStart = false;
     let atLastStep = await tab.insertions();
     await steps(login, async () => {
-      await tab.page.getByText("Your session ended").waitFor();
-      await recheck(tab.page);
+      // Starting may close A already, or leave that to the last step.
+      await tab.page.waitForTimeout(500);
+      closedAtStart = (await tab.page.getByText(text).count()) === 0;
+      if (closedAtStart) {
+        await tab.page.getByText("Your session ended").waitFor();
+        await recheck(tab.page);
+      }
       await tab.page.getByText(text).waitFor();
       reopenedForA = true;
       atLastStep = await tab.insertions();
     });
     await login.close();
     const inOpenTab = (await tab.insertions()) - atLastStep;
-    seen[name] = { ...issued, reopenedForA, inOpenTab };
+    seen[name] = { ...issued, closedAtStart, reopenedForA, inOpenTab };
     assert.deepEqual(issued, { deviceOwner: "none", tabClosedFirst: true });
     assert.equal(inOpenTab, 0);
     Object.assign(seen[name], await assertTakenOver(context, text, tab));
@@ -1914,9 +1969,8 @@ await scenario("account-switch-sign-in", async (seen) => {
   }
 });
 
-// The same switch with nothing held. The sign-in does not wait for the other
-// tabs, so this compares when A's caption left the open tab with when the
-// answer that carries B's cookies arrived.
+// The same switch with nothing held or routed: A's caption leaves the open tab
+// before the browser sends the request that issues B's session.
 await scenario("account-switch-unheld", async (seen) => {
   const google = async (label) => ({
     ...(await seed.actor(label, nextSource(), "google")),
@@ -1942,33 +1996,32 @@ await scenario("account-switch-unheld", async (seen) => {
     await login.evaluate(() => {
       const send = globalThis.fetch;
       globalThis.fetch = async (...request) => {
-        const response = await send(...request);
         if (String(request[0]).endsWith("/auth/login/exchange"))
-          globalThis.sessionStorage.setItem("answered", String(Date.now()));
-        return response;
+          globalThis.sessionStorage.setItem("sent", String(Date.now()));
+        return send(...request);
       };
     });
     await googleSignIn(login);
-    const answered = await login.evaluate(() =>
-      Number(globalThis.sessionStorage.getItem("answered")),
+    const sent = await login.evaluate(() =>
+      Number(globalThis.sessionStorage.getItem("sent")),
     );
     await login.close();
-    assert.ok(answered > 0);
-    return answered;
+    assert.ok(sent > 0);
+    return sent;
   };
-  seen.closedBeforeAnswerMs = [];
+  seen.closedBeforeRequestMs = [];
   for (let round = 0; round < 8; round++) {
-    const answered = await signIn(b);
+    const sent = await signIn(b);
     await settle(async () =>
       assert.equal(await tab.page.getByText(text).count(), 0),
     );
     const left = await tab.page.evaluate(() => globalThis.left);
-    seen.closedBeforeAnswerMs.push(answered - left);
+    seen.closedBeforeRequestMs.push(sent - left);
     await signIn(a);
     await recheck(tab.page);
     await tab.page.getByText(text).waitFor();
   }
-  assert.ok(seen.closedBeforeAnswerMs.every((margin) => margin >= 0));
+  assert.ok(seen.closedBeforeRequestMs.every((margin) => margin >= 0));
   await context.close();
 });
 
@@ -2175,58 +2228,573 @@ await scenario("account-switch-race", async (seen) => {
   }
 });
 
+/** A page's private content, as a string to find or an element to match. */
+const visible = (page, sentinel) => page.evaluate(contains, sentinel);
+const contains = ({ text, selector }) =>
+  text
+    ? document.body.textContent.includes(text)
+    : document.querySelector(selector) !== null;
+
+/**
+ * Stop a tab's JavaScript in the debugger, as a suspended tab is stopped.
+ * `resume` returns what its document held in the task that continued and in
+ * the first animation callback after it.
+ */
+async function pauseTab(page, sentinel) {
+  await page.bringToFront();
+  const debug = await page.context().newCDPSession(page);
+  await debug.send("Debugger.enable");
+  const paused = new Promise((resolve) =>
+    debug.once("Debugger.paused", resolve),
+  );
+  const samples = page.evaluate(
+    ([sentinel, source]) => {
+      const contains = new Function("return " + source)();
+      // eslint-disable-next-line no-debugger
+      debugger;
+      const task = contains(sentinel);
+      return new Promise((resolve) =>
+        requestAnimationFrame(() =>
+          resolve({ task, frame: contains(sentinel) }),
+        ),
+      );
+    },
+    [sentinel, contains.toString()],
+  );
+  // A failed scenario closes the page while it is still stopped.
+  samples.catch(() => {});
+  await paused;
+  return {
+    resume: async () => {
+      await debug.send("Debugger.resume");
+      await page.bringToFront();
+      const result = await samples;
+      await debug.detach();
+      return result;
+    },
+  };
+}
+
+/** Whose session the browser has, asked from a page that opens nothing. */
+async function sessionOwner(page, a, b) {
+  const { me } = await live.graphql(page, "query Me { me { id } }");
+  return me.id === a.id ? "a" : me.id === b.id ? "b" : "other";
+}
+
+const refusal = /Another tab is still showing the previous account/u;
+
+// AUTH-08: a tab that cannot run cannot close. B's sign-in is refused within
+// a fixed time and sends nothing, so A's content is never kept under B's
+// session. Once the tab runs, it closes, and the same sign-in succeeds. The
+// tab is then stopped again during the switch and resumes with nothing of A.
+const pausedText = "Paused draft " + randomUUID().slice(0, 4);
+const pausedViews = {
+  drafts: { path: "/drafts", sentinel: { text: pausedText } },
+  timerDrafts: { path: "/training#drafts", sentinel: { text: pausedText } },
+  timerHistory: {
+    path: "/training",
+    sentinel: { selector: ".training-history > li" },
+    prepare: async (page) => assert.equal(await attempts(page), 1),
+  },
+  attachment: {
+    path: "/compose",
+    sentinel: { selector: 'video[src^="blob:"]' },
+    prepare: async (page) =>
+      page.locator('input[type="file"]').setInputFiles(clip),
+  },
+};
+for (const [name, { path, sentinel, prepare }] of Object.entries(pausedViews))
+  await scenario("account-switch-paused-" + name, async (seen) => {
+    const google = async (label) => ({
+      ...(await seed.actor(label, nextSource(), "google")),
+      provider: "google",
+    });
+    const b = await google("pq");
+    const a = await google("pp");
+    const members = [b];
+    const context = await enrolledDraft(a, pausedText);
+    await loginWithSyntheticProvider(context, members);
+    const solving = await context.newPage();
+    await solving.goto(app + "/training");
+    await live.solve(solving);
+    assert.equal(await attempts(solving), 1);
+    await solving.close();
+    const tab = await context.newPage();
+    await tab.goto(app + path);
+    if (path.startsWith("/training"))
+      await tab.locator("[data-timer-pad], .si-local").first().waitFor();
+    await prepare?.(tab);
+    await settle(async () => assert.ok(await visible(tab, sentinel)));
+
+    const login = await context.newPage();
+    await login.goto(app + "/login");
+    let issuing = 0;
+    context.on("request", (request) => {
+      if (request.url().endsWith("/auth/login/exchange")) issuing++;
+    });
+    const stopped = await pauseTab(tab, sentinel);
+    const started = Date.now();
+    await login.getByRole("button", { name: "Google", exact: true }).click();
+    await login.getByText(refusal).waitFor({ timeout: 10_000 });
+    const refusedAfterMs = Date.now() - started;
+    Object.assign(seen, {
+      refusedAfterMs,
+      issuingRequests: issuing,
+      session: await sessionOwner(login, a, b),
+      deviceOwner: await deviceOwner(login, a, b),
+    });
+    // The product's limit is two seconds. The rest is the sign-in itself.
+    assert.ok(refusedAfterMs >= 1900 && refusedAfterMs < 4000);
+    assert.equal(seen.issuingRequests, 0);
+    assert.equal(seen.session, "a");
+    assert.equal(seen.deviceOwner, "none");
+    // Still A's session, so the retained content is not a prior account's.
+    await stopped.resume();
+    await settle(async () => assert.equal(await visible(tab, sentinel), false));
+
+    // Closed and stopped again. This time the switch completes meanwhile.
+    const again = await pauseTab(tab, sentinel);
+    await googleSignIn(login);
+    seen.sessionAfterRetry = await sessionOwner(login, a, b);
+    assert.equal(seen.sessionAfterRetry, "b");
+    seen.resumedUnderB = await again.resume();
+    assert.deepEqual(seen.resumedUnderB, { task: false, frame: false });
+    await login.waitForTimeout(1500);
+    seen.afterResume = await visible(tab, sentinel);
+    assert.equal(seen.afterResume, false);
+    // Nothing A had in progress was written for B.
+    await login.goto(app + "/training");
+    await login.locator("[data-timer-pad]").waitFor();
+    seen.solvesOfB = await attempts(login);
+    assert.equal(seen.solvesOfB, 0);
+    await login.goto(app + "/drafts");
+    await login.getByText("No drafts yet").waitFor();
+
+    // A's draft and unsynced solve are kept for A.
+    members.push(a);
+    await login.goto(app + "/login");
+    await googleSignIn(login);
+    await login.goto(app + "/training");
+    await login.locator("[data-timer-pad]").waitFor();
+    seen.solvesOfA = await attempts(login);
+    assert.equal(seen.solvesOfA, 1);
+    await login.goto(app + "/drafts");
+    await login.getByText(pausedText).waitFor();
+    await context.close();
+  });
+
+// The stopped tab may also own the session lock, as during its own request.
+// The sign-in then waits for that lock before it reaches the closure limit.
+await scenario(
+  "account-switch-paused-session-lock",
+  async (seen) => {
+    const google = async (label) => ({
+      ...(await seed.actor(label, nextSource(), "google")),
+      provider: "google",
+    });
+    const a = await google("pa");
+    const b = await google("pb");
+    const text = "Locked draft " + randomUUID().slice(0, 4);
+    const context = await enrolledDraft(a, text);
+    await loginWithSyntheticProvider(context, [b]);
+    const tab = await observedTab(context, text);
+    await tab.page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          void navigator.locks.request("cubecore-identity-session", () => {
+            resolve();
+            return new Promise((release) => (globalThis.freeLock = release));
+          });
+        }),
+    );
+    const login = await context.newPage();
+    await login.goto(app + "/login");
+    let issuing = 0;
+    context.on("request", (request) => {
+      if (request.url().endsWith("/auth/login/exchange")) issuing++;
+    });
+    const stopped = await pauseTab(tab.page, { text });
+    await login.getByRole("button", { name: "Google", exact: true }).click();
+    seen.refusedWithin10s = await login
+      .getByRole("alert")
+      .waitFor({ timeout: 10_000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    seen.issuingRequests = issuing;
+    await stopped.resume();
+    await tab.page.evaluate(() => globalThis.freeLock());
+    assert.equal(seen.issuingRequests, 0);
+    assert.ok(seen.refusedWithin10s, "The wait for the session has no limit");
+  },
+  "identity-flow.ts: a limit on the wait for the session lock before an issuing request",
+);
+
+// A tab that is busy, not stopped, delays the switch until it has closed.
+// A page restored by Back holds nothing of the previous member either.
+await scenario("account-switch-busy-and-restored", async (seen) => {
+  const google = async (label) => ({
+    ...(await seed.actor(label, nextSource(), "google")),
+    provider: "google",
+  });
+  const b = await google("qb");
+  const text = "Restored draft " + randomUUID().slice(0, 4);
+  const sentinel = { text };
+
+  // Busy for one second from the moment the sign-in starts.
+  {
+    const a = await google("qa");
+    const context = await enrolledDraft(a, text);
+    await loginWithSyntheticProvider(context, [b]);
+    const tab = await observedTab(context, text);
+    await tab.page.evaluate((caption) => {
+      new MutationObserver(() => {
+        if (!document.body.textContent.includes(caption))
+          globalThis.left ??= Date.now();
+      }).observe(document.body, { childList: true, subtree: true });
+    }, text);
+    const login = await context.newPage();
+    await login.goto(app + "/login");
+    let sent;
+    login.on("request", (request) => {
+      if (request.url().endsWith("/auth/login/exchange")) sent = Date.now();
+    });
+    const busy = tab.page.evaluate(() => {
+      const end = Date.now() + 1000;
+      while (Date.now() < end);
+      return end;
+    });
+    await googleSignIn(login);
+    const freeAt = await busy;
+    const left = await tab.page.evaluate(() => globalThis.left);
+    seen.busy = {
+      closedAfterBusy: left >= freeAt,
+      closedBeforeMs: sent - left,
+    };
+    assert.ok(left >= freeAt, "The tab must have been busy during the switch");
+    assert.ok(sent >= left);
+    await context.close();
+  }
+
+  // The browser's own history, with its page cache enabled.
+  const cached = await live.launch(undefined, {
+    ignoreDefaultArgs: ["--disable-back-forward-cache"],
+  });
+  try {
+    for (const path of ["/drafts", "/training#drafts"]) {
+      const a = await google("qc");
+      const source = await enrolledDraft(a, text);
+      // The device state moves to a browser that keeps pages for Back.
+      await source.close();
+      const context = await cached.newContext();
+      watchThrottling(context);
+      await live.setLocale(context, app, "en");
+      await context.addCookies(a.cookies());
+      const write = await context.newPage();
+      await write.goto(app + "/compose");
+      await write.getByRole("textbox", { name: "Caption" }).fill(text);
+      await write.getByText("Draft saved on this device").waitFor();
+      await write.close();
+      await loginWithSyntheticProvider(context, [b]);
+      const tab = await context.newPage();
+      // Registered before the app's own listeners.
+      await tab.addInitScript((caption) => {
+        addEventListener("pageshow", ({ persisted }) => {
+          const has = () => document.body.textContent.includes(caption);
+          const shown = { persisted, atShow: has() };
+          requestAnimationFrame(() => (shown.frame = has()));
+          globalThis.shown = shown;
+        });
+      }, text);
+      await tab.goto(app + path);
+      await tab.getByText(text).waitFor();
+      await tab.goto(app + "/login");
+      const login = await context.newPage();
+      await login.goto(app + "/login");
+      await googleSignIn(login);
+      await tab.goBack({ waitUntil: "commit" });
+      await tab.getByText("No drafts yet").waitFor();
+      const shown = await tab.evaluate(() => ({
+        ...globalThis.shown,
+        notRestored: performance
+          .getEntriesByType("navigation")[0]
+          .notRestoredReasons?.reasons.map(({ reason }) => reason),
+      }));
+      seen["back " + path] = shown;
+      assert.equal(shown.atShow, false);
+      assert.equal(shown.frame, false);
+      await context.close();
+    }
+  } finally {
+    await cached.close();
+  }
+
+  // Control for browsers that do keep such a page: the same events, sent by
+  // the test. The content and the claim are gone before the page is stored.
+  for (const path of ["/drafts", "/training#drafts"]) {
+    const a = await google("qd");
+    const context = await enrolledDraft(a, text);
+    const page = await context.newPage();
+    await page.goto(app + path);
+    await page.getByText(text).waitFor();
+    const claims = () =>
+      page.evaluate(async () => {
+        const { held } = await navigator.locks.query();
+        return held.filter(({ name }) =>
+          name.startsWith("cubecore-open-view-v1:"),
+        ).length;
+      });
+    assert.equal(await claims(), 1);
+    const stored = await page.evaluate((caption) => {
+      dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+      return document.body.textContent.includes(caption);
+    }, text);
+    const claimsStored = await claims();
+    await page.evaluate(() =>
+      dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+    );
+    await page.getByText(text).waitFor();
+    seen["stored " + path] = { content: stored, claims: claimsStored };
+    assert.deepEqual(seen["stored " + path], { content: false, claims: 0 });
+    assert.ok(await visible(page, sentinel));
+    await context.close();
+  }
+});
+
+// The accepted rule closes A before the request that can issue a session, after
+// the person has typed the code. The scenario above asks for more, a closure
+// when the password is sent. This one measures the rule itself, in the same
+// order: A's tab is between its two reads when B's password sign-in starts.
+await scenario("account-switch-at-code", async (seen) => {
+  const b = await seed.actor("cb", nextSource());
+  const a = await seed.actor("ca", nextSource());
+  const text = "Code draft " + randomUUID().slice(0, 4);
+  const context = await enrolledDraft(a, text);
+  await loginWithSyntheticProvider(context, [b]);
+  const login = await context.newPage();
+  await login.goto(app + "/login");
+  await submitPassword(login, b);
+  const page = await context.newPage();
+  const insertions = await watchText(page, text);
+  const held = await holdViewer(page, 1);
+  await page.goto(app + "/drafts");
+  await held.reached;
+  await login.getByRole("button", { name: "Sign in", exact: true }).click();
+  await held.finish("answer");
+  await login.locator('input[name="code"]').waitFor();
+  await settle(async () => assert.equal(held.seen.viewerReads, 2));
+  await page.waitForTimeout(2000);
+  seen.whileTyping = {
+    session: await sessionOwner(login, a, b),
+    deviceOwner: await deviceOwner(login, a, b),
+  };
+  assert.equal(seen.whileTyping.session, "a");
+  // A's own page again, so there is something to close at the code.
+  await recheck(page);
+  await page.getByText(text).waitFor();
+  assert.ok((await insertions()) > 0);
+  const issued = await guardIssue(context, "/auth/login/verify", page, text, a);
+  const before = await insertions();
+  const left = login.waitForURL((url) => url.pathname !== "/login");
+  await enterCode(login, b);
+  await left;
+  seen.atCode = issued;
+  assert.deepEqual(issued, { deviceOwner: "none", tabClosedFirst: true });
+  assert.equal(await sessionOwner(login, a, b), "b");
+  await login.close();
+  await page.waitForTimeout(1000);
+  seen.insertionsAfterCode = (await insertions()) - before;
+  assert.equal(seen.insertionsAfterCode, 0);
+  seen.afterSwitch = await assertTakenOver(context, text, { page, insertions });
+});
+
+// AUTH-07: the Timer hides its records at once, and says it is locked only
+// when the closed gate is stored. A failed write is reported as such.
+await scenario("sign-out-confirmation", async (seen) => {
+  const a = await seed.actor("oa", nextSource());
+  const text = "Signed out draft " + randomUUID().slice(0, 4);
+  const context = await enrolledDraft(a, text);
+  const timer = await context.newPage();
+  await timer.goto(app + "/training");
+  const pad = timer.locator("[data-timer-pad]");
+  await pad.waitFor();
+  const signOut = timer.getByRole("button", { name: "Sign out" });
+
+  // The device cannot store the closed gate.
+  await timer.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    globalThis.restore = () => (IDBObjectStore.prototype.put = put);
+    IDBObjectStore.prototype.put = function (value, ...rest) {
+      if (value?.logoutPending) throw new Error("synthetic storage failure");
+      return put.call(this, value, ...rest);
+    };
+  });
+  await signOut.click();
+  await timer.getByText("Could not sign out on this device").waitFor();
+  assert.equal(await pad.count(), 0);
+  assert.equal(await timer.getByText(/locked/u).count(), 0);
+  seen.failedWrite = { deviceOwner: await deviceOwner(timer, a) };
+  assert.equal(seen.failedWrite.deviceOwner, "a");
+  await timer.evaluate(() => globalThis.restore());
+
+  // Another tab holds the session lock while the person tries again.
+  const peer = await context.newPage();
+  const held = await holdViewer(peer, 1);
+  await peer.goto(app + "/drafts");
+  await held.reached;
+  await timer.evaluate(() => {
+    globalThis.claims = [];
+    const stored = () =>
+      new Promise((resolve) => {
+        const opening = indexedDB.open("cubecore-training-v1");
+        opening.onsuccess = () => {
+          const read = opening.result
+            .transaction("gate")
+            .objectStore("gate")
+            .get("current");
+          read.onsuccess = () => {
+            opening.result.close();
+            resolve(read.result.member === null);
+          };
+        };
+      });
+    new MutationObserver(() => {
+      if (/locked/u.test(document.body.textContent))
+        globalThis.claims.push(stored());
+    }).observe(document.body, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+  await context.route("**/auth/logout", (route) =>
+    route.abort("internetdisconnected"),
+  );
+  await timer.getByRole("button", { name: "Try again" }).click();
+  await timer.waitForTimeout(1000);
+  assert.equal(await pad.count(), 0);
+  seen.whileWaiting = {
+    deviceOwner: await deviceOwner(timer, a),
+    saysLocked: (await timer.getByText(/locked/u).count()) > 0,
+  };
+  // Never the message without the stored gate.
+  assert.ok(
+    !seen.whileWaiting.saysLocked || seen.whileWaiting.deviceOwner === "none",
+  );
+  await held.finish("answer");
+  await timer.getByText("Training is locked on this device").waitFor();
+  const claims = await timer.evaluate(() => Promise.all(globalThis.claims));
+  seen.lockedOnlyWhenStored = claims.length > 0 && claims.every(Boolean);
+  assert.ok(seen.lockedOnlyWhenStored);
+  assert.equal(await deviceOwner(timer, a), "none");
+  await settle(async () => assert.equal(await peer.getByText(text).count(), 0));
+});
+
 // The server ends A's session between the two reads of one check: the first
 // still names A, the second is refused. That refusal is an answer, not a lost
 // connection, so the open list closes and stays closed without a connection.
+// Tabs already open for A close on that notice, without a check of their own.
 await scenario("session-ended-between-reads", async (seen) => {
-  const a = {
-    ...(await seed.actor("za", nextSource(), "google")),
-    provider: "google",
-  };
-  const text = "Refused draft " + randomUUID().slice(0, 4);
-  const context = await enrolledDraft(a, text);
-  await loginWithSyntheticProvider(context, [a]);
-  const tab = await observedTab(context, text);
-  const other = await context.newPage();
-  await other.goto(app + "/login");
-  let reads = 0;
-  await tab.page.route("**/graphql", async (route) => {
-    if (route.request().postDataJSON()?.query?.startsWith("query Me "))
-      if (++reads === 2) await live.post(other, "/auth/logout", {});
-    await route.continue();
-  });
-  await recheck(tab.page);
-  await settle(async () => assert.ok(reads >= 2));
-  await tab.page.waitForTimeout(3000);
-  seen.shownAfterRefusal = await tab.page.getByText(text).count();
-  seen.deviceOwner = await deviceOwner(other, a);
-  const before = await tab.insertions();
-  await context.setOffline(true);
-  await recheck(tab.page);
-  const cold = await context.newPage();
-  const insertions = await watchText(cold, text);
-  await cold.goto(app + "/training#drafts");
-  await cold.waitForTimeout(2000);
-  seen.afterLoss = (await tab.insertions()) - before;
-  seen.afterColdStart = await insertions();
-  await context.setOffline(false);
-  await cold.close();
-  await tab.page.close();
-  await other.close();
-  assert.deepEqual(seen, {
-    shownAfterRefusal: 0,
-    deviceOwner: "none",
-    afterLoss: 0,
-    afterColdStart: 0,
-  });
+  for (const refusalKind of ["expired", "invalid"]) {
+    const a = {
+      ...(await seed.actor("za", nextSource(), "google")),
+      provider: "google",
+    };
+    const text = "Refused draft " + randomUUID().slice(0, 4);
+    const context = await enrolledDraft(a, text);
+    await loginWithSyntheticProvider(context, [a]);
+    const tab = await observedTab(context, text);
+    const peers = {};
+    for (const [name, path] of [
+      ["social", "/drafts"],
+      ["timer", "/training#drafts"],
+    ]) {
+      const page = await context.newPage();
+      const insertions = await watchText(page, text);
+      await page.goto(app + path);
+      await page.getByText(text).waitFor();
+      await page.evaluate((caption) => {
+        new MutationObserver(() => {
+          if (!document.body.textContent.includes(caption))
+            globalThis.left ??= Date.now();
+        }).observe(document.body, { childList: true, subtree: true });
+      }, text);
+      // From here on a peer that asks the server would be told by it instead.
+      let reads = 0;
+      page.on("request", (request) => {
+        if (request.url().endsWith("/graphql")) reads++;
+      });
+      peers[name] = { page, insertions, reads: () => reads };
+    }
+    const other = await context.newPage();
+    await other.goto(app + "/login");
+    let reads = 0;
+    let refusedAt;
+    await tab.page.route("**/graphql", async (route) => {
+      if (
+        route.request().postDataJSON()?.query?.startsWith("query Me ") &&
+        ++reads === 2
+      ) {
+        refusedAt = Date.now();
+        if (refusalKind === "invalid")
+          return route.fulfill({ json: { data: { me: null } } });
+        await live.post(other, "/auth/logout", {});
+      }
+      await route.continue();
+    });
+    await recheck(tab.page);
+    await settle(
+      async () => assert.equal(await tab.page.getByText(text).count(), 0),
+      { timeout: 3000 },
+    );
+    const record = { peers: {} };
+    for (const [name, peer] of Object.entries(peers)) {
+      await settle(async () =>
+        assert.equal(await peer.page.getByText(text).count(), 0),
+      );
+      const left = await peer.page.evaluate(() => globalThis.left);
+      record.peers[name] = {
+        closedAfterMs: left - refusedAt,
+        ownReads: peer.reads(),
+      };
+      assert.equal(peer.reads(), 0);
+      // Told at once. Their own check would take up to a second.
+      assert.ok(left - refusedAt < 500);
+    }
+    await tab.page.waitForTimeout(1500);
+    record.shownAfterRefusal = await tab.page.getByText(text).count();
+    record.deviceOwner = await deviceOwner(other, a);
+    const opened = [tab, ...Object.values(peers)];
+    const before = await Promise.all(opened.map((item) => item.insertions()));
+    await context.setOffline(true);
+    await recheck(tab.page);
+    const cold = await context.newPage();
+    const insertions = await watchText(cold, text);
+    await cold.goto(app + "/training#drafts");
+    await cold.waitForTimeout(2000);
+    const after = await Promise.all(opened.map((item) => item.insertions()));
+    record.afterLoss = after.map((count, index) => count - before[index]);
+    record.afterColdStart = await insertions();
+    seen[refusalKind] = record;
+    await cold.close();
+    for (const { page } of opened) await page.close();
+    await context.setOffline(false);
+    await other.close();
+    assert.equal(record.shownAfterRefusal, 0);
+    assert.equal(record.deviceOwner, "none");
+    assert.deepEqual(record.afterLoss, [0, 0, 0]);
+    assert.equal(record.afterColdStart, 0);
 
-  // The refusal keeps the draft for A, who signs in again.
-  const again = await context.newPage();
-  await again.goto(app + "/login");
-  await googleSignIn(again);
-  await again.goto(app + "/drafts");
-  await again.getByText(text).waitFor();
-  seen.returnOfA = "draft kept";
+    // The refusal keeps the draft for A, who signs in again.
+    const again = await context.newPage();
+    await again.goto(app + "/login");
+    await googleSignIn(again);
+    await again.goto(app + "/drafts");
+    await again.getByText(text).waitFor();
+    record.returnOfA = "draft kept";
+    await context.close();
+  }
 });
 
 // The way back: the same tab's history, B's own private draft, and A's
@@ -2260,7 +2828,12 @@ await scenario("account-switch-return", async (seen) => {
   await page.goto(app + "/login");
   await googleSignIn(page);
   // Back over the sign-in page, to the address where A's list was open.
+  // The router replaces its own history entry while a page starts. Playwright
+  // would take that for the end of a Back sent at the same moment.
+  await page.locator("[data-timer-pad]").waitFor();
   await page.goBack();
+  await page.waitForURL(app + "/login");
+  await page.getByLabel("Email").waitFor();
   await page.goBack();
   await page.waitForURL(app + "/drafts");
   await page.getByText("No drafts yet").waitFor();
@@ -2322,45 +2895,72 @@ await scenario("account-switch-return", async (seen) => {
   assert.equal(seen.publicationCalls, 0);
 });
 
-// The control that no client entry produced: B's cookies placed beside A's
-// device permission, nobody named for the page, and every answer lost. The
-// page cannot tell it from A returning offline.
+/**
+ * The state that no client entry produced: B's cookies placed beside A's
+ * device permission, nobody named for the page, and every answer lost.
+ */
+async function unresolvedOwner(seen, path) {
+  const a = await seed.actor("ua", nextSource());
+  const b = await seed.actor("ub", nextSource());
+  const text = "Unresolved draft " + randomUUID().slice(0, 4);
+  const context = await enrolledDraft(a, text);
+  await replaceSession(context, b);
+  await context.clearCookies({ name: "__Host-cubecore_access" });
+  const page = await context.newPage();
+  const insertions = await watchText(page, text);
+  const held = await holdViewer(page, 0);
+  const reached = Promise.withResolvers();
+  const lost = Promise.withResolvers();
+  await page.route("**/auth/refresh", async (route) => {
+    reached.resolve();
+    await lost.promise;
+    await route.abort("internetdisconnected");
+  });
+  await page.goto(app + path);
+  await reached.promise;
+  seen.deviceOwner = await deviceOwner(page, a, b);
+  await held.connection(false);
+  await page.waitForTimeout(1000);
+  seen.unnamedWhilePending = await insertions();
+  lost.resolve();
+  await page.waitForTimeout(1500);
+  // A second look, as returning to the tab does.
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await page.waitForTimeout(500);
+  seen.unnamedAfterLoss = await insertions();
+  assert.equal(seen.deviceOwner, "a");
+  assert.equal(seen.unnamedWhilePending, 0);
+  assert.equal(
+    seen.unnamedAfterLoss,
+    0,
+    "A's caption entered a page whose session is B's",
+  );
+  return { page, held, insertions };
+}
+
+await scenario("drafts-unresolved-owner", async (seen) => {
+  const { page, held, insertions } = await unresolvedOwner(seen, "/drafts");
+  await page.getByText("Could not verify access").waitFor();
+  await page.getByRole("link", { name: "Open Timer" }).waitFor();
+  // B's own list opens by itself on reconnecting.
+  await page.unroute("**/auth/refresh");
+  await held.connection(true);
+  await page.getByText("No drafts yet").waitFor();
+  await page.waitForTimeout(500);
+  seen.total = await insertions();
+  assert.equal(seen.total, 0);
+});
+
+// The Timer opens offline for the last member this device verified. It has no
+// server page that could name anybody, so this state is A returning offline.
 await scenario(
-  "drafts-unresolved-owner",
+  "timer-unresolved-owner",
   async (seen) => {
-    const a = await seed.actor("ua", nextSource());
-    const b = await seed.actor("ub", nextSource());
-    const text = "Unresolved draft " + randomUUID().slice(0, 4);
-    const context = await enrolledDraft(a, text);
-    await replaceSession(context, b);
-    await context.clearCookies({ name: "__Host-cubecore_access" });
-    const page = await context.newPage();
-    const insertions = await watchText(page, text);
-    const held = await holdViewer(page, 0);
-    const reached = Promise.withResolvers();
-    const lost = Promise.withResolvers();
-    await page.route("**/auth/refresh", async (route) => {
-      reached.resolve();
-      await lost.promise;
-      await route.abort("internetdisconnected");
-    });
-    await page.goto(app + "/drafts");
-    await reached.promise;
-    seen.deviceOwner = await deviceOwner(page, a, b);
-    await held.connection(false);
-    await page.waitForTimeout(1000);
-    seen.unnamedWhilePending = await insertions();
-    lost.resolve();
-    await page.waitForTimeout(1500);
-    seen.unnamedAfterLoss = await insertions();
-    assert.equal(seen.unnamedWhilePending, 0);
-    assert.equal(
-      seen.unnamedAfterLoss,
-      0,
-      "A's caption entered a page whose session is B's",
-    );
+    await unresolvedOwner(seen, "/training#drafts");
   },
-  "BE2-OWNER: a boundary the device can read offline when the session changes",
+  "BE2-OWNER: a boundary the Timer can read offline when the session changes outside the product's sign-in",
 );
 
 await browser.close();

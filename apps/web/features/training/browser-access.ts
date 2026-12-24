@@ -95,3 +95,12 @@ export function watchAccess(
     clearTimeout(expiry);
   };
 }
+
+/** Close the gate that `access` opened and tell the other tabs, unless a newer gate replaced it. */
+export async function retireAccess(db: IDBDatabase, access: Access) {
+  const next = await invalidateGate(db, access);
+  if (!next) return;
+  const channel = new BroadcastChannel(gateChannel);
+  channel.postMessage(next.generation);
+  channel.close();
+}

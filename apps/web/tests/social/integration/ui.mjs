@@ -79,8 +79,7 @@ const viewports = [
   ["390-text200", { width: 390, height: 844 }, "200%"],
 ];
 
-const { chromium } = live.playwright(tools);
-const browser = await chromium.launch();
+const browser = await live.launch(tools);
 const findings = [];
 const errors = [];
 let checks = 0;

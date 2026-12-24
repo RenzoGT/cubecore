@@ -158,6 +158,7 @@ export function LiveEntry({
     CODE_REJECTED: copy.codeInvalid,
     LOGIN_EXPIRED: copy.codeExpired,
     NETWORK: copy.network,
+    VIEWS_OPEN: copy.viewsOpen,
   };
   const challenge = pending?.challenge;
   const resendAt = Math.max(

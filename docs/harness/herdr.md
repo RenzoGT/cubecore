@@ -37,17 +37,20 @@ Only confirmed exhaustion of Claude usage permits a new Codex session as a subst
 
 ### Waves 2 and 3
 
-Renzo authorized both waves on the merged #75 base. All seven IDs have been dispatched. Check live receipts and published branches before taking any action.
+Renzo authorized waves 2 and 3 on the merged #75 base. The seven queue entries are historical dispatches. Do not replay them, even on a machine without local receipts. Use a new ID and a fresh review for a changed target. All reports below are evidence only.
 
-| Wave | ID | Assignment | Worker |
-| --- | --- | --- | --- |
-| 2 | 03 | #55 Sune preview review | Codex |
-| 2 | 04 | #60 WCA importer review | Claude |
-| 2 | 05 | #56 provider experiment review | Codex |
-| 3 | 06 | #72 messaging proposal review | Codex |
-| 3 | 07 | #57 import preview review | Codex |
-| 3 | 08 | #59 video lab review | Claude |
-| 3 | 09 | React Native reuse and architecture plan | Codex |
+| Wave | ID | Target | Reviewer | Report | Outcome |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 03 | #55 `4ea4192` | Codex | #84 `b22c644` | Hold for offline return and keyboard focus. WEB5 adapter requirements remain open. |
+| 2 | 04 | #60 `7e261ad` | Claude | #82 `05052dd` | Changes requested for incomplete snapshots and export version matching. |
+| 2 | 05 | #56 `12c302a` | Codex | #85 `fe255c4` | Hold both providers for account isolation. Go, OIDC and PostgreSQL checks incomplete due to disk exhaustion. |
+| 3 | 06 | #72 `e2a3b95` | Codex | #86 `8db1be8` | Changes requested on contact pauses, authorization revocation and replay behavior. |
+| 3 | 07 | #57 `e0c922e` | Codex | #83 `4506a7b` | Hold for mixed sessions and cross-event repeats. Chrome required an in-memory Windows path fix. |
+| 3 | 08 | #59 `43df81e` | Claude | #87 `ee5a5f8` | Local experiment only. Fix lease and budget evidence. Track a separate backend deadline fix before real encoding. |
+| 3 | 09 | #81 `09f9498` | Claude | #88 `02eed17` | Codex plan accepted for discussion. Three P2 items returned to the author. |
+| 3 | 09 R1 | #81 `8fd6bc4` | Claude | #89 `42119ff` | Accepted as a plan only. Keep API session review, #71, device evidence and owner approval for a trial or spending open. |
+
+For 03–08, return findings to the respective authors before any new review. No source PR is cleared for merge by this table. The launcher may label an idle or completed session as live. Reconcile `hc get`, remote commits and worktree state. Check disk space before more test runs. Run Go builds sequentially on constrained machines.
 
 Verify author mapping before dispatch if previous work was reassigned. Keep the React Native decision, PWA timing and local-only experiments. The suggested waves limit contention, especially for browser suites, API ports and disposable databases.
 

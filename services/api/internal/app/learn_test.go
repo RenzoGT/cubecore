@@ -9,8 +9,10 @@ import (
 	"net/url"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -45,6 +47,25 @@ const listAlgorithms = `query($locale: LearnLocale!, $category: LearnCategory, $
     pageInfo { endCursor hasNextPage }
   }
 }`
+
+func algorithmIDs(t *testing.T, r resp) []string {
+	t.Helper()
+	var answer struct {
+		Data struct {
+			LearnAlgorithms struct {
+				Nodes []struct{ ID string }
+			}
+		}
+	}
+	if r.Status != 200 || len(r.Errors) != 0 || json.Unmarshal([]byte(r.Raw), &answer) != nil {
+		t.Fatalf("catalog response: %s", r.Raw)
+	}
+	var ids []string
+	for _, node := range answer.Data.LearnAlgorithms.Nodes {
+		ids = append(ids, node.ID)
+	}
+	return ids
+}
 
 func learnCatalogRoles(t *testing.T, dbURL string) (string, *pgxpool.Pool) {
 	t.Helper()
@@ -177,6 +198,25 @@ func TestLearnCatalogGraphQLAndPostWithdrawal(t *testing.T) {
 	if r := a.gql(openLesson, map[string]any{"id": uuid.NewString(), "locale": "EN"}); r.code() != "NOT_FOUND" {
 		t.Fatalf("missing lesson: %s", r.Raw)
 	}
+	for _, tc := range []struct {
+		name, code, reason string
+		vars               map[string]any
+	}{
+		{"both references", "BAD_USER_INPUT", "INVALID_REFERENCE", map[string]any{"id": id, "slug": "333-oll-sune"}},
+		{"zero revision", "BAD_USER_INPUT", "INVALID_REVISION", map[string]any{"id": id, "revision": 0}},
+		{"negative revision", "BAD_USER_INPUT", "INVALID_REVISION", map[string]any{"id": id, "revision": -1}},
+		{"future revision", "NOT_FOUND", "", map[string]any{"id": id, "revision": 99}},
+		{"slug containing NUL", "NOT_FOUND", "", map[string]any{"slug": "a\x00b"}},
+		{"overlong slug", "NOT_FOUND", "", map[string]any{"slug": strings.Repeat("a", 81)}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.vars["locale"] = "EN"
+			r := a.gql(openLesson, tc.vars)
+			if r.Status != 200 || r.code() != tc.code || r.reason() != tc.reason || r.Errors[0].Extensions["requestId"] != "" {
+				t.Fatalf("expected %s %s without requestId: %s", tc.code, tc.reason, r.Raw)
+			}
+		})
+	}
 	unpublished := learn.LessonIdentity{
 		ID: uuid.NewString(), Slug: "unpublished", Kind: "GUIDE", Category: "BEGINNER", Event: "333", Position: 5,
 	}
@@ -190,15 +230,46 @@ func TestLearnCatalogGraphQLAndPostWithdrawal(t *testing.T) {
 	  ...Again } fragment Again on Query { b: learnAlgorithms(locale: EN) { nodes { id } } }`, nil); r.reason() != "QUERY_TOO_COMPLEX" {
 		t.Fatalf("multiple Learn roots: %s", r.Raw)
 	}
+	for _, tc := range []struct {
+		reason string
+		vars   map[string]any
+	}{
+		{"INVALID_PAGE", map[string]any{"first": 0}},
+		{"INVALID_PAGE", map[string]any{"first": 51}},
+		{"INVALID_SEARCH", map[string]any{"search": strings.Repeat("á", 81)}},
+	} {
+		tc.vars["locale"] = "EN"
+		if r := a.gql(listAlgorithms, tc.vars); r.Status != 200 || r.code() != "BAD_USER_INPUT" || r.reason() != tc.reason {
+			t.Fatalf("expected %s: %s", tc.reason, r.Raw)
+		}
+	}
+	antiSune := fixtures[1].ID
+	if got := algorithmIDs(t, a.gql(listAlgorithms, map[string]any{"locale": "EN", "search": " ÁNti - SúNe "})); !slices.Equal(got, []string{antiSune}) {
+		t.Fatalf("localized title search: got %v, want only Anti-Sune", got)
+	}
+	listArgs := map[string]any{"locale": "EN", "first": 50}
+	if got := algorithmIDs(t, a.gql(listAlgorithms, listArgs)); !slices.Equal(got, []string{antiSune, id}) {
+		t.Fatalf("initial editorial order: %v", got)
+	}
+	// Put Sune before Anti-Sune even though Sune has a higher case number and UUID.
+	if _, err := editorial.Exec(ctx, "UPDATE learn_lessons SET position = 1 WHERE id = $1", id); err != nil {
+		t.Fatal(err)
+	}
+	if got := algorithmIDs(t, a.gql(listAlgorithms, listArgs)); !slices.Equal(got, []string{id, antiSune}) {
+		t.Fatalf("catalog did not follow the changed editorial order: %v", got)
+	}
 	pageArgs := map[string]any{"locale": "EN", "first": 1, "category": "OLL"}
 	page := a.gql(listAlgorithms, pageArgs)
 	after := page.str("learnAlgorithms", "pageInfo", "endCursor")
 	if after == "" || !strings.Contains(page.Raw, `"hasNextPage":true`) {
 		t.Fatalf("first catalog page: %s", page.Raw)
 	}
+	if got := algorithmIDs(t, page); !slices.Equal(got, []string{id}) {
+		t.Fatalf("first editorial page: %v", got)
+	}
 	pageArgs["after"] = after
-	if r := a.gql(listAlgorithms, pageArgs); r.code() != "" || r.Raw == page.Raw {
-		t.Fatalf("second catalog page: %s", r.Raw)
+	if got := algorithmIDs(t, a.gql(listAlgorithms, pageArgs)); !slices.Equal(got, []string{antiSune}) {
+		t.Fatalf("second editorial page: %v", got)
 	}
 	for _, invalidPage := range []struct {
 		browser *browser
@@ -284,5 +355,85 @@ func TestLearnCatalogGraphQLAndPostWithdrawal(t *testing.T) {
 	gotGuide := a.gql(openLesson, map[string]any{"id": guide, "locale": "EN"})
 	if gotGuide.str("learnLesson", "kind") != "GUIDE" || !strings.Contains(gotGuide.Raw, `"case":null`) || !json.Valid([]byte(gotGuide.Raw)) {
 		t.Fatalf("guide projection: %s", gotGuide.Raw)
+	}
+}
+
+func TestLearnCatalogConcurrentPublishAndWithdraw(t *testing.T) {
+	dbURL := migratedDB(t)
+	apiURL, editorial := learnCatalogRoles(t, dbURL)
+	publisher := learn.Publisher{DB: editorial}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	fixture := learndata.Read(t)[0]
+	rev := fixture.Revisions[0]
+	if err := publisher.Create(ctx, fixture.LessonIdentity); err != nil {
+		t.Fatal(err)
+	}
+	if err := publisher.Publish(ctx, fixture.ID, 1, rev.Content, rev.ReviewedAt, rev.PublishedAt); err != nil {
+		t.Fatal(err)
+	}
+	api, err := pgx.Connect(ctx, apiURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer api.Close(context.Background())
+	lock, err := api.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Rollback(context.Background())
+	var lockedRevision int
+	if err := lock.QueryRow(ctx, "SELECT learn_lock_lesson($1::uuid)", fixture.ID).Scan(&lockedRevision); err != nil || lockedRevision != 1 {
+		t.Fatalf("lock revision 1: got %d, %v", lockedRevision, err)
+	}
+
+	results := make(chan error, 2)
+	go func() {
+		results <- publisher.Publish(ctx, fixture.ID, 2, rev.Content, rev.ReviewedAt, rev.PublishedAt)
+	}()
+	go func() {
+		results <- publisher.Withdraw(ctx, fixture.ID, 1, epoch)
+	}()
+	ticker := time.NewTicker(10 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		var waiting int
+		err := editorial.QueryRow(ctx, `
+			SELECT count(*) FROM pg_stat_activity
+			 WHERE datname = current_database() AND usename = current_user AND wait_event_type = 'Lock'
+		`).Scan(&waiting)
+		if err != nil {
+			t.Fatalf("observe waiting editorial transactions: %v", err)
+		}
+		if waiting == 2 {
+			break
+		}
+		select {
+		case err := <-results:
+			t.Fatalf("editorial transaction finished while the lesson was locked: %v", err)
+		case <-ctx.Done():
+			t.Fatal("both editorial transactions did not reach the lesson lock")
+		case <-ticker.C:
+		}
+	}
+	if err := lock.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := <-results; err != nil {
+			t.Fatalf("concurrent editorial transaction: %v", err)
+		}
+	}
+	var current int
+	var oldWithdrawn, newOpen bool
+	err = api.QueryRow(ctx, `
+		SELECT l.current_revision, old.withdrawn_at IS NOT NULL, new.withdrawn_at IS NULL
+		  FROM learn_lessons l
+		  JOIN learn_lesson_revisions old ON old.lesson_id = l.id AND old.revision = 1
+		  JOIN learn_lesson_revisions new ON new.lesson_id = l.id AND new.revision = 2
+		 WHERE l.id = $1
+	`, fixture.ID).Scan(&current, &oldWithdrawn, &newOpen)
+	if err != nil || current != 2 || !oldWithdrawn || !newOpen {
+		t.Fatalf("current=%d old-withdrawn=%t new-open=%t: %v", current, oldWithdrawn, newOpen, err)
 	}
 }

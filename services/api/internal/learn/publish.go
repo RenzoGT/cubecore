@@ -31,7 +31,7 @@ type LessonIdentity struct {
 }
 
 func (p Publisher) Create(ctx context.Context, lesson LessonIdentity) error {
-	if !ValidID(lesson.ID) || !slugPattern.MatchString(lesson.Slug) || len(lesson.Slug) > 80 ||
+	if !ValidID(lesson.ID) || !validSlug(lesson.Slug) ||
 		(lesson.Kind != "CASE" && lesson.Kind != "GUIDE") || lesson.Event != "333" ||
 		!validCategory(lesson.Category) || lesson.Position < 1 || (lesson.Number != nil && *lesson.Number < 1) {
 		return errors.New("invalid lesson identity")

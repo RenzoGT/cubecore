@@ -52,6 +52,12 @@ type Lessons struct{}
 
 const SuneID = "70000000-0000-4000-8000-000000000027"
 
-func (Lessons) Reviewed(_ context.Context, _ learn.Queryer, id string, revision int) (bool, bool, error) {
-	return id == SuneID && revision == 1, true, nil
+func (Lessons) Reviewed(_ context.Context, _ learn.Reader, refs []learn.Reference) (map[learn.Reference]bool, error) {
+	sune := learn.Reference{ID: SuneID, Revision: 1}
+	for _, ref := range refs {
+		if ref == sune {
+			return map[learn.Reference]bool{sune: true}, nil
+		}
+	}
+	return nil, nil
 }

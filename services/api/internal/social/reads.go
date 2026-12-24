@@ -95,7 +95,43 @@ func makePage[T any](s *Service, nodes []T, limit int32, scope cursor, position 
 	return p
 }
 
-func (s *Service) project(ctx context.Context, db store.DBTX, row store.ReadPostsRow) (Post, error) {
+func projectedLesson(reviewed map[LessonReference]bool, ref LessonReference) *Lesson {
+	fixture, available := reviewed[ref]
+	if !available {
+		return nil
+	}
+	return &Lesson{ID: ref.ID, Revision: ref.Revision, Fixture: fixture}
+}
+
+func (s *Service) projectPosts(ctx context.Context, db store.DBTX, rows []store.ReadPostsRow) ([]Post, error) {
+	var reviewed map[LessonReference]bool
+	if s.lessons != nil {
+		var refs []LessonReference
+		for _, row := range rows {
+			if row.LessonID != nil {
+				refs = append(refs, LessonReference{ID: *row.LessonID, Revision: int(row.LessonRevision.Int32)})
+			}
+		}
+		if len(refs) != 0 {
+			var err error
+			reviewed, err = s.lessons.Reviewed(ctx, db, refs)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	posts := make([]Post, 0, len(rows))
+	for _, row := range rows {
+		post, err := projectPost(row, reviewed)
+		if err != nil {
+			return nil, err
+		}
+		posts = append(posts, post)
+	}
+	return posts, nil
+}
+
+func projectPost(row store.ReadPostsRow, reviewed map[LessonReference]bool) (Post, error) {
 	p := Post{
 		ID: row.ID, Revision: row.Revision, PublishedAt: row.PublishedAt.UTC(), EditedAt: row.EditedAt,
 		Author: Member{row.AuthorID, row.Handle, row.DisplayName}, AuthorFollowState: "NONE",
@@ -115,11 +151,7 @@ func (s *Service) project(ctx context.Context, db store.DBTX, row store.ReadPost
 		p.Media = &Media{row.MediaID.UUID, row.DurationMs.Int32, row.Width.Int32, row.Height.Int32}
 	}
 	if row.LessonID != nil {
-		lesson, err := s.lesson(ctx, db, &LessonReference{*row.LessonID, int(row.LessonRevision.Int32)})
-		if err != nil {
-			return Post{}, err
-		}
-		p.Lesson = lesson
+		p.Lesson = projectedLesson(reviewed, LessonReference{ID: *row.LessonID, Revision: int(row.LessonRevision.Int32)})
 	}
 	if len(row.Snapshot) > 0 {
 		if err := json.Unmarshal(row.Snapshot, &p.Result); err != nil {
@@ -142,7 +174,11 @@ func (s *Service) readPost(ctx context.Context, db store.DBTX, viewer, id uuid.U
 	if len(rows) == 0 {
 		return Post{}, errUnavailable
 	}
-	return s.project(ctx, db, rows[0])
+	posts, err := s.projectPosts(ctx, db, rows)
+	if err != nil {
+		return Post{}, err
+	}
+	return posts[0], nil
 }
 
 func (s *Service) Post(ctx context.Context, value string) (Post, error) {
@@ -181,15 +217,14 @@ func (s *Service) Feed(ctx context.Context, kind string, first *int, after *stri
 	if err != nil {
 		return Page[Post]{}, mapError(err)
 	}
-	posts := make([]Post, 0, len(rows))
-	for _, row := range rows {
-		post, err := s.project(ctx, s.db, row)
-		if err != nil {
-			return Page[Post]{}, mapError(err)
-		}
-		posts = append(posts, post)
+	page := makePage(s, rows, limit, scope, func(row store.ReadPostsRow) (time.Time, uuid.UUID) {
+		return row.PublishedAt.UTC(), row.ID
+	})
+	posts, err := s.projectPosts(ctx, s.db, page.Nodes)
+	if err != nil {
+		return Page[Post]{}, mapError(err)
 	}
-	return makePage(s, posts, limit, scope, func(p Post) (time.Time, uuid.UUID) { return p.PublishedAt, p.ID }), nil
+	return Page[Post]{Nodes: posts, HasNext: page.HasNext, EndCursor: page.EndCursor}, nil
 }
 
 func comment(row store.ReadCommentsRow) Comment {

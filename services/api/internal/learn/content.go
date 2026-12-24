@@ -21,6 +21,8 @@ var (
 
 func ValidID(id string) bool { return uuidPattern.MatchString(id) }
 
+func validSlug(slug string) bool { return len(slug) <= 80 && slugPattern.MatchString(slug) }
+
 type content struct {
 	Credit      credit           `json:"credit"`
 	Setup       string           `json:"setup,omitempty"`
@@ -91,7 +93,8 @@ func textLength(value string) int {
 }
 
 func plain(value string, max int) bool {
-	return strings.TrimSpace(value) != "" && textLength(value) <= max &&
+	return strings.TrimFunc(value, func(r rune) bool { return unicode.IsSpace(r) || r == '\uFEFF' }) != "" &&
+		textLength(value) <= max &&
 		strings.IndexFunc(value, unicode.IsControl) == -1
 }
 

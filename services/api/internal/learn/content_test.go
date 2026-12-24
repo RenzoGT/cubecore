@@ -41,6 +41,8 @@ func TestPublicationGate(t *testing.T) {
 		{"group gap", `[4, 7]`, `[5, 7]`},
 		{"group bounds", `[4, 7]`, `[4, 999]`},
 		{"blank text", `"Sune"`, `" "`},
+		{"byte order mark alone", `"Sune"`, `"\ufeff"`},
+		{"byte order mark between spaces", `"Sune"`, `" \ufeff\u00a0"`},
 		{"control character", `"Sune"`, `"Sune\t"`},
 		{"unknown locale", `"EN"`, `"IT"`},
 		{"locale array length", `"sections": []`, `"sections": [{"algorithm":null}]`},
@@ -54,6 +56,49 @@ func TestPublicationGate(t *testing.T) {
 			}
 			if _, _, err := validateContent("CASE", []byte(changed)); err == nil {
 				t.Fatal("publication gate accepted mutated fixture")
+			}
+		})
+	}
+}
+
+func TestPublicationGateRequiresIntactLowerLayers(t *testing.T) {
+	pattern := facelets([]string{"D"})
+	group := textBlock{Title: "Move group", Body: "Make one bottom-layer turn."}
+	localized := texts{
+		Title: "Turn test", Summary: "Synthetic test content", Recognition: "Review the lower layers.",
+		Grip: "Yellow up and orange in front.", DiagramAlt: "Cube with a turned bottom layer.",
+		Sections: []textBlock{}, Variants: []variantText{{Label: "Bottom turn", Groups: []textBlock{group}}},
+	}
+	c := content{
+		Credit: credit{Author: "CubeCore tests", License: "Synthetic test content"},
+		Setup:  "D", Orientation: &orientation{Up: "U", Front: "F", UpColor: "YELLOW", FrontColor: "ORANGE"},
+		Diagram: &diagram{Kind: "FULL_CUBE", Facelets: pattern},
+		Variants: []variant{{
+			Key: "bottom", StartFacelets: pattern, Algorithm: "D'", Goal: "LAST_LAYER_ORIENTED", Groups: [][]int{{1, 1}},
+		}},
+		Sections: []section{}, Texts: map[string]texts{"EN": localized, "PT_BR": localized},
+	}
+	for _, tc := range []struct {
+		name, kind, algorithm, wantError string
+	}{
+		{"baseline", "FULL_CUBE", "D'", ""},
+		{"diagram with broken lower layers", "LAST_LAYER", "D'", "invalid case diagram"},
+		{"goal with a fully oriented top and broken lower layers", "FULL_CUBE", "D2", "variant does not orient the last layer"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c.Diagram.Kind = tc.kind
+			c.Variants[0].Algorithm = tc.algorithm
+			raw, err := json.Marshal(c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, _, err = validateContent("CASE", raw)
+			if tc.wantError == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else if err == nil || err.Error() != tc.wantError {
+				t.Fatalf("want %q, got %v", tc.wantError, err)
 			}
 		})
 	}

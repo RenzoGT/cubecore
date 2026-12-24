@@ -4,7 +4,7 @@ BE5-LEARN-A implements the catalog reads from the [reviewed learn-v1 contract](.
 
 See the [local test evidence](learn-catalog-evidence.md).
 
-Every request needs a BE2 session. Send one Learn root field per GraphQL document. Responses are `Cache-Control: no-store`. `learnLesson` accepts exactly one of the canonical UUID or the slug, and an optional positive revision. A superseded pin can stay open. The latest withdrawn revision returns `LearnWithdrawnLesson`, and future unpinned visits never fall back to an older revision. Missing revisions and unpublished lessons both return `NOT_FOUND`.
+Every request needs a BE2 session. Send one Learn root field per GraphQL document. Responses are `Cache-Control: no-store`. `learnLesson` accepts exactly one of the canonical UUID or the slug, and an optional positive revision. A superseded pin can stay open. The latest withdrawn revision returns `LearnWithdrawnLesson`, and future unpinned visits never fall back to an older revision. Missing revisions, unpublished lessons and malformed slugs return `NOT_FOUND`.
 
 `learnAlgorithms` lists open cases in category, editorial position and UUID order. The page defaults to 20 and caps at 50. Search folds case, accents, spaces and typographic primes, then searches the localized title, case number and variant algorithms. The first matching variant supplies the card. A signed cursor is specific to the member, locale, category and normalized search. Restart at the first page if those change.
 
@@ -35,9 +35,13 @@ go run ./cmd/api
 
 At the database boundary the API can select the catalog and invoke the narrow lesson lock. The publisher can append identities and revisions, adjust editorial position and withdraw, which is permanent. SQL triggers guard immutable fields and maintain the current pointer. The definer lock resolves the installation schema explicitly. Invoker triggers also put the installed schema ahead of temporary relations. The publisher cannot read member or social data.
 
+If the API role cannot select the migration history, `/readyz` reports the database as `unreachable`. Apply the role grants before starting the API.
+
 ## Editorial command
 
 The command validates both languages and the complete content shape, including nullable fields, before it appends content. It independently applies outer turns to verify the setup, starting stickers and goal, and checks that move groups cover each counted turn. A revision with identical content can be retried without changing timestamps or reopening a withdrawal. Identity and slug are fixed, and a correction uses the next revision.
+
+For a new revision, the command stores the operator-supplied RFC 3339 review time and uses its clock for the publication time. It currently accepts a review time in the future or after the publication time. The retry check compares the content digest for that identity and revision. A retry with identical content and a different review time succeeds and preserves both timestamps from the original publication. Editorial policy for allowable dates is still open.
 
 ```sh
 export CUBECORE_API_PUBLISHER_DATABASE_URL='postgres://learn_lab_publisher@127.0.0.1:55492/cubecore_learn_lab?sslmode=disable'
@@ -50,7 +54,7 @@ go run ./cmd/learn-publish withdraw "$LESSON_ID" 1
 
 ## Posts UUID transition
 
-Posts still store the lesson ID as text and the revision as an integer. New previews and publications require the canonical lesson UUID. The adapter looks up that exact revision on every projection, so withdrawing a lesson removes the reference from an otherwise authorized post. A slug left in an existing post resolves to no lesson. A preview made before the transition expires or becomes stale. Existing publication receipts keep their digest and replay behavior.
+Posts still store the lesson ID as text and the revision as an integer. New previews and publications require the canonical lesson UUID. The adapter looks up the exact revision on detail reads and in one batch per Following, Discovery or Saved page. Withdrawing a revision removes its reference from an otherwise authorized post. A superseded revision stays visible while it is open. A slug left in an existing post resolves to no lesson. A preview made before the transition expires or becomes stale. Existing publication receipts keep their digest and replay behavior.
 
 Use a disposable database for the UUID transition. Before upgrading any retained database, the owner checks for legacy IDs and separately reviews a mapping if any are found:
 

@@ -22,17 +22,18 @@ type Queryer interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
-type reader interface {
+// Reader is the catalog's read interface for a pool or an existing transaction.
+type Reader interface {
 	Queryer
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }
 
 type Service struct {
-	db  reader
+	db  Reader
 	key []byte
 }
 
-func New(db reader, key []byte) *Service {
+func New(db Reader, key []byte) *Service {
 	return &Service{db: db, key: key}
 }
 
@@ -105,6 +106,9 @@ func (s *Service) Lesson(ctx context.Context, id, slug *string, revision *int) (
 	if revision != nil && !validRevision(*revision) {
 		return Lesson{}, bad("INVALID_REVISION")
 	}
+	if slug != nil && !validSlug(*slug) {
+		return Lesson{}, apperror.New(apperror.NotFound, "lesson unavailable")
+	}
 	var row Lesson
 	var body []byte
 	err := s.db.QueryRow(ctx, `
@@ -137,18 +141,50 @@ func (s *Service) Lesson(ctx context.Context, id, slug *string, revision *int) (
 	return row, nil
 }
 
-// Reviewed is the posts adapter. Accepting the existing transaction avoids a
-// second pool checkout inside a publication and keeps every read contextual.
-func (s *Service) Reviewed(ctx context.Context, db Queryer, id string, revision int) (bool, bool, error) {
-	if !ValidID(id) || !validRevision(revision) {
-		return false, false, nil
+// Reference pins a lesson to an exact revision.
+type Reference struct {
+	ID       string
+	Revision int
+}
+
+// Reviewed resolves a set of post references in one query. The result contains
+// only available references, with a boolean indicating fixture content.
+// The caller can pass its transaction when checking a publication.
+func (s *Service) Reviewed(ctx context.Context, db Reader, refs []Reference) (map[Reference]bool, error) {
+	ids := make([]uuid.UUID, 0, len(refs))
+	revisions := make([]int32, 0, len(refs))
+	seen := make(map[Reference]struct{}, len(refs))
+	for _, ref := range refs {
+		if _, ok := seen[ref]; ok || !ValidID(ref.ID) || !validRevision(ref.Revision) {
+			continue
+		}
+		seen[ref] = struct{}{}
+		ids = append(ids, uuid.MustParse(ref.ID))
+		revisions = append(revisions, int32(ref.Revision))
 	}
-	var available bool
-	err := db.QueryRow(ctx, `
-		SELECT EXISTS (SELECT FROM learn_lesson_revisions
-		               WHERE lesson_id = $1 AND revision = $2 AND withdrawn_at IS NULL)
-	`, uuid.MustParse(id), revision).Scan(&available)
-	return available, false, err
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, err := db.Query(ctx, `
+		SELECT r.lesson_id, r.revision
+		  FROM unnest($1::uuid[], $2::integer[]) AS requested(id, revision)
+		  JOIN learn_lesson_revisions r ON (r.lesson_id, r.revision) = (requested.id, requested.revision)
+		 WHERE r.withdrawn_at IS NULL
+	`, ids, revisions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	available := make(map[Reference]bool, len(ids))
+	for rows.Next() {
+		var id uuid.UUID
+		var revision int
+		if err := rows.Scan(&id, &revision); err != nil {
+			return nil, err
+		}
+		available[Reference{ID: id.String(), Revision: revision}] = false
+	}
+	return available, rows.Err()
 }
 
 func fold(value string) string {

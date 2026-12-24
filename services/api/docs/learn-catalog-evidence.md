@@ -2,6 +2,8 @@
 
 Base `f0aca83259307758ca22a7bf52a93de529a10227` · branch `feat/learn-catalog` · [learn-v1 implementation guide](learn-catalog.md)
 
+## Initial delivery at `11d02d8`
+
 Windows amd64 with Go 1.27.5, Node 24.13.0, pnpm 9.11.0 and native PostgreSQL 17.12. The server listened on loopback port 55492 in a temporary cluster created for this task. Go integration tests required PostgreSQL and created their own databases. The CLI exercise used `cubecore_learn_lab` and a separate schema with a non-superuser owner, API and publisher. Session tests used the fake credential and mail adapters.
 
 | Acceptance | Exercise | Observed |
@@ -26,4 +28,30 @@ The first full run also reproduced the existing Windows CRLF failure in `TestPub
 | `pnpm check:specs` and `pnpm test:harness` | Both exited 0. The checker read 121 files and 43 case IDs. Four harness tests passed. |
 | `git diff --cached --check` | Exited 0 for the staged API changes. |
 
-The remaining client evidence is LEARN-03 through LEARN-05 and the offline and return portion of LEARN-06. Tests use synthetic lesson texts pending editorial review. The catalog uses a bounded page and scans current cases for search. Post projections look up attached revisions individually. Production-scale read timings and live providers were outside this exercise.
+The initial feed projection ran one lookup per attached revision. The R1 retest covers the batched adapter below.
+
+## R1 corrections
+
+Retested against review `8a96b65886e261406a8174be4c004b6ebbbc0058` from branch head `11d02d8`. The R1 tests reused the local Go 1.27.5, PostgreSQL 17.12 and LLVM MinGW toolchain. All integration tests used a fresh loopback cluster on port 55462 with `fsync=off` and `synchronous_commit=off`, isolated databases and synthetic accounts.
+
+| Finding | Regression exercise | Observed |
+| --- | --- | --- |
+| LEARN-A-1, API-07 | Traced real catalog adapter reads using the granted API role | Following, Discovery and Saved each ran one statement for an untagged page and two statements for pages with 1 or 50 posts with lesson references. Counts exclude the session lookup. The batch preserved open superseded pins and omitted withdrawn, missing and legacy references. |
+| LEARN-A-3 | Signed-in GraphQL slug containing U+0000 | HTTP 200 with `NOT_FOUND` and no `requestId`. An overlong slug had the same response. |
+| LEARN-A-4 | HTTP validation, title search, editorial position changes, cursor continuation and cube gate | Oversized page or search inputs were refused, localized title search found Anti-Sune, and swapping editorial order changed both results and pagination. Both references together, nonpositive revisions and a missing future revision were exercised. Invalid lower layers were refused in the start diagram and in a goal with the top already oriented. |
+| LEARN-A-4 | Publish revision 2 and withdraw revision 1 concurrently | Both publisher transactions waited while the API role held the lesson lock. After release, both completed with revision 2 current and open and revision 1 withdrawn. |
+| LEARN-A-5 | Synthetic lesson title made only of U+FEFF or U+FEFF and surrounding spaces | Both were rejected by the publication gate. |
+| LEARN-A-6 | Editorial command guide | Documents the retained timestamps on a content retry and the current acceptance of future review dates. Editorial policy for allowable dates remains open. |
+
+The first targeted run confirmed the batch counts and concurrent transactions. Its editorial order assertion expected a Cross guide in the case listing. The corrected test checks the two published cases before and after reordering and passed.
+
+| Command | Observation |
+| --- | --- |
+| `go test -p 2 -count=1 ./...` | Exited 0 with required PostgreSQL tests. The app package finished in 278 seconds. |
+| `go test -p 2 -race -count=1 ./...` | Exited 0 with LLVM MinGW and required PostgreSQL tests. The app package finished in 291 seconds. |
+| `go vet ./...` | Exited 0. |
+| `go test -p 2 -count=1 -v ./internal/learn ./internal/app -run 'TestPublicationGate\|TestCubeFacelets\|TestLearnCatalog\|TestSocialFeedQueryCount'` | Exited 0 on the corrected test matrix. |
+| `pnpm check:specs` and `pnpm test:harness` | Both exited 0. The checker read 121 files and 43 case IDs. Four harness tests passed. |
+| `git diff HEAD --check` | Exited 0 for the R1 changes. |
+
+LEARN-A-2 stays with the coordinator. The remaining client evidence is LEARN-03 through LEARN-05 and the offline and return portion of LEARN-06. Tests use synthetic lesson texts pending editorial review. Catalog search scans current cases. Production-scale read timings and live providers remain unverified.

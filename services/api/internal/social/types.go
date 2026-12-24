@@ -24,15 +24,12 @@ type AttemptReference struct {
 	Revision int
 }
 
-type LessonReference struct {
-	ID       string
-	Revision int
-}
+type LessonReference = learn.Reference
 
-// Lessons returns whether a reviewed revision may appear and labels fixture
-// revisions. An external provider is not called from a publish transaction.
+// Lessons resolves reviewed references with one catalog lookup. Only open
+// revisions appear in the result, with a boolean flag for fixture content.
 type Lessons interface {
-	Reviewed(ctx context.Context, db learn.Queryer, id string, revision int) (available, fixture bool, err error)
+	Reviewed(ctx context.Context, db learn.Reader, refs []LessonReference) (map[LessonReference]bool, error)
 }
 
 type Edit struct {

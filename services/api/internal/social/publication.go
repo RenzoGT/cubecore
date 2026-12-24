@@ -70,15 +70,12 @@ func effectiveAudience(audience, visibility string) string {
 	return audience
 }
 
-func (s *Service) lesson(ctx context.Context, db learn.Queryer, ref *LessonReference) (*Lesson, error) {
+func (s *Service) lesson(ctx context.Context, db learn.Reader, ref *LessonReference) (*Lesson, error) {
 	if ref == nil || s.lessons == nil || !learn.ValidID(ref.ID) {
 		return nil, nil
 	}
-	available, fixture, err := s.lessons.Reviewed(ctx, db, ref.ID, ref.Revision)
-	if err != nil || !available {
-		return nil, err
-	}
-	return &Lesson{ref.ID, ref.Revision, fixture}, nil
+	reviewed, err := s.lessons.Reviewed(ctx, db, []LessonReference{*ref})
+	return projectedLesson(reviewed, *ref), err
 }
 
 type evidenceRevision struct {

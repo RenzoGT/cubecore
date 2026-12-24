@@ -3,90 +3,52 @@
   "planning": "83e6eaad66f269641bbd23cb2a8d4c6171b1b79b",
   "jobs": [
     {
-      "id": "03",
-      "name": "LEARN-3D-REVIEW",
-      "branch": "docs/sune-player-review",
-      "scope": "docs/harness/reviews/sune-player-review.md",
-      "goal": "Review the standalone Sune player, case goals, left-hand setup, accessibility, motion and return behavior. Identify changes needed at the learn-v1 adapter before WEB5. Check the UUID and slug boundary against the merged catalog from #75.",
-      "review": {
-        "author": "claude",
-        "pr": 55,
-        "ref": "feat/sune-player",
-        "sha": "4ea41924b8c40262242152c86778636e5ee55fd8"
-      }
+      "id": "10a",
+      "name": "BE2-OWNER-R1",
+      "branch": "docs/offline-owner-r1",
+      "scope": "docs/harness/proposals/offline-owner/ only",
+      "executor": "codex",
+      "goal": "Implementation setup only: the coordinator will prepare this fresh branch with #71 docs/offline-owner-contract at 507cfa1f9d80be25c753abe4947d37f3184f53a5 on the assigned main base immediately after launch. Read the review first and wait up to 120 seconds for that SHA to be an ancestor of HEAD before editing. Stop if not ready. Do not perform a merge yourself. For later review jobs this setup step does not apply. Revise the proposal and its test schedules against WEB4-INT R5 9601171 per #77 git show 67bf1ba:docs/harness/reviews/offline-owner-review.md. Resolve R1-R7, issuer and adopter inventory, sign-out contention, suspended views, cancellation, response loss, cold restart, missed notifications. R2 require bounded prior closure confirmations for currently exposed content and fail closed on timeout, with no stale frame or writes on resume. R4 defer locking until immediately before a request capable of issuing a session, never during human input. Preserve the wire, storage and drafts. Keep unverified producer paths disabled. No app changes or live providers. 10b handles the separate web fix. No service ports. Disk shared: sparse scratch, existing dependencies and tools only where possible, no full duplicate copies. Use ports only from your assignment, sequential builds, no large downloads. Stop your own test processes and database before handoff. No deletion of user data, no shared board changes. Report exact SHA, clean status, checks, limits and any remaining blockers. Retain partial work if blocked."
     },
     {
-      "id": "04",
-      "name": "WCA-IMPORT-REVIEW",
-      "branch": "docs/wca-fixture-review",
-      "scope": "docs/harness/reviews/wca-fixture-review.md",
-      "goal": "Review the isolated WCA importer and WCA-04, WCA-05 and WCA-07 fixture evidence. Separate parser behavior from live linking and durable storage.",
-      "review": {
-        "author": "codex",
-        "pr": 60,
-        "ref": "feat/wca-fixture-import",
-        "sha": "7e261ad122f69a046febb4c82c6a4b76ee79d039"
-      }
+      "id": "10b",
+      "name": "WEB-LOGOUT-R1",
+      "branch": "fix/offline-logout",
+      "scope": "apps/web/features/training/training-session.ts, apps/web/features/web2/identity-flow.ts, their directly required web identity and training session helpers, focused tests and review evidence under apps/web only",
+      "executor": "codex",
+      "goal": "From main fix the existing sign-out durability failure in #77 (git show 67bf1ba:docs/harness/reviews/offline-owner-review.md). R1 ensure local retirement is durable before logout success even when another tab holds the session lock. Add two-tab offline restart regression and controls, keep pending solves and drafts for reauth. Address R6 missed notifications and R4/R5 abandoned sign-in and human wait: avoid a lock during user input, lock before any request capable of issuing a new session. Preserve protocol, offline partitions and grants. Do not implement #62 social integration, touch viewer.ts, training-app.tsx or change #71. Report any boundary that needs another owner. Local ports 45210-45219, database 55510. Use installed Chrome, existing ../web4-c-review-tools or the local workspace dependency store as applicable. Do not modify siblings. On Windows reuse ../be4-tools/go, ../be4-tools/mod and ../be4-tools/cache, GOMAXPROCS=2, go test -p 1. Use only a fresh disposable local PostgreSQL instance if needed. Disk shared: sparse scratch, existing dependencies and tools only where possible, no full duplicate copies. Use ports only from your assignment, sequential builds, no large downloads. Stop your own test processes and database before handoff. No deletion of user data, no shared board changes. Report exact SHA, clean status, checks, limits and any remaining blockers. Retain partial work if blocked."
     },
     {
-      "id": "05",
-      "name": "AUTH-FED-REVIEW",
-      "branch": "docs/federated-trial-review",
-      "scope": "docs/harness/reviews/federated-trial-review.md",
-      "goal": "Review the provider trial and its compatibility with prior local retirement. Evaluate Google and Apple separately. No live rollout or provider configuration. Use the #71 review at 67bf1ba and the #62 review at 62a636b as coordination context.",
-      "review": {
-        "author": "claude",
-        "pr": 56,
-        "ref": "spike/google-apple",
-        "sha": "12c302a35f1a6614a1df3f13924cf13376fb0692"
-      }
+      "id": "11",
+      "name": "WEB4-INT-R6",
+      "branch": "fix/social-integration-r6",
+      "scope": "apps/web social integration, affected session views, Timer integration, route wiring, relevant tests and apps/web/review/WEB4-INT evidence only",
+      "executor": "claude",
+      "goal": "Implementation setup only: the coordinator will prepare this fresh branch with #62 feat/social-integration at 960117101ef14cb5eb31e7b725c4ed99835e51c4 on the assigned main base immediately after launch. Read the review first and wait up to 120 seconds for that SHA to be an ancestor of HEAD before editing. Stop if not ready. Do not perform a merge yourself. For later review jobs this setup step does not apply. Correct #62 per git show 62a636b:docs/harness/reviews/web4-int-r5-review.md with #77 at 67bf1ba as context. Require closure before account replacement. For views still showing protected content, require acknowledgements within bounded time or refuse the switch safely. Zero retained prior-account DOM on first resume or restore, zero late insertions or writes, including unresolved-owner control. Preserve private drafts, pending solves and the second-read refusal fix. Keep current BE2 transport/storage, do not weaken checks or claim G2. Cover the full matrix, including unheld switch, loss, tabs, back, explicit publication and revocation. Do not duplicate 10b changes to logoutTraining, training-session.ts or identity-flow.ts. If blocked on that dependency, isolate independent work, report exact missing guarantee. No backend work, no real providers. Ports 45110-45119, database 55511. Use installed Chrome, existing ../web4-c-review-tools or the local workspace dependency store as applicable. Do not modify siblings. On Windows reuse ../be4-tools/go, ../be4-tools/mod and ../be4-tools/cache, GOMAXPROCS=2, go test -p 1. Use only a fresh disposable local PostgreSQL instance if needed. Disk shared: sparse scratch, existing dependencies and tools only where possible, no full duplicate copies. Use ports only from your assignment, sequential builds, no large downloads. Stop your own test processes and database before handoff. No deletion of user data, no shared board changes. Report exact SHA, clean status, checks, limits and any remaining blockers. Retain partial work if blocked."
     },
     {
-      "id": "06",
-      "name": "DM-CONTRACT-REVIEW",
-      "branch": "docs/dm-contract-review",
-      "scope": "docs/harness/reviews/dm-contract-review.md",
-      "goal": "Review dm-v1 as a proposal. Check contact requests, consent, eligibility, privacy and reporting with synthetic members and real disposable PostgreSQL where supported.",
-      "review": {
-        "author": "claude",
-        "pr": 72,
-        "ref": "docs/dm-contract-draft",
-        "sha": "e2a3b9516882edc37f958e4e4e491544cc9d5bae"
-      }
+      "id": "12",
+      "name": "LEARN-3D-R1",
+      "branch": "fix/sune-player-r1",
+      "scope": "apps/web/features/learning, apps/web/tests/learning and apps/web/review/LEARN-3D only",
+      "executor": "claude",
+      "goal": "Implementation setup only: the coordinator will prepare this fresh branch with #55 feat/sune-player at 4ea41924b8c40262242152c86778636e5ee55fd8 on the assigned main base immediately after launch. Read the review first and wait up to 120 seconds for that SHA to be an ancestor of HEAD before editing. Stop if not ready. Do not perform a merge yourself. For later review jobs this setup step does not apply. Fix the two P2 findings on #55 in git show b22c644:docs/harness/reviews/sune-player-review.md. Preserve the current move across offline brief return, keep keyboard focus useful when revealing the solution. Cover both with regressions and retest unit, installed browser, accessibility and fallback. Preserve the seven moves and left-hand setup. Keep the P1 WEB5 adapter obligations documented. No product routes, WEB5, API, provider or database. Ports 45120-45129. Use installed Chrome, existing ../web4-c-review-tools or the local workspace dependency store as applicable. Do not modify siblings. Disk shared: sparse scratch, existing dependencies and tools only where possible, no full duplicate copies. Use ports only from your assignment, sequential builds, no large downloads. Stop your own test processes and database before handoff. No deletion of user data, no shared board changes. Report exact SHA, clean status, checks, limits and any remaining blockers. Retain partial work if blocked."
     },
     {
-      "id": "07",
-      "name": "TIMER-IMPORT-REVIEW",
-      "branch": "docs/timer-import-review",
-      "scope": "docs/harness/reviews/timer-import-review.md",
-      "goal": "Review import preview and its compatibility with training-v1. Preserve cancellation, session identity and separate legitimate solves. Identify contract prerequisites for persistent import.",
-      "review": {
-        "author": "claude",
-        "pr": 57,
-        "ref": "feat/timer-import-preview",
-        "sha": "e0c922eeda8b2b2635afea334e0a53f81a032f03"
-      }
+      "id": "13",
+      "name": "WCA-IMPORT-R1",
+      "branch": "fix/wca-fixture-r1",
+      "scope": "services/api/internal/wcaimport/ only",
+      "executor": "codex",
+      "goal": "Implementation setup only: the coordinator will prepare this fresh branch with #60 feat/wca-fixture-import at 7e261ad122f69a046febb4c82c6a4b76ee79d039 on the assigned main base immediately after launch. Read the review first and wait up to 120 seconds for that SHA to be an ancestor of HEAD before editing. Stop if not ready. Do not perform a merge yourself. For later review jobs this setup step does not apply. Fix #60 per git show 05052dd:docs/harness/reviews/wca-fixture-review.md. Address R1-R6 in the fixture package. Prevent replacement by partial snapshots, match official v2.0.2 with explicit unprefixed policy, invalid/null keys, remaining guards and country column. Prove failure preserves prior state, cover with table tests, test -race and vet. Document limits and durable store prerequisites. No live WCA, SQL adapter, provider, real data or database. On Windows reuse ../be4-tools/go, ../be4-tools/mod and ../be4-tools/cache, GOMAXPROCS=2, go test -p 1. Use only a fresh disposable local PostgreSQL instance if needed. Disk shared: sparse scratch, existing dependencies and tools only where possible, no full duplicate copies. Use ports only from your assignment, sequential builds, no large downloads. Stop your own test processes and database before handoff. No deletion of user data, no shared board changes. Report exact SHA, clean status, checks, limits and any remaining blockers. Retain partial work if blocked."
     },
     {
-      "id": "08",
-      "name": "VIDEO-LAB-REVIEW",
-      "branch": "docs/video-capacity-review",
-      "scope": "docs/harness/reviews/video-capacity-review.md",
-      "goal": "Review local processing, lease, retry and the budget model. Separate historical rates and sensitivity assumptions from measured usage. No provisioning or vendor selection.",
-      "review": {
-        "author": "codex",
-        "pr": 59,
-        "ref": "spike/video-capacity",
-        "sha": "43df81e1bb0c86cf329bac902b888f0eb64b6ca7"
-      }
-    },
-    {
-      "id": "09",
-      "name": "RN-PLAN",
-      "branch": "docs/react-native-plan",
-      "scope": "docs/harness/proposals/react-native/README.md",
-      "goal": "Produce the Android and iOS reuse map, proposed platform seams and a first vertical slice plan under ADR 0007. No app scaffold, dependency changes or framework contest. Read ADR 0007 on the pinned planning revision. Compare Expo development builds with React Native without Expo using current official sources. Document storage, timing, interruption, navigation, privacy, rendering, cost and device tests.",
-      "executor": "codex"
+      "id": "14",
+      "name": "BE5-LEARN-B",
+      "branch": "feat/learn-progress",
+      "scope": "services/api/ only, including its tests, generated bindings and local documentation",
+      "executor": "codex",
+      "goal": "Implement the second Go learning catalog slice following docs/harness/proposals/learn-v1/README.md at the merged #75 base. Paths and progress, explicit marks, receipts, currentRevision errors, limits and purge. Preserve A, UUID boundaries, session revocation and account isolation, bounded reads and the post adapter. Repeat PostgreSQL races in Go, migration up/down on disposable databases, role checks, scoped and regression tests, race, vet, generation twice and learn-v1 contract suite. No WEB5 or WCA. If a proposal test outside scope needs adjustment report separately, never weaken existing checks. Primary API ports 45140-45149 and disposable database 55514. On Windows reuse ../be4-tools/go, ../be4-tools/mod and ../be4-tools/cache, GOMAXPROCS=2, go test -p 1. Use only a fresh disposable local PostgreSQL instance if needed. Disk shared: sparse scratch, existing dependencies and tools only where possible, no full duplicate copies. Use ports only from your assignment, sequential builds, no large downloads. Stop your own test processes and database before handoff. No deletion of user data, no shared board changes. Report exact SHA, clean status, checks, limits and any remaining blockers. Retain partial work if blocked."
     }
   ]
 }

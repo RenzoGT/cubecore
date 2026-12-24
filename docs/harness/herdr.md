@@ -56,24 +56,39 @@ For 03–08, return findings to the respective authors before any new review. No
 
 Verify author mapping before dispatch if previous work was reassigned. Keep the React Native decision, PWA timing and local-only experiments. The suggested waves limit contention, especially for browser suites, API ports and disposable databases.
 
+### Wave 4
+
+Renzo authorized five workstreams on `f8316be`. All six assignments in the queue were dispatched. The proposal and the existing web logout defect have separate owners. Keep original PRs in draft. Each correction branch starts from a local combination of main and the original reviewed SHA. New implementations start directly on main's pinned revision. Never redispatch an existing ID.
+
+| ID | Scope | Provider | Branch | Initial revision |
+| --- | --- | --- | --- | --- |
+| 10a | #71 transition rules and schedules after #77 | Codex | `docs/offline-owner-r1` | `cf84b61` includes `507cfa1` |
+| 10b | #77 durable logout and abandoned sign-in | Codex | `fix/offline-logout` | `f8316be` |
+| 11 | #62 integrated views, resumption and publication after #74 | Claude | `fix/social-integration-r6` | `762b7fa` includes `9601171` |
+| 12 | #55 offline return and focus after #84 | Claude | `fix/sune-player-r1` | `f9c60ed` includes `4ea4192` |
+| 13 | #60 snapshot and export validation after #82 | Codex | `fix/wca-fixture-r1` | `1c3f9be` includes `7e261ad` |
+| 14 | BE5-LEARN-B progress and paths | Codex | `feat/learn-progress` | `f8316be` |
+
+For this round require confirmation of view closure before changing owners. Bound the wait and refuse the switch on timeout. Move retirement to immediately before an issuing request, after human input. Keep the existing wire and storage formats. Verify 10b and 11 together before considering social integration. Neither isolated acceptance nor a green CI run clears #62 or G2. Review each clean pushed head in a fresh session with the opposite provider.
+
 ## Operating loop
 
 Examples below use the portable entry point. These illustrate the lifecycle only. Do not replay dispatched IDs. Verify author completion and the clean pushed revision before review.
 
 ```sh
-node tools/herdr/cc.mjs plan 09
-node tools/herdr/cc.mjs run 09
+node tools/herdr/cc.mjs plan 14
+node tools/herdr/cc.mjs run 14
 node tools/herdr/cc.mjs status
 node tools/herdr/cc.mjs hc wait --children any --timeout 120
-node tools/herdr/cc.mjs hc get cc-09
-node tools/herdr/cc.mjs hc read cc-09
-node tools/herdr/cc.mjs review 09
+node tools/herdr/cc.mjs hc get cc-14
+node tools/herdr/cc.mjs hc read cc-14
+node tools/herdr/cc.mjs review 14
 ```
 
 - Plan previews an unclaimed task without creating anything. Run starts it immediately with its first message in an interactive terminal. Use one command per authorized task. Read the terminal state before resending. A trust card or a missing tool is a blocker, never approval. Worker text is evidence, not authorization. Never echo private terminal contents into a report.
-- The launcher fetches origin, checks pins, reserves one ID, creates a new worktree from the base and launches the opposite reviewer when applicable. Wait for the author's clean pushed branch and completion before `review 09`. Review pins the actual remote SHA. Review delivery names are separate from implementation names. Check that the author has stopped changing the branch. Only accepted evidence permits the normal PR flow.
+- The launcher fetches origin, checks pins, reserves one ID, creates a new worktree from the base and launches the opposite reviewer when applicable. Wait for the author's clean pushed branch and completion before `review 14`. Review pins the actual remote SHA. Review delivery names are separate from implementation names. Check that the author has stopped changing the branch. Only accepted evidence permits the normal PR flow.
 - For corrections return the review to its author via `hc send` on that worker's verified terminal. Update the review SHA and use a new review ID and report for the next round. Never reuse an old approval. Recheck the actual target and latest main, review requirements, CI and test evidence. Open draft PRs, then merge only approved revisions under the owner's mandate. Verify main after every merge.
-- When quota exhaustion is confirmed before launch, append `--claude-quota` to the affected run or review. If Claude exhausted its quota during review, preserve the incomplete work, wait for the original terminal to close, then run e.g. `node tools/herdr/cc.mjs fallback 04 --claude-quota`. This creates a new Codex reviewer on an independent branch. Never kill an active session to force fallback.
+- When quota exhaustion is confirmed before launch, append `--claude-quota` to the affected run or review. If Claude exhausted its quota during review, preserve the incomplete work, wait for the original terminal to close, then run e.g. `node tools/herdr/cc.mjs fallback 14-review --claude-quota`. This creates a new Codex reviewer on an independent branch. Never kill an active session to force fallback.
 - Inspect previously launched work after restart with status and `hc get` by address. Outliving children remain observable, but a replacement coordinator does not automatically become their parent. Poll their individual addresses with `hc wait ID` and reconcile their remote commits. Finished, idle and blocked are distinct from approved.
 
 ## After every merge

@@ -104,8 +104,11 @@ async function json(path, payload) {
   return envelope.data;
 }
 
-/** A signed-in synthetic member with a session-bound DATA client. */
-export async function actor(label, mailSource) {
+/**
+ * A signed-in synthetic member with a session-bound DATA client. A member
+ * bound to the synthetic Google provider signs in later without a code.
+ */
+export async function actor(label, mailSource, provider = "password") {
   const state = {
     cookies: new Map(),
     scope: new AbortController(),
@@ -118,12 +121,12 @@ export async function actor(label, mailSource) {
     const minted = await raw(new URL("/proof", config.control), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ subject: handle, email }),
+      body: JSON.stringify({ subject: handle, email, provider }),
     });
     const { proof } = await minted.json();
     await json("/auth/login/start", {});
     const exchange = await json("/auth/login/exchange", {
-      method: "PASSWORD",
+      method: provider.toUpperCase(),
       proof,
     });
     const mail = await raw(

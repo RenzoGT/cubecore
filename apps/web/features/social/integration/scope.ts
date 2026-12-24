@@ -7,7 +7,10 @@ import { createSocialClient } from "../data/index.ts";
 import type { SocialSession } from "../data/index.ts";
 import type { Access } from "../../training/access.ts";
 import { watchAccess } from "../../training/browser-access.ts";
-import { openTrainingDatabase } from "../../training/database.ts";
+import {
+  invalidateGate,
+  openTrainingDatabase,
+} from "../../training/database.ts";
 import { trainingSession } from "../../training/training-session.ts";
 import { currentViewer } from "../../web2/session.ts";
 import { createReceiptLog, socialAdapters } from "./adapters.ts";
@@ -142,6 +145,16 @@ export function useSocialScope(sessionMember: string | null): {
             // Under the session lock, renewing at most once like DATA does.
             const read = await currentViewer(signal);
             if (signal.aborted) return;
+            if (read.kind === "expired" || read.kind === "invalid") {
+              // Refused after the first read named the member: the session is
+              // over. The Timer treats it the same way, so the device gate
+              // closes too, unless a newer sign-in already replaced it.
+              if (isCurrent()) lock(current ? "ended" : "signed-out");
+              else if (current?.scope.access.generation === access.generation)
+                lock("ended");
+              await invalidateGate(db, access);
+              return;
+            }
             if (read.kind === "ready" && read.viewer.id !== access.member) {
               // The session changed hands between the two reads. This holds
               // for a replaced check too: its answer is newer than the gate.

@@ -3,7 +3,7 @@
     "offsetMs": 120000,
     "posterGranted": true,
     "playbackAttached": true,
-    "serverTtlMs": 59293,
+    "serverTtlMs": 59136,
     "rangeInsideLifetime": {
       "status": 206,
       "contentLength": "100",
@@ -11,7 +11,7 @@
       "cacheControl": "private, no-store",
       "encoding": null
     },
-    "detachAfterGrantMs": 59080,
+    "detachAfterGrantMs": 59001,
     "detachedByServerDeadline": true,
     "oldGrantAfterExpiry": 404,
     "viewerPageErrors": 0,
@@ -27,7 +27,7 @@
     "offsetMs": -120000,
     "posterGranted": true,
     "playbackAttached": true,
-    "serverTtlMs": 59260,
+    "serverTtlMs": 59292,
     "rangeInsideLifetime": {
       "status": 206,
       "contentLength": "100",
@@ -35,7 +35,7 @@
       "cacheControl": "private, no-store",
       "encoding": null
     },
-    "detachAfterGrantMs": 59064,
+    "detachAfterGrantMs": 59153,
     "detachedByServerDeadline": true,
     "oldGrantAfterExpiry": 404,
     "viewerPageErrors": 0,
@@ -51,7 +51,7 @@
     "offsetMs": 0,
     "posterGranted": true,
     "playbackAttached": true,
-    "serverTtlMs": 59365,
+    "serverTtlMs": 59286,
     "rangeInsideLifetime": {
       "status": 206,
       "contentLength": "100",
@@ -59,7 +59,7 @@
       "cacheControl": "private, no-store",
       "encoding": null
     },
-    "detachAfterGrantMs": 59132,
+    "detachAfterGrantMs": 59074,
     "detachedByServerDeadline": true,
     "oldGrantAfterExpiry": 404,
     "viewerPageErrors": 0,

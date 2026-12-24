@@ -11,7 +11,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 5.4
+    "seconds": 5.1
   },
   {
     "name": "social-05-follower-removal",
@@ -26,7 +26,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 62.6
+    "seconds": 61.8
   },
   {
     "name": "block-across-accounts",
@@ -37,7 +37,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 6.9
+    "seconds": 7.1
   },
   {
     "name": "delayed-edit",
@@ -85,7 +85,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 11.8
+    "seconds": 11.2
   },
   {
     "name": "social-01-access-changes",
@@ -95,7 +95,7 @@
       "generation": "closed, and locked after a cold start"
     },
     "result": "pass",
-    "seconds": 7
+    "seconds": 6.9
   },
   {
     "name": "social-03-projections",
@@ -137,7 +137,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 11
+    "seconds": 9.1
   },
   {
     "name": "deletion-and-stale-pages",
@@ -151,7 +151,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 5.5
+    "seconds": 5.3
   },
   {
     "name": "shared-link-sign-in",
@@ -161,7 +161,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 0.8
+    "seconds": 0.6
   },
   {
     "name": "sign-in-destinations",
@@ -172,7 +172,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 7.2
+    "seconds": 6.3
   },
   {
     "name": "drafts-back",
@@ -183,7 +183,7 @@
       "pageErrors": 0
     },
     "result": "pass",
-    "seconds": 2.8
+    "seconds": 3
   },
   {
     "name": "drafts-lost-connection",
@@ -203,21 +203,57 @@
       "readsAfterFlapsOnline": 4,
       "readsAfterFlapsOffline": 2,
       "reconnectWithoutAnswer": "local list kept",
-      "renewalDuringDrop": "finished once, still signed in"
+      "renewalDuringDrop": "finished once, then the list opened"
     },
     "result": "pass",
-    "seconds": 17.7
+    "seconds": 18.6
   },
   {
     "name": "drafts-access-fences",
     "observations": {
       "notEnrolled": "closed offline, open after reconnecting",
-      "accountSwitch": "closed for A by the late answer, B saw no draft",
+      "ownerInsertions": 1,
+      "mixedInsertions": {
+        "firstReadAnswered": {
+          "whileHeld": 0,
+          "total": 0,
+          "settled": true
+        },
+        "firstReadLost": {
+          "whileHeld": 0,
+          "total": 0,
+          "settled": true
+        },
+        "secondReadAnswered": {
+          "whileHeld": 0,
+          "total": 0,
+          "settled": true
+        },
+        "secondReadLost": {
+          "whileHeld": 0,
+          "total": 0,
+          "settled": true
+        }
+      },
+      "returnOfA": "draft kept, online and after a cold offline start",
+      "switchBetweenReads": "closed by the late answer",
+      "unnamedWhilePending": 0,
+      "unnamedAfterLoss": 1,
       "expiredBefore": "closed",
       "expiredAfter": "closed",
       "signOut": "closed in both tabs, still closed after reconnecting"
     },
     "result": "pass",
-    "seconds": 11.9
+    "seconds": 38.1
+  },
+  {
+    "name": "drafts-product-switch",
+    "observations": {
+      "previousTab": "closed",
+      "insertionsForB": 0,
+      "returnOfA": "draft kept"
+    },
+    "result": "pass",
+    "seconds": 6.7
   }
 ]

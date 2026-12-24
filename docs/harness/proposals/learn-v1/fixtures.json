@@ -1,0 +1,231 @@
+{
+  "contract": "learn-v1",
+  "status": "PROPOSAL",
+  "note": "Synthetic. The texts have not had an editorial review and must not ship.",
+  "members": {
+    "A": "10000000-0000-4000-8000-000000000001",
+    "B": "10000000-0000-4000-8000-000000000002"
+  },
+  "post": {
+    "id": "50000000-0000-4000-8000-000000000001",
+    "lesson": { "lessonId": "70000000-0000-4000-8000-000000000027", "revision": 1 }
+  },
+  "lessons": [
+    {
+      "id": "70000000-0000-4000-8000-000000000027",
+      "slug": "333-oll-sune",
+      "kind": "CASE",
+      "event": "333",
+      "category": "OLL",
+      "number": 27,
+      "position": 27,
+      "currentRevision": 1,
+      "revisions": [
+        {
+          "revision": 1,
+          "reviewedAt": "2026-12-12T12:00:00Z",
+          "publishedAt": "2026-12-12T15:00:00Z",
+          "withdrawnAt": null,
+          "content": {
+            "credit": { "author": "CubeCore fixtures", "license": "None. Synthetic test content" },
+            "setup": "R U2 R' U' R U' R'",
+            "orientation": { "up": "U", "front": "F", "upColor": "YELLOW", "frontColor": "ORANGE" },
+            "diagram": { "kind": "LAST_LAYER", "facelets": "RUFUUUUULBBURRRRRRBFUFFFFFFDDDDDDDDDFRRLLLLLLLLUBBBBBB" },
+            "variants": [
+              { "key": "right-hand", "adjustment": null, "startFacelets": "RUFUUUUULBBURRRRRRBFUFFFFFFDDDDDDDDDFRRLLLLLLLLUBBBBBB", "algorithm": "R U R' U R U2 R'", "goal": "EXACT_SOLVED", "groups": [[1, 3], [4, 7]] },
+              { "key": "left-hand", "adjustment": "U", "startFacelets": "UURUUULUFLLURRRRRRBBUFFFFFFDDDDDDDDDBFULLLLLLFRRBBBBBB", "algorithm": "L' U2 L U L' U L", "goal": "LAST_LAYER_ORIENTED", "groups": [[1, 3], [4, 7]] }
+            ],
+            "sections": [],
+            "texts": {
+              "PT_BR": {
+                "title": "Sune",
+                "summary": "Oriente os cantos da última camada.",
+                "recognition": "A cruz amarela está pronta e só o canto da frente, à esquerda, tem amarelo em cima. O canto ao lado mostra amarelo na frente.",
+                "grip": "Amarelo em cima, laranja na frente.",
+                "diagramAlt": "Topo com a cruz amarela e um canto amarelo, na frente à esquerda.",
+                "variants": [
+                  { "label": "Mão direita", "fingerTip": "Use o indicador direito em cada U.", "groups": [{ "title": "Retire o par", "body": "O par da frente, à direita, sobe e vai para a esquerda." }, { "title": "Devolva o par", "body": "O par volta por trás e os cantos ficam orientados." }] },
+                  { "label": "Mão esquerda", "fingerTip": null, "groups": [{ "title": "Retire o par", "body": "O par da frente, à esquerda, sobe e dá meia volta." }, { "title": "Devolva o par", "body": "O par volta ao lugar e o topo fica amarelo." }] }
+                ],
+                "sections": []
+              },
+              "EN": {
+                "title": "Sune",
+                "summary": "Orient the last layer corners.",
+                "recognition": "The yellow cross is done and only the front left corner has yellow on top. The corner next to it shows yellow on the front.",
+                "grip": "Yellow on top, orange in front.",
+                "diagramAlt": "Top face with the yellow cross and one yellow corner at the front left.",
+                "variants": [
+                  { "label": "Right hand", "fingerTip": "Use the right index finger for each U.", "groups": [{ "title": "Take the pair out", "body": "The front right pair rises and moves to the left." }, { "title": "Return the pair", "body": "The pair comes back around and the corners are oriented." }] },
+                  { "label": "Left hand", "fingerTip": null, "groups": [{ "title": "Take the pair out", "body": "The front left pair rises and makes a half turn." }, { "title": "Return the pair", "body": "The pair goes back to its slot and the top is yellow." }] }
+                ],
+                "sections": []
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "70000000-0000-4000-8000-000000000026",
+      "slug": "333-oll-anti-sune",
+      "kind": "CASE",
+      "event": "333",
+      "category": "OLL",
+      "number": 26,
+      "position": 26,
+      "currentRevision": 1,
+      "revisions": [
+        {
+          "revision": 1,
+          "reviewedAt": "2026-12-12T12:00:00Z",
+          "publishedAt": "2026-12-12T15:00:00Z",
+          "withdrawnAt": null,
+          "content": {
+            "credit": { "author": "CubeCore fixtures", "license": "None. Synthetic test content" },
+            "setup": "R U R' U R U2 R'",
+            "orientation": { "up": "U", "front": "F", "upColor": "YELLOW", "frontColor": "ORANGE" },
+            "diagram": { "kind": "LAST_LAYER", "facelets": "FUUUUURUBULLRRRRRRUFLFFFFFFDDDDDDDDDUBBLLLLLLFRRBBBBBB" },
+            "variants": [
+              { "key": "right-hand", "adjustment": null, "startFacelets": "FUUUUURUBULLRRRRRRUFLFFFFFFDDDDDDDDDUBBLLLLLLFRRBBBBBB", "algorithm": "R U2 R' U' R U' R'", "goal": "EXACT_SOLVED", "groups": [[1, 4], [5, 7]] }
+            ],
+            "sections": [],
+            "texts": {
+              "PT_BR": {
+                "title": "Anti-Sune",
+                "summary": "O caminho inverso do Sune.",
+                "recognition": "A cruz amarela está pronta e só o canto de trás, à direita, tem amarelo em cima.",
+                "grip": "Amarelo em cima, laranja na frente.",
+                "diagramAlt": "Topo com a cruz amarela e um só canto amarelo.",
+                "variants": [{ "label": "Mão direita", "fingerTip": null, "groups": [{ "title": "Abra", "body": "O par sai com uma meia volta do topo." }, { "title": "Feche", "body": "O par volta ao lugar." }] }],
+                "sections": []
+              },
+              "EN": {
+                "title": "Anti-Sune",
+                "summary": "The Sune in reverse.",
+                "recognition": "The yellow cross is done and only the back right corner has yellow on top.",
+                "grip": "Yellow on top, orange in front.",
+                "diagramAlt": "Top face with the yellow cross and a single yellow corner.",
+                "variants": [{ "label": "Right hand", "fingerTip": null, "groups": [{ "title": "Open", "body": "The pair leaves with a half turn of the top." }, { "title": "Close", "body": "The pair returns to its slot." }] }],
+                "sections": []
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "70000000-0000-4000-8000-000000000101",
+      "slug": "333-second-layer",
+      "kind": "GUIDE",
+      "event": "333",
+      "category": "BEGINNER",
+      "number": null,
+      "position": 1,
+      "currentRevision": 1,
+      "revisions": [
+        {
+          "revision": 1,
+          "reviewedAt": "2026-12-12T12:00:00Z",
+          "publishedAt": "2026-12-12T15:00:00Z",
+          "withdrawnAt": null,
+          "content": {
+            "credit": { "author": "CubeCore fixtures", "license": "None. Synthetic test content" },
+            "sections": [{ "algorithm": null }, { "algorithm": "U R U' R' U' F' U F" }],
+            "texts": {
+              "PT_BR": { "title": "Segunda camada", "summary": "Leve cada meio para o lugar.", "sections": [{ "title": "Ache o meio", "body": "Procure na camada de cima um meio sem amarelo." }, { "title": "Quando ele vai para a direita", "body": "Alinhe a cor da frente e faça a sequência." }] },
+              "EN": { "title": "Second layer", "summary": "Take each edge to its place.", "sections": [{ "title": "Find the edge", "body": "Look on the top layer for an edge without yellow." }, { "title": "When it goes to the right", "body": "Match the front color and do the sequence." }] }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "70000000-0000-4000-8000-000000000102",
+      "slug": "333-cross",
+      "kind": "GUIDE",
+      "event": "333",
+      "category": "CROSS",
+      "number": null,
+      "position": 1,
+      "currentRevision": 1,
+      "revisions": [
+        {
+          "revision": 1,
+          "reviewedAt": "2026-12-12T12:00:00Z",
+          "publishedAt": "2026-12-12T15:00:00Z",
+          "withdrawnAt": null,
+          "content": {
+            "credit": { "author": "CubeCore fixtures", "license": "None. Synthetic test content" },
+            "sections": [{ "algorithm": null }],
+            "texts": {
+              "PT_BR": { "title": "Cruz", "summary": "Planeje a cruz na inspeção.", "sections": [{ "title": "Olhe antes de girar", "body": "Escolha os quatro meios e decida a ordem." }] },
+              "EN": { "title": "Cross", "summary": "Plan the cross during inspection.", "sections": [{ "title": "Look before you turn", "body": "Choose the four edges and decide the order." }] }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "70000000-0000-4000-8000-000000000022",
+      "slug": "333-oll-pi",
+      "kind": "CASE",
+      "event": "333",
+      "category": "OLL",
+      "number": 22,
+      "position": 22,
+      "currentRevision": null,
+      "revisions": []
+    }
+  ],
+  "paths": [
+    {
+      "id": "80000000-0000-4000-8000-000000000001",
+      "slug": "beginner-3x3",
+      "position": 1,
+      "revision": 1,
+      "texts": {
+        "PT_BR": { "title": "Primeira montagem", "summary": "Uma etapa por vez, até resolver sem ajuda." },
+        "EN": { "title": "First solve", "summary": "One step at a time, until you solve it unaided." }
+      },
+      "steps": [
+        { "id": "81000000-0000-4000-8000-000000000001", "lessonId": "70000000-0000-4000-8000-000000000101", "minutes": 12, "titles": { "PT_BR": "Segunda camada", "EN": "Second layer" } },
+        { "id": "81000000-0000-4000-8000-000000000002", "lessonId": "70000000-0000-4000-8000-000000000027", "minutes": 8, "titles": { "PT_BR": "Face amarela", "EN": "Yellow face" } }
+      ]
+    },
+    {
+      "id": "80000000-0000-4000-8000-000000000002",
+      "slug": "cfop",
+      "position": 2,
+      "revision": 1,
+      "texts": {
+        "PT_BR": { "title": "CFOP", "summary": "Da cruz até a última camada." },
+        "EN": { "title": "CFOP", "summary": "From the cross to the last layer." }
+      },
+      "steps": [
+        { "id": "82000000-0000-4000-8000-000000000001", "lessonId": "70000000-0000-4000-8000-000000000102", "minutes": 10, "titles": { "PT_BR": "Cruz", "EN": "Cross" } },
+        { "id": "82000000-0000-4000-8000-000000000002", "lessonId": "70000000-0000-4000-8000-000000000027", "minutes": 6, "titles": { "PT_BR": "OLL: Sune", "EN": "OLL: Sune" } },
+        { "id": "82000000-0000-4000-8000-000000000003", "lessonId": "70000000-0000-4000-8000-000000000026", "minutes": 6, "titles": { "PT_BR": "OLL: Anti-Sune", "EN": "OLL: Anti-Sune" } }
+      ]
+    }
+  ],
+  "handoffs": [
+    {"variantKey": "right-hand", "setup": "R U2 R' U' R U' R'", "adjustment": null, "goal": "EXACT_SOLVED", "diagramFacelets": "RUFUUUUULBBURRRRRRBFUFFFFFFDDDDDDDDDFRRLLLLLLLLUBBBBBB", "startFacelets": "RUFUUUUULBBURRRRRRBFUFFFFFFDDDDDDDDDFRRLLLLLLLLUBBBBBB", "endFacelets": "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"},
+    {"variantKey": "left-hand", "setup": "R U2 R' U' R U' R'", "adjustment": "U", "goal": "LAST_LAYER_ORIENTED", "diagramFacelets": "RUFUUUUULBBURRRRRRBFUFFFFFFDDDDDDDDDFRRLLLLLLLLUBBBBBB", "startFacelets": "UURUUULUFLLURRRRRRBBUFFFFFFDDDDDDDDDBFULLLLLLFRRBBBBBB", "endFacelets": "UUUUUUUUUBFBRRRRRRRBRFFFFFFDDDDDDDDDFRFLLLLLLLLLBBBBBB"}
+  ],
+  "answers": [
+    {"name": "post visible", "field": "post", "id": "50000000-0000-4000-8000-000000000001", "status": 200, "body": {"data": {"post": {"id": "50000000-0000-4000-8000-000000000001"}}}, "reads": "OK"},
+    {"name": "post revoked, deleted or missing", "field": "post", "id": "50000000-0000-4000-8000-000000000001", "status": 200, "body": {"data": {"post": null}, "errors": [{"message": "resource unavailable", "path": ["post"], "extensions": {"code": "UNAVAILABLE"}}]}, "reads": "GONE"},
+    {"name": "session store down at the gate", "field": "post", "id": "50000000-0000-4000-8000-000000000001", "status": 503, "body": {"errors": [{"message": "service temporarily unavailable", "extensions": {"code": "UNAVAILABLE", "requestId": "0123456789abcdef0123456789abcdef"}}]}, "reads": "FAILED"},
+    {"name": "outage inside GraphQL", "field": "post", "id": "50000000-0000-4000-8000-000000000001", "status": 200, "body": {"data": {"post": null}, "errors": [{"message": "service temporarily unavailable", "path": ["post"], "extensions": {"code": "UNAVAILABLE", "requestId": "0123456789abcdef0123456789abcdef"}}]}, "reads": "FAILED"},
+    {"name": "post retry later", "field": "post", "id": "50000000-0000-4000-8000-000000000001", "status": 200, "body": {"data": {"post": null}, "errors": [{"message": "synthetic", "path": ["post"], "extensions": {"code": "RETRY_LATER"}}]}, "reads": "FAILED"},
+    {"name": "null without an error", "field": "post", "id": "50000000-0000-4000-8000-000000000001", "status": 200, "body": {"data": {"post": null}}, "reads": "FAILED"},
+    {"name": "another post", "field": "post", "id": "50000000-0000-4000-8000-000000000001", "status": 200, "body": {"data": {"post": {"id": "50000000-0000-4000-8000-000000000009"}}}, "reads": "FAILED"},
+    {"name": "access cookie expired", "field": "post", "id": "50000000-0000-4000-8000-000000000001", "status": 401, "body": {"errors": [{"message": "authentication required", "extensions": {"code": "UNAUTHENTICATED"}}]}, "reads": "AUTH"},
+    {"name": "session ended inside GraphQL", "field": "learnLesson", "id": "70000000-0000-4000-8000-000000000027", "status": 200, "body": {"data": {"learnLesson": null}, "errors": [{"message": "authentication required", "path": ["learnLesson"], "extensions": {"code": "UNAUTHENTICATED"}}]}, "reads": "AUTH"},
+    {"name": "lesson unknown or never published", "field": "learnLesson", "id": "70000000-0000-4000-8000-000000000027", "status": 200, "body": {"data": {"learnLesson": null}, "errors": [{"message": "not found", "path": ["learnLesson"], "extensions": {"code": "NOT_FOUND"}}]}, "reads": "GONE"},
+    {"name": "lesson outage", "field": "learnLesson", "id": "70000000-0000-4000-8000-000000000027", "status": 200, "body": {"data": {"learnLesson": null}, "errors": [{"message": "service temporarily unavailable", "path": ["learnLesson"], "extensions": {"code": "UNAVAILABLE", "requestId": "0123456789abcdef0123456789abcdef"}}]}, "reads": "FAILED"},
+    {"name": "not JSON", "field": "learnLesson", "id": "70000000-0000-4000-8000-000000000027", "status": 502, "body": null, "reads": "FAILED"}
+  ],
+  "staleRevision": {"data": null, "errors": [{"message": "STALE_REVISION", "path": ["saveLearnPosition"], "extensions": {"code": "CONFLICT", "reason": "STALE_REVISION", "currentRevision": 2}}]}
+}

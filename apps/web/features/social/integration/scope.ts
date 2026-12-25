@@ -9,6 +9,7 @@ import type { SocialSession } from "../data/index.ts";
 import type { Access } from "../../training/access.ts";
 import { retireAccess, watchAccess } from "../../training/browser-access.ts";
 import {
+  checkGate,
   openTrainingDatabase,
   withGateWriteFence,
 } from "../../training/database.ts";
@@ -102,6 +103,8 @@ export function useSocialScope(): {
     let queue: Promise<void> = Promise.resolve();
     let epoch = 0;
     let view: OpenView | null = null;
+    // The access that the content in the document belongs to.
+    let shown: Access;
 
     const retire = () => {
       const previous = current;
@@ -239,6 +242,7 @@ export function useSocialScope(): {
           if (current?.scope.key === key) {
             watching();
             watching = watchAccess(db, access, Date.now, locked);
+            shown = access;
             current.scope.access = access;
             return;
           }
@@ -246,8 +250,11 @@ export function useSocialScope(): {
             close({ kind: "loading" }, true);
           watching();
           watching = watchAccess(db, access, Date.now, locked);
+          shown = access;
           if (!view) {
-            const opened = await openView(access.member, signal);
+            const opened = await openView(access.member, signal, () =>
+              checkGate(db, shown, Date.now),
+            );
             if (!isCurrent()) {
               opened.release();
               return;

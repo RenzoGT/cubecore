@@ -1,3 +1,10 @@
+import {
+  cover,
+  isCovered,
+  prepareCover,
+  uncover,
+  whenStalled,
+} from "./cover.ts";
 import { sessionReleased } from "./session.ts";
 
 // Every tab that shows a member's private content holds a shared Web Lock for
@@ -16,6 +23,11 @@ import { sessionReleased } from "./session.ts";
 // does so by itself when the account is gone, since the tab where the person
 // signed out may already be closed.
 //
+// A tab that cannot run does none of this, and the person can still bring it to
+// the front. So content is covered (cover.ts) as soon as its tab goes to the
+// background or stops answering, and shown again only after the tab itself has
+// checked that the device gate still allows it.
+//
 // A document from a version without these locks holds none. So every document of
 // this version also holds a lock for itself, and before a session is issued or
 // another account is opened a worker lists the documents the browser has open.
@@ -23,7 +35,8 @@ import { sessionReleased } from "./session.ts";
 // closure of each view, which only its own lock confirms.
 const prefix = "cubecore-open-view-v1:";
 const documentLock = "cubecore-document-v1";
-const channelName = "cubecore-open-views-v1";
+/** Asks the other tabs to close, again and again while someone waits for them. */
+export const viewsChannel = "cubecore-open-views-v1";
 /** Carries the new generation each time the device gate changes. */
 export const gateChannel = "cubecore-training-access-v1";
 
@@ -63,6 +76,12 @@ const undrawn = new Map<symbol, { member: string; ended: boolean }>();
 let replacing = false;
 /** Several frames, for one that was drawn to replace the last on the screen. */
 const presentationMs = 100;
+/** The content in this document, each with the check that it may be shown. */
+const shown = new Set<() => Promise<unknown>>();
+/** A check that took longer may be about an earlier gate. */
+const checkLimitMs = 400;
+let timesHidden = 0;
+let settling = false;
 const hidden = () =>
   typeof document !== "undefined" && document.visibilityState === "hidden";
 
@@ -80,10 +99,60 @@ async function replaceDocument() {
   else location.replace("/training");
 }
 
+/** Take the cover away once everything under it may be shown. */
+async function settleCover() {
+  if (settling) return;
+  settling = true;
+  try {
+    while (isCovered() && !hidden()) {
+      const started = performance.now();
+      const before = timesHidden;
+      const checks = [...shown];
+      const allowed = await Promise.all(
+        checks.map((check) =>
+          check().then(
+            () => true,
+            () => false,
+          ),
+        ),
+      );
+      // Content that left is covered until a frame without it was drawn. What
+      // is no longer allowed is closed by its own page, and leaves this set.
+      if (
+        undrawn.size === 0 &&
+        allowed.every(Boolean) &&
+        checks.length === shown.size &&
+        checks.every((check) => shown.has(check)) &&
+        before === timesHidden &&
+        !hidden() &&
+        performance.now() - started < checkLimitMs
+      )
+        return uncover(shown.size > 0);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  } finally {
+    settling = false;
+  }
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (!hidden()) return void settleCover();
+      timesHidden++;
+      if (shown.size > 0 || undrawn.size > 0) cover();
+    },
+    // Before any other listener, which may take long.
+    { capture: true },
+  );
+  whenStalled(() => void settleCover());
+}
+
 if (typeof document !== "undefined" && "BroadcastChannel" in globalThis) {
   const some = (test: (item: { member: string; ended: boolean }) => boolean) =>
     Array.from(undrawn.values()).some(test);
-  new BroadcastChannel(channelName).onmessage = ({ data }) => {
+  new BroadcastChannel(viewsChannel).onmessage = ({ data }) => {
     if (hidden() && some(({ member }) => member !== data.except))
       void replaceDocument();
   };
@@ -109,6 +178,8 @@ function releaseDrawn(member: string, ended: boolean, free: () => void) {
           if (hidden()) return draw();
           undrawn.delete(id);
           free();
+          if (isCovered()) void settleCover();
+          else if (undrawn.size === 0 && shown.size === 0) uncover(false);
         }, presentationMs),
       ),
     );
@@ -135,7 +206,7 @@ export async function viewsClosed(
       ),
     );
     if (names.size > 0) {
-      const asked = (channel = new BroadcastChannel(channelName));
+      const asked = (channel = new BroadcastChannel(viewsChannel));
       const ask = () => asked.postMessage({ except });
       // Again, for a view that closes after the first message.
       asking = setInterval(ask, 100);
@@ -157,12 +228,16 @@ export async function viewsClosed(
 
 /**
  * Claim this tab for one member. Render afterwards, inside the gate's write
- * fence. Rejects while another member's content is still open.
+ * fence. Rejects while another member's content is still open, or when this
+ * browser cannot cover the content. `allowed` rejects once the gate no longer
+ * permits the content. It is asked each time the tab returns.
  */
 export async function openView(
   member: string,
   signal: AbortSignal,
+  allowed: () => Promise<unknown>,
 ): Promise<OpenView> {
+  await prepareCover();
   const free = await new Promise<() => void>((resolve, reject) => {
     navigator.locks
       .request(
@@ -178,9 +253,16 @@ export async function openView(
   if (await viewsClosed(deadlineIn(closureLimitMs), member)) {
     // A sign-out without a connection can only ask a worker that is installed.
     documentCensus(deadlineIn(closureLimitMs)).catch(() => {});
+    const check = () => allowed();
+    shown.add(check);
+    if (hidden()) cover();
+    else if (!isCovered()) uncover(true);
     return {
       member,
-      release: (ended = false) => releaseDrawn(member, ended, free),
+      release: (ended = false) => {
+        shown.delete(check);
+        releaseDrawn(member, ended, free);
+      },
     };
   }
   free();

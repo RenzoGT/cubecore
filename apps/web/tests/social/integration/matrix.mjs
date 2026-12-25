@@ -1,4 +1,4 @@
-/* global requestAnimationFrame, PageTransitionEvent */
+/* global requestAnimationFrame, PageTransitionEvent, HTMLCanvasElement */
 // WEB4-INT acceptance matrix on the real local stack (production Next build,
 // BE4 local integration server, disposable PostgreSQL 17). Synthetic
 // accounts A (author), B (approved follower) and C (third actor).
@@ -3217,6 +3217,10 @@ const solveIn = async (tab, attempt = 1) => {
       ...(type === "keyDown" ? { text: " " } : {}),
     });
   await tab.until("!!" + pad);
+  // Only until the solve is saved. It must not change what the tab reports later.
+  const keepFocus = (enabled) =>
+    tab.call("Emulation.setFocusEmulationEnabled", { enabled });
+  await keepFocus(true);
   await tab.evaluate(pad + ".focus()");
   try {
     await settle(
@@ -3233,7 +3237,9 @@ const solveIn = async (tab, attempt = 1) => {
     await space("keyDown");
     await space("keyUp");
     await tab.until("!!document.querySelector('.training-history > li')", 5000);
+    await keepFocus(false);
   } catch (error) {
+    await keepFocus(false);
     if (attempt === 4) throw error;
     await tab.call("Page.reload");
     await live.sleep(1000);
@@ -3354,8 +3360,9 @@ await scenario("account-switch-first-presentation", async (seen) => {
     };
   };
 
-  // What the method can see: a view that is open, and the frame that Chrome
-  // keeps after the same content left the document of a hidden tab.
+  // What the method can see: a view that is open and allowed again, and,
+  // without the product's cover, the frame that Chrome keeps after the same
+  // content left the document of a hidden tab.
   {
     const { chrome, peer, login, hidden } = await prepare(
       "/drafts",
@@ -3364,6 +3371,10 @@ await scenario("account-switch-first-presentation", async (seen) => {
     );
     try {
       const openView = await sample(chrome, () => peer.front());
+      await peer.evaluate(
+        "document.querySelector('.presentation-cover')?.remove()",
+      );
+      await live.sleep(200);
       await login.front();
       await hidden();
       await peer.evaluate("document.querySelector('.si-drafts').remove()");
@@ -3637,13 +3648,13 @@ const stopTab = async (tab) => {
 };
 
 /** A private view of A in the background, and A's Timer in front. */
-async function signingOut(view, run) {
+async function signingOut(view, run, init = [busyReturn]) {
   const a = await seed.actor("oa", nextSource());
   const chrome = await plainChrome(out);
   try {
     const { peer, open } = await openInPlainChrome(chrome, a, {
       ...view,
-      init: [busyReturn],
+      init,
     });
     const neutral = await chrome.tab();
     await neutral.goto(app + "/login");
@@ -3718,9 +3729,9 @@ await scenario("sign-out-presentation-interrupted", async (seen) => {
   await signingOut(
     privateViews.drafts,
     async ({ chrome, peer, timer, press }) => {
-      // Shown before it could close, the tab may still present A for a moment.
-      // The sign-out must not count as complete by then. The tab in front is now
-      // in the background itself, and replaces its own document too.
+      // The peer comes to the front before it could close. The tab in front is
+      // now in the background itself, and replaces its own document too.
+      await markBlue(timer);
       let completeAtMs;
       const first = await sample(chrome, async () => {
         const started = Date.now();
@@ -3735,16 +3746,9 @@ await scenario("sign-out-presentation-interrupted", async (seen) => {
         await peer.front();
         await complete;
       });
-      const last = first.colours.findLastIndex(
-        ({ colour }) => colour === magenta,
-      );
-      const previousContentUntilMs =
-        last < 0 ? null : (first.colours[last + 1]?.atMs ?? Infinity);
-      seen.shownAtOnce = { ...first, completeAtMs, previousContentUntilMs };
-      assert.ok(
-        previousContentUntilMs === null ||
-          previousContentUntilMs <= completeAtMs,
-      );
+      seen.shownAtOnce = { ...first, completeAtMs };
+      assert.equal(shows(first), false, "A's frame was presented");
+      assert.ok(first.colours.length > 1, "The tab must have been shown");
       await settle(async () =>
         assert.deepEqual(await gateIn(peer), { member: null, pending: false }),
       );
@@ -3790,6 +3794,248 @@ await scenario("sign-out-presentation-stopped", async (seen) => {
       assert.equal(shows(first), false, "A's frame was presented");
     },
   );
+});
+
+// T3b, T3c: the peer comes to the front DURING the sign-out, while it cannot
+// run. Nothing it does on its return can help, so every frame counts, from the
+// activation on and with no tolerance until it closed.
+const notShown = (seen, first) => {
+  Object.assign(seen, first);
+  assert.equal(shows(first), false, "A's frame was presented");
+  assert.ok(first.colours.length > 1, "The tab must have been shown");
+};
+const busyFor = (milliseconds) =>
+  `void setTimeout(() => { const end = Date.now() + ${milliseconds}; while (Date.now() < end); })`;
+const unconfirmed = hasText("has not confirmed that it closed");
+const acknowledged = (tab) =>
+  settle(async () =>
+    assert.deepEqual(await gateIn(tab), { member: null, pending: false }),
+  );
+
+for (const [name, view] of Object.entries(privateViews)) {
+  // Busy since before the sign-out, and shown at the moment of it.
+  await scenario("sign-out-activation-busy-" + name, async (seen) => {
+    await signingOut(view, async ({ chrome, peer, timer, neutral, press }) => {
+      await markBlue(timer);
+      await peer.evaluate(busyFor(4000));
+      await live.sleep(100);
+      notShown(
+        seen,
+        await sample(chrome, async () => {
+          await press();
+          await peer.front();
+        }),
+      );
+      await neutral.until(openClaims + ".then((count) => count === 0)");
+      await acknowledged(neutral);
+    });
+  });
+
+  // The process is stopped. Shown after the server's answer, while the page
+  // that signed out says that this tab has not confirmed.
+  await scenario("sign-out-activation-stopped-" + name, async (seen) => {
+    await signingOut(
+      view,
+      async ({ chrome, peer, timer, neutral, press, complete }) => {
+        const resume = await peer.suspend();
+        await press();
+        await timer.until(unconfirmed, 6000);
+        await acknowledged(neutral);
+        await markBlue(timer);
+        notShown(seen, await sample(chrome, () => peer.front()));
+        assert.equal(await timer.evaluate("location.pathname"), "/training");
+        assert.ok((await neutral.evaluate(openClaims)) > 0);
+        // It runs again in front, and closes without showing A either.
+        const resumed = await sample(chrome, () => resume());
+        seen.resumed = resumed;
+        assert.equal(shows(resumed), false, "A's frame was presented");
+        await neutral.until(openClaims + ".then((count) => count === 0)");
+        await complete();
+      },
+    );
+  });
+}
+
+// The debugger stops the page and Chrome still draws. Reviewed with R8.
+await scenario("sign-out-activation-paused", async (seen) => {
+  await signingOut(
+    privateViews.timerHistory,
+    async ({ chrome, peer, timer, neutral, press }) => {
+      await stopTab(peer);
+      await press();
+      await timer.until(unconfirmed, 6000);
+      await acknowledged(neutral);
+      await markBlue(timer);
+      notShown(seen, await sample(chrome, () => peer.front()));
+      await peer.call("Debugger.disable");
+      await neutral.until(openClaims + ".then((count) => count === 0)");
+    },
+  );
+});
+
+// The page stopped answering while it was still visible, so it never knew that
+// it went to the background.
+await scenario("sign-out-activation-stalled", async (seen) => {
+  await signingOut(
+    privateViews.timerHistory,
+    async ({ chrome, peer, timer, neutral, press }) => {
+      await peer.front();
+      await peer.until(
+        "document.visibilityState === 'visible' && !!document.querySelector('.training-history > li')",
+      );
+      await live.sleep(2500);
+      await peer.evaluate(busyFor(9000));
+      await live.sleep(100);
+      await timer.front();
+      await press();
+      await timer.until(unconfirmed, 6000);
+      await markBlue(timer);
+      notShown(seen, await sample(chrome, () => peer.front()));
+      await neutral.until(openClaims + ".then((count) => count === 0)");
+    },
+  );
+});
+
+// Without a connection the server learns of the sign-out later. The stopped tab
+// still has A's live document.
+await scenario("sign-out-activation-pending", async (seen) => {
+  for (const name of ["drafts", "timerHistory"])
+    await signingOut(
+      privateViews[name],
+      async ({ chrome, peer, timer, neutral, press }) => {
+        await timer.evaluate(button("Enable offline training") + ".click()");
+        await timer.until(hasText("Available offline"));
+        const connection = (offline) =>
+          Promise.all(
+            [neutral, timer].map(async (tab) => {
+              await tab.call("Network.enable");
+              await tab.call("Network.emulateNetworkConditions", {
+                offline,
+                latency: 0,
+                downloadThroughput: -1,
+                uploadThroughput: -1,
+              });
+            }),
+          );
+        // Its last frame is one with A's content.
+        await peer.front();
+        await peer.until(
+          `document.visibilityState === "visible" && !!document.querySelector(${JSON.stringify(privateViews[name].selector)})`,
+        );
+        await live.sleep(2500);
+        await timer.front();
+        await live.sleep(500);
+        await isHidden(peer);
+        const resume = await peer.suspend();
+        await connection(true);
+        await press();
+        await timer.until(hasText("Sign-out will finish"));
+        await timer.until(unconfirmed, 6000);
+        const pending = { member: null, pending: true };
+        assert.deepEqual(await gateIn(neutral), pending);
+        await markBlue(timer);
+        const record = (seen[name] = {});
+        notShown(record, await sample(chrome, () => peer.front()));
+        assert.deepEqual(await gateIn(neutral), pending);
+        await timer.front();
+        await resume();
+        await neutral.until(openClaims + ".then((count) => count === 0)");
+        await connection(false);
+        await settle(async () => {
+          await timer.evaluate("dispatchEvent(new Event('online'))");
+          await acknowledged(neutral);
+        });
+      },
+    );
+});
+
+// A dialog is above the page. The cover must be above the dialog.
+await scenario("sign-out-activation-dialog", async (seen) => {
+  await signingOut(
+    {
+      path: "/training",
+      selector: "dialog[open]",
+      prepare: async (tab) => {
+        await tab.until("!!document.querySelector('[data-timer-pad]')");
+        await tab.evaluate(
+          `document.querySelector("dialog").showModal();
+           const sheet = new CSSStyleSheet();
+           sheet.replaceSync("dialog[open]::backdrop, dialog[open] { background: #ff00ff !important; inset: 0; margin: 0; max-width: none; max-height: none; width: 100vw; height: 100vh; }");
+           document.adoptedStyleSheets.push(sheet);`,
+        );
+        // The sampled point belongs to the dialog, not to the page behind it.
+        assert.equal(
+          await tab.evaluate(
+            `!!document.elementFromPoint(innerWidth / 2, innerHeight * 0.6).closest("dialog") &&
+             getComputedStyle(document.querySelector("dialog")).backgroundColor`,
+          ),
+          "rgb(255, 0, 255)",
+        );
+        await live.sleep(500);
+      },
+    },
+    async ({ chrome, peer, timer, neutral, press }) => {
+      const resume = await peer.suspend();
+      await press();
+      await timer.until(unconfirmed, 6000);
+      await markBlue(timer);
+      notShown(seen, await sample(chrome, () => peer.front()));
+      await resume();
+      await neutral.until(openClaims + ".then((count) => count === 0)");
+    },
+  );
+});
+
+// Where the browser cannot provide the cover, private content does not open. It
+// stays stored.
+await scenario("cover-unavailable", async (seen) => {
+  const a = await seed.actor("oa", nextSource());
+  const text = "Covered draft " + randomUUID().slice(0, 4);
+  const context = await enrolledDraft(a, text);
+  for (const [path, notice] of [
+    ["/drafts", null],
+    ["/training", "Could not verify access"],
+  ]) {
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      delete HTMLCanvasElement.prototype.transferControlToOffscreen;
+    });
+    const insertions = await watchText(page, text);
+    await page.goto(app + path);
+    if (notice) await page.getByText(notice).waitFor();
+    else await page.waitForTimeout(4000);
+    seen[path] = {
+      insertions: await insertions(),
+      claims: await openViews(page),
+      pads: await page.locator("[data-timer-pad]").count(),
+    };
+    assert.deepEqual(seen[path], { insertions: 0, claims: 0, pads: 0 });
+    await page.close();
+  }
+  const page = await context.newPage();
+  await page.goto(app + "/drafts");
+  await page.getByText(text).waitFor();
+  seen.stillStored = true;
+  await context.close();
+});
+
+// The other side: without a sign-out the same tabs show their content again.
+await scenario("return-presentation", async (seen) => {
+  for (const [name, view] of Object.entries(privateViews))
+    await signingOut(
+      view,
+      async ({ chrome, peer, timer }) => {
+        await markBlue(timer);
+        const first = await sample(chrome, () => peer.front());
+        const back = first.colours.find(({ colour }) => colour === magenta);
+        const tab = first.colours.find(({ colour }) => colour !== "0000ff");
+        seen[name] = { ...first, coveredForMs: back && back.atMs - tab.atMs };
+        assert.ok(back, "The content must be shown again");
+        assert.notEqual(first.colours.at(-1).colour, "0000ff");
+        assert.equal(first.colours.at(-1).colour, magenta);
+      },
+      [],
+    );
 });
 
 // Without a connection. The Drafts tab hid its list when the connection was

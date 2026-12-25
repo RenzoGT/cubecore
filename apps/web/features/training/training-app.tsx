@@ -22,6 +22,7 @@ import {
 import type { OpenView } from "../web2/open-views.ts";
 import {
   accountStore,
+  checkGate,
   openTrainingDatabase,
   readGate,
   withGateWriteFence,
@@ -153,6 +154,8 @@ export function TrainingApp({
     let inFlight: Promise<void> | undefined;
     let epoch = 0;
     let view: OpenView | null = null;
+    // The access that the records in the document belong to.
+    let shown: Access;
     let connection = 0;
     // The records leave the document before this tab gives up its claim.
     const close = (
@@ -207,8 +210,11 @@ export function TrainingApp({
           }
           if (!isCurrent()) return;
           watching = watchAccess(current, access, Date.now, lock.current);
+          shown = access;
           if (!view) {
-            const opened = await openView(access.member, signal);
+            const opened = await openView(access.member, signal, () =>
+              checkGate(current, shown, Date.now),
+            );
             if (!isCurrent()) {
               opened.release();
               return;

@@ -278,12 +278,13 @@ globalThis.requestAnimationFrame = (callback) =>
   drawing ? setTimeout(callback, 5) : undrawn.push(callback);
 
 const never = new AbortController().signal;
+const allowed = async () => {};
 const closed = (except) => viewsClosed(deadlineIn(closureLimitMs), except);
 
 test("a switch waits for every open view and is refused at the limit", async () => {
   assert.equal(await closed(), true);
-  const first = await openView("a", never);
-  const second = await openView("a", never);
+  const first = await openView("a", never, allowed);
+  const second = await openView("a", never, allowed);
   assert.equal(await closed("a"), true, "Its own member does not block");
 
   const waiting = closed();
@@ -291,16 +292,16 @@ test("a switch waits for every open view and is refused at the limit", async () 
   setTimeout(second.release, 200);
   assert.equal(await waiting, true);
 
-  const stuck = await openView("a", never);
+  const stuck = await openView("a", never, allowed);
   const started = Date.now();
-  await assert.rejects(openView("b", never), /VIEWS_OPEN/u);
+  await assert.rejects(openView("b", never, allowed), /VIEWS_OPEN/u);
   assert.ok(Date.now() - started >= closureLimitMs - 50);
   stuck.release();
   assert.equal(await closed(), true, "The refused view kept no claim");
 });
 
 test("a view that left without a new frame still counts as open", async () => {
-  const view = await openView("a", never);
+  const view = await openView("a", never, allowed);
   drawing = false;
   view.release();
   assert.equal(await closed(), false);
@@ -311,7 +312,7 @@ test("a view that left without a new frame still counts as open", async () => {
 });
 
 test("a late or unknown confirmation is a refusal", async (t) => {
-  const view = await openView("a", never);
+  const view = await openView("a", never, allowed);
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   const waiting = closed();
   await new Promise((resolve) => setTimeout(resolve, 20));

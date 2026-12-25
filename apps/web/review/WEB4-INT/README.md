@@ -1,6 +1,6 @@
 # WEB4-INT · Social integration
 
-Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verified identity and connects them to the Timer. R1 answers the review at `e8cccbc`. R2 fixes the connection reset that the coordinator found on Windows, and its media correction was accepted. R3 fixes the Drafts finding that kept R2 on hold, and its connectivity correction was accepted. R4 fixes the account boundary that kept R3 on hold, and its retest kept the hold for the transitions it had not shown. R5 covers every client transition and fixes one more case. One synthetic state stays **unmet** and depends on the shared session contract, so R5 does not declare the P1 resolved. R6 closes private views before an account change. R7 proves that closure before a session is issued, and hides drafts until the account is confirmed online. R8 requires the same proof after a sign-out alone and when a check finds another account. This record does not declare G2 complete.
+Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verified identity and connects them to the Timer. R1 answers the review at `e8cccbc`. R2 fixes the connection reset that the coordinator found on Windows, and its media correction was accepted. R3 fixes the Drafts finding that kept R2 on hold, and its connectivity correction was accepted. R4 fixes the account boundary that kept R3 on hold, and its retest kept the hold for the transitions it had not shown. R5 covers every client transition and fixes one more case. One synthetic state stays **unmet** and depends on the shared session contract, so R5 does not declare the P1 resolved. R6 closes private views before an account change. R7 proves that closure before a session is issued, and hides drafts until the account is confirmed online. R8 requires the same proof after a sign-out alone and when a check finds another account. R9 covers private content in a background tab before that tab can stop. This record does not declare G2 complete.
 
 | Item                    | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -12,6 +12,95 @@ Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verifi
 | Combination tested      | The same code with main `f0aca83259307758ca22a7bf52a93de529a10227`, merged without conflicts in a disposable copy, tree `d1ace325f277bd241e3f77933e97d7e23a119959`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Contracts               | be4-posts-1, be3-training-2, BE2 session contract, unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Accepted modules        | No change under `features/social/{data,feed,composer,community}`, `packages`, `services` or `docs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+## R9 · Private content is covered before its tab can stop
+
+**Held candidate for review. It claims no G2 and does not accept itself.** Sign-in stays disabled in production: the deployed page has no provider.
+
+| Item            | Value                                                                                                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Answers         | [R8 retest](https://github.com/RenzoGT/cubecore/blob/d0b2656/docs/harness/reviews/herdr-11-retest-r8.md), the P1 on activation during a sign-out, under T3 at `e846554` |
+| Branch and base | `fix/social-integration-r6` on `e14d74a`. Every R7 and R8 decision below stays                                                                                          |
+| Raw results     | [r9-matrix.json](data/r9-matrix.json), failures included                                                                                                                |
+
+### What changed
+
+Chrome keeps the last frame of a background tab and shows it when the tab returns, before the page runs. R8 left A's content in that frame until the tab could close. A stopped tab never could.
+
+**The cover** (`features/web2/cover.ts`). A canvas lies over the page and lets all input through. A worker draws it, so it can still change after the page has stopped drawing. It is transparent while the content may be shown.
+
+1. Private content opens only after the cover is ready.
+2. When the tab goes to the background, the worker fills the canvas with the page's background colour. This happens on every change of tab, before anyone signs out.
+3. When the tab returns, the page reads the device gate. The cover goes only if the gate still allows this member and generation. Otherwise it stays until the content has left the screen.
+4. While content is visible, the page tells the worker ten times per second that it runs. After 0.5 s of silence the worker covers it by itself. This is for a page that hangs just before it is hidden and never learns of it.
+
+The cover is also above dialogs and full-screen video, and is left out when printing.
+
+**Reads in the background.** The first complete run found an older fault. A hidden tab read the gate once per second. If it was stopped during such a read, it kept the local store, and a sign-out in another tab stayed at "Signing out…". A hidden tab now reads the gate only when it returns, when another tab waits for it to close, when its permission ends, and at its regular account check.
+
+Nothing else changed: the sign-out is stored first and locally, the message about a tab that has not confirmed stays, and so do issuing, adoption, drafts, solves and offline training. There is no API, cookie or storage change.
+
+### First presentation during a sign-out
+
+Measured as in R7 and R8, with no tolerance: a single sample of A's marker fails the case, from the activation on. "Stopped" means that Windows suspended the tab's whole process, and the test proves that the tab did not answer in between. The debugger's pause is a weaker case, because Chrome goes on drawing. An early version of the cover passed with the debugger and failed with a suspended process.
+
+| Case, new in R9 (`sign-out-activation-*`)                                                                 | R8 build                | R9                                                     |
+| --------------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------ |
+| Busy tab, opened at the moment of the sign-out: Drafts, Timer history, Timer drafts, a draft with a video | **Seen**, all four      | Not seen                                               |
+| Stopped tab, opened after the server's answer while the notice is shown: the same four                    | **Seen**, all four      | Not seen, also not when it runs again                  |
+| Tab paused by the debugger, the schedule of the R8 retest                                                 | **Seen**                | Not seen                                               |
+| Page that hangs while visible, then goes to the background                                                | **Seen**                | Not seen                                               |
+| Stopped tab with a dialog open                                                                            | **Seen**                | Not seen                                               |
+| Stopped tab, no connection, sign-out still pending on the server: Drafts, Timer history                   | **Seen**                | Not seen, and the sign-out finishes after reconnecting |
+| `sign-out-presentation-interrupted`, same schedule, now without tolerance                                 | **Seen** in 1 of 2 runs | Not seen                                               |
+
+`return-presentation` is the other side: without a sign-out all four views come back. The cover was visible for 0 to 30 ms. `account-switch-first-presentation` shows that the method still sees a kept frame when the cover is removed.
+
+### Product effects to know
+
+- A tab with private content shows a plain page for a moment when it returns.
+- A page that stops answering for 0.5 s is covered while visible too, until it answers.
+- A browser that cannot provide the cover does not open private content, Timer included (`cover-unavailable`). It needs a canvas drawn by a worker and the popover API. By their published support that is Chrome 114, Safari 17 and Firefox 125 or later, which was not tested here. Stored work stays. This follows T3c. If older browsers must open the Timer, that is a product decision.
+
+### Checks
+
+All on the last build of this tree, except where a row says so.
+
+| Check                                                     | Result                                                                                                                              |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Matrix, one complete run, fresh databases, final tests    | **65 of 65 scenarios**: the 51 of R8 and 14 new ones. 46 captures, longest time between two samples 30 ms                           |
+| `sign-out-activation-*` in all runs on the last build     | 62 of 65 passed. 3 failed before their subject began, see below. A's frame was never seen                                           |
+| R8 build, the 12 activation scenarios                     | All fail because A's frame was seen. Runs that failed or passed because of the test itself were repeated and are in the raw results |
+| `offline-logout`, `issuing-boundary`, `adoption-boundary` | 9, 11, 8 passed                                                                                                                     |
+| `ui.mjs`                                                  | 512 checks, no finding                                                                                                              |
+| `login-preferences`, WEB2-UI, WEB2, WEB1, `media-proxy`   | 33, 9, 12, 6, 17 passed                                                                                                             |
+| Timer browser, post drafts twice, DATA browser            | 7, 5 and 5, 1 passed                                                                                                                |
+| Motion, browser                                           | 22 of 23. The last one failed in all three runs because my setup gave it a port in use. It passed alone                             |
+| BE2 browser on a read-only build of this tree             | 2 passed                                                                                                                            |
+| Units: integration, `test:training`, DATA client, motion  | 14, 59, 15, 10 passed                                                                                                               |
+| `check:specs`, `test:harness`, `lint`, `check-types`      | exit 0                                                                                                                              |
+| Inventory test at `e846554`                               | Fails on the same one line as in R7 and R8, which belongs to its owner                                                              |
+
+`pnpm verify` was not run as one command. Its API tests and the Go tests were not run: nothing changed there.
+
+**Failures on the way, all in the raw results.**
+
+- First complete run: 62 of 65. `adoption-presentation-timerHistory` and `sign-out-activation-pending` found the background reads described above. In `sign-out-presentation-interrupted` the page in front had the same colour as the cover, a fault of the test.
+- The first correction had no check on request. The adoption case then failed in most runs, because a tab paused by the debugger loses messages between tabs. A tab suspended by Windows received them all. With the check on request it passed 10 of 10 runs.
+- Second complete run: 63 of 65. Both failures, and two more in repeats, came before the subject: another test window took the focus and the Timer dropped the solve. The test now keeps the focus while it prepares the solve. No case since.
+- `sign-out-presentation-stopped` failed once because "Training locked" appeared after 3.1 s instead of about 40 ms. In the same run the capture of the window stopped for 1.5 s, so that capture proves nothing and the machine was probably overloaded. The cause is not proven. In 12 later runs on each build, side by side, it took 33 to 71 ms with one of 695 ms, and 30 to 82 ms on the R8 build.
+
+### Limits
+
+- The cover needs a moment after the tab is hidden: 4 to 69 ms on a test page. A tab whose process stops within that time can keep its old frame. The page that hangs while visible has about 0.6 s.
+- A tab that is visible, for example in a second window, and whose whole process stops goes on showing what it shows.
+- A tab that stops in the middle of one of its remaining reads of the gate can still hold up a sign-out elsewhere. That page then stays at "Signing out…", hides its own content and does not claim to be finished.
+- Older versions have no cover. Sign-in must stay disabled until they are gone, as in R8.
+- The small tab previews that Chrome itself can show were not examined.
+- A future content security policy must allow `worker-src blob:`.
+- Not tested: a real system sleep, a tab discarded by the browser, Safari, Firefox, phones, real providers. The other rows marked "not covered" in R8 stay as they are.
+
+**Rollback:** keep sign-in disabled, then revert the R9 commit. Nothing is stored by it, so there is no migration. Drafts, solves, offline permissions and pending sign-outs stay. The P1 of the R8 retest is open again.
 
 ## R8 · Sign-out and account checks also wait for every tab
 
@@ -69,7 +158,7 @@ Measured as in R7: plain Chrome, a tab that is really hidden, the window read by
 | Account found by a check: Drafts, Timer history, a draft with a video | Not run             | Not seen. While the tab was stopped, B stayed closed                                                                                                                    |
 | Back to an older `/drafts` or `/training` after B opened              | Not run             | Not seen. Chrome loaded the page again                                                                                                                                  |
 
-**What is not promised.** A tab that is opened before it could close shows what it had until it can run. No page can take that frame back. The sign-out is not called complete by then.
+**What is not promised.** A tab that is opened before it could close shows what it had until it can run. The sign-out is not called complete by then. **Resolved in R9.**
 
 ### Changed expectations
 
@@ -123,7 +212,7 @@ No older or unproven way to sign in was enabled.
 ### Limits
 
 - **Sign-in must stay disabled until older versions are gone.** The rows marked "not covered" say why.
-- A tab that is opened before it could close shows what it had until it can run. The sign-out is not called complete by then.
+- A tab that is opened before it could close shows what it had until it can run. **Resolved in R9.**
 - A browser without Web Locks or service workers cannot confirm. Signing in is refused, a device that is closed stays closed, and a sign-out keeps saying that a tab may be open. Offline training that was enabled stays on.
 - After an update, an older page that is still open keeps this version closed online, for the same member too. The page says so and opens by itself once the older one is gone.
 - Any page of this origin that does not take part counts as an older one, for example a picture opened in its own tab.

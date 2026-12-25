@@ -1,7 +1,7 @@
 import type { Access, IdentityAdapter } from "./access.ts";
 import { localAccess } from "./access.ts";
 import { checkGate, changeGate, invalidateGate, readGate } from "./database.ts";
-import { gateChannel } from "../web2/open-views.ts";
+import { gateChannel, viewsChannel } from "../web2/open-views.ts";
 import type { Deadline } from "../web2/open-views.ts";
 
 export async function restoreAccess(
@@ -90,9 +90,15 @@ export function watchAccess(
       probing = false;
     }
   };
-  const timer = setInterval(() => {
-    void check();
-  }, 1000);
+  // Not in the background. Its content is covered until a check on its return,
+  // and a tab that is stopped during a read keeps the store from a sign-out.
+  // There it checks when another tab waits for it, in case the news was lost.
+  const asks = new BroadcastChannel(viewsChannel);
+  asks.onmessage = () => void check();
+  const checkShown = () => {
+    if (document.visibilityState !== "hidden") void check();
+  };
+  const timer = setInterval(checkShown, 1000);
   const expiry = setTimeout(
     () => {
       void check();
@@ -100,7 +106,7 @@ export function watchAccess(
     Math.max(0, Math.min(access.until - clock(), 2_147_483_647)),
   );
   window.addEventListener("pageshow", check, { signal: events.signal });
-  document.addEventListener("visibilitychange", check, {
+  document.addEventListener("visibilitychange", checkShown, {
     signal: events.signal,
   });
   // A transition between the caller's last read and subscription sent no event here.
@@ -108,6 +114,7 @@ export function watchAccess(
   return () => {
     disposed = true;
     channel.close();
+    asks.close();
     events.abort();
     clearInterval(timer);
     clearTimeout(expiry);

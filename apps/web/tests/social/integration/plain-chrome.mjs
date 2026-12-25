@@ -78,6 +78,22 @@ export async function plainChrome(folder, flags = []) {
       input.write(JSON.stringify({ id, method, params, sessionId }) + "\0");
     });
 
+  const suspension = (renderer, action) =>
+    execFileSync("powershell", [
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      fileURLToPath(new URL("suspend-process.ps1", import.meta.url)),
+      String(child.pid),
+      String(renderer),
+      action,
+    ]);
+  const suspended = new Set();
+  const resume = (renderer) => {
+    if (suspended.delete(renderer)) suspension(renderer, "resume");
+  };
+
   /** A tab in the one window. It opens in front and hides the others. */
   async function tab({ init = [], route } = {}) {
     const { targetId } = await send("Target.createTarget", {
@@ -132,6 +148,49 @@ export async function plainChrome(folder, flags = []) {
       goto: (url) => call("Page.navigate", { url }),
       front: () => send("Target.activateTarget", { targetId }),
       close: () => send("Target.closeTarget", { targetId }),
+      /**
+       * Windows stops the whole process of this tab, as for a tab that hangs.
+       * The debugger's pause stops only the page, and Chrome still draws.
+       * Returns a function that lets it run again. That one fails if the tab
+       * had answered in the meantime.
+       */
+      async suspend() {
+        const renderers = async () =>
+          new Map(
+            (await send("SystemInfo.getProcessInfo")).processInfo
+              .filter(({ type }) => type === "renderer")
+              .map(({ id, cpuTime }) => [id, cpuTime]),
+          );
+        for (let attempt = 0; attempt < 10; attempt++) {
+          // Its process is the one that works while the tab works.
+          const before = await renderers();
+          await evaluate(
+            "{ const end = Date.now() + 500; while (Date.now() < end); }",
+          );
+          const [[id, worked], [, next] = [0, 0]] = Array.from(
+            await renderers(),
+            ([id, time]) => [id, time - (before.get(id) ?? 0)],
+          ).sort(([, a], [, b]) => b - a);
+          if (worked < 0.03 || next > worked / 3) {
+            await sleep(300);
+            continue;
+          }
+          suspension(id, "suspend");
+          suspended.add(id);
+          let answered = false;
+          const answer = evaluate("1").then(() => (answered = true));
+          answer.catch(() => {});
+          await sleep(1000);
+          if (!answered)
+            return async () => {
+              if (answered) throw new Error("The tab was not stopped");
+              resume(id);
+              await answer;
+            };
+          resume(id);
+        }
+        throw new Error("The process of the tab was not found");
+      },
       /** Choose files as a person would, without the file dialog. */
       async files(selector, files) {
         const { root } = await call("DOM.getDocument");
@@ -210,6 +269,12 @@ export async function plainChrome(folder, flags = []) {
     tab,
     presented,
     async close() {
+      for (const renderer of suspended)
+        try {
+          resume(renderer);
+        } catch {
+          // It ended by itself in the meantime.
+        }
       await Promise.race([send("Browser.close"), sleep(3000)]).catch(() => {});
       await Promise.race([exited, sleep(15_000)]);
       if (child.exitCode === null)

@@ -57,6 +57,7 @@ function boundary(overrides = {}) {
     async renew() {
       throw new Error("Unexpected renewal");
     },
+    whileOpen: () => (send) => send(),
     isLocked: () => active,
     ...overrides,
   };

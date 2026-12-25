@@ -1,9 +1,10 @@
 /* global setImmediate */
-// What Learn and the social client send while this device signs out. The gate,
+// What Learn, the social client and the Timer send while this device signs out. The gate,
 // its fence, the session lock and the sign-out are the real ones. The server,
 // the viewer it names and the storage under the gate are synthetic.
 //   node --test apps/web/tests/social/integration/dispatch.test.mjs
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import {
   readPaths,
@@ -11,7 +12,13 @@ import {
 } from "../../../features/learning/path-client.ts";
 import { createSocialClient } from "../../../features/social/data/index.ts";
 import { transitionAccess } from "../../../features/training/browser-access.ts";
-import { readGate } from "../../../features/training/database.ts";
+import { accountStore, readGate } from "../../../features/training/database.ts";
+import {
+  graphqlTrainingTransport,
+  verifiedTrainingBoundary,
+} from "../../../features/training/graphql-transport.ts";
+import { emptyRecords } from "../../../features/training/records.ts";
+import { syncTraining } from "../../../features/training/sync.ts";
 import {
   logoutTraining,
   whileGate,
@@ -82,6 +89,33 @@ const refused =
     error.code === "SESSION_CHANGED" && error.outcome === outcome;
 const changed = (error) => error.kind === "changed";
 
+const examples = JSON.parse(
+  await readFile(
+    new URL(
+      "../../../../../docs/harness/training-v1/examples.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+const [operation] = examples.initial.operations;
+const synced = {
+  syncTraining: {
+    results: [
+      {
+        __typename: "TrainingReceipt",
+        status: "APPLIED",
+        operationId: operation.operationId,
+        entityId: operation.entityId,
+        revision: operation.expectedRevision + 1,
+        sequence: "1",
+      },
+    ],
+    page: { changes: [], nextCursor: null, hasMore: false },
+  },
+};
+const locked = { message: "ACCESS_LOCKED" };
+
 /** Each `run` sends one operation, named as in the log below. */
 const clients = {
   "Learn read": {
@@ -124,6 +158,27 @@ const clients = {
     unsent: refused(),
     // The server may have applied it, so it is not reported as refused.
     unused: refused("unknown"),
+  },
+  "Timer write": {
+    sends: "syncTraining",
+    data: synced,
+    run: ({ timer }) => timer.write([operation], null, never),
+    unsent: locked,
+    unused: locked,
+  },
+  "Timer changes": {
+    sends: "trainingChanges",
+    data: { trainingChanges: synced.syncTraining.page },
+    run: ({ timer }) => timer.pull(null, never),
+    unsent: locked,
+    unused: locked,
+  },
+  "Timer snapshot": {
+    sends: "trainingSnapshot",
+    data: { trainingSnapshot: { ...synced.syncTraining.page, watermark: "0" } },
+    run: ({ timer }) => Array.fromAsync(timer.snapshot(never)),
+    unsent: locked,
+    unused: locked,
   },
 };
 
@@ -192,12 +247,23 @@ async function device(t, hold = {}) {
   return {
     db,
     log,
+    ...timerOf(db, gate),
     learn: { member: "A", signal: never, writeSignal: never, whileOpen },
     social: createSocialClient({
       getSession: () => session,
       uploadOrigin: "https://upload.example.test",
       whileOpen,
     }),
+  };
+}
+
+/** The Timer's own transport and records, for the member of this gate. */
+function timerOf(db, gate) {
+  const access = { ...gate, mode: "ONLINE", until: Date.now() + 120_000 };
+  return {
+    timer: graphqlTrainingTransport(verifiedTrainingBoundary(db, access), true),
+    store: accountStore(db, access),
+    access,
   };
 }
 
@@ -274,4 +340,90 @@ test("an upload does not leave after a stored sign-out", async (t) => {
   await assert.rejects(on.social.putUpload({ capability, file }), refused());
   await leaving.done;
   assert.equal(on.log.filter((entry) => entry === "upload").length, 1);
+});
+
+// The Timer also asks the gate before it sends. Another tab can store its
+// sign-out after that answer and before the request.
+for (const name of ["Timer write", "Timer changes", "Timer snapshot"])
+  test(
+    name + ": does not leave when the sign-out follows its last check",
+    async (t) => {
+      const on = await device(t);
+      const boundary = verifiedTrainingBoundary(on.db, on.access);
+      let checks = 0;
+      let leaving;
+      const timer = graphqlTrainingTransport(
+        {
+          ...boundary,
+          async check() {
+            await boundary.check();
+            if (++checks !== 2) return;
+            leaving = signOut(on.db);
+            await leaving.stored;
+          },
+        },
+        true,
+      );
+      const { run, sends } = clients[name];
+      await assert.rejects(run({ timer }), locked);
+      await leaving.done;
+      assert.equal(checks, 2);
+      assert.deepEqual(on.log, ["viewer", "/auth/logout"], sends);
+    },
+  );
+
+for (const [when, request] of [
+  ["before it leaves", "viewer"],
+  ["before its reply", "syncTraining"],
+])
+  test(`a sign-out ${when} keeps the queue, and the same operation is sent again`, async (t) => {
+    const held = moment();
+    const hold = { [request]: held };
+    const on = await device(t, hold);
+    await on.store.update((records) =>
+      Object.assign(records, emptyRecords(), { queue: [operation] }),
+    );
+    const syncing = syncTraining(on.store, on.timer, never);
+    await held.reached;
+    const leaving = signOut(on.db);
+    await leaving.stored;
+    held.go();
+    await assert.rejects(syncing, locked);
+    await leaving.done;
+    const sends = () =>
+      on.log.filter((entry) => entry === "syncTraining").length;
+    assert.equal(sends(), request === "viewer" ? 0 : 1);
+    const before = sends();
+
+    // The same member signs in again on this device.
+    const gate = await transitionAccess(on.db, "A", "installation", Date.now());
+    const { timer, store } = timerOf(on.db, gate);
+    assert.deepEqual((await store.read()).queue, [operation]);
+    const records = await syncTraining(store, timer, never);
+    assert.equal(sends(), before + 1);
+    assert.deepEqual(records.queue, []);
+    assert.ok(records.receipts[operation.operationId]);
+  });
+
+test("a snapshot asks for no further page after a stored sign-out", async (t) => {
+  const on = await device(t);
+  const { trainingSnapshot } = answers.trainingSnapshot;
+  answers.trainingSnapshot = {
+    trainingSnapshot: {
+      ...trainingSnapshot,
+      hasMore: true,
+      nextCursor: "next",
+    },
+  };
+  t.after(() => (answers.trainingSnapshot = { trainingSnapshot }));
+  const pages = on.timer.snapshot(never);
+  assert.equal((await pages.next()).value.hasMore, true);
+  const leaving = signOut(on.db);
+  await leaving.stored;
+  await assert.rejects(pages.next(), locked);
+  await leaving.done;
+  assert.equal(
+    on.log.filter((entry) => entry === "trainingSnapshot").length,
+    1,
+  );
 });

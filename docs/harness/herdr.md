@@ -121,11 +121,18 @@ The original Claude author in t1t continues 11 on #103. The coordinator prepared
 
 All three new assignments were dispatched on `f8316be`. Keep WEB5-B/C, persistent import, messaging implementation, live providers and infrastructure outside this round. Check for new work and moving heads before any new assignment. The queue includes historical IDs for existing receipts. Do not replay them.
 
+#### Brand at every size
+
+Renzo requires a 3×3 CubeCore mark at every size, with nine stickers on each visible face. The previous reduction below 50 px is retired. Use the existing Three faces geometry and colors in both themes, including small icons, motion fallbacks and design exports. Keep the 2×2 puzzle event and unrelated artwork intact. Preserve historical review records and archived revisions.
+
+Two Codex jobs share this decision. `brand-3x3` (t3c) owns active sources, design generators and regression checks. `brand-design` (t3f) owns current editable design boards and their exports. Verify each pushed revision separately with Claude, then check the combined result.
+
 #### Wave 5 evidence
 
 | Task | Candidate | Review | Outcome |
 | --- | --- | --- | --- |
 | 11 R7 | #103 `bc7330f` | Codex t37 #117 `6c8b779` | Hold head and the identical main combination. Both runs passed 38/38. Two P1 issues remain outside those schedules. The author stopped services and removed 31 temporary Chrome profiles. |
+| 11 R8 | #103 `e14d74a` | Codex t39 #118 `d0b2656` | Hold head and the identical main combination. Mixed-version adoption and second-read renewal checks passed. The 51/51 matrix and 512 UI checks allowed a retained private frame during logout. A separate capture showed Timer history even after server acknowledgement. Only evidence and stopped database data remain in the local review scratch folder. |
 | 15 | #109 `61b224d` | Claude t2z #114 `f0e75f6` | Changes requested for location after focus and hand selection across revisions. |
 | 15 R1 | #109 `e157327` | Claude t35 #116 `3d7c5bf` | Accepted for A on head and the identical combination with `f8316be`. All five earlier findings closed. 16 independent probes, 9 connected cases twice, 38 player and 25 unit checks. Three P3 items remain for loading feedback, paths copy and focus recovery. B, C and G2 remain open. The reviewer retired temporary copies and the coordinator removed the 63,958,028-byte ignored Next.js output after shutdown. |
 | 16 | #105 `37ca92d` | Codex t2n #107 `bc45071` | Changes requested for revocation, mailbox revisions and acceptance replay. |

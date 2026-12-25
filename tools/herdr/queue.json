@@ -3,6 +3,22 @@
   "planning": "83e6eaad66f269641bbd23cb2a8d4c6171b1b79b",
   "jobs": [
     {
+      "id": "brand-3x3",
+      "name": "WEB-BRAND-3X3",
+      "executor": "codex",
+      "branch": "fix/brand-3x3",
+      "scope": "All active CubeCore logo sources, styles, icons, public assets, web and UI presentation and tests, design identity documentation and design generators. No unrelated product logic or historical evidence edits.",
+      "goal": "Renzo requires the CubeCore logo to ALWAYS be a 3 by 3 cube on each of three faces, even at the smallest sizes. This overrides the old below-50px reduction. Use the existing canonical docs/design/three-faces.svg and approved colors and silhouette, no redesign. Find all uses and duplicates, including icon.svg, public and cached/offline assets and asset lists, shared CSS, test fixtures, motion (including flat/static/fallback), app shell and web previews, Studio, identity guide and tokens, Atlas, Social and all design generators, embedded vector paths and aliases. Eliminate every 2x2 brand rendition. Preserve legitimate puzzle sizes like 2x2, event labels, non-brand art and unrelated behavior. No video work. Match founder guidance across active sources and regenerate affected checked-in code outputs. Leave existing binary .fig and raster exports to the coordinator's separate export task. Report precise inventory of affected editable designs and exports for that follow-up. Do not rewrite historical review evidence. Inspect #103 e14d74a and #109 e157327 via git only for integration issues or extra occurrences; no edits in other worktrees. Check sizes including 16, 24, 32 in light and dark with installed Chrome, verify asset loading, add regression checks for nine stickers per face and no stale reduction references. Run relevant tests, lint/typecheck and specs and harness. Use existing ../web4-c-review-tools, local deps and offline store, avoid large installs, ports 45170-45179 only. No new services, no costs, no secrets. Stop own processes, clean disposable outputs after evidence. Commit + push assigned branch only. No PR, merge or delegation. Report published SHA, paths, tests, caveats to t12."
+    },
+    {
+      "id": "brand-design",
+      "name": "DESIGN-BRAND-3X3",
+      "executor": "codex",
+      "branch": "docs/brand-3x3",
+      "scope": "Only current editable docs/design/*.fig documents at any depth and corresponding current design board/screen exports, plus a narrowly scoped design verification note if needed. No app code, guides, generator sources or shared board changes.",
+      "goal": "Renzo requires every current CubeCore logo to be 3x3 per face at all sizes. Replace any small 2x2 logo in active editable OpenPencil design documents and regenerate their affected official static previews from corrected design sources. Use existing docs/design/three-faces.svg, same angles, colors, positions, bounds and identity, nine stickers per face. Cover identity, Studio Mobile, System, Atlas, Social and Motion boards as applicable. Preserve unrelated design, component instances, labels, puzzle events like 2x2 and unrelated art. No video work, no rewrites of archived Atlas versions, historical PR review evidence or history. Parallel job brand-3x3 owns ALL code, CSS, design generators and identity guides. Work from main using the canonical 3x3 mark. If you need an updated generator, request the pinned commit via t12. Use available local OpenPencil tools in isolated copies only. Do not touch any open user document, globally install tools or alter other worktrees. No manual raster edits or overlays on original image files. Use original design source and native export for previews, ensure geometry and style preserved, reopen to validate counts and render representative boards. Skip unsafe conversions and give precise limits and covered paths. No publishing to external design sites or costs. Use local resources carefully, keep 4GB free, remove only verified disposable outputs in own folder. No delegation. Report inventory early to t12. Commit and push only own branch with verified design changes. No PR, merge or deployment."
+    },
+    {
       "id": "atlas-video",
       "name": "ATLAS-MOTION-WALKTHROUGH",
       "branch": "chore/atlas-demo",

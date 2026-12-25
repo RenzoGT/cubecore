@@ -2,9 +2,17 @@
 
 The owner directs one interactive Codex coordinator. Independent workers run in Herdr Core. The coordinator assigns scope, preserves work, reconciles evidence and handles GitHub. Product code belongs to executors. Respond to Renzo in Brazilian Portuguese. Commit repository material in English.
 
-## Active handoff · 25 December 2026 · Learn integration
+## Active handoff · 25 December 2026 · Contacts and social
 
-The coordinator merged [#129](https://github.com/RenzoGT/cubecore/pull/129) through GitHub with pinned head `a5876a1`. Main is `36808d8c4158afe72cf129f1ea7ce53c0189a530`. The merge tree `0700433a00445e5311e441db47178ee9a9caf783` matches the combination accepted in #136. The coordinator repeated 31 unit tests, 8 harness tests and the spec check for 123 files and 43 IDs. [Main CI](https://github.com/RenzoGT/cubecore/actions/runs/51795007093) passed.
+The coordinator merged [#130](https://github.com/RenzoGT/cubecore/pull/130) through GitHub at `4b7dd11523fae4022bb8f90d1ae1d928985c1968` after Learn. [Main CI](https://github.com/RenzoGT/cubecore/actions/runs/51799946294) passed. Its tree `51b117ad0b4c61a9ae053d59039400dcffdae31d` equals the approved head. Claude t41 resolved the integration in `0511679`. Codex t4q accepted the internal scope in [#138](https://github.com/RenzoGT/cubecore/pull/138) at `daf25cf`. The reviewer ran all 74 Learn cases on each tree, serial Go and race checks, generation, restricted-role and rollback tests. The coordinator repeated the DM and Learn package tests, specs and harness. The owner terminal exited normally. Git removed `herdr-19` and the path and registry entry are absent.
+
+Messaging remains disabled. A successful new start repeats pair and policy reads to build the response. No real database changed. Before any rollout, require migration 00007 then 00008 and the restricted Learn and DM role grants. Confirm policy, limits, reporting and retention with Renzo before exposing contacts. Preserve the stopped clusters and logs from the integration.
+
+Social #103 R12 remains with Claude t1t on the Learn base `36808d8`. Independently review both the published revision and the combination with the new main. Check Learn on account change as well as Timer and drafts. Keep #62, #94 and #103 in draft. No G2, live providers, paid infrastructure or deployment.
+
+### Earlier handoff · 25 December 2026 · Learn integration
+
+The coordinator merged [#129](https://github.com/RenzoGT/cubecore/pull/129) through GitHub with pinned head `a5876a1` at `36808d8c4158afe72cf129f1ea7ce53c0189a530`. The merge tree `0700433a00445e5311e441db47178ee9a9caf783` matches the combination accepted in #136. The coordinator repeated 31 unit tests, 8 harness tests and the spec check for 123 files and 43 IDs. [Main CI](https://github.com/RenzoGT/cubecore/actions/runs/51795007093) passed.
 
 GitHub also recorded #55 `4ea4192`, #92 `7d905eb`, #99 `01f95d2` and #109 `60f25a2` as merged by ancestry. These changes are already in main. No #55 worktree was registered. After verifying the exact heads and local state, Git removed `herdr-12`, `herdr-14`, `herdr-15` and `herdr-18`. All four were absent on disk and in the registry. Terminals t2f and t3z exited normally. Keep the primary checkout and stopped database evidence.
 

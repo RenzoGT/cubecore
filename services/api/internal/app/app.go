@@ -95,7 +95,7 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger, opts Optio
 		socialKey = secret.Derive("be4-social")
 		learnKey = secret.Derive("learn-v1-cursor")
 	}
-	catalog := learn.New(pool, learnKey)
+	catalog := learn.New(pool, learnKey, now)
 	lessons := opts.Lessons
 	if lessons == nil {
 		lessons = catalog
@@ -116,7 +116,7 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger, opts Optio
 		Readiness: database.SchemaChecker{
 			Pool:            pool,
 			ExpectedVersion: expected,
-			Required:        slices.Concat(identity.RequiredSchema, relationships.RequiredSchema, training.RequiredSchema, social.RequiredSchema, learn.RequiredSchema, dm.RequiredSchema),
+			Required:        slices.Concat(identity.RequiredSchema, relationships.RequiredSchema, training.RequiredSchema, social.RequiredSchema, learn.CatalogSchema, learn.ProgressSchema, dm.RequiredSchema),
 		},
 		ReadyTimeout:   cfg.ReadyTimeout,
 		RequestTimeout: cfg.RequestTimeout,

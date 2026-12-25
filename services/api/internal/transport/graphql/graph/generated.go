@@ -119,6 +119,12 @@ type ComplexityRoot struct {
 		Revision func(childComplexity int) int
 	}
 
+	LearnMarkWrite struct {
+		AppliedRevision func(childComplexity int) int
+		OperationID     func(childComplexity int) int
+		Viewer          func(childComplexity int) int
+	}
+
 	LearnMoveGroup struct {
 		Body  func(childComplexity int) int
 		From  func(childComplexity int) int
@@ -131,6 +137,73 @@ type ComplexityRoot struct {
 		FrontColor func(childComplexity int) int
 		Up         func(childComplexity int) int
 		UpColor    func(childComplexity int) int
+	}
+
+	LearnPath struct {
+		ID       func(childComplexity int) int
+		Locale   func(childComplexity int) int
+		Revision func(childComplexity int) int
+		Slug     func(childComplexity int) int
+		Steps    func(childComplexity int) int
+		Summary  func(childComplexity int) int
+		Title    func(childComplexity int) int
+		Viewer   func(childComplexity int) int
+	}
+
+	LearnPathCard struct {
+		DoneSteps  func(childComplexity int) int
+		ID         func(childComplexity int) int
+		Revision   func(childComplexity int) int
+		Slug       func(childComplexity int) int
+		Started    func(childComplexity int) int
+		Summary    func(childComplexity int) int
+		Title      func(childComplexity int) int
+		TotalSteps func(childComplexity int) int
+	}
+
+	LearnPathProgress struct {
+		Completed  func(childComplexity int) int
+		DoneSteps  func(childComplexity int) int
+		NextStepID func(childComplexity int) int
+		Position   func(childComplexity int) int
+		Revision   func(childComplexity int) int
+		StartedAt  func(childComplexity int) int
+	}
+
+	LearnPathStep struct {
+		Availability func(childComplexity int) int
+		Done         func(childComplexity int) int
+		ID           func(childComplexity int) int
+		Kind         func(childComplexity int) int
+		LessonID     func(childComplexity int) int
+		Minutes      func(childComplexity int) int
+		Position     func(childComplexity int) int
+		Title        func(childComplexity int) int
+	}
+
+	LearnPathWrite struct {
+		AppliedRevision func(childComplexity int) int
+		OperationID     func(childComplexity int) int
+		Progress        func(childComplexity int) int
+	}
+
+	LearnPosition struct {
+		Availability   func(childComplexity int) int
+		ContentChanged func(childComplexity int) int
+		LessonID       func(childComplexity int) int
+		LessonRevision func(childComplexity int) int
+		MoveIndex      func(childComplexity int) int
+		SavedAt        func(childComplexity int) int
+		StepID         func(childComplexity int) int
+		VariantKey     func(childComplexity int) int
+	}
+
+	LearnResume struct {
+		LessonTitle func(childComplexity int) int
+		MoveCount   func(childComplexity int) int
+		Path        func(childComplexity int) int
+		Position    func(childComplexity int) int
+		StepTitle   func(childComplexity int) int
 	}
 
 	LearnSection struct {
@@ -172,23 +245,26 @@ type ComplexityRoot struct {
 	}
 
 	Mutation struct {
-		AbandonUpload    func(childComplexity int, mediaID string, operationID string) int
-		AddPostComment   func(childComplexity int, postID string, parentID *string, text string, operationID string) int
-		BeginUpload      func(childComplexity int, input model.BeginUploadInput) int
-		CreatePost       func(childComplexity int, candidate model.PostCandidateInput, previewID string, idempotencyKey string) int
-		DecideFollow     func(childComplexity int, requesterID string, accept bool) int
-		DeletePost       func(childComplexity int, postID string, expectedRevision int, operationID string) int
-		EditPost         func(childComplexity int, postID string, expectedRevision int, candidate model.EditPostCandidateInput, previewID string, operationID string) int
-		PreviewPost      func(childComplexity int, candidate model.PostCandidateInput) int
-		PreviewPostEdit  func(childComplexity int, postID string, expectedRevision int, candidate model.EditPostCandidateInput) int
-		RemoveFollower   func(childComplexity int, memberID string) int
-		RequestFollow    func(childComplexity int, memberID string) int
-		SetMemberBlocked func(childComplexity int, memberID string, blocked bool, operationID string) int
-		SetPostReaction  func(childComplexity int, postID string, reaction *model.PostReactionKind, operationID string) int
-		SetPostSaved     func(childComplexity int, postID string, saved bool, operationID string) int
-		SyncTraining     func(childComplexity int, operations []model.TrainingOperationInput, after *string) int
-		Unfollow         func(childComplexity int, memberID string) int
-		UpdateProfile    func(childComplexity int, input model.UpdateProfileInput) int
+		AbandonUpload     func(childComplexity int, mediaID string, operationID string) int
+		AddPostComment    func(childComplexity int, postID string, parentID *string, text string, operationID string) int
+		BeginUpload       func(childComplexity int, input model.BeginUploadInput) int
+		CreatePost        func(childComplexity int, candidate model.PostCandidateInput, previewID string, idempotencyKey string) int
+		DecideFollow      func(childComplexity int, requesterID string, accept bool) int
+		DeletePost        func(childComplexity int, postID string, expectedRevision int, operationID string) int
+		EditPost          func(childComplexity int, postID string, expectedRevision int, candidate model.EditPostCandidateInput, previewID string, operationID string) int
+		PreviewPost       func(childComplexity int, candidate model.PostCandidateInput) int
+		PreviewPostEdit   func(childComplexity int, postID string, expectedRevision int, candidate model.EditPostCandidateInput) int
+		RemoveFollower    func(childComplexity int, memberID string) int
+		RequestFollow     func(childComplexity int, memberID string) int
+		SaveLearnPosition func(childComplexity int, input model.LearnPositionInput) int
+		SetLearnMark      func(childComplexity int, input model.LearnMarkInput) int
+		SetLearnStepDone  func(childComplexity int, input model.LearnStepDoneInput) int
+		SetMemberBlocked  func(childComplexity int, memberID string, blocked bool, operationID string) int
+		SetPostReaction   func(childComplexity int, postID string, reaction *model.PostReactionKind, operationID string) int
+		SetPostSaved      func(childComplexity int, postID string, saved bool, operationID string) int
+		SyncTraining      func(childComplexity int, operations []model.TrainingOperationInput, after *string) int
+		Unfollow          func(childComplexity int, memberID string) int
+		UpdateProfile     func(childComplexity int, input model.UpdateProfileInput) int
 	}
 
 	PageInfo struct {
@@ -326,6 +402,9 @@ type ComplexityRoot struct {
 		FollowRequests   func(childComplexity int, first *int, after *string) int
 		LearnAlgorithms  func(childComplexity int, locale model.LearnLocale, category *model.LearnCategory, search *string, first *int, after *string) int
 		LearnLesson      func(childComplexity int, id *string, slug *string, revision *int, locale model.LearnLocale) int
+		LearnPath        func(childComplexity int, id string, locale model.LearnLocale) int
+		LearnPaths       func(childComplexity int, locale model.LearnLocale) int
+		LearnResume      func(childComplexity int, locale model.LearnLocale) int
 		Me               func(childComplexity int) int
 		Post             func(childComplexity int, id string) int
 		PostComments     func(childComplexity int, postID string, parentID *string, first *int, after *string) int
@@ -416,6 +495,9 @@ type MutationResolver interface {
 	DecideFollow(ctx context.Context, requesterID string, accept bool) (model.FollowState, error)
 	Unfollow(ctx context.Context, memberID string) (*model.Profile, error)
 	RemoveFollower(ctx context.Context, memberID string) (bool, error)
+	SaveLearnPosition(ctx context.Context, input model.LearnPositionInput) (*model.LearnPathWrite, error)
+	SetLearnStepDone(ctx context.Context, input model.LearnStepDoneInput) (*model.LearnPathWrite, error)
+	SetLearnMark(ctx context.Context, input model.LearnMarkInput) (*model.LearnMarkWrite, error)
 	BeginUpload(ctx context.Context, input model.BeginUploadInput) (*model.BeginUploadPayload, error)
 	AbandonUpload(ctx context.Context, mediaID string, operationID string) (*model.UploadStatus, error)
 	PreviewPost(ctx context.Context, candidate model.PostCandidateInput) (*model.PostPreview, error)
@@ -439,6 +521,9 @@ type QueryResolver interface {
 	Me(ctx context.Context) (*model.Viewer, error)
 	LearnAlgorithms(ctx context.Context, locale model.LearnLocale, category *model.LearnCategory, search *string, first *int, after *string) (*model.LearnCaseConnection, error)
 	LearnLesson(ctx context.Context, id *string, slug *string, revision *int, locale model.LearnLocale) (model.LearnLessonResult, error)
+	LearnPaths(ctx context.Context, locale model.LearnLocale) ([]model.LearnPathCard, error)
+	LearnPath(ctx context.Context, id string, locale model.LearnLocale) (*model.LearnPath, error)
+	LearnResume(ctx context.Context, locale model.LearnLocale) (*model.LearnResume, error)
 	UploadStatus(ctx context.Context, mediaID string) (*model.UploadStatus, error)
 	Post(ctx context.Context, id string) (*model.Post, error)
 	PostFeed(ctx context.Context, kind model.PostFeedKind, first *int, after *string) (*model.PostConnection, error)
@@ -773,6 +858,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.LearnLessonViewer.Revision(childComplexity), true
 
+	case "LearnMarkWrite.appliedRevision":
+		if e.ComplexityRoot.LearnMarkWrite.AppliedRevision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnMarkWrite.AppliedRevision(childComplexity), true
+	case "LearnMarkWrite.operationId":
+		if e.ComplexityRoot.LearnMarkWrite.OperationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnMarkWrite.OperationID(childComplexity), true
+	case "LearnMarkWrite.viewer":
+		if e.ComplexityRoot.LearnMarkWrite.Viewer == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnMarkWrite.Viewer(childComplexity), true
+
 	case "LearnMoveGroup.body":
 		if e.ComplexityRoot.LearnMoveGroup.Body == nil {
 			break
@@ -822,6 +926,289 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.LearnOrientation.UpColor(childComplexity), true
+
+	case "LearnPath.id":
+		if e.ComplexityRoot.LearnPath.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPath.ID(childComplexity), true
+	case "LearnPath.locale":
+		if e.ComplexityRoot.LearnPath.Locale == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPath.Locale(childComplexity), true
+	case "LearnPath.revision":
+		if e.ComplexityRoot.LearnPath.Revision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPath.Revision(childComplexity), true
+	case "LearnPath.slug":
+		if e.ComplexityRoot.LearnPath.Slug == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPath.Slug(childComplexity), true
+	case "LearnPath.steps":
+		if e.ComplexityRoot.LearnPath.Steps == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPath.Steps(childComplexity), true
+	case "LearnPath.summary":
+		if e.ComplexityRoot.LearnPath.Summary == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPath.Summary(childComplexity), true
+	case "LearnPath.title":
+		if e.ComplexityRoot.LearnPath.Title == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPath.Title(childComplexity), true
+	case "LearnPath.viewer":
+		if e.ComplexityRoot.LearnPath.Viewer == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPath.Viewer(childComplexity), true
+
+	case "LearnPathCard.doneSteps":
+		if e.ComplexityRoot.LearnPathCard.DoneSteps == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathCard.DoneSteps(childComplexity), true
+	case "LearnPathCard.id":
+		if e.ComplexityRoot.LearnPathCard.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathCard.ID(childComplexity), true
+	case "LearnPathCard.revision":
+		if e.ComplexityRoot.LearnPathCard.Revision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathCard.Revision(childComplexity), true
+	case "LearnPathCard.slug":
+		if e.ComplexityRoot.LearnPathCard.Slug == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathCard.Slug(childComplexity), true
+	case "LearnPathCard.started":
+		if e.ComplexityRoot.LearnPathCard.Started == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathCard.Started(childComplexity), true
+	case "LearnPathCard.summary":
+		if e.ComplexityRoot.LearnPathCard.Summary == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathCard.Summary(childComplexity), true
+	case "LearnPathCard.title":
+		if e.ComplexityRoot.LearnPathCard.Title == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathCard.Title(childComplexity), true
+	case "LearnPathCard.totalSteps":
+		if e.ComplexityRoot.LearnPathCard.TotalSteps == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathCard.TotalSteps(childComplexity), true
+
+	case "LearnPathProgress.completed":
+		if e.ComplexityRoot.LearnPathProgress.Completed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathProgress.Completed(childComplexity), true
+	case "LearnPathProgress.doneSteps":
+		if e.ComplexityRoot.LearnPathProgress.DoneSteps == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathProgress.DoneSteps(childComplexity), true
+	case "LearnPathProgress.nextStepId":
+		if e.ComplexityRoot.LearnPathProgress.NextStepID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathProgress.NextStepID(childComplexity), true
+	case "LearnPathProgress.position":
+		if e.ComplexityRoot.LearnPathProgress.Position == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathProgress.Position(childComplexity), true
+	case "LearnPathProgress.revision":
+		if e.ComplexityRoot.LearnPathProgress.Revision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathProgress.Revision(childComplexity), true
+	case "LearnPathProgress.startedAt":
+		if e.ComplexityRoot.LearnPathProgress.StartedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathProgress.StartedAt(childComplexity), true
+
+	case "LearnPathStep.availability":
+		if e.ComplexityRoot.LearnPathStep.Availability == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathStep.Availability(childComplexity), true
+	case "LearnPathStep.done":
+		if e.ComplexityRoot.LearnPathStep.Done == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathStep.Done(childComplexity), true
+	case "LearnPathStep.id":
+		if e.ComplexityRoot.LearnPathStep.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathStep.ID(childComplexity), true
+	case "LearnPathStep.kind":
+		if e.ComplexityRoot.LearnPathStep.Kind == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathStep.Kind(childComplexity), true
+	case "LearnPathStep.lessonId":
+		if e.ComplexityRoot.LearnPathStep.LessonID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathStep.LessonID(childComplexity), true
+	case "LearnPathStep.minutes":
+		if e.ComplexityRoot.LearnPathStep.Minutes == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathStep.Minutes(childComplexity), true
+	case "LearnPathStep.position":
+		if e.ComplexityRoot.LearnPathStep.Position == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathStep.Position(childComplexity), true
+	case "LearnPathStep.title":
+		if e.ComplexityRoot.LearnPathStep.Title == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathStep.Title(childComplexity), true
+
+	case "LearnPathWrite.appliedRevision":
+		if e.ComplexityRoot.LearnPathWrite.AppliedRevision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathWrite.AppliedRevision(childComplexity), true
+	case "LearnPathWrite.operationId":
+		if e.ComplexityRoot.LearnPathWrite.OperationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathWrite.OperationID(childComplexity), true
+	case "LearnPathWrite.progress":
+		if e.ComplexityRoot.LearnPathWrite.Progress == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPathWrite.Progress(childComplexity), true
+
+	case "LearnPosition.availability":
+		if e.ComplexityRoot.LearnPosition.Availability == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPosition.Availability(childComplexity), true
+	case "LearnPosition.contentChanged":
+		if e.ComplexityRoot.LearnPosition.ContentChanged == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPosition.ContentChanged(childComplexity), true
+	case "LearnPosition.lessonId":
+		if e.ComplexityRoot.LearnPosition.LessonID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPosition.LessonID(childComplexity), true
+	case "LearnPosition.lessonRevision":
+		if e.ComplexityRoot.LearnPosition.LessonRevision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPosition.LessonRevision(childComplexity), true
+	case "LearnPosition.moveIndex":
+		if e.ComplexityRoot.LearnPosition.MoveIndex == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPosition.MoveIndex(childComplexity), true
+	case "LearnPosition.savedAt":
+		if e.ComplexityRoot.LearnPosition.SavedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPosition.SavedAt(childComplexity), true
+	case "LearnPosition.stepId":
+		if e.ComplexityRoot.LearnPosition.StepID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPosition.StepID(childComplexity), true
+	case "LearnPosition.variantKey":
+		if e.ComplexityRoot.LearnPosition.VariantKey == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnPosition.VariantKey(childComplexity), true
+
+	case "LearnResume.lessonTitle":
+		if e.ComplexityRoot.LearnResume.LessonTitle == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnResume.LessonTitle(childComplexity), true
+	case "LearnResume.moveCount":
+		if e.ComplexityRoot.LearnResume.MoveCount == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnResume.MoveCount(childComplexity), true
+	case "LearnResume.path":
+		if e.ComplexityRoot.LearnResume.Path == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnResume.Path(childComplexity), true
+	case "LearnResume.position":
+		if e.ComplexityRoot.LearnResume.Position == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnResume.Position(childComplexity), true
+	case "LearnResume.stepTitle":
+		if e.ComplexityRoot.LearnResume.StepTitle == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LearnResume.StepTitle(childComplexity), true
 
 	case "LearnSection.algorithm":
 		if e.ComplexityRoot.LearnSection.Algorithm == nil {
@@ -1087,6 +1474,39 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.RequestFollow(childComplexity, args["memberId"].(string)), true
+	case "Mutation.saveLearnPosition":
+		if e.ComplexityRoot.Mutation.SaveLearnPosition == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_saveLearnPosition_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SaveLearnPosition(childComplexity, args["input"].(model.LearnPositionInput)), true
+	case "Mutation.setLearnMark":
+		if e.ComplexityRoot.Mutation.SetLearnMark == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_setLearnMark_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SetLearnMark(childComplexity, args["input"].(model.LearnMarkInput)), true
+	case "Mutation.setLearnStepDone":
+		if e.ComplexityRoot.Mutation.SetLearnStepDone == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_setLearnStepDone_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SetLearnStepDone(childComplexity, args["input"].(model.LearnStepDoneInput)), true
 	case "Mutation.setMemberBlocked":
 		if e.ComplexityRoot.Mutation.SetMemberBlocked == nil {
 			break
@@ -1707,6 +2127,39 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.LearnLesson(childComplexity, args["id"].(*string), args["slug"].(*string), args["revision"].(*int), args["locale"].(model.LearnLocale)), true
+	case "Query.learnPath":
+		if e.ComplexityRoot.Query.LearnPath == nil {
+			break
+		}
+
+		args, err := ec.field_Query_learnPath_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.LearnPath(childComplexity, args["id"].(string), args["locale"].(model.LearnLocale)), true
+	case "Query.learnPaths":
+		if e.ComplexityRoot.Query.LearnPaths == nil {
+			break
+		}
+
+		args, err := ec.field_Query_learnPaths_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.LearnPaths(childComplexity, args["locale"].(model.LearnLocale)), true
+	case "Query.learnResume":
+		if e.ComplexityRoot.Query.LearnResume == nil {
+			break
+		}
+
+		args, err := ec.field_Query_learnResume_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.LearnResume(childComplexity, args["locale"].(model.LearnLocale)), true
 	case "Query.me":
 		if e.ComplexityRoot.Query.Me == nil {
 			break
@@ -2073,6 +2526,9 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		return graphql.NewInputUnmarshalerIndex(
 			graphql.NewInputUnmarshaler("BeginUploadInput", ec.unmarshalInputBeginUploadInput),
 			graphql.NewInputUnmarshaler("EditPostCandidateInput", ec.unmarshalInputEditPostCandidateInput),
+			graphql.NewInputUnmarshaler("LearnMarkInput", ec.unmarshalInputLearnMarkInput),
+			graphql.NewInputUnmarshaler("LearnPositionInput", ec.unmarshalInputLearnPositionInput),
+			graphql.NewInputUnmarshaler("LearnStepDoneInput", ec.unmarshalInputLearnStepDoneInput),
 			graphql.NewInputUnmarshaler("PostAttemptInput", ec.unmarshalInputPostAttemptInput),
 			graphql.NewInputUnmarshaler("PostCandidateInput", ec.unmarshalInputPostCandidateInput),
 			graphql.NewInputUnmarshaler("PostLessonInput", ec.unmarshalInputPostLessonInput),
@@ -2364,6 +2820,139 @@ extend type Query {
   learnAlgorithms(locale: LearnLocale!, category: LearnCategory, search: String, first: Int = 20, after: String): LearnCaseConnection! @authenticated
   "Exactly one of id or slug. A null revision means the current one."
   learnLesson(id: ID, slug: String, revision: Int, locale: LearnLocale!): LearnLessonResult @authenticated
+}
+`, BuiltIn: false},
+	{Name: "../../../../schema/learn_progress.graphql", Input: `enum LearnAvailability {
+  AVAILABLE
+  WITHDRAWN
+}
+
+type LearnPathCard {
+  id: ID!
+  slug: String!
+  revision: Int!
+  title: String!
+  summary: String!
+  totalSteps: Int!
+  doneSteps: Int!
+  started: Boolean!
+}
+
+type LearnPathStep {
+  id: ID!
+  position: Int!
+  title: String!
+  minutes: Int
+  lessonId: ID!
+  kind: LearnLessonKind!
+  availability: LearnAvailability!
+  done: Boolean!
+}
+
+"Where to reopen, already resolved against what is published now."
+type LearnPosition {
+  stepId: ID!
+  lessonId: ID!
+  availability: LearnAvailability!
+  "Null while the lesson is withdrawn."
+  lessonRevision: Int
+  "Null for a GUIDE or while the lesson is withdrawn."
+  variantKey: String
+  "Moves already shown, 0 to moveCount."
+  moveIndex: Int!
+  "The lesson got a new revision after the save, so it reopens at the start."
+  contentChanged: Boolean!
+  savedAt: DateTime!
+}
+
+type LearnPathProgress {
+  "Send as expectedRevision in the next write to this path."
+  revision: Int!
+  startedAt: DateTime!
+  doneSteps: Int!
+  completed: Boolean!
+  "First available step not done, in path order."
+  nextStepId: ID
+  position: LearnPosition
+}
+
+type LearnPath {
+  id: ID!
+  slug: String!
+  revision: Int!
+  locale: LearnLocale!
+  title: String!
+  summary: String!
+  steps: [LearnPathStep!]!
+  "Null until the first write to this path. Opening a path does not start it."
+  viewer: LearnPathProgress
+}
+
+type LearnResume {
+  path: LearnPathCard!
+  stepTitle: String!
+  "Null while the lesson is withdrawn."
+  lessonTitle: String
+  moveCount: Int
+  position: LearnPosition!
+}
+
+"The first accepted write starts the path."
+input LearnPositionInput {
+  operationId: ID!
+  pathId: ID!
+  stepId: ID!
+  "0 before the first write."
+  expectedRevision: Int!
+  "Must be the current revision. A pinned older one is refused with LESSON_CHANGED."
+  lessonRevision: Int!
+  "Required for a CASE, null or omitted for a GUIDE."
+  variantKey: String
+  moveIndex: Int!
+}
+
+input LearnStepDoneInput {
+  operationId: ID!
+  pathId: ID!
+  stepId: ID!
+  expectedRevision: Int!
+  done: Boolean!
+}
+
+input LearnMarkInput {
+  operationId: ID!
+  lessonId: ID!
+  expectedRevision: Int!
+  "Null or omitted clears the mark."
+  mark: LearnMark
+}
+
+type LearnPathWrite {
+  operationId: ID!
+  "The revision this operation produced. Identical on every replay."
+  appliedRevision: Int!
+  "Current state, which may be newer than appliedRevision on a replay."
+  progress: LearnPathProgress!
+}
+
+type LearnMarkWrite {
+  operationId: ID!
+  appliedRevision: Int!
+  viewer: LearnLessonViewer!
+}
+
+extend type Query {
+  "Learning paths, in editorial order. At most 20."
+  learnPaths(locale: LearnLocale!): [LearnPathCard!]! @authenticated
+  learnPath(id: ID!, locale: LearnLocale!): LearnPath @authenticated
+  "The most recently saved position in any path. Null when there is none."
+  learnResume(locale: LearnLocale!): LearnResume @authenticated
+}
+
+extend type Mutation {
+  saveLearnPosition(input: LearnPositionInput!): LearnPathWrite! @authenticated
+  setLearnStepDone(input: LearnStepDoneInput!): LearnPathWrite! @authenticated
+  setLearnMark(input: LearnMarkInput!): LearnMarkWrite! @authenticated
 }
 `, BuiltIn: false},
 	{Name: "../../../../schema/posts.graphql", Input: `# be4-posts-1. See services/api/docs/posts-contract.md.
@@ -3062,6 +3651,18 @@ func (ec *executionContext) childFields_LearnLessonViewer(ctx context.Context, f
 	return nil, fmt.Errorf("no field named %q was found under type LearnLessonViewer", field.Name)
 }
 
+func (ec *executionContext) childFields_LearnMarkWrite(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "operationId":
+		return ec.fieldContext_LearnMarkWrite_operationId(ctx, field)
+	case "appliedRevision":
+		return ec.fieldContext_LearnMarkWrite_appliedRevision(ctx, field)
+	case "viewer":
+		return ec.fieldContext_LearnMarkWrite_viewer(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type LearnMarkWrite", field.Name)
+}
+
 func (ec *executionContext) childFields_LearnMoveGroup(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "from":
@@ -3088,6 +3689,140 @@ func (ec *executionContext) childFields_LearnOrientation(ctx context.Context, fi
 		return ec.fieldContext_LearnOrientation_frontColor(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type LearnOrientation", field.Name)
+}
+
+func (ec *executionContext) childFields_LearnPath(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_LearnPath_id(ctx, field)
+	case "slug":
+		return ec.fieldContext_LearnPath_slug(ctx, field)
+	case "revision":
+		return ec.fieldContext_LearnPath_revision(ctx, field)
+	case "locale":
+		return ec.fieldContext_LearnPath_locale(ctx, field)
+	case "title":
+		return ec.fieldContext_LearnPath_title(ctx, field)
+	case "summary":
+		return ec.fieldContext_LearnPath_summary(ctx, field)
+	case "steps":
+		return ec.fieldContext_LearnPath_steps(ctx, field)
+	case "viewer":
+		return ec.fieldContext_LearnPath_viewer(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type LearnPath", field.Name)
+}
+
+func (ec *executionContext) childFields_LearnPathCard(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_LearnPathCard_id(ctx, field)
+	case "slug":
+		return ec.fieldContext_LearnPathCard_slug(ctx, field)
+	case "revision":
+		return ec.fieldContext_LearnPathCard_revision(ctx, field)
+	case "title":
+		return ec.fieldContext_LearnPathCard_title(ctx, field)
+	case "summary":
+		return ec.fieldContext_LearnPathCard_summary(ctx, field)
+	case "totalSteps":
+		return ec.fieldContext_LearnPathCard_totalSteps(ctx, field)
+	case "doneSteps":
+		return ec.fieldContext_LearnPathCard_doneSteps(ctx, field)
+	case "started":
+		return ec.fieldContext_LearnPathCard_started(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type LearnPathCard", field.Name)
+}
+
+func (ec *executionContext) childFields_LearnPathProgress(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "revision":
+		return ec.fieldContext_LearnPathProgress_revision(ctx, field)
+	case "startedAt":
+		return ec.fieldContext_LearnPathProgress_startedAt(ctx, field)
+	case "doneSteps":
+		return ec.fieldContext_LearnPathProgress_doneSteps(ctx, field)
+	case "completed":
+		return ec.fieldContext_LearnPathProgress_completed(ctx, field)
+	case "nextStepId":
+		return ec.fieldContext_LearnPathProgress_nextStepId(ctx, field)
+	case "position":
+		return ec.fieldContext_LearnPathProgress_position(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type LearnPathProgress", field.Name)
+}
+
+func (ec *executionContext) childFields_LearnPathStep(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_LearnPathStep_id(ctx, field)
+	case "position":
+		return ec.fieldContext_LearnPathStep_position(ctx, field)
+	case "title":
+		return ec.fieldContext_LearnPathStep_title(ctx, field)
+	case "minutes":
+		return ec.fieldContext_LearnPathStep_minutes(ctx, field)
+	case "lessonId":
+		return ec.fieldContext_LearnPathStep_lessonId(ctx, field)
+	case "kind":
+		return ec.fieldContext_LearnPathStep_kind(ctx, field)
+	case "availability":
+		return ec.fieldContext_LearnPathStep_availability(ctx, field)
+	case "done":
+		return ec.fieldContext_LearnPathStep_done(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type LearnPathStep", field.Name)
+}
+
+func (ec *executionContext) childFields_LearnPathWrite(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "operationId":
+		return ec.fieldContext_LearnPathWrite_operationId(ctx, field)
+	case "appliedRevision":
+		return ec.fieldContext_LearnPathWrite_appliedRevision(ctx, field)
+	case "progress":
+		return ec.fieldContext_LearnPathWrite_progress(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type LearnPathWrite", field.Name)
+}
+
+func (ec *executionContext) childFields_LearnPosition(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "stepId":
+		return ec.fieldContext_LearnPosition_stepId(ctx, field)
+	case "lessonId":
+		return ec.fieldContext_LearnPosition_lessonId(ctx, field)
+	case "availability":
+		return ec.fieldContext_LearnPosition_availability(ctx, field)
+	case "lessonRevision":
+		return ec.fieldContext_LearnPosition_lessonRevision(ctx, field)
+	case "variantKey":
+		return ec.fieldContext_LearnPosition_variantKey(ctx, field)
+	case "moveIndex":
+		return ec.fieldContext_LearnPosition_moveIndex(ctx, field)
+	case "contentChanged":
+		return ec.fieldContext_LearnPosition_contentChanged(ctx, field)
+	case "savedAt":
+		return ec.fieldContext_LearnPosition_savedAt(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type LearnPosition", field.Name)
+}
+
+func (ec *executionContext) childFields_LearnResume(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "path":
+		return ec.fieldContext_LearnResume_path(ctx, field)
+	case "stepTitle":
+		return ec.fieldContext_LearnResume_stepTitle(ctx, field)
+	case "lessonTitle":
+		return ec.fieldContext_LearnResume_lessonTitle(ctx, field)
+	case "moveCount":
+		return ec.fieldContext_LearnResume_moveCount(ctx, field)
+	case "position":
+		return ec.fieldContext_LearnResume_position(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type LearnResume", field.Name)
 }
 
 func (ec *executionContext) childFields_LearnSection(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -3900,6 +4635,48 @@ func (ec *executionContext) field_Mutation_requestFollow_args(ctx context.Contex
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_saveLearnPosition_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (model.LearnPositionInput, error) {
+			return ec.unmarshalNLearnPositionInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPositionInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_setLearnMark_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (model.LearnMarkInput, error) {
+			return ec.unmarshalNLearnMarkInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnMarkInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_setLearnStepDone_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (model.LearnStepDoneInput, error) {
+			return ec.unmarshalNLearnStepDoneInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnStepDoneInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_setMemberBlocked_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -4179,6 +4956,56 @@ func (ec *executionContext) field_Query_learnLesson_args(ctx context.Context, ra
 		return nil, err
 	}
 	args["locale"] = arg3
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_learnPath_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "locale",
+		func(ctx context.Context, v any) (model.LearnLocale, error) {
+			return ec.unmarshalNLearnLocale2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnLocale(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["locale"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_learnPaths_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "locale",
+		func(ctx context.Context, v any) (model.LearnLocale, error) {
+			return ec.unmarshalNLearnLocale2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnLocale(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["locale"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_learnResume_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "locale",
+		func(ctx context.Context, v any) (model.LearnLocale, error) {
+			return ec.unmarshalNLearnLocale2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnLocale(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["locale"] = arg0
 	return args, nil
 }
 
@@ -5733,6 +6560,84 @@ func (ec *executionContext) fieldContext_LearnLessonViewer_revision(_ context.Co
 	return graphql.NewScalarFieldContext("LearnLessonViewer", field, false, false, "Int")
 }
 
+func (ec *executionContext) _LearnMarkWrite_operationId(ctx context.Context, field graphql.CollectedField, obj *model.LearnMarkWrite) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnMarkWrite_operationId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.OperationID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnMarkWrite_operationId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnMarkWrite", field, false, false, "ID")
+}
+
+func (ec *executionContext) _LearnMarkWrite_appliedRevision(ctx context.Context, field graphql.CollectedField, obj *model.LearnMarkWrite) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnMarkWrite_appliedRevision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.AppliedRevision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnMarkWrite_appliedRevision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnMarkWrite", field, false, false, "Int")
+}
+
+func (ec *executionContext) _LearnMarkWrite_viewer(ctx context.Context, field graphql.CollectedField, obj *model.LearnMarkWrite) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnMarkWrite_viewer(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Viewer, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.LearnLessonViewer) graphql.Marshaler {
+			return ec.marshalNLearnLessonViewer2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnLessonViewer(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnMarkWrite_viewer(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "LearnMarkWrite",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_LearnLessonViewer(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _LearnMoveGroup_from(ctx context.Context, field graphql.CollectedField, obj *model.LearnMoveGroup) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -5915,6 +6820,1118 @@ func (ec *executionContext) _LearnOrientation_frontColor(ctx context.Context, fi
 }
 func (ec *executionContext) fieldContext_LearnOrientation_frontColor(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("LearnOrientation", field, false, false, "LearnColor")
+}
+
+func (ec *executionContext) _LearnPath_id(ctx context.Context, field graphql.CollectedField, obj *model.LearnPath) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPath_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPath_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPath", field, false, false, "ID")
+}
+
+func (ec *executionContext) _LearnPath_slug(ctx context.Context, field graphql.CollectedField, obj *model.LearnPath) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPath_slug(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Slug, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPath_slug(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPath", field, false, false, "String")
+}
+
+func (ec *executionContext) _LearnPath_revision(ctx context.Context, field graphql.CollectedField, obj *model.LearnPath) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPath_revision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Revision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPath_revision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPath", field, false, false, "Int")
+}
+
+func (ec *executionContext) _LearnPath_locale(ctx context.Context, field graphql.CollectedField, obj *model.LearnPath) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPath_locale(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Locale, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.LearnLocale) graphql.Marshaler {
+			return ec.marshalNLearnLocale2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnLocale(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPath_locale(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPath", field, false, false, "LearnLocale")
+}
+
+func (ec *executionContext) _LearnPath_title(ctx context.Context, field graphql.CollectedField, obj *model.LearnPath) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPath_title(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Title, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPath_title(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPath", field, false, false, "String")
+}
+
+func (ec *executionContext) _LearnPath_summary(ctx context.Context, field graphql.CollectedField, obj *model.LearnPath) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPath_summary(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Summary, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPath_summary(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPath", field, false, false, "String")
+}
+
+func (ec *executionContext) _LearnPath_steps(ctx context.Context, field graphql.CollectedField, obj *model.LearnPath) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPath_steps(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Steps, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []model.LearnPathStep) graphql.Marshaler {
+			return ec.marshalNLearnPathStep2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathStepᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPath_steps(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "LearnPath",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_LearnPathStep(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _LearnPath_viewer(ctx context.Context, field graphql.CollectedField, obj *model.LearnPath) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPath_viewer(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Viewer, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.LearnPathProgress) graphql.Marshaler {
+			return ec.marshalOLearnPathProgress2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathProgress(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPath_viewer(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "LearnPath",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_LearnPathProgress(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _LearnPathCard_id(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathCard) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathCard_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathCard_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathCard", field, false, false, "ID")
+}
+
+func (ec *executionContext) _LearnPathCard_slug(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathCard) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathCard_slug(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Slug, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathCard_slug(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathCard", field, false, false, "String")
+}
+
+func (ec *executionContext) _LearnPathCard_revision(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathCard) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathCard_revision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Revision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathCard_revision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathCard", field, false, false, "Int")
+}
+
+func (ec *executionContext) _LearnPathCard_title(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathCard) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathCard_title(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Title, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathCard_title(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathCard", field, false, false, "String")
+}
+
+func (ec *executionContext) _LearnPathCard_summary(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathCard) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathCard_summary(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Summary, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathCard_summary(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathCard", field, false, false, "String")
+}
+
+func (ec *executionContext) _LearnPathCard_totalSteps(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathCard) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathCard_totalSteps(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TotalSteps, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathCard_totalSteps(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathCard", field, false, false, "Int")
+}
+
+func (ec *executionContext) _LearnPathCard_doneSteps(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathCard) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathCard_doneSteps(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DoneSteps, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathCard_doneSteps(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathCard", field, false, false, "Int")
+}
+
+func (ec *executionContext) _LearnPathCard_started(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathCard) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathCard_started(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Started, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathCard_started(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathCard", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _LearnPathProgress_revision(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathProgress) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathProgress_revision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Revision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathProgress_revision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathProgress", field, false, false, "Int")
+}
+
+func (ec *executionContext) _LearnPathProgress_startedAt(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathProgress) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathProgress_startedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.StartedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNDateTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathProgress_startedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathProgress", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _LearnPathProgress_doneSteps(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathProgress) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathProgress_doneSteps(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DoneSteps, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathProgress_doneSteps(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathProgress", field, false, false, "Int")
+}
+
+func (ec *executionContext) _LearnPathProgress_completed(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathProgress) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathProgress_completed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Completed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathProgress_completed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathProgress", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _LearnPathProgress_nextStepId(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathProgress) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathProgress_nextStepId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NextStepID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOID2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathProgress_nextStepId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathProgress", field, false, false, "ID")
+}
+
+func (ec *executionContext) _LearnPathProgress_position(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathProgress) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathProgress_position(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Position, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.LearnPosition) graphql.Marshaler {
+			return ec.marshalOLearnPosition2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPosition(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathProgress_position(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "LearnPathProgress",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_LearnPosition(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _LearnPathStep_id(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathStep) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathStep_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathStep_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathStep", field, false, false, "ID")
+}
+
+func (ec *executionContext) _LearnPathStep_position(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathStep) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathStep_position(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Position, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathStep_position(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathStep", field, false, false, "Int")
+}
+
+func (ec *executionContext) _LearnPathStep_title(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathStep) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathStep_title(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Title, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathStep_title(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathStep", field, false, false, "String")
+}
+
+func (ec *executionContext) _LearnPathStep_minutes(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathStep) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathStep_minutes(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Minutes, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
+			return ec.marshalOInt2ᚖint(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathStep_minutes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathStep", field, false, false, "Int")
+}
+
+func (ec *executionContext) _LearnPathStep_lessonId(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathStep) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathStep_lessonId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LessonID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathStep_lessonId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathStep", field, false, false, "ID")
+}
+
+func (ec *executionContext) _LearnPathStep_kind(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathStep) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathStep_kind(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Kind, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.LearnLessonKind) graphql.Marshaler {
+			return ec.marshalNLearnLessonKind2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnLessonKind(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathStep_kind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathStep", field, false, false, "LearnLessonKind")
+}
+
+func (ec *executionContext) _LearnPathStep_availability(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathStep) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathStep_availability(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Availability, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.LearnAvailability) graphql.Marshaler {
+			return ec.marshalNLearnAvailability2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnAvailability(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathStep_availability(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathStep", field, false, false, "LearnAvailability")
+}
+
+func (ec *executionContext) _LearnPathStep_done(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathStep) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathStep_done(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Done, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathStep_done(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathStep", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _LearnPathWrite_operationId(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathWrite) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathWrite_operationId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.OperationID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathWrite_operationId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathWrite", field, false, false, "ID")
+}
+
+func (ec *executionContext) _LearnPathWrite_appliedRevision(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathWrite) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathWrite_appliedRevision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.AppliedRevision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathWrite_appliedRevision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPathWrite", field, false, false, "Int")
+}
+
+func (ec *executionContext) _LearnPathWrite_progress(ctx context.Context, field graphql.CollectedField, obj *model.LearnPathWrite) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPathWrite_progress(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Progress, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.LearnPathProgress) graphql.Marshaler {
+			return ec.marshalNLearnPathProgress2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathProgress(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPathWrite_progress(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "LearnPathWrite",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_LearnPathProgress(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _LearnPosition_stepId(ctx context.Context, field graphql.CollectedField, obj *model.LearnPosition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPosition_stepId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.StepID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPosition_stepId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPosition", field, false, false, "ID")
+}
+
+func (ec *executionContext) _LearnPosition_lessonId(ctx context.Context, field graphql.CollectedField, obj *model.LearnPosition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPosition_lessonId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LessonID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPosition_lessonId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPosition", field, false, false, "ID")
+}
+
+func (ec *executionContext) _LearnPosition_availability(ctx context.Context, field graphql.CollectedField, obj *model.LearnPosition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPosition_availability(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Availability, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.LearnAvailability) graphql.Marshaler {
+			return ec.marshalNLearnAvailability2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnAvailability(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPosition_availability(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPosition", field, false, false, "LearnAvailability")
+}
+
+func (ec *executionContext) _LearnPosition_lessonRevision(ctx context.Context, field graphql.CollectedField, obj *model.LearnPosition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPosition_lessonRevision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LessonRevision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
+			return ec.marshalOInt2ᚖint(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPosition_lessonRevision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPosition", field, false, false, "Int")
+}
+
+func (ec *executionContext) _LearnPosition_variantKey(ctx context.Context, field graphql.CollectedField, obj *model.LearnPosition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPosition_variantKey(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.VariantKey, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPosition_variantKey(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPosition", field, false, false, "String")
+}
+
+func (ec *executionContext) _LearnPosition_moveIndex(ctx context.Context, field graphql.CollectedField, obj *model.LearnPosition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPosition_moveIndex(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MoveIndex, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPosition_moveIndex(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPosition", field, false, false, "Int")
+}
+
+func (ec *executionContext) _LearnPosition_contentChanged(ctx context.Context, field graphql.CollectedField, obj *model.LearnPosition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPosition_contentChanged(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ContentChanged, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPosition_contentChanged(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPosition", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _LearnPosition_savedAt(ctx context.Context, field graphql.CollectedField, obj *model.LearnPosition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnPosition_savedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SavedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNDateTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnPosition_savedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnPosition", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _LearnResume_path(ctx context.Context, field graphql.CollectedField, obj *model.LearnResume) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnResume_path(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Path, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.LearnPathCard) graphql.Marshaler {
+			return ec.marshalNLearnPathCard2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathCard(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnResume_path(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "LearnResume",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_LearnPathCard(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _LearnResume_stepTitle(ctx context.Context, field graphql.CollectedField, obj *model.LearnResume) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnResume_stepTitle(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.StepTitle, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnResume_stepTitle(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnResume", field, false, false, "String")
+}
+
+func (ec *executionContext) _LearnResume_lessonTitle(ctx context.Context, field graphql.CollectedField, obj *model.LearnResume) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnResume_lessonTitle(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LessonTitle, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_LearnResume_lessonTitle(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnResume", field, false, false, "String")
+}
+
+func (ec *executionContext) _LearnResume_moveCount(ctx context.Context, field graphql.CollectedField, obj *model.LearnResume) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnResume_moveCount(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MoveCount, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
+			return ec.marshalOInt2ᚖint(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_LearnResume_moveCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LearnResume", field, false, false, "Int")
+}
+
+func (ec *executionContext) _LearnResume_position(ctx context.Context, field graphql.CollectedField, obj *model.LearnResume) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LearnResume_position(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Position, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.LearnPosition) graphql.Marshaler {
+			return ec.marshalNLearnPosition2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPosition(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LearnResume_position(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "LearnResume",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_LearnPosition(ctx, field)
+		},
+	}
+	return fc, nil
 }
 
 func (ec *executionContext) _LearnSection_title(ctx context.Context, field graphql.CollectedField, obj *model.LearnSection) (ret graphql.Marshaler) {
@@ -6761,6 +8778,177 @@ func (ec *executionContext) fieldContext_Mutation_removeFollower(ctx context.Con
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_removeFollower_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_saveLearnPosition(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_saveLearnPosition(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SaveLearnPosition(ctx, fc.Args["input"].(model.LearnPositionInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.LearnPathWrite
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.LearnPathWrite) graphql.Marshaler {
+			return ec.marshalNLearnPathWrite2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathWrite(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_saveLearnPosition(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_LearnPathWrite(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_saveLearnPosition_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_setLearnStepDone(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_setLearnStepDone(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SetLearnStepDone(ctx, fc.Args["input"].(model.LearnStepDoneInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.LearnPathWrite
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.LearnPathWrite) graphql.Marshaler {
+			return ec.marshalNLearnPathWrite2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathWrite(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_setLearnStepDone(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_LearnPathWrite(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_setLearnStepDone_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_setLearnMark(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_setLearnMark(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SetLearnMark(ctx, fc.Args["input"].(model.LearnMarkInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.LearnMarkWrite
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.LearnMarkWrite) graphql.Marshaler {
+			return ec.marshalNLearnMarkWrite2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnMarkWrite(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_setLearnMark(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_LearnMarkWrite(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_setLearnMark_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -9702,6 +11890,177 @@ func (ec *executionContext) fieldContext_Query_learnLesson(ctx context.Context, 
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_learnPaths(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_learnPaths(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().LearnPaths(ctx, fc.Args["locale"].(model.LearnLocale))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal []model.LearnPathCard
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v []model.LearnPathCard) graphql.Marshaler {
+			return ec.marshalNLearnPathCard2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathCardᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_learnPaths(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_LearnPathCard(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_learnPaths_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_learnPath(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_learnPath(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().LearnPath(ctx, fc.Args["id"].(string), fc.Args["locale"].(model.LearnLocale))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.LearnPath
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.LearnPath) graphql.Marshaler {
+			return ec.marshalOLearnPath2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPath(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Query_learnPath(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_LearnPath(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_learnPath_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_learnResume(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_learnResume(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().LearnResume(ctx, fc.Args["locale"].(model.LearnLocale))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Authenticated == nil {
+					var zeroVal *model.LearnResume
+					return zeroVal, errors.New("directive authenticated is not implemented")
+				}
+				return ec.Directives.Authenticated(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *model.LearnResume) graphql.Marshaler {
+			return ec.marshalOLearnResume2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnResume(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Query_learnResume(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_LearnResume(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_learnResume_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_uploadStatus(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -12489,6 +14848,223 @@ func UnmarshalEditPostCandidateInput(ctx context.Context, raw any) (model.EditPo
 	return out, err
 }
 
+func (ec *executionContext) unmarshalInputLearnMarkInput(ctx context.Context, obj any) (model.LearnMarkInput, error) {
+	var it model.LearnMarkInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"operationId", "lessonId", "expectedRevision", "mark"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "operationId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("operationId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.OperationID = data
+		case "lessonId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lessonId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.LessonID = data
+		case "expectedRevision":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("expectedRevision"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ExpectedRevision = data
+		case "mark":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("mark"))
+			data, err := ec.unmarshalOLearnMark2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnMark(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Mark = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalLearnMarkInput unmarshals raw into the LearnMarkInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalLearnMarkInput(ctx context.Context, raw any) (model.LearnMarkInput, error) {
+	var out model.LearnMarkInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "LearnMarkInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputLearnPositionInput(ctx context.Context, obj any) (model.LearnPositionInput, error) {
+	var it model.LearnPositionInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"operationId", "pathId", "stepId", "expectedRevision", "lessonRevision", "variantKey", "moveIndex"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "operationId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("operationId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.OperationID = data
+		case "pathId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("pathId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.PathID = data
+		case "stepId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("stepId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.StepID = data
+		case "expectedRevision":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("expectedRevision"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ExpectedRevision = data
+		case "lessonRevision":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lessonRevision"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.LessonRevision = data
+		case "variantKey":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("variantKey"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.VariantKey = data
+		case "moveIndex":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("moveIndex"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MoveIndex = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalLearnPositionInput unmarshals raw into the LearnPositionInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalLearnPositionInput(ctx context.Context, raw any) (model.LearnPositionInput, error) {
+	var out model.LearnPositionInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "LearnPositionInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputLearnStepDoneInput(ctx context.Context, obj any) (model.LearnStepDoneInput, error) {
+	var it model.LearnStepDoneInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"operationId", "pathId", "stepId", "expectedRevision", "done"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "operationId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("operationId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.OperationID = data
+		case "pathId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("pathId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.PathID = data
+		case "stepId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("stepId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.StepID = data
+		case "expectedRevision":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("expectedRevision"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ExpectedRevision = data
+		case "done":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("done"))
+			data, err := ec.unmarshalNBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Done = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalLearnStepDoneInput unmarshals raw into the LearnStepDoneInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalLearnStepDoneInput(ctx context.Context, raw any) (model.LearnStepDoneInput, error) {
+	var out model.LearnStepDoneInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "LearnStepDoneInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputPostAttemptInput(ctx context.Context, obj any) (model.PostAttemptInput, error) {
 	var it model.PostAttemptInput
 	if obj == nil {
@@ -13391,6 +15967,49 @@ func (ec *executionContext) _LearnLessonViewer(ctx context.Context, sel ast.Sele
 	return out
 }
 
+var learnMarkWriteImplementors = []string{"LearnMarkWrite"}
+
+func (ec *executionContext) _LearnMarkWrite(ctx context.Context, sel ast.SelectionSet, obj *model.LearnMarkWrite) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, learnMarkWriteImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("LearnMarkWrite")
+		case "operationId":
+			out.Values[i] = ec._LearnMarkWrite_operationId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "appliedRevision":
+			out.Values[i] = ec._LearnMarkWrite_appliedRevision(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "viewer":
+			out.Values[i] = ec._LearnMarkWrite_viewer(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var learnMoveGroupImplementors = []string{"LearnMoveGroup"}
 
 func (ec *executionContext) _LearnMoveGroup(ctx context.Context, sel ast.SelectionSet, obj *model.LearnMoveGroup) graphql.Marshaler {
@@ -13467,6 +16086,432 @@ func (ec *executionContext) _LearnOrientation(ctx context.Context, sel ast.Selec
 			}
 		case "frontColor":
 			out.Values[i] = ec._LearnOrientation_frontColor(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var learnPathImplementors = []string{"LearnPath"}
+
+func (ec *executionContext) _LearnPath(ctx context.Context, sel ast.SelectionSet, obj *model.LearnPath) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, learnPathImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("LearnPath")
+		case "id":
+			out.Values[i] = ec._LearnPath_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "slug":
+			out.Values[i] = ec._LearnPath_slug(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "revision":
+			out.Values[i] = ec._LearnPath_revision(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "locale":
+			out.Values[i] = ec._LearnPath_locale(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "title":
+			out.Values[i] = ec._LearnPath_title(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "summary":
+			out.Values[i] = ec._LearnPath_summary(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "steps":
+			out.Values[i] = ec._LearnPath_steps(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "viewer":
+			out.Values[i] = ec._LearnPath_viewer(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var learnPathCardImplementors = []string{"LearnPathCard"}
+
+func (ec *executionContext) _LearnPathCard(ctx context.Context, sel ast.SelectionSet, obj *model.LearnPathCard) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, learnPathCardImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("LearnPathCard")
+		case "id":
+			out.Values[i] = ec._LearnPathCard_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "slug":
+			out.Values[i] = ec._LearnPathCard_slug(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "revision":
+			out.Values[i] = ec._LearnPathCard_revision(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "title":
+			out.Values[i] = ec._LearnPathCard_title(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "summary":
+			out.Values[i] = ec._LearnPathCard_summary(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "totalSteps":
+			out.Values[i] = ec._LearnPathCard_totalSteps(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "doneSteps":
+			out.Values[i] = ec._LearnPathCard_doneSteps(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "started":
+			out.Values[i] = ec._LearnPathCard_started(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var learnPathProgressImplementors = []string{"LearnPathProgress"}
+
+func (ec *executionContext) _LearnPathProgress(ctx context.Context, sel ast.SelectionSet, obj *model.LearnPathProgress) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, learnPathProgressImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("LearnPathProgress")
+		case "revision":
+			out.Values[i] = ec._LearnPathProgress_revision(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "startedAt":
+			out.Values[i] = ec._LearnPathProgress_startedAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "doneSteps":
+			out.Values[i] = ec._LearnPathProgress_doneSteps(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "completed":
+			out.Values[i] = ec._LearnPathProgress_completed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "nextStepId":
+			out.Values[i] = ec._LearnPathProgress_nextStepId(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "position":
+			out.Values[i] = ec._LearnPathProgress_position(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var learnPathStepImplementors = []string{"LearnPathStep"}
+
+func (ec *executionContext) _LearnPathStep(ctx context.Context, sel ast.SelectionSet, obj *model.LearnPathStep) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, learnPathStepImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("LearnPathStep")
+		case "id":
+			out.Values[i] = ec._LearnPathStep_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "position":
+			out.Values[i] = ec._LearnPathStep_position(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "title":
+			out.Values[i] = ec._LearnPathStep_title(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "minutes":
+			out.Values[i] = ec._LearnPathStep_minutes(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "lessonId":
+			out.Values[i] = ec._LearnPathStep_lessonId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "kind":
+			out.Values[i] = ec._LearnPathStep_kind(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "availability":
+			out.Values[i] = ec._LearnPathStep_availability(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "done":
+			out.Values[i] = ec._LearnPathStep_done(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var learnPathWriteImplementors = []string{"LearnPathWrite"}
+
+func (ec *executionContext) _LearnPathWrite(ctx context.Context, sel ast.SelectionSet, obj *model.LearnPathWrite) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, learnPathWriteImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("LearnPathWrite")
+		case "operationId":
+			out.Values[i] = ec._LearnPathWrite_operationId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "appliedRevision":
+			out.Values[i] = ec._LearnPathWrite_appliedRevision(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "progress":
+			out.Values[i] = ec._LearnPathWrite_progress(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var learnPositionImplementors = []string{"LearnPosition"}
+
+func (ec *executionContext) _LearnPosition(ctx context.Context, sel ast.SelectionSet, obj *model.LearnPosition) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, learnPositionImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("LearnPosition")
+		case "stepId":
+			out.Values[i] = ec._LearnPosition_stepId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lessonId":
+			out.Values[i] = ec._LearnPosition_lessonId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "availability":
+			out.Values[i] = ec._LearnPosition_availability(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lessonRevision":
+			out.Values[i] = ec._LearnPosition_lessonRevision(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "variantKey":
+			out.Values[i] = ec._LearnPosition_variantKey(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "moveIndex":
+			out.Values[i] = ec._LearnPosition_moveIndex(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "contentChanged":
+			out.Values[i] = ec._LearnPosition_contentChanged(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "savedAt":
+			out.Values[i] = ec._LearnPosition_savedAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var learnResumeImplementors = []string{"LearnResume"}
+
+func (ec *executionContext) _LearnResume(ctx context.Context, sel ast.SelectionSet, obj *model.LearnResume) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, learnResumeImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("LearnResume")
+		case "path":
+			out.Values[i] = ec._LearnResume_path(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "stepTitle":
+			out.Values[i] = ec._LearnResume_stepTitle(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lessonTitle":
+			out.Values[i] = ec._LearnResume_lessonTitle(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "moveCount":
+			out.Values[i] = ec._LearnResume_moveCount(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "position":
+			out.Values[i] = ec._LearnResume_position(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -13792,6 +16837,27 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "removeFollower":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_removeFollower(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "saveLearnPosition":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_saveLearnPosition(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "setLearnStepDone":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_setLearnStepDone(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "setLearnMark":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_setLearnMark(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -14800,6 +17866,24 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				true, false,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_learnLesson(ctx, field)
+				})
+		case "learnPaths":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_learnPaths(ctx, field)
+				})
+		case "learnPath":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_learnPath(ctx, field)
+				})
+		case "learnResume":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_learnResume(ctx, field)
 				})
 		case "uploadStatus":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
@@ -15818,6 +18902,16 @@ func (ec *executionContext) marshalNInt2int(ctx context.Context, sel ast.Selecti
 	return res
 }
 
+func (ec *executionContext) unmarshalNLearnAvailability2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnAvailability(ctx context.Context, v any) (model.LearnAvailability, error) {
+	var res model.LearnAvailability
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNLearnAvailability2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnAvailability(ctx context.Context, sel ast.SelectionSet, v model.LearnAvailability) graphql.Marshaler {
+	return v
+}
+
 func (ec *executionContext) marshalNLearnCaseCard2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnCaseCard(ctx context.Context, sel ast.SelectionSet, v model.LearnCaseCard) graphql.Marshaler {
 	return ec._LearnCaseCard(ctx, sel, &v)
 }
@@ -15940,6 +19034,19 @@ func (ec *executionContext) marshalNLearnLocale2githubᚗcomᚋRenzoGTᚋcubecor
 	return v
 }
 
+func (ec *executionContext) unmarshalNLearnMarkInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnMarkInput(ctx context.Context, v any) (model.LearnMarkInput, error) {
+	res, err := ec.unmarshalInputLearnMarkInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNLearnMarkWrite2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnMarkWrite(ctx context.Context, sel ast.SelectionSet, v *model.LearnMarkWrite) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "LearnMarkWrite!")
+		return graphql.Null
+	}
+	return ec._LearnMarkWrite(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNLearnMoveGroup2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnMoveGroup(ctx context.Context, sel ast.SelectionSet, v model.LearnMoveGroup) graphql.Marshaler {
 	return ec._LearnMoveGroup(ctx, sel, &v)
 }
@@ -15968,6 +19075,83 @@ func (ec *executionContext) marshalNLearnOrientation2ᚖgithubᚗcomᚋRenzoGT�
 	return ec._LearnOrientation(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNLearnPathCard2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathCard(ctx context.Context, sel ast.SelectionSet, v model.LearnPathCard) graphql.Marshaler {
+	return ec._LearnPathCard(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNLearnPathCard2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathCardᚄ(ctx context.Context, sel ast.SelectionSet, v []model.LearnPathCard) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNLearnPathCard2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathCard(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNLearnPathCard2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathCard(ctx context.Context, sel ast.SelectionSet, v *model.LearnPathCard) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "LearnPathCard!")
+		return graphql.Null
+	}
+	return ec._LearnPathCard(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNLearnPathProgress2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathProgress(ctx context.Context, sel ast.SelectionSet, v *model.LearnPathProgress) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "LearnPathProgress!")
+		return graphql.Null
+	}
+	return ec._LearnPathProgress(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNLearnPathStep2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathStep(ctx context.Context, sel ast.SelectionSet, v model.LearnPathStep) graphql.Marshaler {
+	return ec._LearnPathStep(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNLearnPathStep2ᚕgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathStepᚄ(ctx context.Context, sel ast.SelectionSet, v []model.LearnPathStep) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNLearnPathStep2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathStep(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNLearnPathWrite2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathWrite(ctx context.Context, sel ast.SelectionSet, v *model.LearnPathWrite) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "LearnPathWrite!")
+		return graphql.Null
+	}
+	return ec._LearnPathWrite(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNLearnPosition2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPosition(ctx context.Context, sel ast.SelectionSet, v *model.LearnPosition) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "LearnPosition!")
+		return graphql.Null
+	}
+	return ec._LearnPosition(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNLearnPositionInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPositionInput(ctx context.Context, v any) (model.LearnPositionInput, error) {
+	res, err := ec.unmarshalInputLearnPositionInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) marshalNLearnSection2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnSection(ctx context.Context, sel ast.SelectionSet, v model.LearnSection) graphql.Marshaler {
 	return ec._LearnSection(ctx, sel, &v)
 }
@@ -15986,6 +19170,11 @@ func (ec *executionContext) marshalNLearnSection2ᚕgithubᚗcomᚋRenzoGTᚋcub
 	}
 
 	return ret
+}
+
+func (ec *executionContext) unmarshalNLearnStepDoneInput2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnStepDoneInput(ctx context.Context, v any) (model.LearnStepDoneInput, error) {
+	res, err := ec.unmarshalInputLearnStepDoneInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) marshalNLearnVariant2githubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnVariant(ctx context.Context, sel ast.SelectionSet, v model.LearnVariant) graphql.Marshaler {
@@ -16800,6 +19989,34 @@ func (ec *executionContext) marshalOLearnMark2ᚖgithubᚗcomᚋRenzoGTᚋcubeco
 		return graphql.Null
 	}
 	return v
+}
+
+func (ec *executionContext) marshalOLearnPath2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPath(ctx context.Context, sel ast.SelectionSet, v *model.LearnPath) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._LearnPath(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOLearnPathProgress2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPathProgress(ctx context.Context, sel ast.SelectionSet, v *model.LearnPathProgress) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._LearnPathProgress(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOLearnPosition2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnPosition(ctx context.Context, sel ast.SelectionSet, v *model.LearnPosition) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._LearnPosition(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOLearnResume2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐLearnResume(ctx context.Context, sel ast.SelectionSet, v *model.LearnResume) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._LearnResume(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalOMemberConnection2ᚖgithubᚗcomᚋRenzoGTᚋcubecoreᚋservicesᚋapiᚋinternalᚋtransportᚋgraphqlᚋmodelᚐMemberConnection(ctx context.Context, sel ast.SelectionSet, v *model.MemberConnection) graphql.Marshaler {

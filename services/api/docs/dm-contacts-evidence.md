@@ -31,8 +31,6 @@ The [review at `971a896`](https://github.com/RenzoGT/cubecore/blob/971a896/docs/
 
 After the correction these ran one after another and exited 0: `go vet ./...`, `go test -p=1 -parallel=1` on dm, database, social, relationships and app (50 passed, the opt-in local server test skipped), and `go test -race -p=1` on dm, social, relationships and the block and social tests of app. PostgreSQL logged no deadlock. `pnpm check:specs`, `pnpm test:harness` and `git diff --cached --check` also exited 0. The other packages, the altered-code runs and `go generate` were not repeated.
 
-The migration, the order after #99 and the two expected conflicts did not change.
-
 ## Altered code
 
 Each change was compiled through a Go overlay, outside the tree. Every one was detected.
@@ -49,11 +47,35 @@ Each change was compiled through a Go overlay, outside the tree. Every one was d
 
 A final repeat of the last two was stopped after 60 seconds, still in deadlock retries. Their results come from the earlier complete runs.
 
-## Combination with #99
+## Integration R2 with Learn progress
 
-Migration 00007 from `01f95d2` was added through the same overlay. Eight migrations applied, and 00008 then 00007 rolled back and applied again. With 00008 applied first, Goose refused: `detected 1 missing (out-of-order) migration lower than database version (8): version 7`. `git merge-tree` of `5a6a181` and `01f95d2` reports conflicts in `internal/app/app.go` and `internal/platform/database/database_test.go`, and merges the generated models by itself. The merged code was not built or tested.
+`main` at `36808d8c4158afe72cf129f1ea7ce53c0189a530` was merged into `4f0340b` with a regular merge. A new PostgreSQL 17.12 cluster on 55519 was used. Commands ran one at a time.
 
-## Commands
+- **Conflicts:** `internal/app/app.go` and `internal/platform/database/database_test.go`, as expected. Both sides stay. Two counts needed the same change without a conflict: eight applied migrations and eight Down steps.
+- **Change to a Learn test:** `TestLearnProgressLimitsAndRollback` rolled back one migration and expected 00007. It now rolls back 00008 first, checks that learning data did not change, and then continues as before.
+- **New test:** `TestLearnProgressAndPrivateContactStayApart` runs both slices in one database with only the documented grants. A first learning write finishes while the pair lock is held. One operation UUID gives a learning receipt and a block receipt. The block and the rollback of 00008 leave learning data as it was.
+- **Generation:** `go generate .` exits 0. GraphQL has the same content as `main`. Only `internal/dm/store/models.go` changed, with the Learn models.
+
+| Step with `cmd/migrate` | Observed |
+| --- | --- |
+| Up with a build without 00008, Learn grants, one learning and one block receipt | Version 7 |
+| Up with this build, contact grants, one `dm-start` receipt | Version 8, seven `dm_` tables. The API role cannot read messages. The publisher cannot read requests |
+| Down, then Up | Version 7, then 8. The member and the learning and block receipts stay. `dm-start` goes |
+| Down twice, then Up | Version 6 with the two catalog tables and the member, then 8 |
+
+Earlier, applying 00008 without 00007 made Goose refuse the later 00007: `detected 1 missing (out-of-order) migration lower than database version (8): version 7`.
+
+| Check on the merged code | Result |
+| --- | --- |
+| `go vet ./...`, `go build ./...` | Exit 0 |
+| `go test -p=1 -parallel=1` on every package | Exit 0. `internal/app` passed 54 and skipped the opt-in local server test. `database` failed once on the Down count above and passed after the correction |
+| `go test -race -p=1` on dm, social, relationships and learn, and on the contact, social and Learn tests of app | Exit 0. PostgreSQL logged no deadlock |
+| `node --test --test-concurrency=1 docs/harness/proposals/learn-v1/*.test.mjs`, native psql 17.12 and GraphQL 16.11.0 | 74 of 74 passed, no skips |
+| `pnpm check:specs`, `pnpm test:harness`, `git diff --cached --check` | Exit 0 |
+
+The altered-code runs above were not repeated on the merged code. The web tests from `main` were not run, because this branch does not change the web.
+
+## Commands before R1
 
 | Command | Result |
 | --- | --- |

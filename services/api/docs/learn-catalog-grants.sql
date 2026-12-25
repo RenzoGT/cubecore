@@ -1,4 +1,4 @@
--- Apply after 00006 as the schema owner. Pass schema, api and publisher with
+-- Apply after 00007 as the schema owner. Pass schema, api and publisher with
 -- psql -v and use existing, distinct roles without owner membership.
 \set ON_ERROR_STOP on
 BEGIN;
@@ -27,4 +27,11 @@ GRANT SELECT, INSERT ON learn_lessons, learn_lesson_revisions TO :"publisher";
 GRANT UPDATE (position, current_revision) ON learn_lessons TO :"publisher";
 GRANT UPDATE (withdrawn_at) ON learn_lesson_revisions TO :"publisher";
 GRANT EXECUTE ON FUNCTION learn_localized(jsonb, text[]) TO :"publisher";
+REVOKE ALL ON learn_paths, learn_path_revisions, learn_steps, learn_path_revision_steps,
+    learn_path_progress, learn_steps_done, learn_marks, learn_receipts FROM PUBLIC, :"api", :"publisher";
+GRANT SELECT ON learn_paths, learn_path_revisions, learn_steps, learn_path_revision_steps TO :"api";
+GRANT SELECT, INSERT, UPDATE ON learn_path_progress, learn_marks TO :"api";
+GRANT SELECT, INSERT, DELETE ON learn_steps_done, learn_receipts TO :"api";
+GRANT SELECT, INSERT ON learn_paths, learn_path_revisions, learn_steps, learn_path_revision_steps TO :"publisher";
+GRANT UPDATE (position, current_revision) ON learn_paths TO :"publisher";
 COMMIT;

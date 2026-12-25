@@ -33,14 +33,14 @@ Before running this binary against a restricted role, apply [dm-contact-grants.s
 
 ## Order with Learn progress
 
-[#99](https://github.com/RenzoGT/cubecore/pull/99) at `01f95d2` owns 00007. **Merge and migrate #99 before this branch reaches any persistent database.** If 00008 is applied first, Goose refuses 00007 as out of order. Until then the version jumps from 6 to 8.
+Learn progress ([#99](https://github.com/RenzoGT/cubecore/pull/99)) owns 00007 and is in `main` since `36808d8`, merged into this branch. **A persistent database must reach version 7 before it gets 00008**, because Goose refuses a lower version afterwards. A build of this branch applies both in order.
 
-A simulated merge conflicts in `internal/app/app.go` and `internal/platform/database/database_test.go` only. Keep both schema lists, count eight migrations, add `learn_receipts` after `dm_requests` in the Down order, and regenerate with sqlc.
+The two slices share members, sessions and the API role, and nothing else. Learn keeps its receipts in `learn_receipts`, so the same operation UUID is separate in each. Its writes only check a key on `members`, which the pair lock does not block.
 
 ## Rollback
 
 1. Stop the API, because readiness needs the exact schema version.
-2. Run `go run ./cmd/migrate down` once, as the schema owner. It drops the seven tables and the `dm-` receipts. Members, blocks and other receipts stay.
+2. Run `go run ./cmd/migrate down` once, as the schema owner. It drops the seven tables and the `dm-` receipts. Members, blocks, learning progress and other receipts stay. A second Down removes learning progress, see [its rollback](learn-progress.md#receipt-retention-and-rollback).
 3. Deploy the previous revision, or revert the commit of this slice.
 
 While messaging is closed the tables are empty and nothing is lost. Later, export them first.

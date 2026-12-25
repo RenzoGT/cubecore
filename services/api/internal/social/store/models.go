@@ -155,6 +155,72 @@ type LearnLessonRevision struct {
 	WithdrawnAt *time.Time
 }
 
+type LearnMark struct {
+	MemberID  uuid.UUID
+	LessonID  uuid.UUID
+	Mark      *string
+	Revision  int32
+	UpdatedAt time.Time
+}
+
+type LearnPath struct {
+	ID              uuid.UUID
+	Slug            string
+	Position        int32
+	CurrentRevision pgtype.Int4
+}
+
+type LearnPathProgress struct {
+	MemberID         uuid.UUID
+	PathID           uuid.UUID
+	Revision         int32
+	StartedAt        time.Time
+	PositionStepID   uuid.NullUUID
+	PositionLessonID uuid.NullUUID
+	PositionRevision pgtype.Int4
+	PositionVariant  *string
+	PositionMove     pgtype.Int2
+	PositionAt       *time.Time
+}
+
+type LearnPathRevision struct {
+	PathID      uuid.UUID
+	Revision    int32
+	Texts       []byte
+	StepCount   int16
+	PublishedAt time.Time
+}
+
+type LearnPathRevisionStep struct {
+	PathID   uuid.UUID
+	Revision int32
+	Position int16
+	StepID   uuid.UUID
+	Minutes  pgtype.Int2
+	Titles   []byte
+}
+
+type LearnReceipt struct {
+	MemberID    uuid.UUID
+	OperationID uuid.UUID
+	Digest      []byte
+	Revision    int32
+	CreatedAt   time.Time
+}
+
+type LearnStep struct {
+	ID       uuid.UUID
+	PathID   uuid.UUID
+	LessonID uuid.UUID
+}
+
+type LearnStepsDone struct {
+	MemberID uuid.UUID
+	PathID   uuid.UUID
+	StepID   uuid.UUID
+	DoneAt   time.Time
+}
+
 type Member struct {
 	ID                   uuid.UUID
 	Handle               string

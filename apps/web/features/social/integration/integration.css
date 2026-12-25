@@ -25,6 +25,11 @@
   min-block-size: 100dvh;
 }
 
+.si-unsupported {
+  display: grid;
+  gap: var(--space-16);
+}
+
 .si-gate-body,
 .si-page {
   display: flex;

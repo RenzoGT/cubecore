@@ -15,6 +15,7 @@ import { pathFor, sectionOf, parseRoute } from "./routes.ts";
 import type { Destination, SocialRoute } from "./routes.ts";
 import { useSocialScope } from "./scope.ts";
 import type { SocialScope } from "./scope.ts";
+import { UnsupportedBrowser } from "./unsupported-browser.tsx";
 import "./integration.css";
 
 export type ShellContext = {
@@ -36,6 +37,17 @@ function signInHref(pathname: string) {
   return target ? "/login?returnTo=" + encodeURIComponent(target) : "/login";
 }
 
+function GateFrame({ children }: { children: ReactNode }) {
+  return (
+    <main className="si-gate" id="app-content" tabIndex={-1}>
+      <header className="entry-header">
+        <Brand />
+      </header>
+      <div className="si-gate-body">{children}</div>
+    </main>
+  );
+}
+
 function Gate({
   title,
   detail,
@@ -46,15 +58,10 @@ function Gate({
   children?: ReactNode;
 }) {
   return (
-    <main className="si-gate" id="app-content" tabIndex={-1}>
-      <header className="entry-header">
-        <Brand />
-      </header>
-      <div className="si-gate-body">
-        <Notice tone="info" title={title} detail={detail} />
-        {children && <div className="si-actions">{children}</div>}
-      </div>
-    </main>
+    <GateFrame>
+      <Notice tone="info" title={title} detail={detail} />
+      {children && <div className="si-actions">{children}</div>}
+    </GateFrame>
   );
 }
 
@@ -111,25 +118,30 @@ export function SocialApp({
   let body: ReactNode;
   if (state.kind === "loading") body = null;
   else if (state.kind === "failed")
-    body = (
-      <Gate
-        title={copy.failedTitle}
-        detail={
-          {
-            offline: copy.failedOfflineDetail,
-            tabs: copy.failedTabsDetail,
-            unknown: copy.failedDetail,
-          }[state.reason]
-        }
-      >
-        <Button onClick={refresh}>{copy.retry}</Button>
-        {state.reason === "offline" && (
-          <a className="si-link-button" href={"/training"}>
-            {copy.openTimer}
-          </a>
-        )}
-      </Gate>
-    );
+    body =
+      state.reason === "unsupported" ? (
+        <GateFrame>
+          <UnsupportedBrowser locale={locale} />
+        </GateFrame>
+      ) : (
+        <Gate
+          title={copy.failedTitle}
+          detail={
+            {
+              offline: copy.failedOfflineDetail,
+              tabs: copy.failedTabsDetail,
+              unknown: copy.failedDetail,
+            }[state.reason]
+          }
+        >
+          <Button onClick={refresh}>{copy.retry}</Button>
+          {state.reason === "offline" && (
+            <a className="si-link-button" href={"/training"}>
+              {copy.openTimer}
+            </a>
+          )}
+        </Gate>
+      );
   else if (state.kind === "locked")
     body = (
       <Gate

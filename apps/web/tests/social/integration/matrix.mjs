@@ -3992,18 +3992,14 @@ await scenario("cover-unavailable", async (seen) => {
   const a = await seed.actor("oa", nextSource());
   const text = "Covered draft " + randomUUID().slice(0, 4);
   const context = await enrolledDraft(a, text);
-  for (const [path, notice] of [
-    ["/drafts", null],
-    ["/training", "Could not verify access"],
-  ]) {
+  for (const path of ["/drafts", "/training"]) {
     const page = await context.newPage();
     await page.addInitScript(() => {
       delete HTMLCanvasElement.prototype.transferControlToOffscreen;
     });
     const insertions = await watchText(page, text);
     await page.goto(app + path);
-    if (notice) await page.getByText(notice).waitFor();
-    else await page.waitForTimeout(4000);
+    await page.getByText("Update your browser to continue").waitFor();
     seen[path] = {
       insertions: await insertions(),
       claims: await openViews(page),

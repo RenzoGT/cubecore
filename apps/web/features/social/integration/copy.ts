@@ -21,6 +21,12 @@ const en = {
     "This page opens after we confirm your account online. Your drafts are kept on this device, and the Timer keeps working offline.",
   failedTabsDetail:
     "Another CubeCore tab has not confirmed that it closed the previous account. Close or reload your other CubeCore tabs. This page opens by itself after that.",
+  unsupportedTitle: "Update your browser to continue",
+  unsupportedDetail:
+    "This browser version cannot hide your private content when you change tabs, so CubeCore does not open it here. Use Chrome or Edge 114, Firefox 125, Safari 17 or a later version. On iPhone and iPad, update the system to version 17 or later.",
+  unsupportedWorkTitle: "Your saved work stays in this browser",
+  unsupportedWorkDetail:
+    "Any drafts and solves that have not synced are still here. Another browser or device does not have them, so update this browser if you can and do not clear its data.",
   retry: "Try again",
   signIn: "Sign in",
   heldTitle: "Drafts are hidden for now",
@@ -65,6 +71,12 @@ const ptBR: typeof en = {
     "Esta página abre depois que confirmarmos sua conta online. Seus rascunhos ficam neste dispositivo e o Timer continua funcionando sem conexão.",
   failedTabsDetail:
     "Outra aba do CubeCore não confirmou que fechou a conta anterior. Feche ou recarregue as outras abas do CubeCore. Depois disso, esta página abre sozinha.",
+  unsupportedTitle: "Atualize o navegador para continuar",
+  unsupportedDetail:
+    "Esta versão do navegador não consegue ocultar seu conteúdo privado quando você troca de aba, então o CubeCore não o abre aqui. Use Chrome ou Edge 114, Firefox 125, Safari 17 ou uma versão mais recente. No iPhone e no iPad, atualize o sistema para a versão 17 ou mais recente.",
+  unsupportedWorkTitle: "O que você salvou continua neste navegador",
+  unsupportedWorkDetail:
+    "Rascunhos e solves ainda não sincronizados, se houver, continuam aqui. Outro navegador ou dispositivo não tem esses dados. Se puder, atualize este navegador e não limpe os dados dele.",
   retry: "Tentar novamente",
   signIn: "Entrar",
   heldTitle: "Rascunhos ocultos por enquanto",

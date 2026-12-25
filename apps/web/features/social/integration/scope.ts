@@ -18,6 +18,7 @@ import {
   trainingSession,
   viewerFor,
 } from "../../training/training-session.ts";
+import { coverSupported } from "../../web2/cover-support.ts";
 import { openView } from "../../web2/open-views.ts";
 import type { OpenView } from "../../web2/open-views.ts";
 import { createReceiptLog, socialAdapters } from "./adapters.ts";
@@ -54,8 +55,9 @@ export type ScopeState =
   /**
    * `offline`: no answer about the account. Training stays available.
    * `tabs`: another CubeCore tab did not confirm that it closed.
+   * `unsupported`: this browser cannot cover private content (cover.ts).
    */
-  | { kind: "failed"; reason: "offline" | "tabs" | "unknown" }
+  | { kind: "failed"; reason: "offline" | "tabs" | "unsupported" | "unknown" }
   | { kind: "ready"; scope: SocialScope };
 
 const refreshMs = 60_000;
@@ -205,7 +207,11 @@ export function useSocialScope(): {
             return;
           }
           if (access.mode !== "ONLINE") {
-            close({ kind: "failed", reason: "offline" });
+            // A connection would not help there, and the Timer is closed too.
+            close({
+              kind: "failed",
+              reason: coverSupported() ? "offline" : "unsupported",
+            });
             return;
           }
           // Under the session lock, renewing at most once like DATA does, and
@@ -275,7 +281,13 @@ export function useSocialScope(): {
             const tabs = code === "VIEWS_OPEN";
             close({
               kind: "failed",
-              reason: tabs ? "tabs" : navigator.onLine ? "unknown" : "offline",
+              reason: tabs
+                ? "tabs"
+                : code === "COVER_UNSUPPORTED"
+                  ? "unsupported"
+                  : navigator.onLine
+                    ? "unknown"
+                    : "offline",
             });
             if (tabs) setTimeout(run, tabsRetryMs);
           }

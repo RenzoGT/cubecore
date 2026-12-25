@@ -11,6 +11,7 @@
 // page that stopped answering, which cannot tell anyone that it was hidden.
 //
 // The canvas is a popover, to be above dialogs too. It takes no input.
+import { coverSupported } from "./cover-support.ts";
 
 /** A page that does not answer for this long is covered, also when visible. */
 const answerLimitMs = 500;
@@ -111,10 +112,12 @@ const colour = () => getComputedStyle(document.body).backgroundColor;
 
 /**
  * Resolves when the cover can be used. Private content must wait for it, so it
- * rejects in a browser that cannot provide one.
+ * rejects when there is none: COVER_UNSUPPORTED when this browser cannot provide
+ * one, COVER_UNAVAILABLE when it failed this time.
  */
 export async function prepareCover() {
   if (typeof document === "undefined") return;
+  if (!coverSupported()) throw new Error("COVER_UNSUPPORTED");
   if (current && !current.canvas.isConnected) {
     current.worker.terminate();
     current = ready = undefined;

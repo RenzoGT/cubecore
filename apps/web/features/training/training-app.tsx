@@ -49,6 +49,7 @@ import {
   LocalDrafts,
   useLocalView,
 } from "../social/integration/local-drafts.tsx";
+import { UnsupportedBrowser } from "../social/integration/unsupported-browser.tsx";
 import "./training.css";
 
 type Ready = {
@@ -64,7 +65,15 @@ type Ready = {
   ) => Promise<AccountRecords>;
 };
 type State =
-  | { kind: "loading" | "closing" | "locked" | "failed" | "tabs" }
+  | {
+      kind:
+        | "loading"
+        | "closing"
+        | "locked"
+        | "failed"
+        | "tabs"
+        | "unsupported";
+    }
   | { kind: "ready"; data: Ready };
 
 export function TrainingApp({
@@ -159,7 +168,7 @@ export function TrainingApp({
     let connection = 0;
     // The records leave the document before this tab gives up its claim.
     const close = (
-      kind: "loading" | "locked" | "failed" | "tabs",
+      kind: "loading" | "locked" | "failed" | "tabs" | "unsupported",
       ended = kind === "locked",
     ) => {
       watching();
@@ -265,8 +274,15 @@ export function TrainingApp({
           });
         } catch (error) {
           if (!isCurrent() || leaving.current) return;
-          const tabs = error instanceof Error && error.message === "VIEWS_OPEN";
-          close(tabs ? "tabs" : "failed");
+          const code = error instanceof Error ? error.message : "";
+          const tabs = code === "VIEWS_OPEN";
+          close(
+            tabs
+              ? "tabs"
+              : code === "COVER_UNSUPPORTED"
+                ? "unsupported"
+                : "failed",
+          );
           // Another tab usually closes soon after it was asked.
           if (tabs) setTimeout(() => !signal.aborted && void run(), 4000);
         }
@@ -522,6 +538,10 @@ export function TrainingApp({
             },
           }}
         />
+      ) : state.kind === "unsupported" ? (
+        <main className="entry-main">
+          <UnsupportedBrowser locale={locale} />
+        </main>
       ) : (
         <main className="entry-main">
           <p role="status">

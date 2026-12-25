@@ -2,6 +2,14 @@
 
 The owner directs one interactive Codex coordinator. Independent workers run in Herdr Core. The coordinator assigns scope, preserves work, reconciles evidence and handles GitHub. Product code belongs to executors. Respond to Renzo in Brazilian Portuguese. Commit repository material in English.
 
+## Paused handoff · 25 December 2026
+
+Renzo requested a pause after the active tasks. Do not launch another worker or wave until he resumes. The two brand PRs #119 and #120 are ready with successful CI and independent reviews. No merge or deployment occurred. The last verified main was `f8316be`.
+
+Social integration remains held. R9 on #103 is `469dde8d73858bb8bc2dfc8362f43665b592f8a5`. It covers private views before a tab stops. Under T3c, unsupported browsers cannot display private content including Timer. The author reports remaining timing and suspension limits. The independent session t3v stopped before publishing a verdict. Its local test processes were stopped under critical disk pressure. Preserve the partial evidence and stopped test database in the review worktree. The review has no published branch. Do not infer acceptance from the author's results or CI.
+
+The coordinator verified shutdown of the isolated servers and PostgreSQL, removed obsolete intermediate builds, the ignored author build and disposable review build outputs, caches and copied dependencies. Check local free space before resuming. Keep the primary checkout, partial work, evidence and unmerged worktrees intact.
+
 ## First launch
 
 Use Node 24, Git and Herdr Core. Run from this control checkout. In a Windows Command Prompt, use `cc setup` for first use and `cc` thereafter. In PowerShell use `.\cc.cmd setup` and `.\cc.cmd`. In another shell run `node tools/herdr/cc.mjs setup` or `node tools/herdr/cc.mjs start`. Setup checks both CLI logins, offers the providers' interactive login steps and starts or focuses the manager. The owner must complete browser sign-in and handle personal trust decisions. No credentials belong in this repository.
@@ -141,6 +149,7 @@ Both brand PRs passed CI and were marked ready. Their combined tree on `f8316be`
 | --- | --- | --- | --- |
 | 11 R7 | #103 `bc7330f` | Codex t37 #117 `6c8b779` | Hold head and the identical main combination. Both runs passed 38/38. Two P1 issues remain outside those schedules. The author stopped services and removed 31 temporary Chrome profiles. |
 | 11 R8 | #103 `e14d74a` | Codex t39 #118 `d0b2656` | Hold head and the identical main combination. Mixed-version adoption and second-read renewal checks passed. The 51/51 matrix and 512 UI checks allowed a retained private frame during logout. A separate capture showed Timer history even after server acknowledgement. Only evidence and stopped database data remain in the local review scratch folder. |
+| 11 R9 | Claude t1t #103 `469dde8` | Codex t3v interrupted, no report | Hold. Author reported 65/65 and 512 UI checks. CI passed. No independent acceptance. Keep #62, #94 and #103 in draft. |
 | 15 | #109 `61b224d` | Claude t2z #114 `f0e75f6` | Changes requested for location after focus and hand selection across revisions. |
 | 15 R1 | #109 `e157327` | Claude t35 #116 `3d7c5bf` | Accepted for A on head and the identical combination with `f8316be`. All five earlier findings closed. 16 independent probes, 9 connected cases twice, 38 player and 25 unit checks. Three P3 items remain for loading feedback, paths copy and focus recovery. B, C and G2 remain open. The reviewer retired temporary copies and the coordinator removed the 63,958,028-byte ignored Next.js output after shutdown. |
 | 16 | #105 `37ca92d` | Codex t2n #107 `bc45071` | Changes requested for revocation, mailbox revisions and acceptance replay. |

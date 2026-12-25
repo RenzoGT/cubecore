@@ -6,16 +6,24 @@ The owner directs one interactive Codex coordinator. Independent workers run in 
 
 Renzo resumed coordination and authorized the social retest, integration of the brand, learning paths, messaging groundwork and import contract. Start from the queue base `4f7badc5f7899cabd579d061497d0e0866c7539a` and the original planning packet. The pause below is historical. No deployment, paid infrastructure or live messaging.
 
-The coordinator merged #119 at `434f396` and #120 at `4f7badc` through GitHub with pinned heads. Both push workflows passed. The resulting tree is the independently reviewed `690908af687e17aeef417ea280840e8905fec1b3`. The #120 worktree is absent from the registry and disk. The first #119 removal unregistered its worktree but left files on Windows. Preserve unrelated work and resolve the residual separately.
+The coordinator merged #119 at `434f396` and #120 at `4f7badc` through GitHub with pinned heads. Both push workflows passed. The resulting tree is the independently reviewed `690908af687e17aeef417ea280840e8905fec1b3`. Both worktrees are absent from the registry and disk. For #119, Windows left dependency junctions after the initial removal. The coordinator restored registration at the clean reviewed head, unlinked only the verified internal junctions and completed removal through Git. Both author terminals exited cleanly.
 
 | Job | Terminal | Scope and dependencies |
 | --- | --- | --- |
-| 11-r9-app | Codex t3x | Independent UI acceptance of Claude #103 `469dde8` and its combination with main. Retain the interrupted t3v evidence. Keep #62, #94 and #103 in draft. |
+| 11-r9-app | Codex t3x | #127 `48be33c` holds Claude #103 `469dde8` and its combination with main. Both passed 14 integration and 59 Timer cases. Chrome reported two visible tabs, so no qualifying first frame was observed. Retain the interrupted t3v evidence. Keep #62, #94 and #103 in draft. |
+| 11 R10 | Claude t1t | Address #127 compatibility feedback. Keep drafts hidden until account confirmation. Keep the refusal when the cover is unavailable. Require independent first-presentation and unsupported-browser evidence. |
 | 18 | Codex t3z | WEB5-LEARN-B on `feat/learn-paths-web`. Prepared `126c860` from the new main, #99 `01f95d2` and #109 `60f25a2`. Do not integrate the same prerequisites twice. C still depends on social integration. |
 | 19 | Claude t41 | Internal contact and request work on `feat/dm-contacts` using #105 `34c4b01` as proposal only. No live route. Deny by default while policy decisions are pending. |
-| 20 | Codex t43 | Import contract and executable fixtures on `docs/training-v2-import`, based on #106 `aa9e8b7`. No persistent app writes before review. |
+| 20 | Codex t43 and Claude t45 | Import proposal #126 `7c155a4` follows preview #106 `aa9e8b7`. 19 Node cases passed. #128 `406647e` requested corrections for final refusals, duplicate untimed DNFs and late edits. Author assigned R1. No persistent writes. |
 
 Require a fresh opposite-provider review of each new implementation. Recheck space before heavy runs and stop only the owning test services. Keep the primary checkout intact.
+
+### MVP dependencies
+
+The [roadmap at the planning revision](https://github.com/RenzoGT/cubecore/blob/83e6eaad66f269641bbd23cb2a8d4c6171b1b79b/docs/harness/roadmap.md) defines the full backlog. Main includes offline training, the social modules, the lesson catalog backend and the 3×3 identity. Reviewed branches and proposals have separate integration gates.
+
+1. Resolve social acceptance before WEB5-C. Integrate the reviewed learning prerequisites once. G2 still needs the connected post → Sune → practice → return journey and a dated WCA result on desktop and phone. The WCA fixture work in #90 provides no live provider evidence.
+2. Before a private beta, track B1 recovery, deletion and consent, B2 statistics and durable import/export, B3 social discovery and moderation, B4 private messages and reporting, B5 editorial content and trainer, B6 live WCA, B7 goals and B8 mobile and operational readiness. Confirm younger-member contact policy before enabling messaging. Keep real provider use, infrastructure spending and deployment separate.
 
 ### Prior pause · 25 December 2026
 

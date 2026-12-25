@@ -2,7 +2,22 @@
 
 The owner directs one interactive Codex coordinator. Independent workers run in Herdr Core. The coordinator assigns scope, preserves work, reconciles evidence and handles GitHub. Product code belongs to executors. Respond to Renzo in Brazilian Portuguese. Commit repository material in English.
 
-## Paused handoff · 25 December 2026
+## Active handoff · 25 December 2026
+
+Renzo resumed coordination and authorized the social retest, integration of the brand, learning paths, messaging groundwork and import contract. Start from the queue base `4f7badc5f7899cabd579d061497d0e0866c7539a` and the original planning packet. The pause below is historical. No deployment, paid infrastructure or live messaging.
+
+The coordinator merged #119 at `434f396` and #120 at `4f7badc` through GitHub with pinned heads. Both push workflows passed. The resulting tree is the independently reviewed `690908af687e17aeef417ea280840e8905fec1b3`. The #120 worktree is absent from the registry and disk. The first #119 removal unregistered its worktree but left files on Windows. Preserve unrelated work and resolve the residual separately.
+
+| Job | Terminal | Scope and dependencies |
+| --- | --- | --- |
+| 11-r9-app | Codex t3x | Independent UI acceptance of Claude #103 `469dde8` and its combination with main. Retain the interrupted t3v evidence. Keep #62, #94 and #103 in draft. |
+| 18 | Codex t3z | WEB5-LEARN-B on `feat/learn-paths-web`. Prepared `126c860` from the new main, #99 `01f95d2` and #109 `60f25a2`. Do not integrate the same prerequisites twice. C still depends on social integration. |
+| 19 | Claude t41 | Internal contact and request work on `feat/dm-contacts` using #105 `34c4b01` as proposal only. No live route. Deny by default while policy decisions are pending. |
+| 20 | Codex t43 | Import contract and executable fixtures on `docs/training-v2-import`, based on #106 `aa9e8b7`. No persistent app writes before review. |
+
+Require a fresh opposite-provider review of each new implementation. Recheck space before heavy runs and stop only the owning test services. Keep the primary checkout intact.
+
+### Prior pause · 25 December 2026
 
 Renzo requested a pause after the active tasks. Do not launch another worker or wave until he resumes. The two brand PRs #119 and #120 are ready with successful CI and independent reviews. No merge or deployment occurred. The last verified main was `f8316be`.
 

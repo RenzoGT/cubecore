@@ -1,7 +1,44 @@
 {
-  "base": "f8316be6cbeb3c932c2150735a961a1407b70810",
+  "base": "4f7badc5f7899cabd579d061497d0e0866c7539a",
   "planning": "83e6eaad66f269641bbd23cb2a8d4c6171b1b79b",
   "jobs": [
+    {
+      "id": "11-r9-app",
+      "name": "WEB4-INT-R9-ACCEPTANCE",
+      "branch": "docs/herdr-11-r9-app",
+      "scope": "docs/harness/reviews/herdr-11-r9-app.md",
+      "review": {
+        "author": "claude",
+        "ref": "fix/social-integration-r6",
+        "pr": 103,
+        "sha": "469dde8d73858bb8bc2dfc8362f43665b592f8a5"
+      },
+      "goal": "Independent product acceptance review of Claude R9 #103 at 469dde8 on the new 3x3 main. The earlier t3v session stopped without a verdict. Keep its partial work untouched. Read git show d0b2656:docs/harness/reviews/herdr-11-retest-r8.md and the R9 section of apps/web/review/WEB4-INT/README.md. Check functional UI behavior against Renzo's decision to hide private drafts until fresh account confirmation, returning to a tab, logout feedback, unsupported browser refusal, pending saves, normal Timer use, performance and the new brand. Verify the exact published tree and its combination with current main. Use existing supported app tests with synthetic data and ordinary browser interaction only. Review the recorded author matrix evidence and state which scenarios were independently observed. No offensive testing, manipulating sessions, process suspension, debugging another process, security probing, or bypassing tool controls. Respect any restriction. If required evidence cannot be validated, report the precise remaining gap without waiving it. Separate acceptance of specific scenarios from #62, G2, merge and release. Report only. Use installed Chrome and ../web4-c-review-tools, ../be4-tools/go, mod, cache, postgres17/bin where needed, ports 45110 to 45119 and 55511 only. One small disposable snapshot at a time. Stop services and database and keep data and evidence. No delegation. Maintain at least 3 GB free on C. Clean only your own verified disposable outputs at handoff. Keep evidence. No PR or merge."
+    },
+    {
+      "id": "18",
+      "name": "WEB5-LEARN-B",
+      "executor": "codex",
+      "branch": "feat/learn-paths-web",
+      "scope": "apps/web learning path and progress screens, generated client artifacts, tests and WEB5-LEARN-B evidence only, on coordinator-prepared combination of #99 and #109.",
+      "goal": "Implementation only: wait up to 120 seconds for coordinator setup after launch. Require 01f95d2 (#99) and 60f25a2 (#109) as ancestors and the new main before editing. Do not merge yourself. Reviewers only check those preconditions. Implement WEB5-LEARN-B from the accepted split in docs/harness/proposals/learn-v1/README.md against the actual Go operations. Use the approved Studio and Atlas screens, both themes, PT-BR and EN. Include path listing, detail, sequence, resume and explicit progress writes, integrate with the accepted case player. Respect currentRevision, offline refusal and retry, account changes, withdrawn steps, no accidental completion or duplicated progress. Preserve existing algorithm tab and 3x3 brand, keyboard focus and accessibility. No Timer handoff, no C or post integration, no backend or global shell edits. Test fixtures, generation twice, unit, types and lint plus focused connected installed Chrome on isolated loopback with local Go and PostgreSQL where practical. Reuse ../web4-c-review-tools, ../be4-tools/go, mod, cache, postgres17/bin and offline dependency store. Ports 45180 to 45189 and 55518 only. Avoid large installs and duplicate worktrees. Record exact tests, limits and rollback. Stop own services and DB, preserve data. Publish only the assigned branch. No delegation. Maintain at least 3 GB free on C. Clean only your own verified disposable outputs at handoff. Keep evidence. No PR or merge."
+    },
+    {
+      "id": "19",
+      "name": "BE-DM-CONTACT",
+      "executor": "claude",
+      "branch": "feat/dm-contacts",
+      "scope": "services/api internal Go and PostgreSQL contact/request slice, isolated migrations and tests and related evidence only.",
+      "goal": "Implement Backend 1 of the reviewed proposal only. Read git show 34c4b01:docs/harness/proposals/dm-v1/README.md and adjacent proposal examples at that SHA, plus git show 1b03981:docs/harness/reviews/herdr-16-retest-r4.md. Use the proposal as a design reference, not product approval. Provide internal contact and request state transitions, preferences, pauses, eligibility port denied by default, transactional block step and accessChanged, per-view revisions, idempotency and limits. Deny everyone without policy, only explicit synthetic test fixtures may allow. Do not enable messaging, invent age/consent/retention rules, expose endpoints, change production grants beyond minimum private storage, add notifications or edit web. No deployment. Respect existing Go DB patterns. Avoid migration collision with #99 at 01f95d2. Confirm reversibility and check PostgreSQL races and R4 asymmetric revisions. Use isolated disposable local PostgreSQL port 55519 only, existing ../be4-tools/postgres17/bin and ../be4-tools/go, mod, cache. Run scoped Go tests, race, vet, migrations, specs and harness. Record evidence and remaining decisions. Stop own processes and DB, keep data. Publish only own branch, no delegation. Maintain at least 3 GB free on C. Clean only your own verified disposable outputs at handoff. Keep evidence. No PR or merge."
+    },
+    {
+      "id": "20",
+      "name": "TRAINING-V2-IMPORT",
+      "executor": "codex",
+      "branch": "docs/training-v2-import",
+      "scope": "docs/harness/proposals/training-v2-import/ only, including a runnable contract model, fixtures and tests.",
+      "goal": "Advance TIMER-08 to the required training-v2 proposal before persistent writes. Read docs/architecture/timer.md, specs/timer/README.md, current training-v1, git show 4c200e8:docs/harness/reviews/herdr-17-retest-r2.md and inspect accepted preview #106 at aa9e8b7 by Git only. Propose the smallest additive versioned contract and executable synthetic model for owner-scoped local staging, cancel, confirmed import, replay after interruption, duplicate time rows, changed exports, provenance, unknown dates, explicit event and timezone mapping, rollback and undo, quota and retry. Include batch boundaries, lost acknowledgments, account switch, deliberate cross-file review, late edits, offline reopen and compatibility with v1 and future drills. Test the timezone ambiguity noted by review. Include positive and negative fixtures for csTimer and mapped CSV. Do not persist user data or alter the active app, database, existing contract or product policy. No providers, packages or large copies. Run Node contract tests, specs, harness and diff checks. Report adoption gates and open decisions. Publish only this proposal. No delegation. Maintain at least 3 GB free on C. Clean only your own verified disposable outputs at handoff. Keep evidence. No PR or merge."
+    },
     {
       "id": "brand-3x3",
       "name": "WEB-BRAND-3X3",

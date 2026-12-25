@@ -127,6 +127,14 @@ Renzo requires a 3×3 CubeCore mark at every size, with nine stickers on each vi
 
 Two Codex jobs share this decision. `brand-3x3` (t3c) owns active sources, design generators and regression checks. `brand-design` (t3f) owns current editable design boards and their exports. Verify each pushed revision separately with Claude, then check the combined result.
 
+| Delivery | Independent evidence | Disposition |
+| --- | --- | --- |
+| #119 `f4993f7` and `f60256b` | Claude t3k #123 `f2c65f1`, t3q #124 `86af4bf` | Accepted code and CI guard. The coordinator reran all four brand tests. Existing offline installations need an online update. A WEB1 playback failure also occurred on the base. The guard covers the canonical assets and known SVG patterns. Keep visual review for other formats. |
+| #120 `faf34fd` and `07949e2` | Claude t3n #122 `e07fe9a`, t3s #125 `46c580e` | Six current editable documents and 278 previews. Re-exporting 61 Atlas and two Social previews resolved both P1 findings. Eight unused Studio textures were removed. Minor geometry fitting and pre-existing reaction clipping are documented. |
+| #109 `60f25a2` | Claude t3h #121 `4d648b5` | Learning test server accepted without the retired asset. Check the temporary resolver again after #119 lands. Two leftover disposable copies were removed after the build executable was released. |
+
+Both brand PRs passed CI and were marked ready. Their combined tree on `f8316be` is `690908af687e17aeef417ea280840e8905fec1b3`. Keep the two changes together in the integration plan. Use the latest #109 for the learning server. Keep the stopped standalone demo outside this integration because its source references the retired asset. No merge or release is recorded here.
+
 #### Wave 5 evidence
 
 | Task | Candidate | Review | Outcome |

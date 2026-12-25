@@ -6,7 +6,7 @@ The two-week demo is an estimate. Schedule by evidence and dependencies. Keep th
 
 ## First demonstration
 
-The next parallel tasks are [BE3](backend.md#be3--durable-training-sync) and [WEB3-INT](web.md#web3-int--connect-identity-and-training). Check [UI-01–04](../design/studio/frontend.md#product-ui-rules) during web review. G1 still requires integrated account isolation and durable sync before social publishing.
+Follow the [clickable release plan](clickable.md) for current dependencies and parallel assignments. The original target windows below are historical planning estimates.
 
 | Target window | Coordinated work | What Renzo can verify |
 | --- | --- | --- |
@@ -34,12 +34,12 @@ The coordinator breaks each item into scoped packets and acceptance cases before
 
 ## Decision register
 
-| Decision | Evidence to collect | Until resolved |
+| Decision | Evidence to collect | Current direction |
 | --- | --- | --- |
 | Credentials and offline grant | [Identity trial](../adr/0004-identity.md), delivery limits, expiry, reset and revocation | Use test adapters. Keep provider and grant lifetime provisional |
 | Hosting and encoding | [Nine cost scenarios](../infrastructure/costs.md), peak RAM, disk, database growth, WCA staging, clip throughput and restore time | Local services only. Review monthly total with Renzo before provisioning. Prefer Terraform after selection |
 | WCA access | [Official sources and attribution](../architecture/wca.md), registration, callbacks and import coverage | Label fixtures. Keep CubeCore sign-in independent |
 | External beta | Privacy, abuse handling, retention, consent, quotas and support owner | No outreach or publication from the work packets |
-| Native mobile | Measure PWA usage, storage reliability, touch timing, background sync and secure session needs | Evaluate framework during month one. Reuse GraphQL and scoring fixtures. Prioritize native work after web beta |
+| Native mobile | Measure PWA usage, storage reliability, touch timing, background sync and secure session needs | [React Native selected](../adr/0007-mobile.md). Map reuse now. Prioritize Android and iOS delivery after web beta |
 
 Revisit paid coaching and advanced analysis, expanded equipment collection and competitive experiences after the core loop is validated. Keep billing, group messaging and broader rollout out of the initial demo.

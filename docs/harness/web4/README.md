@@ -1,18 +1,20 @@
 # WEB4 · From an offline solve to a social post
 
+**[Feed refresh decision](../prompts/web4-a-r1.md).** Pull down from the top to reveal the interactive cube. No permanent reload button. Keep keyboard activation on focus. Only WEB4-A may merge e8b632c to use shared Motion now. INT preserves this single gesture owner.
+
 [Board](../README.md) · [Boundaries](../contracts.md) · [Integration contract](interfaces.md) · [Review procedure](../review.md) · [Accepted BE4](../reviews/be4.md#retest-at-51a9109)
 
 ## Release plan
 
-Four independent starts. Use the exact code base [488cbe3](https://github.com/RenzoGT/cubecore/commit/488cbe3bce7ba502245e564cc97547424740cbe2) for DATA, A, B and C. Read this planning revision separately. It includes no app changes. Use one isolated checkout per lane and never switch the root workspace. [WEB-MOTION passed R2](../reviews/web-motion-retest-2.md) and merged in a31eb22. Keep the module bases unchanged. Mobile experiments remain on hold.
+Four independent starts. Use the exact code base [488cbe3](https://github.com/RenzoGT/cubecore/commit/488cbe3bce7ba502245e564cc97547424740cbe2) for DATA, A, B and C. Read this planning revision separately. It includes no app changes. Use one isolated checkout per lane and never switch the root workspace. [WEB-MOTION passed R2](../reviews/web-motion-retest-2.md) and merged in a31eb22. Keep the module bases unchanged. The [React Native decision](../../adr/0007-mobile.md) retires the framework comparison.
 
 | Task | Branch | Feature folder | Work | State |
 | --- | --- | --- | --- | --- |
-| [WEB4-DATA](../prompts/web4-data.md) | `feat/social-client` | `data/` | GraphQL client, session and media transport | Ready |
-| [WEB4-A](../prompts/web4-a.md) | `feat/social-feed` | `feed/` | Feed, post detail and playback | Ready |
-| [WEB4-B](../prompts/web4-b.md) | `feat/social-composer` | `composer/` | Private drafts, video upload and publication | Ready |
-| [WEB4-C](../prompts/web4-c.md) | `feat/social-community` | `community/` | Profiles, follows and interactions | Ready |
-| [WEB4-INT](../prompts/web4-int.md) | `feat/social-integration` | `integration/` | Authenticated app integration and end-to-end proof | Waiting |
+| [WEB4-DATA](../prompts/web4-data.md) | `feat/social-client` | `data/` | GraphQL client, session and media transport | [Accepted · b65fa17](https://github.com/RenzoGT/cubecore/pull/36) |
+| [WEB4-A](../prompts/web4-a.md) | `feat/social-feed` | `feed/` | Feed, post detail and playback | [Accepted · 13ae4f7](https://github.com/RenzoGT/cubecore/pull/39) |
+| [WEB4-B](../prompts/web4-b.md) | `feat/social-composer` | `composer/` | Private drafts, video upload and publication | [Accepted · 330201e](https://github.com/RenzoGT/cubecore/pull/43) |
+| [WEB4-C](../prompts/web4-c.md) | `feat/social-community` | `community/` | Profiles, follows and interactions | [R3 accepted and merged](https://github.com/RenzoGT/cubecore/pull/46) |
+| [WEB4-INT](../prompts/web4-int.md) | `feat/social-integration` | `integration/` | Authenticated app integration and end-to-end proof | [In review #62](https://github.com/RenzoGT/cubecore/pull/62) |
 
 - With four slots start DATA, A, B and C immediately. With two, start DATA and B first to exercise the highest-risk path, then A and C. With one, follow DATA → B → A → C. No role waits for a sibling to start.
 - DATA owns the real client. The UI lanes ship actual feature components with injected dependencies and standalone browser tests against typed fixtures. No fixture identity, bypass, fake publication or experimental route in the normal application. The existing Timer, app shell and login stay untouched until INT.

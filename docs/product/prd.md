@@ -6,6 +6,14 @@ CubeCore is a social hub for cubers. A member can discover a solution in the fee
 
 This document supersedes conflicting scope and stack choices in the December 17 handoff. It describes intended behavior. The [delivery plan](../engineering/beta.md) distinguishes the proposed first build from the full MVP and records what exists in the repository.
 
+## Founder update · Login and mobile acceptance
+
+Follow the [login and phone decisions](../harness/parallel.md#product-decisions) for the System default with Light fallback, settings-only theme, compact flag switch, decorative motion and first-class Google and Apple sign-in. Defer PWA installation and founder phone testing to roughly 80–90% MVP readiness. Design mobile first now. These decisions supersede earlier conflicting preferences.
+
+## Founder update · Atlas review
+
+Follow the [Atlas decisions](../harness/atlas-r1.md) for private onboarding, community creation, message requests, deletion and upload targets. These describe intended behavior. Existing contracts remain in effect until revised and tested.
+
 ## Audience and priorities · Q1–6
 
 Launch internationally in English and Brazilian Portuguese, starting with a Brazilian beta. Welcome beginners, competitors, collectors and creators. Anyone with a CubeCore account can take part. WCA membership is optional. Start with the official WCA events as the structured event catalog. Teach 3×3 first.
@@ -38,7 +46,7 @@ From the timer, prefill the event and result, offer video attachment, a caption,
 ### Discovery and interaction
 
 - **Following** shows eligible posts from followed accounts in reverse chronological order. **For You** starts with transparent rules based on interests, events, recency and popularity. A new member can discover content immediately. Avoid duplicates across pages.
-- Explore supports user and hashtag search, recent and popular content, and time filters. Include CubeCore-run and unofficial communities. Examples include Beginners, CFOP, Roux, Blindfolded, Square-1, Hardware, Reconstruction and regional groups. Community ownership, creation rights and moderation are open. Unofficial groups do not imply WCA recognition.
+- Explore supports user and hashtag search, recent and popular content, and time filters. Include CubeCore-run and unofficial communities. Examples include Beginners, CFOP, Roux, Blindfolded, Square-1, Hardware, Reconstruction and regional groups. Any eligible signed-in member can create a community without prior staff approval. Defer community administration, roles, moderator appointments and management dashboards until after MVP. Keep member reporting, blocking and a platform safety review path. Unofficial groups do not imply WCA recognition.
 - MVP interactions include follows, requests for private accounts, comments with one visible reply level, multiple reaction choices, saved posts, links, mentions, **private messages** and in-app notifications. Start with heart, fire, applause, mind-blown and laughter. Proposed rule is one reversible reaction per person per post.
 - Notify members about follows and requests, replies, comments, reactions, mentions and achievements. Protect private content in previews. Push, email digests, reposts, stories and livestreams can follow.
 - **Proposed first messaging release** · One-to-one text with message requests or mutual follows, participant-only access, block and report, rate limits and an abuse review path. Decide who may contact younger members before opening messaging. Defer group chat and attachments.
@@ -103,7 +111,7 @@ The Learn player should show a physical-looking 3×3 with rounded pieces and fac
 | Mobile web and PWA | Home · Explore · Timer · Learn · Profile. Provide direct access to inbox and notifications |
 | Desktop | Home · Explore · Timer · Performance · Learn · Competitions · Rankings · Notifications · Profile · Create, plus inbox |
 
-The first month targets web and installable PWA. Prepare native mobile work early and prioritize it immediately after that beta. The native framework remains open.
+Start with web. Schedule the installable PWA by MVP readiness. Prepare native mobile work early and prioritize it immediately after that beta. Use [React Native](../adr/0007-mobile.md) for Android and iOS. Retire the three-framework comparison.
 
 **Access rule** · Require login for the product. For now, treat public profiles as visible to signed-in members. A shared link should resume at its destination after login and recheck authorization. Public indexing of member content from the older plan needs a separate decision. Keep private posts, statistics, messages and media out of public caches and metadata.
 

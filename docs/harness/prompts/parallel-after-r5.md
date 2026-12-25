@@ -1,0 +1,29 @@
+# Parallel delivery after WEB4-INT R5
+
+[Board](../README.md) · [Review procedure](../review.md) · [React Native](../../adr/0007-mobile.md)
+
+Start from main `f0aca83259307758ca22a7bf52a93de529a10227` in separate worktrees. Keep the planning branch out of product branches. Each assignment has one writer. Documentation paths below are relative to docs/harness. BE5-LEARN-A owns only services/api at the repository root. Run the first four first when capacity is limited. All nine may run in parallel.
+
+| Assignment | Inputs | Output branch and scope | Acceptance |
+| --- | --- | --- | --- |
+| 01 · INT-R5-REVIEW | [#62](https://github.com/RenzoGT/cubecore/pull/62) at `9601171`, [#71](https://github.com/RenzoGT/cubecore/pull/71) at `507cfa1` | `docs/web4-int-r5-review` · `reviews/web4-int-r5-review.md` | Review both deliveries together. Compare the BE2 transition table with R5 evidence. Give separate verdicts for the contract, #62 and G2. Account for the unmet case, the unheld switch, suspended tabs and the second-read refusal. |
+| 02 · BE5-LEARN-A | [#65](https://github.com/RenzoGT/cubecore/pull/65) at `78c1d63` | `feat/learn-catalog` · `services/api/` | Implement the first approved catalog slice in Go and PostgreSQL. Follow the implementation split, fixtures and UUID switch in learn-v1. Own the API and its generated bindings. Leave path writes and marks for B. |
+| 03 · LEARN-3D-REVIEW | [#55](https://github.com/RenzoGT/cubecore/pull/55) at `4ea4192` | `docs/sune-player-review` · `reviews/sune-player-review.md` | Review the standalone Sune player, case goals, left-hand setup, accessibility, motion and return behavior. Identify changes needed at the learn-v1 adapter before WEB5. |
+| 04 · WCA-IMPORT-REVIEW | [#60](https://github.com/RenzoGT/cubecore/pull/60) at `7e261ad` | `docs/wca-fixture-review` · `reviews/wca-fixture-review.md` | Review the isolated WCA importer and WCA-04, WCA-05 and WCA-07 fixture evidence. Separate parser behavior from live linking and durable storage. |
+| 05 · AUTH-FED-REVIEW | [#56](https://github.com/RenzoGT/cubecore/pull/56) at `12c302a`, [#71](https://github.com/RenzoGT/cubecore/pull/71) at `507cfa1` | `docs/federated-trial-review` · `reviews/federated-trial-review.md` | Review the provider trial and its compatibility with prior local retirement. Evaluate Google and Apple separately. No live rollout or provider configuration. |
+| 06 · DM-CONTRACT-REVIEW | [#72](https://github.com/RenzoGT/cubecore/pull/72) at `e2a3b95` | `docs/dm-contract-review` · `reviews/dm-contract-review.md` | Review dm-v1 as a proposal. Check contact requests, consent, eligibility, privacy and reporting with synthetic members and real disposable PostgreSQL where supported. |
+| 07 · TIMER-IMPORT-REVIEW | [#57](https://github.com/RenzoGT/cubecore/pull/57) at `e0c922e` | `docs/timer-import-review` · `reviews/timer-import-review.md` | Review import preview and its compatibility with training-v1. Preserve cancellation, session identity and separate legitimate solves. Identify contract prerequisites for persistent import. |
+| 08 · VIDEO-LAB-REVIEW | [#59](https://github.com/RenzoGT/cubecore/pull/59) at `43df81e` | `docs/video-capacity-review` · `reviews/video-capacity-review.md` | Review local processing, lease, retry and the budget model. Separate historical rates and sensitivity assumptions from measured usage. No provisioning or vendor selection. |
+| 09 · RN-PLAN | [ADR 0007](../../adr/0007-mobile.md) | `docs/react-native-plan` · `proposals/react-native/README.md` | Produce the Android and iOS reuse map, proposed platform seams and a first vertical slice plan under ADR 0007. No app scaffold, dependency changes or framework contest. |
+
+## Decisions and dependencies
+
+- #71 is a proposal written against R4. Apply it to R5 in review. Use prior local retirement as the candidate rule for supported changes of account. Keep the current network contract for this round. Do not assume the proposed boundary has been proved. No automatic waiver for an unmet observation and no new identifier or API migration during review.
+- R5 reports 22 passes and one unmet case in the original full matrix. The separate unheld switch brings the saved results to 23 passes and one unmet case. Rerun the entire final matrix on head and combined trees. A successful general CI run does not exercise this acceptance condition. Preserve both synthetic and supported product evidence.
+- #56 is a technical trial only. Require a compatible transition design before adopting any provider. Treat the younger-member contact policy and unapproved legal copy as open decisions.
+- #65 accepted the proposal and its examples. Implement BE5-LEARN-A against that exact boundary. Run migrations on disposable databases only. Generate only the operations implemented in A. Do not expose placeholder B operations. Keep post lesson identifiers consistent in one change. Verify generated files and the BE4 regressions. Evaluate #55 against main independently, without incorporating the new backend. Start WEB5-LEARN-A after both approvals. BE5-LEARN-B follows A.
+- Keep #58's existing positive retest. Reconcile the launcher with integrated social routes before accepting that combination. This round does not start the PWA, framework comparison or app build.
+
+## Handoff
+
+Use Node 24 and pnpm 9.11.0. Apply repository validation, isolated databases, synthetic providers and independent evidence. Check the pinned head against current main. If references move, report the delta and pin the exact revision tested. Keep environment failures and clean reruns separate. Each reviewer commits one English report on their own branch. Return findings ordered by impact, reproducible functional evidence, limitations, rollback and a precise owner follow-up. Leave PRs, board and merge decisions with the coordinator. No production data, live credentials, external publishing, billing, deploy or force push.

@@ -8,7 +8,7 @@ import {
   openTrainingDatabase,
   withGateWriteFence,
 } from "../training/database.ts";
-import { renewalUnder, trainingSession } from "../training/training-session.ts";
+import { trainingSession, whileGate } from "../training/training-session.ts";
 import { openView } from "../web2/open-views.ts";
 import type { OpenView } from "../web2/open-views.ts";
 import { failureKind, LearnReadError } from "./catalog-client.ts";
@@ -100,7 +100,9 @@ export function useLearnSession() {
       ]);
       checking = true;
       // A check on return keeps the claim, with the content hidden under it.
-      if (foreground) setState({ kind: "checking", generation, foreground });
+      // Hidden at once: the cover of this tab goes away after the local check.
+      if (foreground)
+        flushSync(() => setState({ kind: "checking", generation, foreground }));
       else close({ kind: "checking", generation }, retire);
       void (async () => {
         const db = await database;
@@ -142,8 +144,7 @@ export function useLearnSession() {
             member,
             signal,
             writeSignal: owner.signal,
-            // A write can outlast this check, so its renewal can too.
-            renewal: renewalUnder(db, access.generation, owner.signal),
+            whileOpen: (signal) => whileGate(db, access.generation, signal),
           };
           flushSync(() =>
             setState({

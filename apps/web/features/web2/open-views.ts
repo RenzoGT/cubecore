@@ -1,5 +1,6 @@
 import {
   cover,
+  hold,
   isCovered,
   prepareCover,
   uncover,
@@ -26,7 +27,9 @@ import { sessionReleased } from "./session.ts";
 // A tab that cannot run does none of this, and the person can still bring it to
 // the front. So content is covered (cover.ts) as soon as its tab goes to the
 // background or stops answering, and shown again only after the tab itself has
-// checked that the device gate still allows it.
+// checked that the device gate still allows it. After a return from the
+// background that is not enough: a view then also asks again who the account
+// is, and content stays covered, or is hidden by its page, until the answer.
 //
 // A document from a version without these locks holds none. So every document of
 // this version also holds a lock for itself, and before a session is issued or
@@ -80,7 +83,12 @@ const presentationMs = 100;
 const shown = new Set<() => Promise<unknown>>();
 /** A check that took longer may be about an earlier gate. */
 const checkLimitMs = 400;
-let timesHidden = 0;
+let visit = 0;
+/**
+ * Changes each time the tab goes to the background or returns. An answer about
+ * the account counts only for the visit in which it was asked.
+ */
+export const currentVisit = () => visit;
 let settling = false;
 const hidden = () =>
   typeof document !== "undefined" && document.visibilityState === "hidden";
@@ -106,7 +114,7 @@ async function settleCover() {
   try {
     while (isCovered() && !hidden()) {
       const started = performance.now();
-      const before = timesHidden;
+      const before = visit;
       const checks = [...shown];
       const allowed = await Promise.all(
         checks.map((check) =>
@@ -123,7 +131,7 @@ async function settleCover() {
         allowed.every(Boolean) &&
         checks.length === shown.size &&
         checks.every((check) => shown.has(check)) &&
-        before === timesHidden &&
+        before === visit &&
         !hidden() &&
         performance.now() - started < checkLimitMs
       )
@@ -139,8 +147,11 @@ if (typeof document !== "undefined") {
   document.addEventListener(
     "visibilitychange",
     () => {
-      if (!hidden()) return void settleCover();
-      timesHidden++;
+      visit++;
+      if (!hidden()) {
+        if (isCovered()) hold();
+        return void settleCover();
+      }
       if (shown.size > 0 || undrawn.size > 0) cover();
     },
     // Before any other listener, which may take long.
@@ -229,8 +240,9 @@ export async function viewsClosed(
 /**
  * Claim this tab for one member. Render afterwards, inside the gate's write
  * fence. Rejects while another member's content is still open, or when this
- * browser cannot cover the content. `allowed` rejects once the gate no longer
- * permits the content. It is asked each time the tab returns.
+ * browser cannot cover the content. `allowed` rejects while the content must
+ * stay covered: the gate no longer permits it, or the account was not confirmed
+ * in this visit. It is asked again until it agrees or the view is released.
  */
 export async function openView(
   member: string,

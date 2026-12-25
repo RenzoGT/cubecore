@@ -62,8 +62,13 @@ export const isCovered = () => covered;
 // A dialog or a full-screen element that opened later would be above.
 const raise = () => {
   if (!current?.canvas.isConnected) return;
-  current.canvas.hidePopover();
-  current.canvas.showPopover();
+  for (const above of [
+    current.canvas,
+    document.querySelector<HTMLElement>(".presentation-notice"),
+  ]) {
+    above?.hidePopover();
+    above?.showPopover();
+  }
 };
 
 function create() {
@@ -149,6 +154,51 @@ if (typeof document !== "undefined") {
   document.addEventListener("fullscreenchange", raise);
 }
 
+const checking = {
+  en: "Checking access…",
+  "pt-BR": "Verificando acesso…",
+};
+/** Say why the page is covered when the answer takes longer than this. */
+const noticeMs = 700;
+let held: (() => void) | undefined;
+
+/**
+ * The tab returned and waits for its account to be confirmed. What is under the
+ * cover cannot be used or read out meanwhile. `uncover` ends this.
+ */
+export function hold() {
+  if (held || !current) return;
+  const { canvas } = current;
+  const focus = document.activeElement;
+  const inert = Array.from(document.body.children).filter(
+    (node): node is HTMLElement =>
+      node instanceof HTMLElement && node !== canvas && !node.inert,
+  );
+  for (const node of inert) node.inert = true;
+  const notice = document.createElement("p");
+  notice.className = "presentation-notice";
+  notice.setAttribute("role", "status");
+  notice.popover = "manual";
+  document.body.append(notice);
+  notice.showPopover();
+  const speaking = setTimeout(() => {
+    notice.textContent =
+      checking[document.documentElement.lang === "pt-BR" ? "pt-BR" : "en"];
+  }, noticeMs);
+  held = () => {
+    held = undefined;
+    clearTimeout(speaking);
+    notice.remove();
+    for (const node of inert) node.inert = false;
+    if (
+      document.activeElement === document.body &&
+      focus instanceof HTMLElement &&
+      focus.isConnected
+    )
+      focus.focus({ preventScroll: true });
+  };
+}
+
 /** Cover the page now, in its own frames and in the one the browser keeps. */
 export function cover() {
   covered = true;
@@ -163,6 +213,7 @@ export function cover() {
 export function uncover(watching: boolean) {
   covered = false;
   clearInterval(answering);
+  held?.();
   if (!current) return;
   const { canvas, worker } = current;
   canvas.style.background = "";

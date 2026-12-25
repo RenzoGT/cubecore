@@ -17,6 +17,7 @@ import {
   closureConfirmed,
   closureLimitMs,
   deadlineIn,
+  currentVisit,
   openView,
 } from "../web2/open-views.ts";
 import type { OpenView } from "../web2/open-views.ts";
@@ -97,6 +98,7 @@ export function TrainingApp({
   const [otherTabs, setOtherTabs] = useState<"asking" | "open">();
   const asking = useRef<symbol>(undefined);
   const leaving = useRef(false);
+  const recordsOpen = useRef(false);
   const db = useRef<IDBDatabase | null>(null);
   // Only names the first session. Changing language must not reopen the store.
   const sessionLocale = useRef(locale);
@@ -165,6 +167,8 @@ export function TrainingApp({
     let view: OpenView | null = null;
     // The access that the records in the document belong to.
     let shown: Access;
+    // The visit in which the access to those records was last checked.
+    let confirmed = -1;
     let connection = 0;
     // The records leave the document before this tab gives up its claim.
     const close = (
@@ -174,6 +178,7 @@ export function TrainingApp({
       watching();
       watching = () => {};
       flushSync(() => setState({ kind }));
+      recordsOpen.current = false;
       view?.release(ended);
       view = null;
     };
@@ -189,6 +194,7 @@ export function TrainingApp({
       if (leaving.current) return Promise.resolve();
       const started = epoch;
       const connected = connection;
+      const visit = currentVisit();
       const isCurrent = () => !signal.aborted && started === epoch;
       inFlight = (async () => {
         try {
@@ -221,9 +227,11 @@ export function TrainingApp({
           watching = watchAccess(current, access, Date.now, lock.current);
           shown = access;
           if (!view) {
-            const opened = await openView(access.member, signal, () =>
-              checkGate(current, shown, Date.now),
-            );
+            const opened = await openView(access.member, signal, async () => {
+              if (recordsOpen.current && confirmed !== currentVisit())
+                throw new Error("UNCONFIRMED");
+              await checkGate(current, shown, Date.now);
+            });
             if (!isCurrent()) {
               opened.release();
               return;
@@ -253,7 +261,11 @@ export function TrainingApp({
           // The gate is checked and cannot close until the records are in the
           // document, where a sign-in elsewhere waits for the claim above.
           await withGateWriteFence(current, access, Date.now, async () => {
-            if (!isCurrent() || leaving.current) return;
+            // Asked before the tab left or returned. The next check decides.
+            if (!isCurrent() || leaving.current || visit !== currentVisit())
+              return;
+            recordsOpen.current = true;
+            confirmed = visit;
             flushSync(() => {
               setLogoutIssue(undefined);
               asking.current = undefined;
@@ -288,8 +300,10 @@ export function TrainingApp({
         }
       })().finally(() => {
         inFlight = undefined;
-        // The answer belongs to an earlier connection. Ask on this one.
-        if (connected !== connection && !signal.aborted) void run();
+        // The answer belongs to an earlier connection or visit. Ask again.
+        const returned = visit !== currentVisit() && !document.hidden;
+        if ((connected !== connection || returned) && !signal.aborted)
+          void run();
       });
       return inFlight;
     };
@@ -432,6 +446,7 @@ export function TrainingApp({
     setLogoutIssue(undefined);
     // Hidden at once. "Locked" appears when the closed gate is stored.
     setState({ kind: "closing" });
+    recordsOpen.current = false;
     let closed: Promise<boolean> | undefined;
     try {
       await logoutTraining(current, () => {

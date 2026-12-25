@@ -14,12 +14,12 @@ import {
   withGateWriteFence,
 } from "../../training/database.ts";
 import {
-  renewalUnder,
+  whileGate,
   trainingSession,
   viewerFor,
 } from "../../training/training-session.ts";
 import { coverSupported } from "../../web2/cover-support.ts";
-import { openView } from "../../web2/open-views.ts";
+import { currentVisit, openView } from "../../web2/open-views.ts";
 import type { OpenView } from "../../web2/open-views.ts";
 import { createReceiptLog, socialAdapters } from "./adapters.ts";
 import type { ReceiptLog, SocialAdapters } from "./adapters.ts";
@@ -84,6 +84,10 @@ const tabsRetryMs = 4000;
  * the same from here. So nothing private opens or stays open in this shell
  * without an online answer that names the member. Drafts stay stored.
  *
+ * When the tab returns from the background, content stays in the document, so
+ * that nothing being written is lost, and covered until a check that started
+ * after the return names the member again.
+ *
  * Content is shown only under a claim that other tabs can see (open-views),
  * so a sign-in can wait for this tab to close, or be refused.
  */
@@ -107,6 +111,8 @@ export function useSocialScope(): {
     let view: OpenView | null = null;
     // The access that the content in the document belongs to.
     let shown: Access;
+    // The visit in which the server last named the member of that content.
+    let confirmed = -1;
 
     const retire = () => {
       const previous = current;
@@ -158,7 +164,7 @@ export function useSocialScope(): {
       const client = createSocialClient({
         getSession,
         uploadOrigin: location.origin,
-        renewal: renewalUnder(db, access.generation, controller.signal),
+        whileOpen: (signal) => whileGate(db, access.generation, signal),
       });
       const clock = createServerClock();
       const receipts = createReceiptLog();
@@ -194,6 +200,7 @@ export function useSocialScope(): {
       const isCurrent = () =>
         !signal.aborted && started === epoch && latest === own;
       const connected = navigator.onLine;
+      const visit = currentVisit();
       const done = (async () => {
         try {
           if (connected) await queue;
@@ -250,6 +257,7 @@ export function useSocialScope(): {
             watching = watchAccess(db, access, Date.now, locked);
             shown = access;
             current.scope.access = access;
+            confirmed = visit;
             return;
           }
           if (view && view.member !== access.member)
@@ -258,9 +266,10 @@ export function useSocialScope(): {
           watching = watchAccess(db, access, Date.now, locked);
           shown = access;
           if (!view) {
-            const opened = await openView(access.member, signal, () =>
-              checkGate(db, shown, Date.now),
-            );
+            const opened = await openView(access.member, signal, async () => {
+              if (confirmed !== currentVisit()) throw new Error("UNCONFIRMED");
+              await checkGate(db, shown, Date.now);
+            });
             if (!isCurrent()) {
               opened.release();
               return;
@@ -270,14 +279,17 @@ export function useSocialScope(): {
           // The gate is checked and cannot close until the content is in the
           // document, where a sign-in elsewhere waits for the claim above.
           await withGateWriteFence(db, access, Date.now, async () => {
-            if (isCurrent()) open(db, access, viewer, key);
+            if (!isCurrent()) return;
+            open(db, access, viewer, key);
+            confirmed = visit;
           });
         } catch (error) {
           if (!isCurrent()) return;
           const code = error instanceof Error ? error.message : "";
           // A sign-out or another account came between the two reads.
           if (code === "ACCESS_LOCKED") locked();
-          else if (!current) {
+          // Covered content cannot wait for a later check without a word.
+          else if (!current || confirmed !== currentVisit()) {
             const tabs = code === "VIEWS_OPEN";
             close({
               kind: "failed",
@@ -329,7 +341,8 @@ export function useSocialScope(): {
     document.addEventListener(
       "visibilitychange",
       () => {
-        if (!document.hidden) run();
+        // Also over a check in progress, which asked before the return.
+        if (!document.hidden && !signal.aborted) check();
       },
       { signal },
     );

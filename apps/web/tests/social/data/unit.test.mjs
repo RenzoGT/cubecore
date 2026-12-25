@@ -48,7 +48,7 @@ function mockSession(t, social, options = {}) {
   const client = createSocialClient({
     getSession: () => session,
     uploadOrigin: "https://upload.example.test:8443",
-    renewal: options.renewal,
+    whileOpen: options.whileOpen,
   });
   t.mock.method(globalThis, "fetch", async (url, init) => {
     init.signal?.throwIfAborted();
@@ -548,9 +548,9 @@ test("upload requires a current client grant, exact type, length and origin", as
   assert.deepEqual(progress.at(-1), [0, 3]);
 });
 
-test("a renewal does not leave once the device's account has changed", async (t) => {
+test("neither a request nor a renewal leaves once the device's account has changed", async (t) => {
   let open = true;
-  const renewal = async (send) => {
+  const whileOpen = () => async (send) => {
     if (!open) throw new Error("ACCESS_LOCKED");
     return send();
   };
@@ -561,9 +561,10 @@ test("a renewal does not leave once the device's account has changed", async (t)
       if (!refuse) return json({ data: { postFeed: page } });
       refuse = false;
       state.expired = true;
+      open = false;
       return json(issue("UNAUTHENTICATED"), 401);
     },
-    { renewal },
+    { whileOpen },
   );
   const read = () => client.postFeed({ kind: "SAVED" });
   // The control: an expired access is renewed once.
@@ -575,10 +576,14 @@ test("a renewal does not leave once the device's account has changed", async (t)
   open = false;
   state.expired = true;
   await assert.rejects(read(), isError("SESSION_CHANGED"));
-  // The access can also expire between the read and the operation.
+  // The access is still valid. The operation stays here all the same.
   state.expired = false;
-  refuse = true;
   const requests = state.requests;
+  await assert.rejects(read(), isError("SESSION_CHANGED"));
+  assert.equal(state.requests, requests);
+  // The access expires, and the account changes, during the operation.
+  open = true;
+  refuse = true;
   await assert.rejects(read(), isError("SESSION_CHANGED"));
   assert.equal(state.requests, requests + 1);
   assert.equal(state.refreshes, 1);

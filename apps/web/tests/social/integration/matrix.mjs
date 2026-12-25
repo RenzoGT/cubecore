@@ -4150,6 +4150,158 @@ await scenario("return-to-hidden-tab", async (seen) => {
   }
 });
 
+// An ordinary return on a slow connection. The content is not shown, and cannot
+// be used, before an answer about the account that was asked after the return.
+// `exposure` notes when the page itself would show it. It does not read the
+// screen.
+const slowMs = 1200;
+const slowly = async (tab) => {
+  await tab.call("Network.enable");
+  await tab.call("Network.emulateNetworkConditions", {
+    offline: false,
+    latency: slowMs,
+    downloadThroughput: -1,
+    uploadThroughput: -1,
+  });
+};
+const exposure = (selector) => `(() => {
+  const seen = (window.exposure = { since: performance.now(), notice: false });
+  const look = () => {
+    if (document.visibilityState !== "visible") return;
+    const node = document.querySelector(${JSON.stringify(selector)});
+    const cover = document.querySelector(".presentation-cover");
+    const covered = !!cover && cover.style.background !== "";
+    if (document.body?.innerText.includes("Checking access")) seen.notice = true;
+    if (!node || !node.checkVisibility({ visibilityProperty: true })) return;
+    if (covered) return void (seen.usableUnderCover ||= !node.closest("[inert]"));
+    seen.shownAt ??= performance.now();
+  };
+  setInterval(look, 5);
+  addEventListener("pageshow", ({ persisted }) => (seen.persisted = persisted));
+})()`;
+/** When the content appeared, and the first answer to a question since then. */
+const exposed = async (tab) => {
+  await tab.until("window.exposure?.shownAt !== undefined");
+  return tab.evaluate(`(() => {
+    const { since, shownAt, notice, usableUnderCover = false, persisted } = exposure;
+    const answers = performance.getEntriesByType("resource")
+      .filter(({ name, startTime, responseEnd }) =>
+        name.endsWith("/graphql") && startTime >= since && responseEnd > 0)
+      .map(({ responseEnd }) => responseEnd);
+    return { shownAfterMs: Math.round(shownAt - since),
+      answeredAfterMs: Math.round(Math.min(...answers) - since),
+      notice, usableUnderCover, persisted };
+  })()`);
+};
+const returning = {
+  learn: { path: "/learn", selector: ".learn-path-stack" },
+  drafts: privateViews.drafts,
+  // The history itself is folded. The pad comes and goes with the records.
+  timerHistory: { ...privateViews.timerHistory, shows: "[data-timer-pad]" },
+};
+await scenario("return-waits-for-account", async (seen) => {
+  const writing = "Still writing " + randomUUID().slice(0, 4);
+  const composer = {
+    path: "/compose",
+    selector: "textarea",
+    prepare: async (tab) => {
+      await tab.until("!!document.querySelector('textarea')");
+      await tab.evaluate("document.querySelector('textarea').focus()");
+      await tab.call("Input.insertText", { text: writing });
+    },
+  };
+  for (const [name, view] of Object.entries({ ...returning, composer })) {
+    const a = await seed.actor("rw", nextSource());
+    const chrome = await plainChrome(out, ["--headless=new"]);
+    try {
+      const { peer } = await openInPlainChrome(chrome, a, view);
+      const other = await chrome.tab();
+      await other.goto(app + "/login");
+      await isHidden(peer);
+      await slowly(peer);
+      await peer.evaluate(`document.addEventListener("visibilitychange",
+        () => ${exposure(view.shows ?? view.selector)}, { once: true, capture: true })`);
+      await peer.front();
+      const record = (seen[name] = await exposed(peer));
+      assert.ok(
+        record.answeredAfterMs >= slowMs - 50,
+        "asked after the return",
+      );
+      assert.ok(record.shownAfterMs >= record.answeredAfterMs);
+      assert.equal(record.usableUnderCover, false);
+      // Learn hides its own content and keeps the rest of its page.
+      if (name !== "learn") assert.equal(record.notice, true);
+      if (name !== "composer") continue;
+      record.kept = await peer.evaluate(
+        "document.activeElement === document.querySelector('textarea') && document.querySelector('textarea').value",
+      );
+      assert.equal(record.kept, writing);
+    } finally {
+      await chrome.close();
+    }
+  }
+});
+
+// Leaving the page and coming Back to it, as the same member and after a
+// sign-out in another tab.
+await scenario("history-return", async (seen) => {
+  for (const [name, view] of Object.entries(returning)) {
+    const a = await seed.actor("hr", nextSource());
+    const chrome = await plainChrome(out, ["--headless=new"]);
+    const record = (seen[name] = {});
+    try {
+      const { peer, open } = await openInPlainChrome(chrome, a, view);
+      await peer.call("Page.addScriptToEvaluateOnNewDocument", {
+        source: exposure(view.shows ?? view.selector),
+      });
+      const away = async () => {
+        await peer.goto("about:blank");
+        await peer.until("location.href === 'about:blank'");
+      };
+      const back = async () => {
+        const { currentIndex, entries } = await peer.call(
+          "Page.getNavigationHistory",
+        );
+        await peer.call("Page.navigateToHistoryEntry", {
+          entryId: entries[currentIndex - 1].id,
+        });
+        await peer.until("location.href !== 'about:blank'");
+      };
+      await away();
+      await slowly(peer);
+      await back();
+      Object.assign(record, await exposed(peer));
+      const [entry] = await peer.evaluate(
+        "performance.getEntriesByType('navigation').map((entry) => entry.toJSON())",
+      );
+      record.type = entry.type;
+      assert.equal(record.type, "back_forward");
+      assert.ok(record.shownAfterMs >= record.answeredAfterMs);
+      await away();
+      const timer = await chrome.tab();
+      await timer.goto(app + "/training");
+      await timer.until(`!!${button("Sign out")}`);
+      await timer.evaluate(button("Sign out") + ".click()");
+      await timer.until("location.pathname === '/login'");
+      await peer.front();
+      await back();
+      await peer.until(
+        `location.pathname === "/login" || ${["Sign in to", "Training locked"].map(hasText).join(" || ")}`,
+      );
+      record.openAfterSignOut = await peer.evaluate(
+        `${open} && location.pathname !== "/login"`,
+      );
+      record.shownAfterSignOut = await peer.evaluate(
+        "exposure.shownAt !== undefined",
+      );
+      assert.equal(record.openAfterSignOut, false);
+      assert.equal(record.shownAfterSignOut, false);
+    } finally {
+      await chrome.close();
+    }
+  }
+});
+
 // The other side: without a sign-out the same tabs show their content again.
 await scenario("return-presentation", async (seen) => {
   for (const [name, view] of Object.entries(privateViews))

@@ -39,10 +39,11 @@ export async function settleTrainingLogout(db: IDBDatabase) {
 }
 
 /**
- * A renewal writes cookies. It leaves only while the gate is the one this check
- * started with and no sign-out was stored.
+ * For a request that acts for the member, such as a renewal, which writes
+ * cookies. It leaves only while the gate is the one the caller started with and
+ * no sign-out was stored.
  */
-export function renewalUnder(
+export function whileGate(
   db: IDBDatabase,
   generation: string | null,
   signal?: AbortSignal,
@@ -63,7 +64,7 @@ export function viewerFor(
 ) {
   return withSessionLock(async () => {
     await checkGate(db, access, Date.now);
-    return viewerUnderLock(signal, renewalUnder(db, access.generation, signal));
+    return viewerUnderLock(signal, whileGate(db, access.generation, signal));
   });
 }
 
@@ -83,7 +84,7 @@ export function enrollTraining(db: IDBDatabase, access: Access) {
     await checkGate(db, access, Date.now);
     const result = await viewerUnderLock(
       undefined,
-      renewalUnder(db, access.generation),
+      whileGate(db, access.generation),
     );
     if (result.kind !== "ready" || result.viewer.id !== access.member)
       throw new Error("ACCESS_LOCKED");
@@ -194,7 +195,7 @@ function onlineTrainingSession(
     try {
       result = await viewerUnderLock(
         signal,
-        renewalUnder(db, existing?.generation ?? null, signal),
+        whileGate(db, existing?.generation ?? null, signal),
       );
     } catch (error) {
       signal.throwIfAborted();

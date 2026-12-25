@@ -149,6 +149,8 @@ func (s *Service) Start(ctx context.Context, memberID, text string, expected Rou
 	return result, nil
 }
 
+// start checks the check budget before it reads the pair or asks the policy, so
+// a member without checks learns nothing and causes no policy work.
 func (c *call) start(ctx context.Context, body string, expected Route) error {
 	if err := c.checkBudget(ctx, c.tx, c.viewer, budgetCheck); err != nil {
 		return err
@@ -156,7 +158,7 @@ func (c *call) start(ctx context.Context, body string, expected Route) error {
 	if err := c.q.LockPairFollows(ctx, c.tx, store.LockPairFollowsParams{A: c.viewer, B: c.peer}); err != nil {
 		return err
 	}
-	// A follow removed before that lock must not decide the route.
+	// Read after that lock, so a follow removed before it cannot decide the route.
 	if err := c.reload(ctx); err != nil {
 		return err
 	}
@@ -296,6 +298,9 @@ func (s *Service) answer(ctx context.Context, name, requestID, key string, sent 
 		},
 		replayed,
 		func(c *call) (uuid.UUID, error) {
+			if err := c.reload(ctx); err != nil {
+				return uuid.Nil, err
+			}
 			if !c.pair.open() {
 				return uuid.Nil, errUnavailable
 			}

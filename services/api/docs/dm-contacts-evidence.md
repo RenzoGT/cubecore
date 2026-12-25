@@ -21,6 +21,18 @@ SOCIAL-06 and SOCIAL-07 stay open. This slice covers their contact and block rul
 | Storage | Nine refused writes and six denied statements for the API role | Expected SQLSTATE each time. Deleting a member with contact fails |
 | Migration | Clean, repeated, down and up. Down with stored contact | Members, blocks and other receipts stay. `dm_` tables and receipts go |
 
+## Review correction R1
+
+The [review at `971a896`](https://github.com/RenzoGT/cubecore/blob/971a896/docs/harness/reviews/herdr-19-review.md) held `2ab144c` for one P2. A new start read the pair and asked the policy before it checked its budget.
+
+- **Correction:** a new start checks the check budget first. It then locks the follows and reads the pair and the policy once, instead of twice. A repeat is still recognized by its receipt before any budget. Accept, decline and withdraw have no budget and read the pair before they act, as before.
+- **Regression:** `TestRepeatsAndLimits/Spent_checks_answer_before_the_policy` uses a policy fixture that counts questions and always fails. On `2ab144c` a start without checks answered `RETRY_LATER` instead of `RATE_LIMITED`. It now answers `RATE_LIMITED` for a waiting, a new and an ineligible contact, in both routes, with no question, no request and no charge.
+- **Kept:** in the same state a repeat returns its first result without a charge, a reused ID gives `IDEMPOTENCY_CONFLICT`, and a repeat after a block gives `UNAVAILABLE`. With checks left, a failing policy still closes contact and stores nothing.
+
+After the correction these ran one after another and exited 0: `go vet ./...`, `go test -p=1 -parallel=1` on dm, database, social, relationships and app (50 passed, the opt-in local server test skipped), and `go test -race -p=1` on dm, social, relationships and the block and social tests of app. PostgreSQL logged no deadlock. `pnpm check:specs`, `pnpm test:harness` and `git diff --cached --check` also exited 0. The other packages, the altered-code runs and `go generate` were not repeated.
+
+The migration, the order after #99 and the two expected conflicts did not change.
+
 ## Altered code
 
 Each change was compiled through a Go overlay, outside the tree. Every one was detected.

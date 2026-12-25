@@ -262,8 +262,9 @@ func (c *call) reload(ctx context.Context) error {
 }
 
 // command runs one receipted operation. replayed answers a repeat from the
-// current access and writes nothing. run returns the affected entity, and all
-// its rules are evaluated before its first write.
+// current access and writes nothing. run handles a new operation. It loads the
+// pair itself, because a start must check its budget before that. It returns
+// the affected entity, and evaluates all its rules before its first write.
 func (s *Service) command(
 	ctx context.Context, op operation,
 	peerOf func(pgx.Tx, uuid.UUID) (uuid.UUID, error),
@@ -289,10 +290,10 @@ func (s *Service) command(
 		if found && !bytes.Equal(old.Digest, op.hash) {
 			return errIdempotency
 		}
-		if err := c.reload(ctx); err != nil {
-			return err
-		}
 		if found {
+			if err := c.reload(ctx); err != nil {
+				return err
+			}
 			return replayed(c)
 		}
 		entity, err := run(c)

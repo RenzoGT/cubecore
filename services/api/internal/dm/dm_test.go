@@ -30,6 +30,7 @@ func TestRepeatsAndLimits(t *testing.T) {
 	inWorld(t,
 		testCase{"Repeated operations answer from current access", wide, testRepeatedOperationsAnswerFromCurrentAccess},
 		testCase{"Limits are separate and refusals cost one check", few, testLimitsAreSeparateAndRefusalsCostOneCheck},
+		testCase{"Spent checks answer before the policy", few, testSpentChecksAnswerBeforeThePolicy},
 	)
 }
 

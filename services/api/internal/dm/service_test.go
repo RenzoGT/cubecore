@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/RenzoGT/cubecore/services/api/internal/dm/store"
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/apperror"
 	"github.com/RenzoGT/cubecore/services/api/internal/platform/database"
 	"github.com/RenzoGT/cubecore/services/api/internal/social"
@@ -545,6 +546,67 @@ func testLimitsAreSeparateAndRefusalsCostOneCheck(t *testing.T, w *world) {
 	_, err = w.start(w.dm, "A", "D", RouteDirect, newKey())
 	w.want("third send", err, "RATE_LIMITED")
 	equal(t, "sends", spent("A"), "0 2 1")
+}
+
+// failingPolicy records each question and never answers one.
+type failingPolicy struct{ calls int }
+
+func (p *failingPolicy) Standings(context.Context, store.DBTX, uuid.UUID, []uuid.UUID) (map[uuid.UUID]Standing, error) {
+	p.calls++
+	return nil, errors.New("synthetic policy failure")
+}
+
+// A spent check budget answers a new start before the contact is looked at,
+// so the policy is never asked. A repeat is recognized before any budget.
+func testSpentChecksAnswerBeforeThePolicy(t *testing.T, w *world) {
+	policy := &failingPolicy{}
+	failing := New(w.api, w.clock.now, policy, few)
+	stored := func() string {
+		return w.text(`SELECT concat_ws(' ', (SELECT count(*) FROM dm_requests), (SELECT count(*) FROM dm_budget_events),
+			(SELECT count(*) FROM social_receipts), (SELECT sum(revision) FROM dm_mailboxes))`)
+	}
+	key := newKey()
+	first, err := w.start(w.dm, "A", "B", RouteRequest, key)
+	w.want("start", err, "OK")
+
+	// With checks left the policy is asked once, and its failure closes contact.
+	before := stored()
+	_, err = w.start(failing, "A", "C", RouteRequest, newKey())
+	w.want("start without an answer", err, "RETRY_LATER")
+	equal(t, "questions", policy.calls, 1)
+	equal(t, "stored after a failure", stored(), before)
+
+	for range few.ChecksPerMinute {
+		_, err := w.dm.Contact(w.ctx["A"], w.id["C"].String())
+		w.want("lookup", err, "OK")
+	}
+	before, policy.calls = stored(), 0
+	_, err = failing.Contact(w.ctx["A"], w.id["C"].String())
+	w.want("lookup without checks", err, "RATE_LIMITED")
+	for _, peer := range []string{"B", "C", "U"} {
+		for _, route := range []Route{RouteRequest, RouteDirect} {
+			_, err := w.start(failing, "A", peer, route, newKey())
+			w.want("start without checks", err, "RATE_LIMITED")
+		}
+	}
+	_, err = w.start(failing, "A", "C", RouteRequest, key)
+	w.want("reused ID", err, "IDEMPOTENCY_CONFLICT")
+	equal(t, "questions without checks", policy.calls, 0)
+
+	// The repeat still answers from current access and costs nothing.
+	again, err := w.start(w.dm, "A", "B", RouteRequest, key)
+	w.want("repeat without checks", err, "OK")
+	equal(t, "repeat", again, first)
+	w.must("B blocks A")
+	_, err = w.start(w.dm, "A", "B", RouteRequest, key)
+	w.want("repeat after a block", err, "UNAVAILABLE")
+	equal(t, "checks", w.text("SELECT count(*) FROM dm_budget_events WHERE budget = 'CHECK'"), "3")
+	equal(t, "stored without checks", strings.Fields(stored())[:2], strings.Fields(before)[:2])
+
+	// The next window opens again.
+	w.clock.advance(time.Minute)
+	_, err = w.start(w.dm, "A", "C", RouteRequest, newKey())
+	w.want("start in the next window", err, "OK")
 }
 
 func testBlockAndItsStepCommitTogether(t *testing.T, w *world) {

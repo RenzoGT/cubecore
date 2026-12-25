@@ -2,7 +2,20 @@
 
 The owner directs one interactive Codex coordinator. Independent workers run in Herdr Core. The coordinator assigns scope, preserves work, reconciles evidence and handles GitHub. Product code belongs to executors. Respond to Renzo in Brazilian Portuguese. Commit repository material in English.
 
-## Active handoff · 25 December 2026
+## Active handoff · 25 December 2026 · Learn integration
+
+The coordinator merged [#129](https://github.com/RenzoGT/cubecore/pull/129) through GitHub with pinned head `a5876a1`. Main is `36808d8c4158afe72cf129f1ea7ce53c0189a530`. The merge tree `0700433a00445e5311e441db47178ee9a9caf783` matches the combination accepted in #136. The coordinator repeated 31 unit tests, 8 harness tests and the spec check for 123 files and 43 IDs. [Main CI](https://github.com/RenzoGT/cubecore/actions/runs/51795007093) passed.
+
+GitHub also recorded #55 `4ea4192`, #92 `7d905eb`, #99 `01f95d2` and #109 `60f25a2` as merged by ancestry. These changes are already in main. No #55 worktree was registered. After verifying the exact heads and local state, Git removed `herdr-12`, `herdr-14`, `herdr-15` and `herdr-18`. All four were absent on disk and in the registry. Terminals t2f and t3z exited normally. Keep the primary checkout and stopped database evidence.
+
+| Task | Owner | Integration work |
+| --- | --- | --- |
+| 11 R12 | Claude t1t | Integrate the new main into #103 from `bfb1031`. Reconcile `viewer.ts` for Learn and social. Keep drafts hidden until fresh confirmation. Keep #62, #94 and #103 in draft until the presentation and browser acceptance gaps are resolved. |
+| 19 R2 | Claude t41 | Integrate the new main into #130 from `4f0340b`. Reconcile `app.go` and `database_test.go`, regenerate bindings and verify both migration orders for upgrade and rollback. Messaging stays disabled. |
+
+Require new independent Sol reviews of each published integration. Keep the planning packet pinned. No G2, live providers, paid infrastructure or deployment. See the prior handoff for the MVP backlog and open product decisions.
+
+### Earlier handoff · 25 December 2026 · R11 and R1 reviews
 
 Renzo resumed coordination and authorized the social retest, integration of the brand, learning paths, messaging groundwork and import contract. Start from the queue base `4f7badc5f7899cabd579d061497d0e0866c7539a` and the original planning packet. The pause below is historical. No deployment, paid infrastructure or live messaging.
 

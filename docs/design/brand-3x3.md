@@ -17,7 +17,13 @@ Base revision `f8316be6cbeb3c932c2150735a961a1407b70810`. Node 24.13.0, pnpm 9.1
 
 For the Chrome check, run `node scripts/build-training-assets.mjs` from `apps/web`, then run `node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 45170` from that directory. From the repository root run the browser suite. It uses the existing sibling browser tools and starts and closes its Motion fixture on port 45171. To save the two header samples, run `node apps/web/tests/brand-browser.test.mjs <captures>` with a disposable output directory.
 
-The offline test covers the artwork portion of TIMER-01. The splash test covers the static artwork portion of the motion standard. Physical devices and upgrade of an already-installed cache were outside this retest. A client that is already offline on the previous revision receives the updated artwork after it reconnects and installs the new cache. Git inspection of #103 at `e14d74a` and #109 at `e157327` found no added brand renditions or changed-path overlap.
+The offline test covers the artwork portion of TIMER-01. The splash test covers the static artwork portion of the motion standard. Physical devices and upgrade of an already-installed cache were outside this retest. A client that is already offline on the previous revision receives the updated artwork after it reconnects and installs the new cache. The #103 tip commit `e14d74a` touches none of the brand delivery paths. The #109 branch at `60f25a2874bdce9398cac08354d3007c1a727cf4` has no changed-path overlap from the common base. Its learning harness loads the canonical icon and maps legacy stylesheet requests to the same asset.
+
+### R1 regression gate
+
+The existing CI workflow runs `pnpm verify`, which calls `pnpm test:harness` on Node 24 from a full checkout. The brand suite reads tracked web assets, design sources and the motion model. It requires no browser fixture, generated assets or services.
+
+On Windows with the CI environment flags, `pnpm test:harness` passed all eight tests on the canonical tree. The same script returned exit 1 with one failure for a temporary, differently named 2 × 2 vector in the approved palette. It also returned exit 1 for a temporary instruction to simplify the mark at small sizes. Removing each probe restored the green run. The unit controls accept an instructional 2 × 2 puzzle, the existing banner illustration and the 2×2 event label.
 
 ## Editable designs and raster exports
 

@@ -7,12 +7,42 @@ import { flatCubeMarkup } from "../../../packages/ui/src/motion/cube-flat.ts";
 
 const root = new URL("../../../", import.meta.url);
 const read = (path) => readFile(new URL(path, root), "utf8");
+const brandColors = ["#FFBE17", "#FA5B1C", "#00699D"];
 const faces = (svg) => [...svg.matchAll(/<path fill="(#[A-F0-9]+)" d="([^"]+)"/gu)];
+const reducedAsset = /three-faces-small|logoSmallPath|M18\.97 1\.86 Q20 1\.31/iu;
+const reducedRule = /(?:below|under)\s+50\s*px|2\s*[×x]\s*2\s+reduction|four[- ]sticker(?:[- ]per[- ]face)?\s+(?:brand\s+)?(?:mark|logo)\b/iu;
+
+function hasReducedBrandMark(source) {
+  for (const [svg] of source.matchAll(/<svg(?=[\s>])[\s\S]*?<\/svg\s*>/giu)) {
+    // The standalone mark is composed entirely of closed sticker paths in the brand palette.
+    if (/<(?:circle|ellipse|image|line|polygon|polyline|rect|use)\b/iu.test(svg)) continue;
+    const stickers = new Map();
+    for (const [path] of svg.matchAll(/<path\b[^>]*>/giu)) {
+      const fill = path.match(/\sfill\s*=\s*(["'])(#[a-f0-9]{6})\1/iu)?.[2].toUpperCase();
+      const data = path.match(/\sd\s*=\s*(["'])(.*?)\1/su)?.[2] ?? "";
+      const moves = (data.match(/[Mm]/gu) ?? []).length;
+      const closes = (data.match(/[Zz]/gu) ?? []).length;
+      if (!brandColors.includes(fill) || moves === 0 || moves !== closes) {
+        stickers.clear();
+        break;
+      }
+      stickers.set(fill, (stickers.get(fill) ?? 0) + moves);
+    }
+    if (brandColors.every((color) => stickers.get(color) === 4)) return true;
+  }
+  return false;
+}
+
+function assertActiveBrandSource(source, file) {
+  assert.doesNotMatch(source, reducedAsset, file);
+  assert.doesNotMatch(source, reducedRule, file);
+  assert.ok(!hasReducedBrandMark(source), `${file} contains a brand SVG with four stickers per face`);
+}
 
 test("the app icon, public asset and design generators use all 27 canonical stickers", async () => {
   const canonical = await read("docs/design/three-faces.svg");
   const canonicalFaces = faces(canonical);
-  assert.deepEqual(canonicalFaces.map(([, color]) => color), ["#FFBE17", "#FA5B1C", "#00699D"]);
+  assert.deepEqual(canonicalFaces.map(([, color]) => color), brandColors);
   for (const [, , path] of canonicalFaces) {
     assert.equal((path.match(/M/gu) ?? []).length, 9);
     assert.equal((path.match(/Z/gu) ?? []).length, 9);
@@ -41,9 +71,31 @@ test("the economy cube and its still fallback render nine stickers on each visib
   }
 });
 
+test("renamed four-sticker marks fail while puzzle and illustration controls pass", async () => {
+  const canonical = await read("docs/design/three-faces.svg");
+  const canonicalFaces = faces(canonical);
+  const redraw = (renderFace) => `<svg viewBox="0 0 100 100">${canonicalFaces.map(([, color, data], index) => {
+    const cells = data.match(/M[^M]+/gu);
+    return renderFace(color.toLowerCase(), [0, 1, 3, 4].map((cell) => cells[cell]), index);
+  }).join("")}</svg>`;
+  const path = (color, data) => `<path d='${data}' fill='${color}'/>`;
+  const compound = redraw((color, cells) => path(color, cells.join("")));
+  const individual = redraw((color, cells) => cells.map((cell) => path(color, cell)).join(""));
+  const error = /contains a brand SVG with four stickers per face/u;
+  assert.throws(() => assertActiveBrandSource(compound, "compact-icon.svg"), error);
+  assert.throws(() => assertActiveBrandSource(`<figure>${individual}</figure>`, "preview.html"), error);
+  assert.throws(() => assertActiveBrandSource("Use the simplified four-sticker mark at small sizes.", "style-guide.md"), /style-guide\.md/u);
+
+  const puzzleColors = ["#ffffff", "#f36018", "#33a152"];
+  const puzzle = redraw((_, cells, side) => path(puzzleColors[side], cells.join("")));
+  const illustration = await read("apps/web/public/art/cube-banner.svg");
+  assert.doesNotThrow(() => assertActiveBrandSource(canonical, "three-faces.svg"));
+  assert.doesNotThrow(() => assertActiveBrandSource(puzzle, "2x2-puzzle.svg"));
+  assert.doesNotThrow(() => assertActiveBrandSource(illustration, "solve-illustration.svg"));
+  assert.doesNotThrow(() => assertActiveBrandSource('<span data-event="222">2×2</span>', "puzzle-events.html"));
+});
+
 test("active presentation sources contain no reduced brand asset or size rule", async () => {
-  const reducedAsset = /three-faces-small|logoSmallPath|M18\.97 1\.86 Q20 1\.31/iu;
-  const reducedRule = /(?:below|under)\s+50\s*px|2\s*[×x]\s*2\s+reduction/iu;
   const skips = new Set(["node_modules", "review", "previews", "versions", "exports", "training-assets"]);
   async function scan(path) {
     for (const entry of await readdir(new URL(path, root), { withFileTypes: true })) {
@@ -52,9 +104,7 @@ test("active presentation sources contain no reduced brand asset or size rule", 
       assert.doesNotMatch(entry.name, reducedAsset, file);
       if (entry.isDirectory()) await scan(`${file}/`);
       else if (/\.(?:html|svg|css|tsx?|m?js|json|md)$/u.test(file) && file !== "apps/web/tests/brand.test.mjs") {
-        const source = await read(file);
-        assert.doesNotMatch(source, reducedAsset, file);
-        assert.doesNotMatch(source, reducedRule, file);
+        assertActiveBrandSource(await read(file), file);
       }
     }
   }

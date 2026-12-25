@@ -1,6 +1,6 @@
 # DESIGN-BRAND-3X3 verification
 
-Base `f8316be6cbeb3c932c2150735a961a1407b70810`. The [Three faces SVG](three-faces.svg) supplies the nine stickers per face at every logo size. The existing logo layers retain their positions, sizes, colors and IDs. The two copies of the small-size caption now describe the 3×3 mark.
+Base `f8316be6cbeb3c932c2150735a961a1407b70810`. R1 corrects the preview exports from `faf34fd6053ca28bf0135567e04a40ae1f3ccdac`. The [Three faces SVG](three-faces.svg) supplies nine stickers per face. The original layer positions, sizes, RGB fills and IDs are retained. Two small-size captions now describe the 3×3 mark.
 
 | Editable OpenPencil document | Replaced marks | Refreshed static previews |
 | --- | ---: | --- |
@@ -11,15 +11,22 @@ Base `f8316be6cbeb3c932c2150735a961a1407b70810`. The [Three faces SVG](three-fac
 | [Social](social/CubeCore-Social.fig) | 29 | 22 previews in the cover, exploration, flow, light-screen and dark-screen groups |
 | [Motion](motion/exports/CubeCore-Motion.fig) | 1 | [Cover](motion/exports/cover.png) |
 
-## Observed checks
+## Geometry and document verification
 
-- OpenPencil 0.18.0 reopened all six documents and refreshed their embedded thumbnails. The vector check counted nine closed sticker contours on each face. It found 367 rendered Atlas marks, including component instances. All 4,305 Atlas instance records and 228 component records retained their IDs and contents. Unrelated records, variables, original images and the existing 2×2 puzzle-event labels matched the base.
-- Studio's original HTML gallery rendered eight distinct header textures in an isolated Chrome profile with the canonical mark. Those textures replaced the image fills in 16 existing header layers. The old and new source renders differed only in the logo region. Comparing the reproduced original headers with the stored textures found small raster differences confined to the existing control glyphs. The ten gallery PNGs use the same HTML source and viewport.
-- All 278 previews match the original file formats and pixel dimensions. Representative visual checks covered the 18 and 32 px identity samples, the dark Studio access board, System foundations, an Atlas access panel, the dark Social feed and the Motion cover.
+- The vectors fit the existing 2×2 layer bounds. The fit is about 0.9% narrower and 1.8% shorter than a uniform scale of the canonical SVG. The maximum edge shift is about 0.35 px at 36 px and 0.50 px at 52 px. Atlas, Social and Motion fit the faces individually, which shifts the center gaps by a fraction of a pixel.
+- OpenPencil 0.18.0 reopened all six documents and counted nine closed sticker contours per face. Atlas has 367 rendered marks, including component instances, and retains its 4,305 instance records and 228 component records. The editable canvas bytes are identical to those in `faf34fd` for all six documents.
+- Studio's HTML gallery supplied eight unique textures for 16 existing header fills. The eight superseded textures were removed only after checks found no binary, hexadecimal or base64 references in the decompressed canvas data. All 16 headers reopened with their replacement assets. The Studio gallery source on this branch still needs the companion brand source change to reproduce the 3×3 screenshots. Regeneration in the verified copy used the canonical SVG. Raster differences in the reproduced baseline headers were confined to the original control glyphs.
+
+## Preview verification
+
+- The Atlas P1 affected 61 indexed panels. Each was re-exported directly from the fully loaded OpenPencil document, including all 16 pages and saved instance geometry. Checked restored chip labels and row wrapping in Timer, the follow button in Profile and the missing hashtag chip in Composer.
+- Both Social `09-reacoes.png` files were exported with the Windows emoji font available to OpenPencil's renderer. Compared with a native render of the base, every off-mark pixel matches in both themes. The original fire, clapping, exploding head and laughter glyphs are present, including the fire beside the count of 125.
+- The regenerated Motion thumbnail matches the base pixels, including the reaction row. The Atlas thumbnail was generated with the same direct render as the panels. Both archives keep their original thumbnail dimensions and viewport metadata.
+- Compared all 278 changed previews with `f8316be` at their original pixel dimensions and formats. Masked the logo bounds and compared 5 × 5 channel averages with a threshold of 18 levels. All 61 corrected Atlas panels passed outside the mark. The 19 remaining flagged images were the intended Identity caption, one isolated Studio pixel, and 17 Social images with palette, antialiasing or alpha-encoding differences. All 22 Social previews match their native base renders pixel for pixel outside the logo regions.
 - Node 24.13.0 and pnpm 9.11.0 passed `pnpm check:specs` with 122 files and 43 acceptance IDs, and `pnpm test:harness` with four tests. `git diff --cached --check` passed.
 
-The scope covers the current editable files and their corresponding static previews. The Atlas R0–R2 archives and R1 comparison gallery are historical. Physical devices, live app behavior and animation playback were outside this verification.
+The scope covers the current editable files and their static previews. The Atlas R0–R2 archives and R1 comparison gallery are historical. The comparison threshold can miss very small or low-contrast pixel differences. Desktop editing and saving, physical devices, live app behavior and animation playback were outside this verification.
 
 ## Rollback
 
-Revert the DESIGN-BRAND-3X3 commit to restore the editable documents and static previews together.
+Revert the R1 commit to return to `faf34fd`, including the preview defects documented above. To roll back the entire logo change, also revert the initial DESIGN-BRAND-3X3 commit to restore the editable documents and previews together.

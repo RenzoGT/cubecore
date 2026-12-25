@@ -3992,7 +3992,7 @@ await scenario("cover-unavailable", async (seen) => {
   const a = await seed.actor("oa", nextSource());
   const text = "Covered draft " + randomUUID().slice(0, 4);
   const context = await enrolledDraft(a, text);
-  for (const path of ["/drafts", "/training"]) {
+  for (const path of ["/drafts", "/training", "/learn"]) {
     const page = await context.newPage();
     await page.addInitScript(() => {
       delete HTMLCanvasElement.prototype.transferControlToOffscreen;
@@ -4013,6 +4013,141 @@ await scenario("cover-unavailable", async (seen) => {
   await page.getByText(text).waitFor();
   seen.stillStored = true;
   await context.close();
+});
+
+// AUTH-07, AUTH-08: Learn shows a member's own progress, so its tab follows the
+// rules of the Timer and the drafts. It stays open beside them, closes before
+// B's session is requested, opens again for B, and closes at the sign-out.
+await scenario("learn-account-switch", async (seen) => {
+  const google = async (label) => ({
+    ...(await seed.actor(label, nextSource(), "google")),
+    provider: "google",
+  });
+  const a = await google("na");
+  const b = await google("nb");
+  const text = "Learn draft " + randomUUID().slice(0, 4);
+  const context = await enrolledDraft(a, text);
+  await loginWithSyntheticProvider(context, [b]);
+  const drafts = await context.newPage();
+  await drafts.goto(app + "/drafts");
+  await drafts.getByText(text).waitFor();
+  const learn = await context.newPage();
+  await learn.goto(app + "/learn");
+  const tabs = learn.getByRole("tab", { name: "Algorithms", exact: true });
+  await tabs.waitFor();
+  seen.openTogether = await openViews(learn);
+  assert.equal(seen.openTogether, 2);
+  assert.equal(await drafts.getByText(text).count(), 1);
+  const member = (page) =>
+    page.evaluate(
+      async (ids) => {
+        const { held } = await navigator.locks.query();
+        return Object.entries(ids)
+          .filter(([, id]) =>
+            held.some(({ name }) => name === "cubecore-open-view-v1:" + id),
+          )
+          .map(([name]) => name);
+      },
+      { a: a.id, b: b.id },
+    );
+  assert.deepEqual(await member(learn), ["a"]);
+
+  const login = await context.newPage();
+  await login.goto(app + "/login");
+  const issued = {};
+  await context.route("**/auth/login/exchange", async (route) => {
+    issued.learnTabs = await tabs.count();
+    issued.claims = await openViews(login);
+    await route.continue();
+  });
+  await googleSignIn(login);
+  assert.deepEqual(issued, { learnTabs: 0, claims: 0 });
+  seen.issued = issued;
+  assert.equal(await sessionOwner(login, a, b), "b");
+  await tabs.waitFor();
+  // The social shell stays locked until its next check. Learn checks at once.
+  await recheck(drafts);
+  await drafts.getByText("No drafts yet").waitFor();
+  await settle(async () => assert.deepEqual(await member(learn), ["b"]));
+  seen.reopenedFor = "b";
+
+  await login.goto(app + "/training");
+  await login.getByRole("button", { name: "Sign out", exact: true }).click();
+  await login.waitForURL(app + "/login");
+  seen.afterSignOut = {
+    learnTabs: await tabs.count(),
+    claims: await openViews(login),
+  };
+  assert.deepEqual(seen.afterSignOut, { learnTabs: 0, claims: 0 });
+  await learn.getByRole("heading", { name: "Sign in to Learn" }).waitFor();
+  assert.deepEqual(learn.errors ?? [], []);
+  await context.close();
+});
+
+// The ordinary way back to a tab that was really in the background: the browser
+// itself reports it hidden, and nothing is held, stopped or delayed. Chrome
+// runs without a window, so it takes no focus. This reads the documents. It
+// does not see what a screen presents first.
+await scenario("return-to-hidden-tab", async (seen) => {
+  // The canvas is always there. The page gives it a colour while it covers.
+  const covered =
+    "document.querySelector('.presentation-cover').style.background !== ''";
+  const views = {
+    learn: {
+      path: "/learn",
+      selector: ".learn-tabs",
+      closed: hasText("Sign in to Learn"),
+    },
+    drafts: {
+      path: "/drafts",
+      selector: ".si-drafts li",
+      // It says so in place, or has reloaded, and the server sends an address
+      // without a session to the sign-in page.
+      closed: `(location.pathname === "/login" || ${hasText("Sign in to see the community")})`,
+    },
+    timerHistory: {
+      path: "/training",
+      selector: ".training-history > li",
+      prepare: solveIn,
+      closed: hasText("Training locked"),
+    },
+  };
+  for (const [name, { closed, ...view }] of Object.entries(views)) {
+    const a = await seed.actor("ra", nextSource());
+    const chrome = await plainChrome(out, ["--headless=new"]);
+    const record = (seen[name] = {});
+    try {
+      const { peer, open } = await openInPlainChrome(chrome, a, view);
+      const timer = await chrome.tab();
+      await timer.goto(app + "/training");
+      await timer.until("!!document.querySelector('[data-timer-pad]')");
+      await isHidden(peer);
+      record.coveredInBackground = await peer.evaluate(covered);
+      assert.equal(record.coveredInBackground, true);
+      // Back while the account is still open: the same content, uncovered.
+      await peer.front();
+      await peer.until(
+        `document.visibilityState === "visible" && ${open} && !(${covered})`,
+      );
+      record.returned = "content";
+      await timer.front();
+      await isHidden(peer);
+      // Signed out in front. The hidden tab closes before that is complete.
+      await timer.evaluate(button("Sign out") + ".click()");
+      await timer.until("location.pathname === '/login'");
+      await isHidden(peer);
+      record.openAfterSignOut = await peer.evaluate(open);
+      record.claims = await timer.evaluate(openClaims);
+      assert.equal(record.openAfterSignOut, false);
+      assert.equal(record.claims, 0);
+      await peer.front();
+      await peer.until(`document.visibilityState === "visible" && ${closed}`);
+      assert.equal(await peer.evaluate(open), false);
+      record.returnedAfterSignOut = "signed out";
+    } finally {
+      await chrome.close();
+    }
+  }
 });
 
 // The other side: without a sign-out the same tabs show their content again.

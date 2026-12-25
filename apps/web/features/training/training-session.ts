@@ -165,10 +165,15 @@ async function restoreLocal(db: IDBDatabase, gate: Gate | null) {
   return access;
 }
 
-export async function trainingSession(db: IDBDatabase, signal: AbortSignal) {
+/** `offline` answers without a connection. By default, stored permission does. */
+export async function trainingSession(
+  db: IDBDatabase,
+  signal: AbortSignal,
+  offline: typeof restoreLocal = restoreLocal,
+) {
   try {
-    if (!navigator.onLine) return await restoreLocal(db, await readGate(db));
-    return await onlineTrainingSession(db, signal);
+    if (!navigator.onLine) return await offline(db, await readGate(db));
+    return await onlineTrainingSession(db, signal, offline);
   } catch (error) {
     if (error instanceof Error && error.message === "ACCESS_LOCKED")
       return null;
@@ -176,7 +181,11 @@ export async function trainingSession(db: IDBDatabase, signal: AbortSignal) {
   }
 }
 
-function onlineTrainingSession(db: IDBDatabase, signal: AbortSignal) {
+function onlineTrainingSession(
+  db: IDBDatabase,
+  signal: AbortSignal,
+  offline: typeof restoreLocal,
+) {
   return withSessionLock(async () => {
     signal.throwIfAborted();
     const existing = await settleTrainingLogout(db);
@@ -191,7 +200,7 @@ function onlineTrainingSession(db: IDBDatabase, signal: AbortSignal) {
       signal.throwIfAborted();
       // A transport failure cannot establish online identity.
       if (error instanceof TypeError || error instanceof DOMException)
-        return restoreLocal(db, existing);
+        return offline(db, existing);
       throw error;
     }
     signal.throwIfAborted();

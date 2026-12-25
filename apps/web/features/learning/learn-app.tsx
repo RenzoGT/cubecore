@@ -10,6 +10,7 @@ import { SettingsPanel } from "../../components/settings-panel";
 import { usePreferences } from "../../lib/device-preferences";
 import { messages } from "../../lib/i18n";
 import type { Locale, Preferences } from "../../lib/i18n";
+import { UnsupportedBrowser } from "../social/integration/unsupported-browser.tsx";
 import { isLessonSlug } from "./catalog-case.ts";
 import type { CaseCard } from "./catalog-case.ts";
 import { CatalogCaseScreen } from "./catalog-case-screen.tsx";
@@ -281,6 +282,17 @@ function LearnContent({
           announce
         />
       )}
+      {state.kind === "tabs" && (
+        <CatalogState
+          title={copy.tabsTitle}
+          detail={copy.tabs}
+          action={retry}
+          restore={restore}
+          primary={secondary}
+          announce
+        />
+      )}
+      {state.kind === "unsupported" && <UnsupportedBrowser locale={locale} />}
       {state.kind === "locked" && (
         <CatalogState
           title={copy.locked}

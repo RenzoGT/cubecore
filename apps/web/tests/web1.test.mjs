@@ -237,7 +237,6 @@ test("production denies anonymous, forged-cookie and preview routes", async () =
     "/timer",
     "/draft",
     "/draft/1",
-    "/learn",
     "/practice/sune",
     "/requests",
     "/cube-stage",
@@ -261,6 +260,16 @@ test("production denies anonymous, forged-cookie and preview routes", async () =
       /Lu Martins|Synthetic data|fixture\.webm/,
     );
   }
+  // Learn is a real page since WEB5-LEARN-A. Like /training, it keeps its
+  // address and asks for a sign-in itself, so its shell must hold no content.
+  const learn = await fetch(app + "/learn", {
+    redirect: "manual",
+    headers: { cookie: "session=invalid; cc-theme=dark; cc-locale=en" },
+  });
+  assert.equal(learn.status, 200);
+  const shell = await learn.text();
+  assert.match(shell, /Checking access to Learn/);
+  assert.doesNotMatch(shell, /learn-tabs|learn-card|learn-case|Lu Martins/);
   await withPage(desktop, async (page) => {
     await page.goto(app + "/posts/demo");
     await page.waitForURL("**/login");

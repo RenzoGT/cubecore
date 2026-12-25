@@ -103,7 +103,7 @@ test(
       assert.ok(cached.some((path) => path.endsWith("/index.html")));
       assert.ok(
         cached.every((path) =>
-          /^\/(?:training-assets\/|three-faces-small\.svg$|fonts\/)/u.test(
+          /^\/(?:training-assets\/|three-faces\.svg$|fonts\/)/u.test(
             path,
           ),
         ),

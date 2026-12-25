@@ -61,7 +61,7 @@ async function buildOfflineShell(assets) {
       ),
     },
     outdir: "dist",
-    external: ["/fonts/*", "/three-faces*.svg", "/art/*"],
+    external: ["/fonts/*", "/three-faces.svg", "/art/*"],
   });
   const root =
     "/training-assets/shell-" +
@@ -80,14 +80,14 @@ async function buildOfflineShell(assets) {
       "<!doctype html>",
       '<html lang="pt-BR"><meta charset="utf-8">',
       '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
-      '<title>CubeCore</title><link rel="icon" href="/three-faces-small.svg">',
+      '<title>CubeCore</title><link rel="icon" href="/three-faces.svg">',
       '<link rel="stylesheet" href="' + root + 'offline-training.css">',
       '<div id="root"></div><script type="module" src="' +
         root +
         'offline-training.js"></script>',
     ].join("\n"),
   );
-  for (const path of ["/fonts/inter-latin.woff2", "/three-faces-small.svg"]) {
+  for (const path of ["/fonts/inter-latin.woff2", "/three-faces.svg"]) {
     assets.set(path, await readFile(join(web, "public", path)));
   }
   const types = {
@@ -123,7 +123,7 @@ async function buildOfflineShell(assets) {
   );
   // These are read-only build inputs and already live in public/.
   assets.delete("/fonts/inter-latin.woff2");
-  assets.delete("/three-faces-small.svg");
+  assets.delete("/three-faces.svg");
   return assets;
 }
 

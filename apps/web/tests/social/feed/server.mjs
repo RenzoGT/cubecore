@@ -27,13 +27,13 @@ export async function startFeedHarness(port = 0) {
     write: false,
     outdir: "dist",
     define: { "process.env.NODE_ENV": '"production"' },
-    external: ["/fonts/*", "/three-faces*.svg", "/art/*"],
+    external: ["/fonts/*", "/three-faces.svg", "/art/*"],
     logLevel: "silent",
   });
   const assets = new Map();
   for (const { path, contents } of outputFiles)
     assets.set("/" + path.split(/[\\/]/u).at(-1), contents);
-  for (const path of ["/fonts/inter-latin.woff2", "/three-faces-small.svg"])
+  for (const path of ["/fonts/inter-latin.woff2", "/three-faces.svg"])
     assets.set(path, await readFile(resolve(web, "public" + path)));
   const video = await readFile(resolve(web, "tests/web2/art/solve.webm"));
   const poster = await readFile(resolve(web, "tests/web2/art/solve.webp"));

@@ -12,10 +12,12 @@ Open [CubeCore.fig](CubeCore.fig) in OpenPencil. On Page 1, select frame **02** 
 
 | Direction | Construction | Asset and application |
 | --- | --- | --- |
-| Three faces | The original SVG used black outlines around a yellow, orange and blue isometric 3×3 above the wordmark. This redraw replaces the outlines with even gaps, rounds sticker corners and moves the name to the right. | Use the [3×3 mark](three-faces.svg) at 50 px and above and the [2×2 reduction](three-faces-small.svg) below 50 px. The small mark is a brand symbol, never an event indicator. |
+| Three faces | The yellow, orange and blue cube has even gaps and rounded stickers. Each of its three visible faces contains a 3 × 3 grid. | Use the [canonical Three faces SVG](three-faces.svg) at every size and in both themes, including 16, 24 and 32 px. |
 | Open C | A hexagonal letter C frames a single diamond in the same perspective as a cube sticker. The opening points toward the name. | Put the [two-color mark](open-c.svg) on a dark background. Use a single dark ink on a pale surface. Preserve the space between the diamond and the outer stroke. |
 
-Reserve at least one quarter of the icon width around a standalone mark. For the lockup, set CubeCore in Inter Bold with tracking near −0.033 em, optically center it beside the mark and keep a gap near 0.15 times the icon width. Use the icon alone in the smallest slots. Check 16, 24, 32, 48 and 96 px exports on actual screens before committing to an app icon. Keep the founder's supplied SVG unchanged.
+Reserve at least one quarter of the icon width around a standalone mark. For the lockup, set CubeCore in Inter Bold with tracking near −0.033 em, optically center it beside the mark and keep a gap near 0.15 times the icon width. Use the icon alone in the smallest slots. Scale the canonical SVG uniformly so that all nine stickers remain on each face. Check 16, 24, 32, 48 and 96 px exports on actual screens.
+
+See the [3 × 3 verification and export handoff](brand-3x3.md) for the current web evidence and export inventory.
 
 ## Color roles
 

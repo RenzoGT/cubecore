@@ -412,7 +412,12 @@ export function Splash({
         {name}
       </span>
       <div className="cc-splash-cube" ref={cube}>
-        <MotionCube director={director} size={size} renderer={renderer} />
+        <MotionCube
+          director={director}
+          size={size}
+          renderer={renderer}
+          posterSrc="/three-faces.svg"
+        />
       </div>
       {label && (
         <span className="cc-visually-hidden">{leaving ? "" : label}</span>

@@ -20,7 +20,7 @@ const types = {
 };
 const statics = {
   "/fonts/inter-latin.woff2": join(web, "public/fonts/inter-latin.woff2"),
-  "/three-faces-small.svg": join(web, "public/three-faces-small.svg"),
+  "/three-faces.svg": join(web, "public/three-faces.svg"),
   "/solve.webm": join(web, "tests/web2/art/solve.webm"),
   "/solve.webp": join(web, "tests/web2/art/solve.webp"),
 };
@@ -37,7 +37,7 @@ export async function startMotionFixture(toolsDirectory, port = 0) {
     minify: true,
     write: false,
     outdir: "dist",
-    external: ["/fonts/*", "/three-faces*.svg"],
+    external: ["/fonts/*", "/three-faces.svg"],
     define: { "process.env.NODE_ENV": '"production"' },
   });
   const assets = new Map(
@@ -51,7 +51,7 @@ export async function startMotionFixture(toolsDirectory, port = 0) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CubeCore motion fixtures</title>
-<link rel="icon" href="/three-faces-small.svg">
+<link rel="icon" href="/three-faces.svg">
 <link rel="stylesheet" href="/fixture.css">
 <div id="root"></div>
 <script type="module" src="/fixture.js"></script>

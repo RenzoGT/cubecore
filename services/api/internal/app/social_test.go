@@ -594,7 +594,7 @@ func TestSocialFeedQueryCount(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx = identity.WithPrincipal(ctx, principal)
-	posts := social.New(pool, secret.Derive("be4-social"), e.clock.Now, nil, learn.New(pool, nil))
+	posts := social.New(pool, secret.Derive("be4-social"), e.clock.Now, nil, learn.New(pool, nil, e.clock.Now))
 	first := 50
 	checkPages := func(size int, wantSQL int64) {
 		t.Helper()

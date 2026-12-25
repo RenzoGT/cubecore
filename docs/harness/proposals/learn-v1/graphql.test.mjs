@@ -1,4 +1,4 @@
-// LEARN-R3 and LEARN-R5 against the live SDL plus the pending Learn definitions,
+// LEARN-R3 and LEARN-R5 against the complete live SDL,
 // executed by graphql-js over the reference model.
 //   pnpm install --frozen-lockfile
 //   node --test docs/harness/proposals/learn-v1/graphql.test.mjs
@@ -48,7 +48,7 @@ function splitProposal(proposal) {
 
   return {
     catalog: [...catalogTypes, { ...query, fields: catalogFields }],
-    pending: proposal.definitions.filter((def) => !catalogTypes.has(def)).map((def) =>
+    progress: proposal.definitions.filter((def) => !catalogTypes.has(def)).map((def) =>
       def === query ? { ...def, fields: def.fields.filter((field) => !roots.has(field.name.value)) } : def),
   };
 }
@@ -56,13 +56,16 @@ function splitProposal(proposal) {
 function compose() {
   const files = readdirSync(new URL(live, import.meta.url)).filter((file) => file.endsWith(".graphql")).sort();
   const documents = new Map(files.map((file) => [file, graphql.parse(text(live + file))]));
-  const { catalog, pending } = splitProposal(graphql.parse(text("./schema.graphql")));
+  const { catalog, progress } = splitProposal(graphql.parse(text("./schema.graphql")));
   assert.ok(documents.has("learn.graphql"), "expected the live Learn catalog SDL");
   const printed = (definitions) => definitions.map(graphql.print).sort();
   assert.deepEqual(printed(documents.get("learn.graphql").definitions), printed(catalog),
     "live Learn catalog SDL differs from the approved proposal");
+  assert.ok(documents.has("learn_progress.graphql"), "expected the live Learn progress SDL");
+  assert.deepEqual(printed(documents.get("learn_progress.graphql").definitions), printed(progress),
+    "live Learn progress SDL differs from the approved proposal");
   const definitions = [...documents.values()].flatMap((document) => document.definitions);
-  const schema = graphql.buildASTSchema({ kind: graphql.Kind.DOCUMENT, definitions: [...definitions, ...pending] });
+  const schema = graphql.buildASTSchema({ kind: graphql.Kind.DOCUMENT, definitions });
   assert.deepEqual(graphql.validateSchema(schema), []);
   return schema;
 }

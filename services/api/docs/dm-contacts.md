@@ -35,7 +35,7 @@ Before running this binary against a restricted role, apply [dm-contact-grants.s
 
 [#99](https://github.com/RenzoGT/cubecore/pull/99) at `01f95d2` owns 00007. **Merge and migrate #99 before this branch reaches any persistent database.** If 00008 is applied first, Goose refuses 00007 as out of order. Until then the version jumps from 6 to 8.
 
-The merge touches the same lines in `app.go`, `database_test.go` and the generated `store/models.go` files. Keep both schema lists, count eight migrations, add `learn_receipts` after `dm_requests` in the Down order, and regenerate with sqlc.
+A simulated merge conflicts in `internal/app/app.go` and `internal/platform/database/database_test.go` only. Keep both schema lists, count eight migrations, add `learn_receipts` after `dm_requests` in the Down order, and regenerate with sqlc.
 
 ## Rollback
 

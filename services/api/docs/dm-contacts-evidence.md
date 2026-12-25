@@ -39,7 +39,7 @@ A final repeat of the last two was stopped after 60 seconds, still in deadlock r
 
 ## Combination with #99
 
-Migration 00007 from `01f95d2` was added through the same overlay. Eight migrations applied, and 00008 then 00007 rolled back and applied again. With 00008 applied first, Goose refused: `detected 1 missing (out-of-order) migration lower than database version (8): version 7`. The code of the two branches was not merged or tested together.
+Migration 00007 from `01f95d2` was added through the same overlay. Eight migrations applied, and 00008 then 00007 rolled back and applied again. With 00008 applied first, Goose refused: `detected 1 missing (out-of-order) migration lower than database version (8): version 7`. `git merge-tree` of `5a6a181` and `01f95d2` reports conflicts in `internal/app/app.go` and `internal/platform/database/database_test.go`, and merges the generated models by itself. The merged code was not built or tested.
 
 ## Commands
 

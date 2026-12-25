@@ -157,7 +157,7 @@ try {
       format: "esm",
       write: false,
       outdir: "dist",
-      external: ["/fonts/*", "/three-faces*.svg", "/art/*"],
+      external: ["/fonts/*", "/three-faces.svg", "/art/*"],
       define: { "process.env.NODE_ENV": '"production"' },
     });
     const bundle = outputFiles.find(({ path }) => path.endsWith("harness.js")).contents;

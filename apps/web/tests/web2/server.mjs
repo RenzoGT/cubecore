@@ -26,7 +26,6 @@ const assets = {
   "/art/cube-banner.svg": "image/svg+xml",
   "/art/cube-turn.webp": "image/webp",
   "/three-faces.svg": "image/svg+xml",
-  "/three-faces-small.svg": "image/svg+xml",
   "/fonts/inter-latin.woff2": "font/woff2",
 };
 
@@ -42,7 +41,7 @@ export async function startPreview(toolsDirectory, port = 0) {
     jsx: "automatic",
     write: false,
     outdir: "dist",
-    external: ["/fonts/*", "/three-faces*.svg", "/art/*"],
+    external: ["/fonts/*", "/three-faces.svg", "/art/*"],
   });
 
   const server = createServer(async (request, response) => {
@@ -104,7 +103,7 @@ export async function startPreview(toolsDirectory, port = 0) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CubeCore · WEB2 preview</title>
-<link rel="icon" href="/three-faces-small.svg">
+<link rel="icon" href="/three-faces.svg">
 <link rel="stylesheet" href="/preview.css">
 <div id="root"></div>
 <script src="/preview.js" defer></script>

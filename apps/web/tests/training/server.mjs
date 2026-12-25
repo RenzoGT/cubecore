@@ -32,13 +32,12 @@ export async function startTrainingHarness(port = 0) {
     format: "esm",
     write: false,
     outdir: "dist",
-    external: ["/fonts/*", "/three-faces*.svg", "/art/*"],
+    external: ["/fonts/*", "/three-faces.svg", "/art/*"],
   });
   for (const { path, contents } of outputFiles)
     assets.set("/" + path.split(/[\\/]/u).at(-1), contents);
   for (const path of [
     "/fonts/inter-latin.woff2",
-    "/three-faces-small.svg",
     "/three-faces.svg",
   ]) {
     assets.set(path, await readFile(resolve(web, "public" + path)));
@@ -52,7 +51,7 @@ export async function startTrainingHarness(port = 0) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#102436">
 <title>CubeCore WEB3</title>
-<link rel="icon" href="/three-faces-small.svg">
+<link rel="icon" href="/three-faces.svg">
 <link rel="manifest" href="/training.webmanifest">
 <link rel="stylesheet" href="/harness.css">
 <div id="root"></div>

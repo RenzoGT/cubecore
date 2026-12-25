@@ -36,7 +36,7 @@ a {
   flex: none;
   inline-size: 30px;
   block-size: 30px;
-  background: url("/three-faces-small.svg") center / contain no-repeat;
+  background: url("/three-faces.svg") center / contain no-repeat;
 }
 
 .cube-art {

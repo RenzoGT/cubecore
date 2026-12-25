@@ -258,6 +258,21 @@ test("revoked and missing posts give the same neutral return while an outage is 
   assert.deepEqual(results[0], results[1]);
 });
 
+test("an approved follower cannot request playback, read comments or add a comment offline", () => {
+  const { rig, context } = published();
+  const { postId } = context;
+  const originalComments = rig.comments(postId);
+
+  rig.session.mode = "LOCAL_ONLY";
+  assert.equal(rig.playback(postId), null);
+  assert.deepEqual(rig.comments(postId), []);
+  assert.equal(rig.addComment(postId, "Offline comment"), false);
+
+  rig.session.mode = "ONLINE";
+  assert.equal(rig.playback(postId)?.purpose, "PLAYBACK");
+  assert.deepEqual(rig.comments(postId), originalComments);
+});
+
 test("post reads deny other IDs and local-only reads fail at transport instead of reporting gone or auth", () => {
   const { rig, context, lesson } = published();
   const missingPost = "50000000-0000-4000-8000-000000000099";
@@ -278,6 +293,21 @@ test("post reads deny other IDs and local-only reads fail at transport instead o
   rig.session.mode = "LOCKED";
   for (const [field, id, response] of readBoth()) {
     assert.deepEqual(readAnswer(field, id, response), { state: "AUTH" });
+  }
+});
+
+test("post and lesson reads require authentication at and beyond the online session time limit", () => {
+  const { rig, context, lesson } = published();
+  const readBoth = () => [
+    readAnswer("post", context.postId, rig.readPost(context.postId)),
+    readAnswer("learnLesson", lesson.id, rig.lesson(lesson.id, lesson.revision, "EN")),
+  ];
+  rig.state.now = rig.session.until - 1;
+  assert.deepEqual(readBoth().map(({ state }) => state), ["OK", "OK"]);
+
+  for (const now of [rig.session.until, rig.session.until + 1]) {
+    rig.state.now = now;
+    assert.deepEqual(readBoth(), [{ state: "AUTH" }, { state: "AUTH" }]);
   }
 });
 

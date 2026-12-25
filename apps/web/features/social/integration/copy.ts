@@ -19,6 +19,8 @@ const en = {
   failedDetail: "Check your connection and try again.",
   failedOfflineDetail:
     "This page opens after we confirm your account online. Your drafts are kept on this device, and the Timer keeps working offline.",
+  failedTabsDetail:
+    "Another CubeCore tab has not confirmed that it closed the previous account. Close or reload your other CubeCore tabs. This page opens by itself after that.",
   retry: "Try again",
   signIn: "Sign in",
   heldTitle: "Drafts are hidden for now",
@@ -61,6 +63,8 @@ const ptBR: typeof en = {
   failedDetail: "Confira sua conexão e tente de novo.",
   failedOfflineDetail:
     "Esta página abre depois que confirmarmos sua conta online. Seus rascunhos ficam neste dispositivo e o Timer continua funcionando sem conexão.",
+  failedTabsDetail:
+    "Outra aba do CubeCore não confirmou que fechou a conta anterior. Feche ou recarregue as outras abas do CubeCore. Depois disso, esta página abre sozinha.",
   retry: "Tentar novamente",
   signIn: "Entrar",
   heldTitle: "Rascunhos ocultos por enquanto",

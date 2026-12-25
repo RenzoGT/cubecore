@@ -132,6 +132,15 @@ export async function plainChrome(folder, flags = []) {
       goto: (url) => call("Page.navigate", { url }),
       front: () => send("Target.activateTarget", { targetId }),
       close: () => send("Target.closeTarget", { targetId }),
+      /** Choose files as a person would, without the file dialog. */
+      async files(selector, files) {
+        const { root } = await call("DOM.getDocument");
+        const { nodeId } = await call("DOM.querySelector", {
+          nodeId: root.nodeId,
+          selector,
+        });
+        await call("DOM.setFileInputFiles", { files, nodeId });
+      },
       /** Wait until the expression is true, without needing a frame. */
       async until(source, limit = 60_000) {
         const end = Date.now() + limit;

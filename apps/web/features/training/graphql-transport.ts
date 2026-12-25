@@ -1,5 +1,6 @@
 import type { Access } from "./access.ts";
 import { checkGate } from "./database.ts";
+import { renewalUnder } from "./training-session.ts";
 import {
   SyncTrainingDocument,
   TrainingChangesDocument,
@@ -62,7 +63,8 @@ export function verifiedTrainingBoundary(
       return checkGate(db, access, Date.now);
     },
     viewer: readSessionViewer,
-    renew: viewerUnderLock,
+    renew: (signal) =>
+      viewerUnderLock(signal, renewalUnder(db, access.generation, signal)),
   };
 }
 

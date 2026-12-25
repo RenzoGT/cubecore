@@ -4,6 +4,7 @@ import {
   viewerUnderLock,
   withSessionLock,
 } from "../../web2/session.ts";
+import type { Dispatch } from "../../web2/session.ts";
 import {
   graphqlError,
   isAuthRejection,
@@ -26,6 +27,11 @@ export type SocialClientOptions = {
   getSession: () => SocialSession | null;
   /** Exact approved origin for BE4 media capabilities, including any port. */
   uploadOrigin: string;
+  /**
+   * Guards a session renewal at the moment it leaves. Rejects with
+   * ACCESS_LOCKED once this device's account changed or a sign-out was stored.
+   */
+  renewal?: Dispatch;
 };
 
 export type SocialClient = ReturnType<typeof createSocialClient>;
@@ -45,6 +51,7 @@ export function createSocialClient(options: SocialClientOptions) {
     throw new SocialError("UNAUTHENTICATED");
   const { viewerId, generation, signal: sessionSignal } = initial;
   const origin = uploadOrigin(options.uploadOrigin);
+  const renewal: Dispatch = options.renewal ?? ((send) => send());
   const uploadBytes = new WeakMap<Wire.UploadCapabilityFields, number>();
 
   function check(
@@ -100,7 +107,8 @@ export function createSocialClient(options: SocialClientOptions) {
             let viewer = await readSessionViewer(requestSignal);
             let usedRenewal = viewer.kind === "expired";
             check(signal);
-            if (usedRenewal) viewer = await viewerUnderLock(requestSignal);
+            if (usedRenewal)
+              viewer = await viewerUnderLock(requestSignal, renewal);
             verifyViewer(viewer);
 
             for (;;) {
@@ -133,7 +141,7 @@ export function createSocialClient(options: SocialClientOptions) {
                 check(signal);
                 if (usedRenewal) throw new SocialError("UNAUTHENTICATED");
                 usedRenewal = true;
-                viewer = await viewerUnderLock(requestSignal);
+                viewer = await viewerUnderLock(requestSignal, renewal);
                 verifyViewer(viewer);
                 continue;
               }
@@ -163,6 +171,8 @@ export function createSocialClient(options: SocialClientOptions) {
         } catch (error) {
           check(signal, outcome());
           if (error instanceof SocialError) throw error;
+          if (error instanceof Error && error.message === "ACCESS_LOCKED")
+            throw new SocialError("SESSION_CHANGED", { outcome: outcome() });
           if (error instanceof IdentityError) {
             if (error.code === "UNAUTHENTICATED")
               throw new SocialError("UNAUTHENTICATED");

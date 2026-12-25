@@ -93,8 +93,28 @@ export async function withSessionLock<T>(
   return navigator.locks.request(
     "cubecore-identity-session",
     { signal },
-    callback,
+    () => {
+      const run = (async () => callback())();
+      const ended = run.then(
+        () => {},
+        () => {},
+      );
+      holding = ended;
+      void ended.then(() => {
+        if (holding === ended) holding = undefined;
+      });
+      return run;
+    },
   );
+}
+
+let holding: Promise<void> | undefined;
+/**
+ * Resolves when this document does not hold the session lock. Leaving the page
+ * earlier could drop the reply that carries a renewed session.
+ */
+export async function sessionReleased() {
+  while (holding) await holding;
 }
 
 export async function readSessionViewer(signal?: AbortSignal) {
@@ -106,20 +126,25 @@ export async function readSessionViewer(signal?: AbortSignal) {
   return readViewer(result as ViewerResponse);
 }
 
-export async function viewerUnderLock(signal?: AbortSignal) {
+/** Decides, at the moment a request would leave, whether it does. */
+export type Dispatch = <T>(send: () => Promise<T>) => Promise<T>;
+
+/**
+ * Who the session belongs to, renewed at most once. `dispatch` guards the
+ * renewal: it writes cookies, so a sign-out stored meanwhile must stop it.
+ */
+export async function viewerUnderLock(
+  signal: AbortSignal | undefined,
+  dispatch: Dispatch,
+) {
   const current = await readSessionViewer(signal);
   if (current.kind !== "expired") return current;
   try {
-    await identityRequest("/auth/refresh", {}, signal);
+    await identityRequest("/auth/refresh", {}, signal, dispatch);
   } catch (error) {
     if (error instanceof IdentityError && error.code === "UNAUTHENTICATED")
       return current;
     throw error;
   }
   return readSessionViewer(signal);
-}
-
-export function currentViewer(signal?: AbortSignal) {
-  // Recheck the access cookie after taking the lock. A peer may already have rotated it.
-  return withSessionLock(() => viewerUnderLock(signal));
 }

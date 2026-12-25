@@ -12,10 +12,13 @@ import {
   openTrainingDatabase,
   withGateWriteFence,
 } from "../../training/database.ts";
-import { trainingSession } from "../../training/training-session.ts";
+import {
+  renewalUnder,
+  trainingSession,
+  viewerFor,
+} from "../../training/training-session.ts";
 import { openView } from "../../web2/open-views.ts";
 import type { OpenView } from "../../web2/open-views.ts";
-import { currentViewer } from "../../web2/session.ts";
 import { createReceiptLog, socialAdapters } from "./adapters.ts";
 import type { ReceiptLog, SocialAdapters } from "./adapters.ts";
 import { createChangeBus } from "./changes.ts";
@@ -47,11 +50,16 @@ export type SocialScope = {
 export type ScopeState =
   | { kind: "loading" }
   | { kind: "locked"; reason: "signed-out" | "ended" }
-  /** `offline`: no answer about the account. Training stays available. */
-  | { kind: "failed"; offline: boolean }
+  /**
+   * `offline`: no answer about the account. Training stays available.
+   * `tabs`: another CubeCore tab did not confirm that it closed.
+   */
+  | { kind: "failed"; reason: "offline" | "tabs" | "unknown" }
   | { kind: "ready"; scope: SocialScope };
 
 const refreshMs = 60_000;
+/** Another tab usually closes soon after it was asked. */
+const tabsRetryMs = 4000;
 
 /**
  * The social shell's only identity owner. It reuses the Timer's verified
@@ -107,18 +115,21 @@ export function useSocialScope(): {
     };
 
     // The content leaves the document before this tab gives up its claim.
-    const close = (next: Exclude<ScopeState, { kind: "ready" }>) => {
+    const close = (
+      next: Exclude<ScopeState, { kind: "ready" }>,
+      ended = false,
+    ) => {
       watching();
       watching = () => {};
       retire();
       flushSync(() => setState(next));
-      view?.release();
+      view?.release(ended);
       view = null;
     };
 
     const lock = (reason: "signed-out" | "ended") => {
       epoch++;
-      close({ kind: "locked", reason });
+      close({ kind: "locked", reason }, true);
     };
 
     const locked = () => lock(current ? "ended" : "signed-out");
@@ -142,6 +153,7 @@ export function useSocialScope(): {
       const client = createSocialClient({
         getSession,
         uploadOrigin: location.origin,
+        renewal: renewalUnder(db, access.generation, controller.signal),
       });
       const clock = createServerClock();
       const receipts = createReceiptLog();
@@ -190,11 +202,12 @@ export function useSocialScope(): {
             return;
           }
           if (access.mode !== "ONLINE") {
-            close({ kind: "failed", offline: true });
+            close({ kind: "failed", reason: "offline" });
             return;
           }
-          // Under the session lock, renewing at most once like DATA does.
-          const read = await currentViewer(signal);
+          // Under the session lock, renewing at most once like DATA does, and
+          // only while the gate is the one this access came from.
+          const read = await viewerFor(db, access, signal);
           if (signal.aborted) return;
           if (read.kind === "expired" || read.kind === "invalid") {
             // Refused after the first read named the member: the session is
@@ -229,7 +242,8 @@ export function useSocialScope(): {
             current.scope.access = access;
             return;
           }
-          if (view && view.member !== access.member) close({ kind: "loading" });
+          if (view && view.member !== access.member)
+            close({ kind: "loading" }, true);
           watching();
           watching = watchAccess(db, access, Date.now, locked);
           if (!view) {
@@ -245,9 +259,19 @@ export function useSocialScope(): {
           await withGateWriteFence(db, access, Date.now, async () => {
             if (isCurrent()) open(db, access, viewer, key);
           });
-        } catch {
-          if (isCurrent() && !current)
-            close({ kind: "failed", offline: !navigator.onLine });
+        } catch (error) {
+          if (!isCurrent()) return;
+          const code = error instanceof Error ? error.message : "";
+          // A sign-out or another account came between the two reads.
+          if (code === "ACCESS_LOCKED") locked();
+          else if (!current) {
+            const tabs = code === "VIEWS_OPEN";
+            close({
+              kind: "failed",
+              reason: tabs ? "tabs" : navigator.onLine ? "unknown" : "offline",
+            });
+            if (tabs) setTimeout(run, tabsRetryMs);
+          }
         }
       })().finally(() => {
         if (latest === own) latest = undefined;
@@ -255,7 +279,7 @@ export function useSocialScope(): {
       if (connected) queue = done;
     };
     const run = () => {
-      if (!latest) check();
+      if (!latest && !signal.aborted) check();
     };
 
     refresh.current = run;
@@ -266,7 +290,7 @@ export function useSocialScope(): {
       "offline",
       () => {
         // At once: a check that is still waiting must not keep content open.
-        if (current) close({ kind: "failed", offline: true });
+        if (current) close({ kind: "failed", reason: "offline" });
         check();
       },
       { signal },

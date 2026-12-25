@@ -1,0 +1,3818 @@
+{
+  "note": "Synthetic accounts. Each run is one matrix.mjs invocation on a new database, in order. Failures of the test itself are kept.",
+  "sameLogicEarlierBuild": [
+    {
+      "run": "m1r8a-0",
+      "results": [
+        {
+          "name": "social-04-interactions",
+          "observations": {
+            "reactionAfterLike": "LIKE",
+            "reactionCleared": true,
+            "rootComments": 1,
+            "replyCount": 1,
+            "crossTabSaved": true,
+            "savedAfterUnsave": 0,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 14.5
+        },
+        {
+          "name": "social-05-follower-removal",
+          "observations": {
+            "thirdActorUnavailable": true,
+            "removalAckDelayed": true,
+            "savedOmits": true,
+            "feedOmits": true,
+            "freshGrantRefused": true,
+            "previousGrantBeforeExpiry": 206,
+            "previousGrantAfterExpiry": 404,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 62.2
+        },
+        {
+          "name": "block-across-accounts",
+          "observations": {
+            "blockAckDelayed": true,
+            "feedOmits": true,
+            "blockedProfileRefused": true,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 6.9
+        },
+        {
+          "name": "delayed-edit",
+          "observations": {
+            "editAckDelayed": true,
+            "revision": 2,
+            "readerSeesEdit": true,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 4
+        },
+        {
+          "name": "lost-ack-publication",
+          "observations": {
+            "sameKey": true,
+            "postsWithMarker": 1,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 0.5
+        },
+        {
+          "name": "account-switch-during-upload",
+          "observations": {
+            "previousComposerClosed": true,
+            "bSeesADraft": false,
+            "aDraftKept": true,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 6.5
+        },
+        {
+          "name": "social-01-offline-draft",
+          "observations": {
+            "draftsBefore": 0,
+            "attemptsAfterDraft": 1,
+            "offline": "saved once, hidden after a cold start and a direct address",
+            "draftsAfterReconnect": 1,
+            "publicationCallsAfterReconnect": 0,
+            "followerSeesPostAfterReconnect": false,
+            "otherMemberSeesDraft": false,
+            "followerSeesPostBeforeConfirm": false,
+            "followerPosts": 1,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 9.1
+        },
+        {
+          "name": "social-03-projections",
+          "observations": {
+            "plusTwoWithVideo": {
+              "source": "TIMER",
+              "rawMs": 905,
+              "penalty": "PLUS_TWO",
+              "effectiveMs": 2900,
+              "scrambleShared": true,
+              "methodShared": false,
+              "video": true,
+              "solve": true
+            },
+            "dnfAlone": {
+              "source": "MANUAL",
+              "rawMs": 12340,
+              "penalty": "DNF",
+              "effectiveMs": null,
+              "scrambleShared": false,
+              "methodShared": false,
+              "video": false,
+              "solve": false
+            },
+            "videoAlone": {
+              "source": null,
+              "rawMs": null,
+              "penalty": null,
+              "effectiveMs": null,
+              "scrambleShared": false,
+              "methodShared": false,
+              "video": true,
+              "solve": false
+            },
+            "noOfficialLabel": true,
+            "secondDeviceAttempts": 2,
+            "firstDeviceAfterRemoteDelete": 1,
+            "snapshotKept": true,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 6.6
+        }
+      ]
+    },
+    {
+      "run": "m1r8a-1",
+      "results": [
+        {
+          "name": "social-01-access-changes",
+          "observations": {
+            "expiryOnline": "closed, and locked after a cold start",
+            "pageErrors": 0,
+            "expiryOffline": "closed, and locked after a cold start",
+            "generationOnline": "closed, and locked after a cold start",
+            "generationOffline": "closed, and locked after a cold start"
+          },
+          "result": "pass",
+          "seconds": 14.8
+        },
+        {
+          "name": "deletion-and-stale-pages",
+          "observations": {
+            "deleteRequests": 1,
+            "savedOmits": true,
+            "commentsAndWritesRefused": true,
+            "staleFeedPage": {
+              "nodes": 0
+            },
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 5.4
+        },
+        {
+          "name": "shared-link-sign-in",
+          "observations": {
+            "destinationKept": true,
+            "accessRechecked": true,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 0.5
+        },
+        {
+          "name": "sign-in-destinations",
+          "observations": {
+            "profileAfterSignIn": true,
+            "postAfterSignIn": true,
+            "destinationsRefused": 10,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 4.1
+        },
+        {
+          "name": "drafts-back",
+          "observations": {
+            "directEntry": "/feed",
+            "fromProfile": "/profile",
+            "directEntryOffline": "/training",
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 1.1
+        },
+        {
+          "name": "drafts-lost-connection",
+          "observations": {
+            "viewerReads": 2,
+            "offline": "closed, training open",
+            "afterReconnect": "list open"
+          },
+          "result": "pass",
+          "seconds": 2.3
+        },
+        {
+          "name": "drafts-late-answers",
+          "observations": {
+            "lateAnswer1": "closed, open after reconnecting",
+            "lateAnswer2": "closed, open after reconnecting",
+            "readsAfterFlapsOnline": 4,
+            "readsAfterFlapsOffline": 2,
+            "reconnectWithoutAnswer": "closed until an answer names the member",
+            "renewalDuringDrop": "finished once, closed until reconnecting, also in the Timer"
+          },
+          "result": "pass",
+          "seconds": 17.3
+        },
+        {
+          "name": "drafts-renewal-stays-closed",
+          "observations": {
+            "gates": ["Could not verify access"],
+            "insertionsAfterRenewal": 0,
+            "afterReconnect": "list open"
+          },
+          "result": "pass",
+          "seconds": 5.5
+        },
+        {
+          "name": "drafts-unresolved-owner",
+          "observations": {
+            "deviceOwner": "a",
+            "unnamedWhilePending": 0,
+            "unnamedAfterLoss": 0,
+            "total": 0
+          },
+          "result": "pass",
+          "seconds": 4.6
+        },
+        {
+          "name": "timer-unresolved-owner",
+          "observations": {
+            "deviceOwner": "a",
+            "unnamedWhilePending": 0,
+            "unnamedAfterLoss": 0,
+            "training": "open for the enrolled member",
+            "total": 0
+          },
+          "result": "pass",
+          "seconds": 4.1
+        }
+      ]
+    },
+    {
+      "run": "m1r8a-2",
+      "results": [
+        {
+          "name": "drafts-access-fences",
+          "observations": {
+            "notEnrolled": "closed offline, open after reconnecting",
+            "ownerInsertionsOffline": 0,
+            "ownerInsertions": 1,
+            "mixedInsertions": {
+              "firstReadAnswered": {
+                "whileHeld": 0,
+                "total": 0,
+                "settled": true
+              },
+              "firstReadLost": {
+                "whileHeld": 0,
+                "total": 0,
+                "settled": true
+              },
+              "secondReadAnswered": {
+                "whileHeld": 0,
+                "total": 0,
+                "settled": true
+              },
+              "secondReadLost": {
+                "whileHeld": 0,
+                "total": 0,
+                "settled": true
+              }
+            },
+            "returnOfA": "draft kept, hidden offline and open once confirmed",
+            "switchBetweenReads": "closed by the late answer",
+            "unnamedWhilePending": 0,
+            "expiredBefore": "closed",
+            "expiredAfter": "closed",
+            "signOut": "closed in both tabs, still closed after reconnecting"
+          },
+          "result": "pass",
+          "seconds": 44.7
+        },
+        {
+          "name": "drafts-product-switch",
+          "observations": {
+            "previousTab": "closed",
+            "insertionsForB": 0,
+            "returnOfA": "draft kept"
+          },
+          "result": "pass",
+          "seconds": 5.4
+        },
+        {
+          "name": "account-switch-sign-in",
+          "observations": {
+            "googleExchange": {
+              "deviceOwner": "none",
+              "tabClosedFirst": true,
+              "inOpenTab": 0,
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            },
+            "passwordCode": {
+              "deviceOwner": "none",
+              "tabClosedFirst": true,
+              "keptUntilLastStep": true,
+              "inOpenTab": 0,
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            },
+            "signup": {
+              "deviceOwner": "none",
+              "tabClosedFirst": true,
+              "keptUntilLastStep": true,
+              "inOpenTab": 0,
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            }
+          },
+          "result": "pass",
+          "seconds": 17
+        },
+        {
+          "name": "account-switch-at-code",
+          "observations": {
+            "whileTyping": {
+              "session": "a",
+              "deviceOwner": "a"
+            },
+            "atCode": {
+              "deviceOwner": "none",
+              "tabClosedFirst": true
+            },
+            "insertionsAfterCode": 0,
+            "afterSwitch": {
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            }
+          },
+          "result": "pass",
+          "seconds": 9.9
+        },
+        {
+          "name": "session-ended-between-reads",
+          "observations": {
+            "expired": {
+              "peers": {
+                "social": {
+                  "closedAfterMs": 25,
+                  "ownReads": 0
+                },
+                "timer": {
+                  "closedAfterMs": 25,
+                  "ownReads": 0
+                }
+              },
+              "shownAfterRefusal": 0,
+              "deviceOwner": "none",
+              "afterLoss": [0, 0, 0],
+              "afterColdStart": 0,
+              "returnOfA": "draft kept"
+            },
+            "invalid": {
+              "peers": {
+                "social": {
+                  "closedAfterMs": 10,
+                  "ownReads": 0
+                },
+                "timer": {
+                  "closedAfterMs": 11,
+                  "ownReads": 0
+                }
+              },
+              "shownAfterRefusal": 0,
+              "deviceOwner": "none",
+              "afterLoss": [0, 0, 0],
+              "afterColdStart": 0,
+              "returnOfA": "draft kept"
+            }
+          },
+          "result": "pass",
+          "seconds": 12.1
+        },
+        {
+          "name": "account-switch-return",
+          "observations": {
+            "historyBack": 0,
+            "insertionsOfBForA": 0,
+            "unsyncedSolves": 1,
+            "coldStartOfA": "hidden offline, open once confirmed, B's draft absent",
+            "publicationCalls": 0
+          },
+          "result": "pass",
+          "seconds": 7.7
+        }
+      ]
+    },
+    {
+      "run": "m1r8b-0",
+      "results": [
+        {
+          "name": "account-switch-unheld",
+          "observations": {
+            "closedBeforeRequestMs": [7, 2, 4, 5, 4, 4, 5, 5]
+          },
+          "result": "pass",
+          "seconds": 8.8
+        },
+        {
+          "name": "account-switch-paused-drafts",
+          "observations": {
+            "refusedAfterMs": 2392,
+            "issuingRequests": 0,
+            "session": "a",
+            "deviceOwner": "none",
+            "sessionAfterRetry": "b",
+            "resumedUnderB": {
+              "task": false,
+              "frame": false
+            },
+            "afterResume": false,
+            "solvesOfB": 0,
+            "solvesOfA": 1
+          },
+          "result": "pass",
+          "seconds": 17
+        }
+      ]
+    },
+    {
+      "run": "m1r8b-1",
+      "results": [
+        {
+          "name": "account-switch-after-close",
+          "observations": {
+            "signOut": {
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            },
+            "offlineSignOut": {
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            },
+            "permissionExpired": {
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            },
+            "sessionEnded": {
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            }
+          },
+          "result": "pass",
+          "seconds": 25.1
+        },
+        {
+          "name": "account-switch-race",
+          "observations": {
+            "renewalPending": {
+              "deviceOwner": "none",
+              "tabClosedFirst": true,
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            },
+            "issueAnswerLost": {
+              "deviceOwner": "none",
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0,
+              "inOpenTab": 0
+            },
+            "betweenReads": {
+              "whileTyping": "a",
+              "session": "a",
+              "atCode": {
+                "deviceOwner": "none",
+                "tabClosedFirst": true
+              },
+              "insertionsAfterCode": 0
+            }
+          },
+          "result": "pass",
+          "seconds": 15.7
+        },
+        {
+          "name": "account-switch-paused-session-lock",
+          "observations": {
+            "refusedAfterMs": 5452,
+            "issuingRequests": 0,
+            "deviceOwner": "a",
+            "sessionAfterRetry": "b"
+          },
+          "result": "pass",
+          "seconds": 8.7
+        },
+        {
+          "name": "sign-out-confirmation",
+          "observations": {
+            "failedWrite": {
+              "deviceOwner": "a"
+            },
+            "whileWaiting": {
+              "deviceOwner": "none",
+              "saysLocked": true
+            },
+            "lockedOnlyWhenStored": true
+          },
+          "result": "pass",
+          "seconds": 2.2
+        },
+        {
+          "name": "sign-out-during-second-read",
+          "observations": {
+            "signedOut": {
+              "sent": ["/auth/logout"],
+              "insertions": 0
+            },
+            "control": {
+              "sent": ["/auth/refresh"],
+              "insertions": 1
+            }
+          },
+          "result": "pass",
+          "seconds": 2.4
+        }
+      ]
+    },
+    {
+      "run": "m1r8b-2",
+      "results": [
+        {
+          "name": "account-switch-paused-timerHistory",
+          "observations": {
+            "refusedAfterMs": 2421,
+            "issuingRequests": 0,
+            "session": "a",
+            "deviceOwner": "none",
+            "sessionAfterRetry": "b",
+            "resumedUnderB": {
+              "task": false,
+              "frame": false
+            },
+            "afterResume": false,
+            "solvesOfB": 0,
+            "solvesOfA": 1
+          },
+          "result": "pass",
+          "seconds": 18.2
+        },
+        {
+          "name": "account-switch-paused-attachment",
+          "observations": {
+            "refusedAfterMs": 2418,
+            "issuingRequests": 0,
+            "session": "a",
+            "deviceOwner": "none",
+            "sessionAfterRetry": "b",
+            "resumedUnderB": {
+              "task": false,
+              "frame": false
+            },
+            "afterResume": false,
+            "solvesOfB": 0,
+            "solvesOfA": 1
+          },
+          "result": "pass",
+          "seconds": 16.3
+        },
+        {
+          "name": "account-switch-refused-after-retirement",
+          "observations": {
+            "wrongCode": {
+              "session": "a",
+              "deviceOwner": "none",
+              "solvesOnline": 1,
+              "solvesOffline": 1
+            },
+            "takenHandle": {
+              "session": "a",
+              "deviceOwner": "none",
+              "solvesOnline": 1,
+              "solvesOffline": 1
+            }
+          },
+          "result": "pass",
+          "seconds": 9
+        }
+      ]
+    },
+    {
+      "run": "m1r8c-0",
+      "results": [
+        {
+          "name": "mixed-versions-none",
+          "observations": {
+            "running": {
+              "refusedAfterMs": 2412,
+              "oldPageClosedItself": true,
+              "issuingRequests": 0,
+              "session": "a",
+              "deviceOwner": "none",
+              "afterReload": "b",
+              "solvesOfB": 0,
+              "coldOffline": 0
+            },
+            "stopped": {
+              "refusedAfterMs": 2399,
+              "oldPageClosedItself": true,
+              "issuingRequests": 0,
+              "session": "a",
+              "deviceOwner": "none",
+              "afterReload": "b",
+              "solvesOfB": 0,
+              "coldOffline": 0
+            },
+            "history": {
+              "insertionsAfterBack": 0
+            }
+          },
+          "result": "pass",
+          "seconds": 24.8
+        },
+        {
+          "name": "mixed-versions-locks",
+          "observations": {
+            "running": {
+              "refusedAfterMs": 2404,
+              "oldPageClosedItself": true,
+              "issuingRequests": 0,
+              "session": "a",
+              "deviceOwner": "none",
+              "afterReload": "b",
+              "solvesOfB": 0,
+              "coldOffline": 0
+            },
+            "stopped": {
+              "refusedAfterMs": 2404,
+              "oldPageClosedItself": true,
+              "issuingRequests": 0,
+              "session": "a",
+              "deviceOwner": "none",
+              "afterReload": "b",
+              "solvesOfB": 0,
+              "coldOffline": 0
+            },
+            "history": {
+              "insertionsAfterBack": 0
+            }
+          },
+          "result": "pass",
+          "seconds": 24.5
+        },
+        {
+          "name": "mixed-adoption-none",
+          "observations": {
+            "running": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "stopped": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "offlineTimer": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "back to drafts": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -303,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 182,
+              "longestGapMs": 20
+            }
+          },
+          "result": "fail",
+          "error": "Timed out: !!document.querySelector(\".training-history > li\") at /training visible CubeCore\nHome\nEnable offline training\nSign out\nTimer\n3×3\nSession\nDefault\n\nL' D F2 D R2 U' L2 F2 U2 L2 U' L2 R2 F L F' R B' U L D\n\n0.00\nHold Space or the timer pad\n\nPersonal best",
+          "seconds": 121.1
+        },
+        {
+          "name": "mixed-adoption-locks",
+          "observations": {
+            "running": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "stopped": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "offlineTimer": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "back to drafts": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -287,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 163,
+              "longestGapMs": 19
+            },
+            "back to timerHistory": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -290,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 168,
+              "longestGapMs": 16
+            }
+          },
+          "result": "pass",
+          "seconds": 67.3
+        }
+      ]
+    },
+    {
+      "run": "m1r8c-2",
+      "results": [
+        {
+          "name": "account-switch-paused-timerDrafts",
+          "observations": {
+            "refusedAfterMs": 2402,
+            "issuingRequests": 0,
+            "session": "a",
+            "deviceOwner": "none",
+            "sessionAfterRetry": "b",
+            "resumedUnderB": {
+              "task": false,
+              "frame": false
+            },
+            "afterResume": false,
+            "solvesOfB": 0,
+            "solvesOfA": 1
+          },
+          "result": "pass",
+          "seconds": 16.8
+        },
+        {
+          "name": "account-switch-busy-and-restored",
+          "observations": {
+            "busy": {
+              "closedAfterBusy": true,
+              "closedBeforeMs": 9
+            },
+            "back /drafts": {
+              "persisted": false,
+              "atShow": false,
+              "frame": false,
+              "notRestored": [
+                "masked",
+                "response-cache-control-no-store",
+                "response-cache-control-no-store-with-js-network-request"
+              ]
+            },
+            "back /training#drafts": {
+              "persisted": false,
+              "atShow": false,
+              "frame": false,
+              "notRestored": [
+                "masked",
+                "response-cache-control-no-store",
+                "response-cache-control-no-store-with-js-network-request"
+              ]
+            },
+            "stored /drafts": {
+              "content": false,
+              "claims": 0
+            },
+            "stored /training#drafts": {
+              "content": false,
+              "claims": 0
+            }
+          },
+          "result": "pass",
+          "seconds": 12.4
+        },
+        {
+          "name": "account-switch-first-presentation",
+          "observations": {
+            "controls": {
+              "openView": {
+                "colours": [
+                  {
+                    "atMs": -313,
+                    "colour": "ffffff"
+                  },
+                  {
+                    "atMs": 29,
+                    "colour": "ff00ff"
+                  }
+                ],
+                "samples": 191,
+                "longestGapMs": 19
+              },
+              "removedOnly": {
+                "colours": [
+                  {
+                    "atMs": -313,
+                    "colour": "ffffff"
+                  },
+                  {
+                    "atMs": 18,
+                    "colour": "ff00ff"
+                  },
+                  {
+                    "atMs": 618,
+                    "colour": "0b121c"
+                  }
+                ],
+                "samples": 187,
+                "longestGapMs": 19
+              }
+            },
+            "drafts responsive": {
+              "sentAfterMs": 31,
+              "colours": [
+                {
+                  "atMs": -313,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 27,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 200,
+              "longestGapMs": 16
+            },
+            "drafts busy": {
+              "sentAfterMs": 72,
+              "colours": [
+                {
+                  "atMs": -311,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 61,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 180,
+              "longestGapMs": 21
+            },
+            "timer responsive": {
+              "sentAfterMs": 43,
+              "colours": [
+                {
+                  "atMs": -313,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 21,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 199,
+              "longestGapMs": 27
+            },
+            "timer busy": {
+              "sentAfterMs": 36,
+              "colours": [
+                {
+                  "atMs": -301,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 60,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 170,
+              "longestGapMs": 19
+            },
+            "drafts paused": {
+              "refused": true,
+              "colours": [
+                {
+                  "atMs": -289,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 62,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 197,
+              "longestGapMs": 20
+            },
+            "back /drafts": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -302,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 201,
+              "longestGapMs": 19
+            },
+            "back /training": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -304,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 185,
+              "longestGapMs": 19
+            }
+          },
+          "result": "pass",
+          "seconds": 56.8
+        }
+      ]
+    },
+    {
+      "run": "m1r8d-2",
+      "results": [
+        {
+          "name": "sign-out-presentation-drafts",
+          "observations": {
+            "completeAfterMs": 830,
+            "colours": [
+              {
+                "atMs": -306,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 62,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 190,
+            "longestGapMs": 20,
+            "returnedTo": "/drafts"
+          },
+          "result": "pass",
+          "seconds": 5.7
+        },
+        {
+          "name": "sign-out-presentation-timerHistory",
+          "observations": {
+            "completeAfterMs": 83,
+            "colours": [
+              {
+                "atMs": -314,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 59,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 200,
+            "longestGapMs": 16,
+            "returnedTo": "/training"
+          },
+          "result": "pass",
+          "seconds": 7.2
+        },
+        {
+          "name": "sign-out-presentation-timerDrafts",
+          "observations": {
+            "completeAfterMs": 104,
+            "colours": [
+              {
+                "atMs": -292,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 42,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 205,
+            "longestGapMs": 19,
+            "returnedTo": "/training"
+          },
+          "result": "pass",
+          "seconds": 4.2
+        },
+        {
+          "name": "sign-out-presentation-attachment",
+          "observations": {
+            "completeAfterMs": 110,
+            "colours": [
+              {
+                "atMs": -314,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 41,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 204,
+            "longestGapMs": 19,
+            "returnedTo": "/login"
+          },
+          "result": "pass",
+          "seconds": 6
+        },
+        {
+          "name": "sign-out-presentation-interrupted",
+          "observations": {
+            "closedInitiator": {
+              "colours": [
+                {
+                  "atMs": -308,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 54,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 200,
+              "longestGapMs": 16
+            },
+            "shownAtOnce": {
+              "colours": [
+                {
+                  "atMs": -291,
+                  "colour": "0b121c"
+                },
+                {
+                  "atMs": 31,
+                  "colour": "ff00ff"
+                },
+                {
+                  "atMs": 626,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 213,
+              "longestGapMs": 17,
+              "completeAtMs": 642,
+              "previousContentUntilMs": 626
+            }
+          },
+          "result": "pass",
+          "seconds": 9.6
+        },
+        {
+          "name": "sign-out-presentation-stopped",
+          "observations": {
+            "lockedAfterMs": 44,
+            "saidAfterMs": 2059,
+            "colours": [
+              {
+                "atMs": -292,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 56,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 195,
+            "longestGapMs": 16
+          },
+          "result": "pass",
+          "seconds": 12.7
+        },
+        {
+          "name": "sign-out-presentation-offline",
+          "observations": {
+            "drafts": {
+              "colours": [
+                {
+                  "atMs": -310,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 50,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 215,
+              "longestGapMs": 15,
+              "returnedTo": "/training",
+              "finishedOnReconnect": true
+            },
+            "timerHistory": {
+              "colours": [
+                {
+                  "atMs": -303,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 45,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 192,
+              "longestGapMs": 16,
+              "returnedTo": "/training",
+              "finishedOnReconnect": true
+            }
+          },
+          "result": "pass",
+          "seconds": 13.4
+        },
+        {
+          "name": "adoption-presentation-drafts",
+          "observations": {
+            "colours": [
+              {
+                "atMs": -302,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 41,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 217,
+            "longestGapMs": 20
+          },
+          "result": "pass",
+          "seconds": 4.3
+        },
+        {
+          "name": "adoption-presentation-timerHistory",
+          "observations": {
+            "refusedWhileStopped": true,
+            "colours": [
+              {
+                "atMs": -320,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 51,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 211,
+            "longestGapMs": 17
+          },
+          "result": "pass",
+          "seconds": 15.2
+        },
+        {
+          "name": "adoption-presentation-attachment",
+          "observations": {
+            "colours": [
+              {
+                "atMs": -302,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 54,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 168,
+            "longestGapMs": 16
+          },
+          "result": "pass",
+          "seconds": 4.5
+        }
+      ]
+    },
+    {
+      "run": "m2r8a-0",
+      "results": [
+        {
+          "name": "mixed-adoption-none",
+          "observations": {
+            "running": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "stopped": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "offlineTimer": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "back to drafts": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -297,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 195,
+              "longestGapMs": 15
+            },
+            "back to timerHistory": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -288,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 182,
+              "longestGapMs": 16
+            }
+          },
+          "result": "pass",
+          "seconds": 64.4
+        }
+      ]
+    },
+    {
+      "run": "m2r8b-0",
+      "results": [
+        {
+          "name": "mixed-adoption-none",
+          "observations": {
+            "running": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "stopped": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "offlineTimer": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "back to drafts": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -288,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 178,
+              "longestGapMs": 16
+            },
+            "back to timerHistory": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -297,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 198,
+              "longestGapMs": 21
+            }
+          },
+          "result": "pass",
+          "seconds": 63.3
+        }
+      ]
+    },
+    {
+      "run": "m2r8-2",
+      "results": [
+        {
+          "name": "sign-out-presentation-drafts",
+          "observations": {
+            "completeAfterMs": 102,
+            "colours": [
+              {
+                "atMs": -302,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 42,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 202,
+            "longestGapMs": 21,
+            "returnedTo": "/drafts"
+          },
+          "result": "pass",
+          "seconds": 4.6
+        },
+        {
+          "name": "sign-out-presentation-timerHistory",
+          "observations": {
+            "completeAfterMs": 133,
+            "colours": [
+              {
+                "atMs": -287,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 60,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 167,
+            "longestGapMs": 16,
+            "returnedTo": "/training"
+          },
+          "result": "pass",
+          "seconds": 6.9
+        },
+        {
+          "name": "sign-out-presentation-timerDrafts",
+          "observations": {
+            "completeAfterMs": 101,
+            "colours": [
+              {
+                "atMs": -286,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 38,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 161,
+            "longestGapMs": 15,
+            "returnedTo": "/training"
+          },
+          "result": "pass",
+          "seconds": 5.6
+        },
+        {
+          "name": "sign-out-presentation-attachment",
+          "observations": {
+            "completeAfterMs": 107,
+            "colours": [
+              {
+                "atMs": -288,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 58,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 200,
+            "longestGapMs": 20,
+            "returnedTo": "/compose"
+          },
+          "result": "pass",
+          "seconds": 4.7
+        },
+        {
+          "name": "sign-out-presentation-interrupted",
+          "observations": {
+            "closedInitiator": {
+              "colours": [
+                {
+                  "atMs": -296,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 51,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 203,
+              "longestGapMs": 18
+            },
+            "shownAtOnce": {
+              "colours": [
+                {
+                  "atMs": -297,
+                  "colour": "0b121c"
+                },
+                {
+                  "atMs": 622,
+                  "colour": "ff00ff"
+                },
+                {
+                  "atMs": 636,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 207,
+              "longestGapMs": 15,
+              "completeAtMs": 623,
+              "previousContentUntilMs": 636
+            }
+          },
+          "result": "pass",
+          "seconds": 8.7
+        },
+        {
+          "name": "sign-out-presentation-stopped",
+          "observations": {
+            "lockedAfterMs": 29,
+            "saidAfterMs": 2048,
+            "colours": [
+              {
+                "atMs": -312,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 55,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 162,
+            "longestGapMs": 18
+          },
+          "result": "pass",
+          "seconds": 12.9
+        },
+        {
+          "name": "sign-out-presentation-offline",
+          "observations": {
+            "drafts": {
+              "colours": [
+                {
+                  "atMs": -301,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 58,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 176,
+              "longestGapMs": 17,
+              "returnedTo": "/training",
+              "finishedOnReconnect": true
+            }
+          },
+          "result": "fail",
+          "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'blocked'\n- 'running'\n",
+          "seconds": 30.4
+        },
+        {
+          "name": "adoption-presentation-drafts",
+          "observations": {
+            "colours": [
+              {
+                "atMs": -304,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 56,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 168,
+            "longestGapMs": 19
+          },
+          "result": "pass",
+          "seconds": 3.8
+        },
+        {
+          "name": "adoption-presentation-timerHistory",
+          "observations": {
+            "refusedWhileStopped": true,
+            "colours": [
+              {
+                "atMs": -301,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 60,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 188,
+            "longestGapMs": 19
+          },
+          "result": "pass",
+          "seconds": 13.3
+        },
+        {
+          "name": "adoption-presentation-attachment",
+          "observations": {
+            "colours": [
+              {
+                "atMs": -303,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 43,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 198,
+            "longestGapMs": 20
+          },
+          "result": "pass",
+          "seconds": 5.2
+        }
+      ]
+    }
+  ],
+  "firstBuilds": [
+    {
+      "run": "x1-0",
+      "results": [
+        {
+          "name": "sign-out-confirmation",
+          "observations": {
+            "failedWrite": {
+              "deviceOwner": "a"
+            },
+            "whileWaiting": {
+              "deviceOwner": "none",
+              "saysLocked": true
+            },
+            "lockedOnlyWhenStored": true
+          },
+          "result": "pass",
+          "seconds": 4
+        },
+        {
+          "name": "sign-out-presentation-drafts",
+          "observations": {
+            "completeAfterMs": 203,
+            "colours": [
+              {
+                "atMs": -305,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 70,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 130,
+            "longestGapMs": 38,
+            "returnedTo": "/drafts"
+          },
+          "result": "pass",
+          "seconds": 5.4
+        },
+        {
+          "name": "sign-out-presentation-attachment",
+          "observations": {
+            "completeAfterMs": 144,
+            "colours": [
+              {
+                "atMs": -308,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 49,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 208,
+            "longestGapMs": 20,
+            "returnedTo": "/login"
+          },
+          "result": "pass",
+          "seconds": 9.8
+        },
+        {
+          "name": "sign-out-presentation-stopped",
+          "observations": {
+            "lockedAfterMs": 167,
+            "saidAfterMs": 2159,
+            "colours": [
+              {
+                "atMs": -300,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 45,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 194,
+            "longestGapMs": 16
+          },
+          "result": "pass",
+          "seconds": 19.8
+        }
+      ]
+    },
+    {
+      "run": "x1-2",
+      "results": [
+        {
+          "name": "sign-out-presentation-interrupted",
+          "observations": {
+            "closedInitiator": {
+              "colours": [
+                {
+                  "atMs": -304,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 49,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 107,
+              "longestGapMs": 33
+            }
+          },
+          "result": "fail",
+          "error": "Timed out: location.pathname === '/login' at /training hidden CubeCore\n\nTraining locked\n\nTry again\nSign in",
+          "seconds": 68.8
+        },
+        {
+          "name": "sign-out-during-second-read",
+          "observations": {
+            "signedOut": {
+              "sent": ["/auth/logout"],
+              "insertions": 0
+            },
+            "control": {
+              "sent": ["/auth/refresh"],
+              "insertions": 1
+            }
+          },
+          "result": "pass",
+          "seconds": 2.4
+        },
+        {
+          "name": "adoption-presentation-drafts",
+          "observations": {
+            "colours": [
+              {
+                "atMs": -314,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 46,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 201,
+            "longestGapMs": 16
+          },
+          "result": "pass",
+          "seconds": 5.5
+        }
+      ]
+    },
+    {
+      "run": "x2-0",
+      "results": [
+        {
+          "name": "mixed-adoption-none",
+          "observations": {
+            "running": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "stopped": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "offlineTimer": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "back to drafts": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -291,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 182,
+              "longestGapMs": 19
+            },
+            "back to timerHistory": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -301,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 183,
+              "longestGapMs": 16
+            }
+          },
+          "result": "pass",
+          "seconds": 64.8
+        }
+      ]
+    },
+    {
+      "run": "x2-2",
+      "results": [
+        {
+          "name": "sign-out-presentation-timerHistory",
+          "observations": {
+            "completeAfterMs": 105,
+            "colours": [
+              {
+                "atMs": -307,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 52,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 202,
+            "longestGapMs": 17,
+            "returnedTo": "/training"
+          },
+          "result": "pass",
+          "seconds": 7.3
+        },
+        {
+          "name": "sign-out-presentation-timerDrafts",
+          "observations": {
+            "completeAfterMs": 118,
+            "colours": [
+              {
+                "atMs": -312,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 47,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 215,
+            "longestGapMs": 15,
+            "returnedTo": "/training"
+          },
+          "result": "pass",
+          "seconds": 5.4
+        },
+        {
+          "name": "sign-out-presentation-interrupted",
+          "observations": {
+            "closedInitiator": {
+              "colours": [
+                {
+                  "atMs": -298,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 49,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 206,
+              "longestGapMs": 17
+            },
+            "shownAtOnce": {
+              "colours": [
+                {
+                  "atMs": -297,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 179,
+              "longestGapMs": 18,
+              "completeAtMs": 655,
+              "previousContentUntilMs": null
+            }
+          },
+          "result": "pass",
+          "seconds": 11.3
+        },
+        {
+          "name": "sign-out-presentation-offline",
+          "observations": {},
+          "result": "fail",
+          "error": "Expected values to be strictly equal:\n\ntrue !== false\n",
+          "seconds": 4.1
+        },
+        {
+          "name": "adoption-presentation-timerHistory",
+          "observations": {
+            "refusedWhileStopped": true,
+            "colours": [
+              {
+                "atMs": -304,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 50,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 173,
+            "longestGapMs": 17
+          },
+          "result": "pass",
+          "seconds": 12.6
+        },
+        {
+          "name": "adoption-presentation-attachment",
+          "observations": {
+            "colours": [
+              {
+                "atMs": -296,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 43,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 193,
+            "longestGapMs": 15
+          },
+          "result": "pass",
+          "seconds": 4.2
+        }
+      ]
+    },
+    {
+      "run": "dbg1",
+      "results": [
+        {
+          "name": "sign-out-presentation-offline",
+          "observations": {},
+          "result": "fail",
+          "error": "Expected values to be strictly equal:\n\ntrue !== false\n",
+          "seconds": 4.7
+        }
+      ]
+    },
+    {
+      "run": "x3-0",
+      "results": [
+        {
+          "name": "mixed-adoption-locks",
+          "observations": {
+            "running": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "stopped": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "offlineTimer": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "back to drafts": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -314,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 215,
+              "longestGapMs": 18
+            },
+            "back to timerHistory": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -293,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 188,
+              "longestGapMs": 19
+            }
+          },
+          "result": "pass",
+          "seconds": 65.1
+        }
+      ]
+    },
+    {
+      "run": "x3-2",
+      "results": [
+        {
+          "name": "sign-out-presentation-interrupted",
+          "observations": {
+            "closedInitiator": {
+              "colours": [
+                {
+                  "atMs": -313,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 42,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 202,
+              "longestGapMs": 21
+            },
+            "shownAtOnce": {
+              "colours": [
+                {
+                  "atMs": -301,
+                  "colour": "0b121c"
+                },
+                {
+                  "atMs": 23,
+                  "colour": "ff00ff"
+                },
+                {
+                  "atMs": 625,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 204,
+              "longestGapMs": 20,
+              "completeAtMs": 643,
+              "previousContentUntilMs": 625
+            }
+          },
+          "result": "pass",
+          "seconds": 16.8
+        },
+        {
+          "name": "sign-out-presentation-stopped",
+          "observations": {
+            "lockedAfterMs": 45,
+            "saidAfterMs": 2038,
+            "colours": [
+              {
+                "atMs": -312,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 47,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 200,
+            "longestGapMs": 18
+          },
+          "result": "pass",
+          "seconds": 15.4
+        },
+        {
+          "name": "sign-out-presentation-offline",
+          "observations": {
+            "drafts": {
+              "colours": [
+                {
+                  "atMs": -308,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 64,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 201,
+              "longestGapMs": 19,
+              "returnedTo": "/training",
+              "finishedOnReconnect": true
+            },
+            "timerHistory": {
+              "colours": [
+                {
+                  "atMs": -288,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 50,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 204,
+              "longestGapMs": 16,
+              "returnedTo": "/training",
+              "finishedOnReconnect": true
+            }
+          },
+          "result": "pass",
+          "seconds": 14.9
+        }
+      ]
+    }
+  ],
+  "lastBuild": [
+    {
+      "run": "m3r8a-0",
+      "results": [
+        {
+          "name": "social-04-interactions",
+          "observations": {
+            "reactionAfterLike": "LIKE",
+            "reactionCleared": true,
+            "rootComments": 1,
+            "replyCount": 1,
+            "crossTabSaved": true,
+            "savedAfterUnsave": 0,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 13
+        },
+        {
+          "name": "social-05-follower-removal",
+          "observations": {
+            "thirdActorUnavailable": true,
+            "removalAckDelayed": true,
+            "savedOmits": true,
+            "feedOmits": true,
+            "freshGrantRefused": true,
+            "previousGrantBeforeExpiry": 206,
+            "previousGrantAfterExpiry": 404,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 62.5
+        },
+        {
+          "name": "block-across-accounts",
+          "observations": {
+            "blockAckDelayed": true,
+            "feedOmits": true,
+            "blockedProfileRefused": true,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 7
+        },
+        {
+          "name": "delayed-edit",
+          "observations": {
+            "editAckDelayed": true,
+            "revision": 2,
+            "readerSeesEdit": true,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 3.9
+        },
+        {
+          "name": "lost-ack-publication",
+          "observations": {
+            "sameKey": true,
+            "postsWithMarker": 1,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 0.6
+        },
+        {
+          "name": "account-switch-during-upload",
+          "observations": {
+            "previousComposerClosed": true,
+            "bSeesADraft": false,
+            "aDraftKept": true,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 6.8
+        },
+        {
+          "name": "social-01-offline-draft",
+          "observations": {
+            "draftsBefore": 0,
+            "attemptsAfterDraft": 1,
+            "offline": "saved once, hidden after a cold start and a direct address",
+            "draftsAfterReconnect": 1,
+            "publicationCallsAfterReconnect": 0,
+            "followerSeesPostAfterReconnect": false,
+            "otherMemberSeesDraft": false,
+            "followerSeesPostBeforeConfirm": false,
+            "followerPosts": 1,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 9.3
+        },
+        {
+          "name": "social-03-projections",
+          "observations": {
+            "plusTwoWithVideo": {
+              "source": "TIMER",
+              "rawMs": 918,
+              "penalty": "PLUS_TWO",
+              "effectiveMs": 2910,
+              "scrambleShared": true,
+              "methodShared": false,
+              "video": true,
+              "solve": true
+            },
+            "dnfAlone": {
+              "source": "MANUAL",
+              "rawMs": 12340,
+              "penalty": "DNF",
+              "effectiveMs": null,
+              "scrambleShared": false,
+              "methodShared": false,
+              "video": false,
+              "solve": false
+            },
+            "videoAlone": {
+              "source": null,
+              "rawMs": null,
+              "penalty": null,
+              "effectiveMs": null,
+              "scrambleShared": false,
+              "methodShared": false,
+              "video": true,
+              "solve": false
+            },
+            "noOfficialLabel": true,
+            "secondDeviceAttempts": 2,
+            "firstDeviceAfterRemoteDelete": 1,
+            "snapshotKept": true,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 7
+        }
+      ]
+    },
+    {
+      "run": "m3r8a-1",
+      "results": [
+        {
+          "name": "social-01-access-changes",
+          "observations": {
+            "expiryOnline": "closed, and locked after a cold start",
+            "pageErrors": 0,
+            "expiryOffline": "closed, and locked after a cold start",
+            "generationOnline": "closed, and locked after a cold start",
+            "generationOffline": "closed, and locked after a cold start"
+          },
+          "result": "pass",
+          "seconds": 15.1
+        },
+        {
+          "name": "deletion-and-stale-pages",
+          "observations": {
+            "deleteRequests": 1,
+            "savedOmits": true,
+            "commentsAndWritesRefused": true,
+            "staleFeedPage": {
+              "nodes": 0
+            },
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 5.5
+        },
+        {
+          "name": "shared-link-sign-in",
+          "observations": {
+            "destinationKept": true,
+            "accessRechecked": true,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 0.5
+        },
+        {
+          "name": "sign-in-destinations",
+          "observations": {
+            "profileAfterSignIn": true,
+            "postAfterSignIn": true,
+            "destinationsRefused": 10,
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 3.8
+        },
+        {
+          "name": "drafts-back",
+          "observations": {
+            "directEntry": "/feed",
+            "fromProfile": "/profile",
+            "directEntryOffline": "/training",
+            "pageErrors": 0
+          },
+          "result": "pass",
+          "seconds": 1.2
+        },
+        {
+          "name": "drafts-lost-connection",
+          "observations": {
+            "viewerReads": 2,
+            "offline": "closed, training open",
+            "afterReconnect": "list open"
+          },
+          "result": "pass",
+          "seconds": 2.3
+        },
+        {
+          "name": "drafts-late-answers",
+          "observations": {
+            "lateAnswer1": "closed, open after reconnecting",
+            "lateAnswer2": "closed, open after reconnecting",
+            "readsAfterFlapsOnline": 4,
+            "readsAfterFlapsOffline": 2,
+            "reconnectWithoutAnswer": "closed until an answer names the member",
+            "renewalDuringDrop": "finished once, closed until reconnecting, also in the Timer"
+          },
+          "result": "pass",
+          "seconds": 17.2
+        },
+        {
+          "name": "drafts-renewal-stays-closed",
+          "observations": {
+            "gates": ["Could not verify access"],
+            "insertionsAfterRenewal": 0,
+            "afterReconnect": "list open"
+          },
+          "result": "pass",
+          "seconds": 5.4
+        },
+        {
+          "name": "drafts-unresolved-owner",
+          "observations": {
+            "deviceOwner": "a",
+            "unnamedWhilePending": 0,
+            "unnamedAfterLoss": 0,
+            "total": 0
+          },
+          "result": "pass",
+          "seconds": 4.6
+        },
+        {
+          "name": "timer-unresolved-owner",
+          "observations": {
+            "deviceOwner": "a",
+            "unnamedWhilePending": 0,
+            "unnamedAfterLoss": 0,
+            "training": "open for the enrolled member",
+            "total": 0
+          },
+          "result": "pass",
+          "seconds": 4.2
+        }
+      ]
+    },
+    {
+      "run": "m3r8a-2",
+      "results": [
+        {
+          "name": "drafts-access-fences",
+          "observations": {
+            "notEnrolled": "closed offline, open after reconnecting",
+            "ownerInsertionsOffline": 0,
+            "ownerInsertions": 1,
+            "mixedInsertions": {
+              "firstReadAnswered": {
+                "whileHeld": 0,
+                "total": 0,
+                "settled": true
+              },
+              "firstReadLost": {
+                "whileHeld": 0,
+                "total": 0,
+                "settled": true
+              },
+              "secondReadAnswered": {
+                "whileHeld": 0,
+                "total": 0,
+                "settled": true
+              },
+              "secondReadLost": {
+                "whileHeld": 0,
+                "total": 0,
+                "settled": true
+              }
+            },
+            "returnOfA": "draft kept, hidden offline and open once confirmed",
+            "switchBetweenReads": "closed by the late answer",
+            "unnamedWhilePending": 0,
+            "expiredBefore": "closed",
+            "expiredAfter": "closed",
+            "signOut": "closed in both tabs, still closed after reconnecting"
+          },
+          "result": "pass",
+          "seconds": 46.4
+        },
+        {
+          "name": "drafts-product-switch",
+          "observations": {
+            "previousTab": "closed",
+            "insertionsForB": 0,
+            "returnOfA": "draft kept"
+          },
+          "result": "pass",
+          "seconds": 5.6
+        },
+        {
+          "name": "account-switch-sign-in",
+          "observations": {
+            "googleExchange": {
+              "deviceOwner": "none",
+              "tabClosedFirst": true,
+              "inOpenTab": 0,
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            },
+            "passwordCode": {
+              "deviceOwner": "none",
+              "tabClosedFirst": true,
+              "keptUntilLastStep": true,
+              "inOpenTab": 0,
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            },
+            "signup": {
+              "deviceOwner": "none",
+              "tabClosedFirst": true,
+              "keptUntilLastStep": true,
+              "inOpenTab": 0,
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            }
+          },
+          "result": "pass",
+          "seconds": 17.5
+        },
+        {
+          "name": "account-switch-at-code",
+          "observations": {
+            "whileTyping": {
+              "session": "a",
+              "deviceOwner": "a"
+            },
+            "atCode": {
+              "deviceOwner": "none",
+              "tabClosedFirst": true
+            },
+            "insertionsAfterCode": 0,
+            "afterSwitch": {
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            }
+          },
+          "result": "pass",
+          "seconds": 10
+        },
+        {
+          "name": "session-ended-between-reads",
+          "observations": {
+            "expired": {
+              "peers": {
+                "social": {
+                  "closedAfterMs": 33,
+                  "ownReads": 0
+                },
+                "timer": {
+                  "closedAfterMs": 34,
+                  "ownReads": 0
+                }
+              },
+              "shownAfterRefusal": 0,
+              "deviceOwner": "none",
+              "afterLoss": [0, 0, 0],
+              "afterColdStart": 0,
+              "returnOfA": "draft kept"
+            },
+            "invalid": {
+              "peers": {
+                "social": {
+                  "closedAfterMs": 10,
+                  "ownReads": 0
+                },
+                "timer": {
+                  "closedAfterMs": 11,
+                  "ownReads": 0
+                }
+              },
+              "shownAfterRefusal": 0,
+              "deviceOwner": "none",
+              "afterLoss": [0, 0, 0],
+              "afterColdStart": 0,
+              "returnOfA": "draft kept"
+            }
+          },
+          "result": "pass",
+          "seconds": 12.8
+        },
+        {
+          "name": "account-switch-return",
+          "observations": {
+            "historyBack": 0,
+            "insertionsOfBForA": 0,
+            "unsyncedSolves": 1,
+            "coldStartOfA": "hidden offline, open once confirmed, B's draft absent",
+            "publicationCalls": 0
+          },
+          "result": "pass",
+          "seconds": 7.9
+        }
+      ]
+    },
+    {
+      "run": "m3r8b-0",
+      "results": [
+        {
+          "name": "account-switch-unheld",
+          "observations": {
+            "closedBeforeRequestMs": [108, 116, 105, 114, 115, 113, 108, 110]
+          },
+          "result": "pass",
+          "seconds": 10.6
+        },
+        {
+          "name": "account-switch-paused-drafts",
+          "observations": {
+            "refusedAfterMs": 2423,
+            "issuingRequests": 0,
+            "session": "a",
+            "deviceOwner": "none",
+            "sessionAfterRetry": "b",
+            "resumedUnderB": {
+              "task": false,
+              "frame": false
+            },
+            "afterResume": false,
+            "solvesOfB": 0,
+            "solvesOfA": 1
+          },
+          "result": "pass",
+          "seconds": 16.5
+        }
+      ]
+    },
+    {
+      "run": "m3r8b-1",
+      "results": [
+        {
+          "name": "account-switch-after-close",
+          "observations": {
+            "signOut": {
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            },
+            "offlineSignOut": {
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            },
+            "permissionExpired": {
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            },
+            "sessionEnded": {
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            }
+          },
+          "result": "pass",
+          "seconds": 25.1
+        },
+        {
+          "name": "account-switch-race",
+          "observations": {
+            "renewalPending": {
+              "deviceOwner": "none",
+              "tabClosedFirst": true,
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0
+            },
+            "issueAnswerLost": {
+              "deviceOwner": "none",
+              "afterLoss": 0,
+              "afterColdStart": 0,
+              "total": 0,
+              "inOpenTab": 0
+            },
+            "betweenReads": {
+              "whileTyping": "a",
+              "session": "a",
+              "atCode": {
+                "deviceOwner": "none",
+                "tabClosedFirst": true
+              },
+              "insertionsAfterCode": 0
+            }
+          },
+          "result": "pass",
+          "seconds": 18.3
+        },
+        {
+          "name": "account-switch-paused-session-lock",
+          "observations": {
+            "refusedAfterMs": 5469,
+            "issuingRequests": 0,
+            "deviceOwner": "a",
+            "sessionAfterRetry": "b"
+          },
+          "result": "pass",
+          "seconds": 9.2
+        },
+        {
+          "name": "sign-out-confirmation",
+          "observations": {
+            "failedWrite": {
+              "deviceOwner": "a"
+            },
+            "whileWaiting": {
+              "deviceOwner": "none",
+              "saysLocked": true
+            },
+            "lockedOnlyWhenStored": true
+          },
+          "result": "pass",
+          "seconds": 2.2
+        },
+        {
+          "name": "sign-out-during-second-read",
+          "observations": {
+            "signedOut": {
+              "sent": ["/auth/logout"],
+              "insertions": 0
+            },
+            "control": {
+              "sent": ["/auth/refresh"],
+              "insertions": 1
+            }
+          },
+          "result": "pass",
+          "seconds": 2.5
+        }
+      ]
+    },
+    {
+      "run": "m3r8b-2",
+      "results": [
+        {
+          "name": "account-switch-paused-timerHistory",
+          "observations": {
+            "refusedAfterMs": 2386,
+            "issuingRequests": 0,
+            "session": "a",
+            "deviceOwner": "none",
+            "sessionAfterRetry": "b",
+            "resumedUnderB": {
+              "task": false,
+              "frame": false
+            },
+            "afterResume": false,
+            "solvesOfB": 0,
+            "solvesOfA": 1
+          },
+          "result": "pass",
+          "seconds": 18.3
+        },
+        {
+          "name": "account-switch-paused-attachment",
+          "observations": {
+            "refusedAfterMs": 2414,
+            "issuingRequests": 0,
+            "session": "a",
+            "deviceOwner": "none",
+            "sessionAfterRetry": "b",
+            "resumedUnderB": {
+              "task": false,
+              "frame": false
+            },
+            "afterResume": false,
+            "solvesOfB": 0,
+            "solvesOfA": 1
+          },
+          "result": "pass",
+          "seconds": 16.7
+        },
+        {
+          "name": "account-switch-refused-after-retirement",
+          "observations": {
+            "wrongCode": {
+              "session": "a",
+              "deviceOwner": "none",
+              "solvesOnline": 1,
+              "solvesOffline": 1
+            },
+            "takenHandle": {
+              "session": "a",
+              "deviceOwner": "none",
+              "solvesOnline": 1,
+              "solvesOffline": 1
+            }
+          },
+          "result": "pass",
+          "seconds": 9.5
+        }
+      ]
+    },
+    {
+      "run": "m3r8c-0",
+      "results": [
+        {
+          "name": "mixed-versions-none",
+          "observations": {
+            "running": {
+              "refusedAfterMs": 2449,
+              "oldPageClosedItself": true,
+              "issuingRequests": 0,
+              "session": "a",
+              "deviceOwner": "none",
+              "afterReload": "b",
+              "solvesOfB": 0,
+              "coldOffline": 0
+            },
+            "stopped": {
+              "refusedAfterMs": 2388,
+              "oldPageClosedItself": true,
+              "issuingRequests": 0,
+              "session": "a",
+              "deviceOwner": "none",
+              "afterReload": "b",
+              "solvesOfB": 0,
+              "coldOffline": 0
+            },
+            "history": {
+              "insertionsAfterBack": 0
+            }
+          },
+          "result": "pass",
+          "seconds": 23.9
+        },
+        {
+          "name": "mixed-versions-locks",
+          "observations": {
+            "running": {
+              "refusedAfterMs": 2400,
+              "oldPageClosedItself": true,
+              "issuingRequests": 0,
+              "session": "a",
+              "deviceOwner": "none",
+              "afterReload": "b",
+              "solvesOfB": 0,
+              "coldOffline": 0
+            },
+            "stopped": {
+              "refusedAfterMs": 2383,
+              "oldPageClosedItself": true,
+              "issuingRequests": 0,
+              "session": "a",
+              "deviceOwner": "none",
+              "afterReload": "b",
+              "solvesOfB": 0,
+              "coldOffline": 0
+            },
+            "history": {
+              "insertionsAfterBack": 0
+            }
+          },
+          "result": "pass",
+          "seconds": 22.3
+        },
+        {
+          "name": "mixed-adoption-none",
+          "observations": {
+            "running": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "stopped": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "offlineTimer": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "back to drafts": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -311,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 180,
+              "longestGapMs": 20
+            },
+            "back to timerHistory": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -311,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 106,
+              "longestGapMs": 30
+            }
+          },
+          "result": "pass",
+          "seconds": 74.5
+        },
+        {
+          "name": "mixed-adoption-locks",
+          "observations": {
+            "running": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "stopped": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "offlineTimer": {
+              "olderPageOpened": "b",
+              "thisVersion": "closed",
+              "solvesOfB": 0,
+              "insertions": [0, 0]
+            },
+            "back to drafts": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -285,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 175,
+              "longestGapMs": 17
+            },
+            "back to timerHistory": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -310,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 156,
+              "longestGapMs": 30
+            }
+          },
+          "result": "pass",
+          "seconds": 65.4
+        }
+      ]
+    },
+    {
+      "run": "m3r8c-2",
+      "results": [
+        {
+          "name": "account-switch-paused-timerDrafts",
+          "observations": {
+            "refusedAfterMs": 2437,
+            "issuingRequests": 0,
+            "session": "a",
+            "deviceOwner": "none",
+            "sessionAfterRetry": "b",
+            "resumedUnderB": {
+              "task": false,
+              "frame": false
+            },
+            "afterResume": false,
+            "solvesOfB": 0,
+            "solvesOfA": 1
+          },
+          "result": "pass",
+          "seconds": 17.5
+        },
+        {
+          "name": "account-switch-busy-and-restored",
+          "observations": {
+            "busy": {
+              "closedAfterBusy": true,
+              "closedBeforeMs": 119
+            },
+            "back /drafts": {
+              "persisted": false,
+              "atShow": false,
+              "frame": false,
+              "notRestored": [
+                "masked",
+                "response-cache-control-no-store",
+                "response-cache-control-no-store-with-js-network-request"
+              ]
+            },
+            "back /training#drafts": {
+              "persisted": false,
+              "atShow": false,
+              "frame": false,
+              "notRestored": [
+                "masked",
+                "response-cache-control-no-store",
+                "response-cache-control-no-store-with-js-network-request"
+              ]
+            },
+            "stored /drafts": {
+              "content": false,
+              "claims": 0
+            },
+            "stored /training#drafts": {
+              "content": false,
+              "claims": 0
+            }
+          },
+          "result": "pass",
+          "seconds": 10
+        },
+        {
+          "name": "account-switch-first-presentation",
+          "observations": {
+            "controls": {
+              "openView": {
+                "colours": [
+                  {
+                    "atMs": -315,
+                    "colour": "ffffff"
+                  },
+                  {
+                    "atMs": 617,
+                    "colour": "0b121c"
+                  },
+                  {
+                    "atMs": 630,
+                    "colour": "ff00ff"
+                  }
+                ],
+                "samples": 213,
+                "longestGapMs": 15
+              },
+              "removedOnly": {
+                "colours": [
+                  {
+                    "atMs": -314,
+                    "colour": "ffffff"
+                  },
+                  {
+                    "atMs": 30,
+                    "colour": "ff00ff"
+                  },
+                  {
+                    "atMs": 633,
+                    "colour": "0b121c"
+                  }
+                ],
+                "samples": 181,
+                "longestGapMs": 19
+              }
+            },
+            "drafts responsive": {
+              "sentAfterMs": 28,
+              "colours": [
+                {
+                  "atMs": -301,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 28,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 198,
+              "longestGapMs": 16
+            },
+            "drafts busy": {
+              "sentAfterMs": 30,
+              "colours": [
+                {
+                  "atMs": -300,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 60,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 168,
+              "longestGapMs": 17
+            },
+            "timer responsive": {
+              "sentAfterMs": 144,
+              "colours": [
+                {
+                  "atMs": -303,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 40,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 187,
+              "longestGapMs": 20
+            },
+            "timer busy": {
+              "sentAfterMs": 26,
+              "colours": [
+                {
+                  "atMs": -307,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 49,
+                  "colour": "0b121c"
+                },
+                {
+                  "atMs": 650,
+                  "colour": "0d1219"
+                },
+                {
+                  "atMs": 678,
+                  "colour": "007dc0"
+                },
+                {
+                  "atMs": 898,
+                  "colour": "174460"
+                },
+                {
+                  "atMs": 908,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 196,
+              "longestGapMs": 19
+            },
+            "drafts paused": {
+              "refused": true,
+              "colours": [
+                {
+                  "atMs": -312,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 49,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 188,
+              "longestGapMs": 17
+            },
+            "back /drafts": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -302,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 199,
+              "longestGapMs": 20
+            },
+            "back /training": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -314,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 201,
+              "longestGapMs": 16
+            }
+          },
+          "result": "pass",
+          "seconds": 49.7
+        }
+      ]
+    },
+    {
+      "run": "m3r8d-2",
+      "results": [
+        {
+          "name": "sign-out-presentation-drafts",
+          "observations": {
+            "completeAfterMs": 172,
+            "colours": [
+              {
+                "atMs": -309,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 50,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 172,
+            "longestGapMs": 16,
+            "returnedTo": "/drafts"
+          },
+          "result": "pass",
+          "seconds": 4.5
+        },
+        {
+          "name": "sign-out-presentation-timerHistory",
+          "observations": {
+            "completeAfterMs": 182,
+            "colours": [
+              {
+                "atMs": -301,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 58,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 176,
+            "longestGapMs": 23,
+            "returnedTo": "/training"
+          },
+          "result": "pass",
+          "seconds": 14
+        },
+        {
+          "name": "sign-out-presentation-timerDrafts",
+          "observations": {
+            "completeAfterMs": 257,
+            "colours": [
+              {
+                "atMs": -290,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 63,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 106,
+            "longestGapMs": 29,
+            "returnedTo": "/training"
+          },
+          "result": "pass",
+          "seconds": 7.7
+        },
+        {
+          "name": "sign-out-presentation-attachment",
+          "observations": {
+            "completeAfterMs": 366,
+            "colours": [
+              {
+                "atMs": -291,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 48,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 180,
+            "longestGapMs": 20,
+            "returnedTo": "/login"
+          },
+          "result": "pass",
+          "seconds": 9.2
+        },
+        {
+          "name": "sign-out-presentation-interrupted",
+          "observations": {
+            "closedInitiator": {
+              "colours": [
+                {
+                  "atMs": -309,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 78,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 208,
+              "longestGapMs": 17
+            },
+            "shownAtOnce": {
+              "colours": [
+                {
+                  "atMs": -302,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 169,
+              "longestGapMs": 15,
+              "completeAtMs": 734,
+              "previousContentUntilMs": null
+            }
+          },
+          "result": "pass",
+          "seconds": 8.5
+        },
+        {
+          "name": "sign-out-presentation-stopped",
+          "observations": {
+            "lockedAfterMs": 40,
+            "saidAfterMs": 2031,
+            "colours": [
+              {
+                "atMs": -294,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 45,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 193,
+            "longestGapMs": 16
+          },
+          "result": "pass",
+          "seconds": 13.1
+        },
+        {
+          "name": "sign-out-presentation-offline",
+          "observations": {
+            "drafts": {
+              "colours": [
+                {
+                  "atMs": -320,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 44,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 185,
+              "longestGapMs": 20,
+              "returnedTo": "/training",
+              "finishedOnReconnect": true
+            },
+            "timerHistory": {
+              "colours": [
+                {
+                  "atMs": -301,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 45,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 197,
+              "longestGapMs": 16,
+              "returnedTo": "/training",
+              "finishedOnReconnect": true
+            }
+          },
+          "result": "pass",
+          "seconds": 15.2
+        },
+        {
+          "name": "adoption-presentation-drafts",
+          "observations": {
+            "colours": [
+              {
+                "atMs": -302,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 41,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 212,
+            "longestGapMs": 15
+          },
+          "result": "pass",
+          "seconds": 4.4
+        },
+        {
+          "name": "adoption-presentation-timerHistory",
+          "observations": {
+            "refusedWhileStopped": true,
+            "colours": [
+              {
+                "atMs": -306,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 54,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 181,
+            "longestGapMs": 26
+          },
+          "result": "pass",
+          "seconds": 13
+        },
+        {
+          "name": "adoption-presentation-attachment",
+          "observations": {
+            "colours": [
+              {
+                "atMs": -311,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 49,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 175,
+            "longestGapMs": 16
+          },
+          "result": "pass",
+          "seconds": 4.4
+        }
+      ]
+    },
+    {
+      "run": "m4r8-2",
+      "results": [
+        {
+          "name": "account-switch-first-presentation",
+          "observations": {
+            "controls": {
+              "openView": {
+                "colours": [
+                  {
+                    "atMs": -298,
+                    "colour": "ffffff"
+                  },
+                  {
+                    "atMs": 614,
+                    "colour": "0b121c"
+                  },
+                  {
+                    "atMs": 623,
+                    "colour": "ff00ff"
+                  }
+                ],
+                "samples": 199,
+                "longestGapMs": 18
+              },
+              "removedOnly": {
+                "colours": [
+                  {
+                    "atMs": -306,
+                    "colour": "ffffff"
+                  },
+                  {
+                    "atMs": 38,
+                    "colour": "ff00ff"
+                  },
+                  {
+                    "atMs": 625,
+                    "colour": "0b121c"
+                  }
+                ],
+                "samples": 166,
+                "longestGapMs": 20
+              }
+            },
+            "drafts responsive": {
+              "sentAfterMs": 40,
+              "colours": [
+                {
+                  "atMs": -314,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 27,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 197,
+              "longestGapMs": 16
+            },
+            "drafts busy": {
+              "sentAfterMs": 41,
+              "colours": [
+                {
+                  "atMs": -307,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 54,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 187,
+              "longestGapMs": 20
+            },
+            "timer responsive": {
+              "sentAfterMs": 53,
+              "colours": [
+                {
+                  "atMs": -311,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 27,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 193,
+              "longestGapMs": 19
+            },
+            "timer busy": {
+              "sentAfterMs": 127,
+              "colours": [
+                {
+                  "atMs": -303,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 56,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 199,
+              "longestGapMs": 16
+            },
+            "drafts paused": {
+              "refused": true,
+              "colours": [
+                {
+                  "atMs": -311,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 49,
+                  "colour": "0b121c"
+                },
+                {
+                  "atMs": 659,
+                  "colour": "0f161e"
+                },
+                {
+                  "atMs": 672,
+                  "colour": "24749f"
+                },
+                {
+                  "atMs": 684,
+                  "colour": "027dbd"
+                },
+                {
+                  "atMs": 714,
+                  "colour": "0d1219"
+                },
+                {
+                  "atMs": 724,
+                  "colour": "0d1119"
+                },
+                {
+                  "atMs": 738,
+                  "colour": "0d121a"
+                },
+                {
+                  "atMs": 744,
+                  "colour": "0d1219"
+                },
+                {
+                  "atMs": 754,
+                  "colour": "0e1219"
+                },
+                {
+                  "atMs": 765,
+                  "colour": "0e111a"
+                },
+                {
+                  "atMs": 778,
+                  "colour": "0d111a"
+                },
+                {
+                  "atMs": 790,
+                  "colour": "0e111a"
+                },
+                {
+                  "atMs": 797,
+                  "colour": "0d121a"
+                },
+                {
+                  "atMs": 809,
+                  "colour": "0d1119"
+                },
+                {
+                  "atMs": 817,
+                  "colour": "0d111a"
+                },
+                {
+                  "atMs": 822,
+                  "colour": "0e111a"
+                },
+                {
+                  "atMs": 830,
+                  "colour": "0e1219"
+                },
+                {
+                  "atMs": 858,
+                  "colour": "0e121a"
+                },
+                {
+                  "atMs": 871,
+                  "colour": "0e111a"
+                },
+                {
+                  "atMs": 883,
+                  "colour": "0d111a"
+                },
+                {
+                  "atMs": 924,
+                  "colour": "007dbf"
+                },
+                {
+                  "atMs": 937,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 196,
+              "longestGapMs": 19
+            },
+            "back /drafts": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -284,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 200,
+              "longestGapMs": 20
+            },
+            "back /training": {
+              "fromPageCache": false,
+              "colours": [
+                {
+                  "atMs": -315,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 163,
+              "longestGapMs": 16
+            }
+          },
+          "result": "pass",
+          "seconds": 53.9
+        },
+        {
+          "name": "sign-out-presentation-drafts",
+          "observations": {
+            "completeAfterMs": 180,
+            "colours": [
+              {
+                "atMs": -288,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 86,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 162,
+            "longestGapMs": 15,
+            "returnedTo": "/login"
+          },
+          "result": "pass",
+          "seconds": 4.3
+        },
+        {
+          "name": "sign-out-presentation-timerHistory",
+          "observations": {
+            "completeAfterMs": 1451,
+            "colours": [
+              {
+                "atMs": -314,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 60,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 151,
+            "longestGapMs": 16,
+            "returnedTo": "/training"
+          },
+          "result": "pass",
+          "seconds": 7.6
+        },
+        {
+          "name": "sign-out-presentation-timerDrafts",
+          "observations": {
+            "completeAfterMs": 205,
+            "colours": [
+              {
+                "atMs": -303,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 70,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 150,
+            "longestGapMs": 19,
+            "returnedTo": "/training"
+          },
+          "result": "pass",
+          "seconds": 4.5
+        },
+        {
+          "name": "sign-out-presentation-attachment",
+          "observations": {
+            "completeAfterMs": 385,
+            "colours": [
+              {
+                "atMs": -311,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 75,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 151,
+            "longestGapMs": 15,
+            "returnedTo": "/login"
+          },
+          "result": "pass",
+          "seconds": 4.8
+        },
+        {
+          "name": "sign-out-presentation-interrupted",
+          "observations": {
+            "closedInitiator": {
+              "colours": [
+                {
+                  "atMs": -305,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 68,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 150,
+              "longestGapMs": 27
+            },
+            "shownAtOnce": {
+              "colours": [
+                {
+                  "atMs": -304,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 150,
+              "longestGapMs": 15,
+              "completeAtMs": 740,
+              "previousContentUntilMs": null
+            }
+          },
+          "result": "pass",
+          "seconds": 9
+        },
+        {
+          "name": "sign-out-presentation-stopped",
+          "observations": {
+            "lockedAfterMs": 44,
+            "saidAfterMs": 2037,
+            "colours": [
+              {
+                "atMs": -309,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 51,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 150,
+            "longestGapMs": 19
+          },
+          "result": "pass",
+          "seconds": 12.4
+        },
+        {
+          "name": "sign-out-presentation-offline",
+          "observations": {
+            "drafts": {
+              "colours": [
+                {
+                  "atMs": -306,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 42,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 150,
+              "longestGapMs": 18,
+              "returnedTo": "/training",
+              "finishedOnReconnect": true
+            },
+            "timerHistory": {
+              "colours": [
+                {
+                  "atMs": -288,
+                  "colour": "0000ff"
+                },
+                {
+                  "atMs": 45,
+                  "colour": "0b121c"
+                }
+              ],
+              "samples": 150,
+              "longestGapMs": 15,
+              "returnedTo": "/training",
+              "finishedOnReconnect": true
+            }
+          },
+          "result": "pass",
+          "seconds": 12.6
+        },
+        {
+          "name": "sign-out-during-second-read",
+          "observations": {
+            "signedOut": {
+              "sent": ["/auth/logout"],
+              "insertions": 0
+            },
+            "control": {
+              "sent": ["/auth/refresh"],
+              "insertions": 1
+            }
+          },
+          "result": "pass",
+          "seconds": 2.5
+        },
+        {
+          "name": "adoption-presentation-drafts",
+          "observations": {
+            "colours": [
+              {
+                "atMs": -309,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 76,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 151,
+            "longestGapMs": 15
+          },
+          "result": "pass",
+          "seconds": 3.7
+        },
+        {
+          "name": "adoption-presentation-timerHistory",
+          "observations": {
+            "refusedWhileStopped": true,
+            "colours": [
+              {
+                "atMs": -301,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 46,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 151,
+            "longestGapMs": 15
+          },
+          "result": "pass",
+          "seconds": 13.2
+        },
+        {
+          "name": "adoption-presentation-attachment",
+          "observations": {
+            "colours": [
+              {
+                "atMs": -312,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 61,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 151,
+            "longestGapMs": 15
+          },
+          "result": "pass",
+          "seconds": 4.8
+        }
+      ]
+    }
+  ],
+  "controlOnR7": [
+    {
+      "run": "x1neg-1",
+      "results": [
+        {
+          "name": "sign-out-presentation-drafts",
+          "observations": {
+            "completeAfterMs": 107,
+            "colours": [
+              {
+                "atMs": -310,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 37,
+                "colour": "ff00ff"
+              },
+              {
+                "atMs": 631,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 111,
+            "longestGapMs": 33
+          },
+          "result": "fail",
+          "error": "A's frame was presented\n\ntrue !== false\n",
+          "seconds": 5.8
+        },
+        {
+          "name": "sign-out-presentation-attachment",
+          "observations": {
+            "completeAfterMs": 151,
+            "colours": [
+              {
+                "atMs": -296,
+                "colour": "0000ff"
+              },
+              {
+                "atMs": 47,
+                "colour": "ff00ff"
+              },
+              {
+                "atMs": 638,
+                "colour": "0b121c"
+              }
+            ],
+            "samples": 115,
+            "longestGapMs": 33
+          },
+          "result": "fail",
+          "error": "A's frame was presented\n\ntrue !== false\n",
+          "seconds": 8
+        }
+      ]
+    }
+  ]
+}

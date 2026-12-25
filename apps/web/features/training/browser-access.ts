@@ -1,8 +1,8 @@
 import type { Access, IdentityAdapter } from "./access.ts";
 import { localAccess } from "./access.ts";
 import { checkGate, changeGate, invalidateGate, readGate } from "./database.ts";
-
-const gateChannel = "cubecore-training-access-v1";
+import { gateChannel } from "../web2/open-views.ts";
+import type { Deadline } from "../web2/open-views.ts";
 
 export async function restoreAccess(
   db: IDBDatabase,
@@ -26,6 +26,7 @@ export async function transitionAccess(
   logoutPending = false,
   expectedGeneration?: string | null,
   signal?: AbortSignal,
+  closing?: Deadline,
 ) {
   const gate = await changeGate(
     db,
@@ -35,6 +36,7 @@ export async function transitionAccess(
     logoutPending,
     expectedGeneration,
     signal,
+    closing,
   );
   if (!gate) return null;
   const channel = new BroadcastChannel(gateChannel);

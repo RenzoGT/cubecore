@@ -114,10 +114,16 @@ export function SocialApp({
     body = (
       <Gate
         title={copy.failedTitle}
-        detail={state.offline ? copy.failedOfflineDetail : copy.failedDetail}
+        detail={
+          {
+            offline: copy.failedOfflineDetail,
+            tabs: copy.failedTabsDetail,
+            unknown: copy.failedDetail,
+          }[state.reason]
+        }
       >
         <Button onClick={refresh}>{copy.retry}</Button>
-        {state.offline && (
+        {state.reason === "offline" && (
           <a className="si-link-button" href={"/training"}>
             {copy.openTimer}
           </a>

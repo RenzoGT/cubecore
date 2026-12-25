@@ -13,7 +13,12 @@ import {
 import type { Preferences } from "../../lib/i18n";
 import type { Access } from "./access.ts";
 import { watchAccess } from "./browser-access.ts";
-import { openView } from "../web2/open-views.ts";
+import {
+  closureConfirmed,
+  closureLimitMs,
+  deadlineIn,
+  openView,
+} from "../web2/open-views.ts";
 import type { OpenView } from "../web2/open-views.ts";
 import {
   accountStore,
@@ -58,7 +63,7 @@ type Ready = {
   ) => Promise<AccountRecords>;
 };
 type State =
-  | { kind: "loading" | "closing" | "locked" | "failed" }
+  | { kind: "loading" | "closing" | "locked" | "failed" | "tabs" }
   | { kind: "ready"; data: Ready };
 
 export function TrainingApp({
@@ -78,6 +83,9 @@ export function TrainingApp({
   const [working, setWorking] = useState(false);
   // "pending": locked here, the server is told later. "unsaved": still open.
   const [logoutIssue, setLogoutIssue] = useState<"pending" | "unsaved">();
+  // After a sign-out, whether the other tabs confirmed that they closed.
+  const [otherTabs, setOtherTabs] = useState<"asking" | "open">();
+  const asking = useRef<symbol>(undefined);
   const leaving = useRef(false);
   const db = useRef<IDBDatabase | null>(null);
   // Only names the first session. Changing language must not reopen the store.
@@ -86,6 +94,7 @@ export function TrainingApp({
     sessionLocale.current = locale;
   }, [locale]);
   const refresh = useRef<() => Promise<void>>(async () => {});
+  const lock = useRef(() => {});
   const ready = state.kind === "ready" ? state.data : null;
   const local = useLocalView();
   // After a draft view the Timer remounts and starts from what is saved now.
@@ -99,6 +108,10 @@ export function TrainingApp({
           locked: "Treino bloqueado",
           signIn: "Entrar",
           failed: "Não foi possível verificar o acesso",
+          tabs: "Outra aba do CubeCore não confirmou que fechou a conta anterior. Feche ou recarregue as outras abas do CubeCore. Depois disso, o treino abre sozinho.",
+          askingTabs: "Fechando suas outras abas do CubeCore…",
+          openTabs:
+            "Outra aba do CubeCore não confirmou que fechou e ainda pode mostrar seus dados. Feche essa aba antes de deixar este dispositivo.",
           retry: "Tentar novamente",
           enroll: "Ativar treino offline",
           logout: "Sair",
@@ -116,6 +129,10 @@ export function TrainingApp({
           locked: "Training locked",
           signIn: "Sign in",
           failed: "Could not verify access",
+          tabs: "Another CubeCore tab has not confirmed that it closed the previous account. Close or reload your other CubeCore tabs. Training opens by itself after that.",
+          askingTabs: "Closing your other CubeCore tabs…",
+          openTabs:
+            "Another CubeCore tab has not confirmed that it closed and may still show your data. Close that tab before you leave this device.",
           retry: "Try again",
           enroll: "Enable offline training",
           logout: "Sign out",
@@ -138,12 +155,21 @@ export function TrainingApp({
     let view: OpenView | null = null;
     let connection = 0;
     // The records leave the document before this tab gives up its claim.
-    const close = (kind: "loading" | "locked" | "failed") => {
+    const close = (
+      kind: "loading" | "locked" | "failed" | "tabs",
+      ended = kind === "locked",
+    ) => {
       watching();
       watching = () => {};
       flushSync(() => setState({ kind }));
-      view?.release();
+      view?.release(ended);
       view = null;
+    };
+    // Also ends a check in progress. Its answer is about the earlier account.
+    lock.current = () => {
+      epoch++;
+      setOffline(undefined);
+      close("locked");
     };
     const run = () => {
       if (inFlight) return inFlight;
@@ -164,7 +190,7 @@ export function TrainingApp({
             return;
           }
           watching();
-          if (view && view.member !== access.member) close("loading");
+          if (view && view.member !== access.member) close("loading", true);
           const store = accountStore(current, access);
           let initial = await store.read();
           if (!Object.keys(initial.base).length && !initial.queue.length) {
@@ -180,11 +206,7 @@ export function TrainingApp({
             });
           }
           if (!isCurrent()) return;
-          watching = watchAccess(current, access, Date.now, () => {
-            epoch++;
-            setOffline(undefined);
-            close("locked");
-          });
+          watching = watchAccess(current, access, Date.now, lock.current);
           if (!view) {
             const opened = await openView(access.member, signal);
             if (!isCurrent()) {
@@ -219,6 +241,8 @@ export function TrainingApp({
             if (!isCurrent() || leaving.current) return;
             flushSync(() => {
               setLogoutIssue(undefined);
+              asking.current = undefined;
+              setOtherTabs(undefined);
               setState({
                 kind: "ready",
                 data: {
@@ -233,8 +257,12 @@ export function TrainingApp({
               });
             });
           });
-        } catch {
-          if (isCurrent() && !leaving.current) close("failed");
+        } catch (error) {
+          if (!isCurrent() || leaving.current) return;
+          const tabs = error instanceof Error && error.message === "VIEWS_OPEN";
+          close(tabs ? "tabs" : "failed");
+          // Another tab usually closes soon after it was asked.
+          if (tabs) setTimeout(() => !signal.aborted && void run(), 4000);
         }
       })().finally(() => {
         inFlight = undefined;
@@ -357,6 +385,22 @@ export function TrainingApp({
     }
   }
 
+  // This device is signed out already. Its other tabs may still have a frame on
+  // the screen, so the sign-out is complete only when all of them confirmed.
+  async function otherTabsClosed() {
+    const own = (asking.current = Symbol());
+    setOtherTabs("asking");
+    // Until they confirm, or until someone's training opens here again.
+    while (db.current && asking.current === own) {
+      const closed = await closureConfirmed(deadlineIn(closureLimitMs));
+      if (asking.current !== own) break;
+      setOtherTabs(closed ? undefined : "open");
+      if (closed) return true;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    return false;
+  }
+
   async function logout() {
     if (!db.current || working) return;
     const current = db.current;
@@ -364,12 +408,15 @@ export function TrainingApp({
     setWorking(true);
     setOffline(undefined);
     setLogoutIssue(undefined);
-    // Hidden at once. "Locked" appears when the closed gate is stored: the
-    // watcher reports it.
+    // Hidden at once. "Locked" appears when the closed gate is stored.
     setState({ kind: "closing" });
+    let closed: Promise<boolean> | undefined;
     try {
-      await logoutTraining(current);
-      window.location.replace("/login");
+      await logoutTraining(current, () => {
+        lock.current();
+        closed = otherTabsClosed();
+      });
+      if (await closed) window.location.replace("/login");
     } catch {
       const gate = await readGate(current).catch(() => undefined);
       const stored = gate === null || gate?.member === null;
@@ -478,6 +525,11 @@ export function TrainingApp({
                 ? message.logoutFailed
                 : message[state.kind === "ready" ? "loading" : state.kind]}
           </p>
+          {otherTabs && (
+            <p role={otherTabs === "open" ? "alert" : "status"}>
+              {otherTabs === "open" ? message.openTabs : message.askingTabs}
+            </p>
+          )}
           {state.kind !== "loading" && state.kind !== "closing" && (
             <div className="training-actions">
               <Button

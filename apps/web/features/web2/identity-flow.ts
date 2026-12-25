@@ -1,7 +1,4 @@
-import {
-  openTrainingDatabase,
-  sendWhileRetired,
-} from "../training/database.ts";
+import { openTrainingDatabase, sendWhileGate } from "../training/database.ts";
 import { transitionAccess } from "../training/browser-access.ts";
 import { settleTrainingLogout } from "../training/training-session.ts";
 import {
@@ -112,7 +109,7 @@ async function issueSession(
     ]);
     if (!closed.every(Boolean)) throw new IdentityError("VIEWS_OPEN");
     return await identityRequest<LoginReply>(path, body, undefined, (send) =>
-      sendWhileRetired(db, locked.generation, closing.signal, () => {
+      sendWhileGate(db, locked.generation, closing.signal, () => {
         cancelled?.throwIfAborted();
         if (closing.passed()) throw new IdentityError("VIEWS_OPEN");
         return send();

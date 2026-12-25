@@ -1,3 +1,5 @@
+import { sessionReleased } from "./session.ts";
+
 // Every tab that shows a member's private content holds a shared Web Lock for
 // as long as that content is in its document. The browser gives the lock up
 // when a tab closes or crashes, and keeps it for one that is paused, so a held
@@ -10,16 +12,20 @@
 // Content that left the document can still be seen. The browser keeps the last
 // frame of a tab in the background and shows it when the tab returns, until the
 // page draws. So a view gives up its lock only after a new frame, or together
-// with its document: a tab in the background, which draws nothing, reloads.
+// with its document: a tab in the background, which draws nothing, reloads. It
+// does so by itself when the account is gone, since the tab where the person
+// signed out may already be closed.
 //
 // A document from a version without these locks holds none. So every document of
-// this version also holds a lock for itself, and before a session is issued a
-// worker lists the documents the browser has open. One without that lock may
-// show anything, so it refuses. This adds to the closure of each view, which
-// only its own lock confirms.
+// this version also holds a lock for itself, and before a session is issued or
+// another account is opened a worker lists the documents the browser has open.
+// One without that lock may show anything, so it refuses. This adds to the
+// closure of each view, which only its own lock confirms.
 const prefix = "cubecore-open-view-v1:";
 const documentLock = "cubecore-document-v1";
 const channelName = "cubecore-open-views-v1";
+/** Carries the new generation each time the device gate changes. */
+export const gateChannel = "cubecore-training-access-v1";
 
 /** How long a switch waits for the other tabs before it is refused. */
 export const closureLimitMs = 2000;
@@ -46,30 +52,68 @@ export type OpenView = {
   member: string;
   /**
    * Call only after the content has left the document. The claim ends once the
-   * content cannot be on the screen either.
+   * content cannot be on the screen either. `ended` says that this device no
+   * longer has the member's account open.
    */
-  release: () => void;
+  release: (ended?: boolean) => void;
 };
 
-/** Members whose content left this document, with no new frame since. */
-const undrawn = new Map<symbol, string>();
-if (typeof document !== "undefined" && "BroadcastChannel" in globalThis)
-  new BroadcastChannel(channelName).onmessage = ({ data }) => {
-    if (document.visibilityState !== "hidden") return;
-    if (Array.from(undrawn.values()).some((member) => member !== data.except))
-      location.reload();
-  };
+/** Content that left this document, with no new frame since. */
+const undrawn = new Map<symbol, { member: string; ended: boolean }>();
+let replacing = false;
+/** Several frames, for one that was drawn to replace the last on the screen. */
+const presentationMs = 100;
+const hidden = () =>
+  typeof document !== "undefined" && document.visibilityState === "hidden";
 
-function releaseDrawn(member: string, free: () => void) {
+/**
+ * Leave this document while it is in the background with an old frame. The new
+ * one starts without content. Offline only the Timer opens, so go there.
+ */
+async function replaceDocument() {
+  // Asked again while the next document loads, it must not start over.
+  if (replacing) return;
+  replacing = true;
+  await sessionReleased();
+  if (!hidden() || undrawn.size === 0) replacing = false;
+  else if (navigator.onLine) location.reload();
+  else location.replace("/training");
+}
+
+if (typeof document !== "undefined" && "BroadcastChannel" in globalThis) {
+  const some = (test: (item: { member: string; ended: boolean }) => boolean) =>
+    Array.from(undrawn.values()).some(test);
+  new BroadcastChannel(channelName).onmessage = ({ data }) => {
+    if (hidden() && some(({ member }) => member !== data.except))
+      void replaceDocument();
+  };
+  // The content may have been closed before, for example without a connection.
+  new BroadcastChannel(gateChannel).onmessage = () => {
+    for (const item of undrawn.values()) item.ended = true;
+    if (hidden() && undrawn.size > 0) void replaceDocument();
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (hidden() && some(({ ended }) => ended)) void replaceDocument();
+  });
+}
+
+function releaseDrawn(member: string, ended: boolean, free: () => void) {
   const id = Symbol();
-  undrawn.set(id, member);
-  // The first callback is part of the new frame, the second follows it.
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      undrawn.delete(id);
-      free();
-    }),
-  );
+  undrawn.set(id, { member, ended });
+  // The first callback is part of the new frame, the second follows it. The
+  // frame then still has to reach the screen, and the tab to stay there.
+  const draw = () =>
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        setTimeout(() => {
+          if (hidden()) return draw();
+          undrawn.delete(id);
+          free();
+        }, presentationMs),
+      ),
+    );
+  draw();
+  if (ended && hidden()) void replaceDocument();
 }
 
 /**
@@ -131,8 +175,14 @@ export async function openView(
       )
       .catch(reject);
   });
-  if (await viewsClosed(deadlineIn(closureLimitMs), member))
-    return { member, release: () => releaseDrawn(member, free) };
+  if (await viewsClosed(deadlineIn(closureLimitMs), member)) {
+    // A sign-out without a connection can only ask a worker that is installed.
+    documentCensus(deadlineIn(closureLimitMs)).catch(() => {});
+    return {
+      member,
+      release: (ended = false) => releaseDrawn(member, ended, free),
+    };
+  }
   free();
   throw new Error("VIEWS_OPEN");
 }
@@ -216,4 +266,19 @@ export async function documentCensus({ signal }: Deadline) {
     }
     return false;
   };
+}
+
+/**
+ * True only when, before the deadline, every view confirmed it closed and every
+ * open document takes part. `except` is a member whose views may stay.
+ */
+export async function closureConfirmed(closing: Deadline, except?: string) {
+  const [views, documents] = await Promise.all([
+    viewsClosed(closing, except),
+    documentCensus(closing).then(
+      (all) => all(closing),
+      () => false,
+    ),
+  ]);
+  return views && documents && !closing.passed();
 }

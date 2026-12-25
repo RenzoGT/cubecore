@@ -3193,6 +3193,95 @@ const busyReturn = `document.addEventListener("visibilitychange", () => {
   while (Date.now() < end);
 });`;
 const magenta = "ff00ff";
+
+const sample = async (chrome, action) => {
+  const { colours, samples, longestGapMs } = await chrome.presented(action);
+  return { colours, samples, longestGapMs };
+};
+const shows = ({ colours }) => colours.some(({ colour }) => colour === magenta);
+
+/**
+ * One solve, with inspection, through real key events. Another window that
+ * opens meanwhile takes the focus, and the Timer then drops the solve. So it is
+ * repeated from a new page until one is saved.
+ */
+const solveIn = async (tab, attempt = 1) => {
+  const pad = "document.querySelector('[data-timer-pad]')";
+  const phase = () => tab.evaluate(pad + ".dataset.phase");
+  const space = (type) =>
+    tab.call("Input.dispatchKeyEvent", {
+      type,
+      key: " ",
+      code: "Space",
+      windowsVirtualKeyCode: 32,
+      ...(type === "keyDown" ? { text: " " } : {}),
+    });
+  await tab.until("!!" + pad);
+  await tab.evaluate(pad + ".focus()");
+  try {
+    await settle(
+      async () => {
+        await space("keyDown");
+        await live.sleep(350);
+        await space("keyUp");
+        await live.sleep(100);
+        assert.equal(await phase(), "running");
+      },
+      { timeout: 5000 },
+    );
+    await live.sleep(500);
+    await space("keyDown");
+    await space("keyUp");
+    await tab.until("!!document.querySelector('.training-history > li')", 5000);
+  } catch (error) {
+    if (attempt === 4) throw error;
+    await tab.call("Page.reload");
+    await live.sleep(1000);
+    await solveIn(tab, attempt + 1);
+  }
+};
+
+const hasText = (text) =>
+  `document.body.innerText.includes(${JSON.stringify(text)})`;
+
+async function sessionInPlainChrome(chrome, member) {
+  await chrome.send("Storage.setCookies", {
+    cookies: [
+      { name: "cc-locale", value: "en", url: app },
+      ...member
+        .cookies()
+        .map(({ name, value, httpOnly, secure, sameSite }) => ({
+          name,
+          value,
+          httpOnly,
+          secure,
+          sameSite,
+          url: app,
+          path: "/",
+        })),
+    ],
+  });
+}
+
+/** One of `member`'s views, with a private draft stored, in a painted tab. */
+async function openInPlainChrome(
+  chrome,
+  member,
+  { path, selector, init = [], prepare },
+) {
+  await sessionInPlainChrome(chrome, member);
+  const peer = await chrome.tab({ init: [paint(selector), ...init] });
+  await peer.goto(app + "/compose");
+  await peer.until("!!document.querySelector('textarea')");
+  await peer.evaluate("document.querySelector('textarea').focus()");
+  await peer.call("Input.insertText", { text: "Presented draft" });
+  await peer.until(hasText("Draft saved on this device"));
+  await peer.goto(app + path);
+  const open = `!!document.querySelector(${JSON.stringify(selector)})`;
+  await prepare?.(peer);
+  await peer.until(open);
+  return { peer, open };
+}
 await scenario("account-switch-first-presentation", async (seen) => {
   const google = async (label) => ({
     ...(await seed.actor(label, nextSource(), "google")),
@@ -3200,38 +3289,6 @@ await scenario("account-switch-first-presentation", async (seen) => {
   });
   const b = await google("fb");
   const script = await loginScript();
-  const sample = async (chrome, action) => {
-    const { colours, samples, longestGapMs } = await chrome.presented(action);
-    return { colours, samples, longestGapMs };
-  };
-  const shows = ({ colours }) =>
-    colours.some(({ colour }) => colour === magenta);
-
-  /** One solve, with inspection, through real key events. */
-  const solveIn = async (tab) => {
-    const pad = "document.querySelector('[data-timer-pad]')";
-    await tab.until("!!" + pad);
-    await tab.evaluate(pad + ".focus()");
-    const space = (type) =>
-      tab.call("Input.dispatchKeyEvent", {
-        type,
-        key: " ",
-        code: "Space",
-        windowsVirtualKeyCode: 32,
-        ...(type === "keyDown" ? { text: " " } : {}),
-      });
-    await settle(async () => {
-      await space("keyDown");
-      await live.sleep(350);
-      await space("keyUp");
-      await live.sleep(100);
-      assert.equal(await tab.evaluate(pad + ".dataset.phase"), "running");
-    });
-    await live.sleep(500);
-    await space("keyDown");
-    await space("keyUp");
-  };
-
   /** A's view in a hidden tab, with B's sign-in ready in the one in front. */
   const prepare = async (path, selector, init) => {
     const chrome = await plainChrome(out);
@@ -3243,33 +3300,12 @@ await scenario("account-switch-first-presentation", async (seen) => {
     }
   };
   const prepareIn = async (chrome, path, selector, init) => {
-    const a = await google("fa");
-    await chrome.send("Storage.setCookies", {
-      cookies: [
-        { name: "cc-locale", value: "en", url: app },
-        ...a.cookies().map(({ name, value, httpOnly, secure, sameSite }) => ({
-          name,
-          value,
-          httpOnly,
-          secure,
-          sameSite,
-          url: app,
-          path: "/",
-        })),
-      ],
+    const { peer, open } = await openInPlainChrome(chrome, await google("fa"), {
+      path,
+      selector,
+      init,
+      prepare: path === "/training" ? solveIn : undefined,
     });
-    const peer = await chrome.tab({ init: [paint(selector), ...init] });
-    await peer.goto(app + "/compose");
-    await peer.until("!!document.querySelector('textarea')");
-    await peer.evaluate("document.querySelector('textarea').focus()");
-    await peer.call("Input.insertText", { text: "Presented draft" });
-    await peer.until(
-      "document.body.innerText.includes('Draft saved on this device')",
-    );
-    await peer.goto(app + path);
-    const open = `!!document.querySelector(${JSON.stringify(selector)})`;
-    if (path === "/training") await solveIn(peer);
-    await peer.until(open);
     const proof = await mintProof(b, "google");
     const login = await chrome.tab({
       init: [
@@ -3366,7 +3402,7 @@ await scenario("account-switch-first-presentation", async (seen) => {
         assert.equal(shows(first), false, "A's frame was presented");
         assert.ok(first.colours.length > 1, "The tab must have been shown");
         if (name === "drafts") {
-          await peer.until("document.body.innerText.includes('No drafts yet')");
+          await peer.until(hasText("No drafts yet"));
           assert.equal(await peer.evaluate(open), false);
         }
       } finally {
@@ -3384,10 +3420,7 @@ await scenario("account-switch-first-presentation", async (seen) => {
       await peer.call("Debugger.pause");
       void peer.evaluate("1").catch(() => {});
       await press();
-      await login.until(
-        "document.body.innerText.includes('Another CubeCore tab is still open')",
-        6000,
-      );
+      await login.until(hasText("Another CubeCore tab is still open"), 6000);
       const sent = await login.evaluate("sessionStorage.getItem('sent')");
       assert.equal(sent, null);
       await peer.call("Debugger.disable");
@@ -3540,6 +3573,502 @@ for (const old of ["none", "locks"])
       record.coldOffline = await insertions();
       assert.equal(record.coldOffline, 0);
       await context.close();
+    }
+  });
+
+const deployOf = async (name) => {
+  // eslint-disable-next-line turbo/no-undeclared-env-vars
+  const deployment = process.env.CUBECORE_TEST_DEPLOY;
+  assert.ok(deployment, "Needs CUBECORE_TEST_DEPLOY (deploy-proxy.mjs)");
+  const reply = await fetch(new URL(name, deployment).href, { method: "POST" });
+  assert.equal(reply.status, 204);
+};
+
+/** The private views that a background tab can keep a frame of. */
+const privateViews = {
+  drafts: { path: "/drafts", selector: ".si-drafts li" },
+  timerHistory: {
+    path: "/training",
+    selector: ".training-history > li",
+    prepare: solveIn,
+  },
+  timerDrafts: { path: "/training#drafts", selector: ".si-drafts li" },
+  attachment: {
+    path: "/compose",
+    selector: 'video[src^="blob:"]',
+    prepare: async (tab) => {
+      await tab.until(`!!document.querySelector('input[type="file"]')`);
+      await tab.files('input[type="file"]', [clip]);
+    },
+  },
+};
+const button = (name) =>
+  `[...document.querySelectorAll("button")].find((item) => item.textContent.trim() === ${JSON.stringify(name)})`;
+const openClaims = `navigator.locks.query().then(({ held }) =>
+  held.filter(({ name }) => name.startsWith("cubecore-open-view-v1:")).length)`;
+/** The page in front, told apart from what the returning tab shows first. */
+const markBlue = async (tab) => {
+  await tab.evaluate(
+    "document.adoptedStyleSheets = []; " +
+      paint("body").replaceAll(magenta, "0000ff"),
+  );
+  await live.sleep(200);
+};
+const isHidden = async (tab) =>
+  assert.equal(
+    await tab.evaluate("document.visibilityState"),
+    "hidden",
+    "The tab must be really in the background",
+  );
+const gateIn = (tab) =>
+  tab.evaluate(`new Promise((resolve) => {
+    const opening = indexedDB.open("cubecore-training-v1");
+    opening.onsuccess = () => {
+      const read = opening.result.transaction("gate").objectStore("gate").get("current");
+      read.onsuccess = () => { opening.result.close();
+        resolve({ member: read.result?.member ?? null, pending: !!read.result?.logoutPending }); };
+    };
+  })`);
+/** Stop a tab that stays in the background. */
+const stopTab = async (tab) => {
+  await tab.call("Debugger.enable");
+  await tab.call("Debugger.pause");
+  void tab.evaluate("1").catch(() => {});
+};
+
+/** A private view of A in the background, and A's Timer in front. */
+async function signingOut(view, run) {
+  const a = await seed.actor("oa", nextSource());
+  const chrome = await plainChrome(out);
+  try {
+    const { peer, open } = await openInPlainChrome(chrome, a, {
+      ...view,
+      init: [busyReturn],
+    });
+    const neutral = await chrome.tab();
+    await neutral.goto(app + "/login");
+    const timer = await chrome.tab();
+    await timer.goto(app + "/training");
+    await timer.until("!!document.querySelector('[data-timer-pad]')");
+    await isHidden(peer);
+    assert.equal(await peer.evaluate(open), true);
+    await run({
+      chrome,
+      peer,
+      neutral,
+      timer,
+      a,
+      press: () => timer.evaluate(button("Sign out") + ".click()"),
+      // The page after a sign-out, reached only when every tab has confirmed.
+      complete: () => timer.until("location.pathname === '/login'"),
+    });
+  } finally {
+    await chrome.close();
+  }
+}
+
+// AUTH-07: signing out alone, with no sign-in after it. The tab in front says
+// it is complete only once no other tab can present A's content.
+for (const [name, view] of Object.entries(privateViews))
+  await scenario("sign-out-presentation-" + name, async (seen) => {
+    await signingOut(view, async ({ chrome, peer, timer, press, complete }) => {
+      const started = Date.now();
+      await press();
+      await complete();
+      seen.completeAfterMs = Date.now() - started;
+      assert.deepEqual(await gateIn(timer), { member: null, pending: false });
+      await isHidden(peer);
+      await markBlue(timer);
+      const first = await sample(chrome, () => peer.front());
+      Object.assign(seen, first);
+      assert.equal(shows(first), false, "A's frame was presented");
+      assert.ok(first.colours.length > 1, "The tab must have been shown");
+      seen.returnedTo = await peer.evaluate("location.pathname");
+    });
+  });
+
+// The person closes the tab as soon as it says that this device is locked, or
+// looks at the other tab at once.
+await scenario("sign-out-presentation-interrupted", async (seen) => {
+  await signingOut(
+    privateViews.drafts,
+    async ({ chrome, peer, neutral, timer, press }) => {
+      await press();
+      await timer.until(
+        hasText("Training locked") + "|| location.pathname === '/login'",
+      );
+      await timer.close();
+      await neutral.front();
+      await isHidden(peer);
+      await neutral.until(openClaims + ".then((count) => count === 0)");
+      await markBlue(neutral);
+      const first = await sample(chrome, () => peer.front());
+      seen.closedInitiator = first;
+      assert.equal(shows(first), false, "A's frame was presented");
+      assert.ok(first.colours.length > 1, "The tab must have been shown");
+      // The sign-out that the closed tab stored is finished by the others.
+      await settle(async () =>
+        assert.deepEqual(await gateIn(neutral), {
+          member: null,
+          pending: false,
+        }),
+      );
+    },
+  );
+  await signingOut(
+    privateViews.drafts,
+    async ({ chrome, peer, timer, press }) => {
+      // Shown before it could close, the tab may still present A for a moment.
+      // The sign-out must not count as complete by then. The tab in front is now
+      // in the background itself, and replaces its own document too.
+      let completeAtMs;
+      const first = await sample(chrome, async () => {
+        const started = Date.now();
+        await press();
+        const complete = timer
+          .until(
+            "location.pathname === '/login' || " +
+              openClaims +
+              ".then((count) => count === 0)",
+          )
+          .then(() => (completeAtMs = Date.now() - started));
+        await peer.front();
+        await complete;
+      });
+      const last = first.colours.findLastIndex(
+        ({ colour }) => colour === magenta,
+      );
+      const previousContentUntilMs =
+        last < 0 ? null : (first.colours[last + 1]?.atMs ?? Infinity);
+      seen.shownAtOnce = { ...first, completeAtMs, previousContentUntilMs };
+      assert.ok(
+        previousContentUntilMs === null ||
+          previousContentUntilMs <= completeAtMs,
+      );
+      await settle(async () =>
+        assert.deepEqual(await gateIn(peer), { member: null, pending: false }),
+      );
+    },
+  );
+});
+
+// A tab that cannot run cannot close. This device is signed out at once and the
+// server is told, and the page says which part is missing until it is done.
+await scenario("sign-out-presentation-stopped", async (seen) => {
+  await signingOut(
+    privateViews.timerHistory,
+    async ({ chrome, peer, neutral, timer, press, complete }) => {
+      await stopTab(peer);
+      const started = Date.now();
+      await press();
+      await timer.until(hasText("Training locked"));
+      seen.lockedAfterMs = Date.now() - started;
+      await timer.until(hasText("has not confirmed that it closed"), 6000);
+      seen.saidAfterMs = Date.now() - started;
+      assert.ok(seen.saidAfterMs < 4000);
+      assert.equal(await timer.evaluate("location.pathname"), "/training");
+      // Only the closure is missing: device and server know the sign-out.
+      await settle(async () =>
+        assert.deepEqual(await gateIn(neutral), {
+          member: null,
+          pending: false,
+        }),
+      );
+      await live.sleep(3000);
+      assert.equal(
+        await timer.evaluate(hasText("has not confirmed that it closed")),
+        true,
+      );
+      const { data } = await timer.call("Page.captureScreenshot");
+      await writeFile(join(out, "sign-out-stopped.png"), data, "base64");
+      await peer.call("Debugger.disable");
+      await complete();
+      await isHidden(peer);
+      await markBlue(timer);
+      const first = await sample(chrome, () => peer.front());
+      Object.assign(seen, first);
+      assert.equal(shows(first), false, "A's frame was presented");
+    },
+  );
+});
+
+// Without a connection. The Drafts tab hid its list when the connection was
+// lost and still has the old frame. The sign-out waits for the server, not A's
+// stored work.
+await scenario("sign-out-presentation-offline", async (seen) => {
+  for (const name of ["drafts", "timerHistory"])
+    await signingOut(
+      privateViews[name],
+      async ({ chrome, peer, neutral, timer, press }) => {
+        await timer.evaluate(button("Enable offline training") + ".click()");
+        await timer.until(hasText("Available offline"));
+        const connection = (offline) =>
+          Promise.all(
+            [peer, neutral, timer].map(async (tab) => {
+              await tab.call("Network.enable");
+              await tab.call("Network.emulateNetworkConditions", {
+                offline,
+                latency: 0,
+                downloadThroughput: -1,
+                uploadThroughput: -1,
+              });
+            }),
+          );
+        await connection(true);
+        if (name === "drafts")
+          await peer.until("!document.querySelector('.si-drafts li')");
+        await timer.until("!!document.querySelector('[data-timer-pad]')");
+        await press();
+        await timer.until(hasText("Sign-out will finish"));
+        await timer.until("!" + hasText("Closing your other CubeCore tabs"));
+        assert.equal(
+          await timer.evaluate(hasText("has not confirmed that it closed")),
+          false,
+        );
+        assert.equal(await timer.evaluate(openClaims), 0);
+        const pending = await gateIn(neutral);
+        assert.deepEqual(pending, { member: null, pending: true });
+        await isHidden(peer);
+        await markBlue(timer);
+        const first = await sample(chrome, () => peer.front());
+        const record = (seen[name] = {
+          ...first,
+          returnedTo: await peer.evaluate("location.pathname"),
+        });
+        assert.equal(shows(first), false, "A's frame was presented");
+        await timer.front();
+        await connection(false);
+        await settle(async () => {
+          await timer.evaluate("dispatchEvent(new Event('online'))");
+          assert.deepEqual(await gateIn(neutral), {
+            member: null,
+            pending: false,
+          });
+        });
+        record.finishedOnReconnect = true;
+      },
+    );
+});
+
+// I3: the social shell asks twice who is signed in. A sign-out during the second
+// answer stops the renewal that this answer would start.
+await scenario("sign-out-during-second-read", async (seen) => {
+  const a = await seed.actor("oa", nextSource());
+  const text = "Second read draft " + randomUUID().slice(0, 4);
+  for (const signsOut of [true, false]) {
+    const context = await enrolledDraft(
+      signsOut ? a : await seed.actor("ob", nextSource()),
+      text,
+    );
+    const timer = await context.newPage();
+    await timer.goto(app + "/training");
+    await timer.locator("[data-timer-pad]").waitFor();
+    const page = await context.newPage();
+    const insertions = await watchText(page, text);
+    const reached = Promise.withResolvers();
+    const answer = Promise.withResolvers();
+    let reads = 0;
+    const sent = [];
+    context.on("request", (request) => {
+      const { pathname } = new URL(request.url());
+      if (/\/auth\/(refresh|logout)$/u.test(pathname)) sent.push(pathname);
+    });
+    await page.route("**/graphql", async (route) => {
+      const { query } = route.request().postDataJSON();
+      if (!query?.startsWith("query Me ") || ++reads !== 2)
+        return route.continue();
+      reached.resolve();
+      await answer.promise;
+      await route.fulfill({
+        status: 401,
+        json: { errors: [{ extensions: { code: "UNAUTHENTICATED" } }] },
+      });
+    });
+    await page.goto(app + "/drafts");
+    await reached.promise;
+    if (signsOut) {
+      await timer.getByRole("button", { name: "Sign out" }).click();
+      await timer.getByText("Training locked").waitFor();
+    }
+    answer.resolve();
+    if (signsOut) await timer.waitForURL(app + "/login");
+    else await page.getByText(text).waitFor();
+    seen[signsOut ? "signedOut" : "control"] = {
+      sent,
+      insertions: await insertions(),
+    };
+    if (signsOut) {
+      assert.deepEqual(sent, ["/auth/logout"]);
+      assert.equal(await insertions(), 0);
+      assert.equal(await deviceOwner(page, a), "none");
+    } else assert.deepEqual(sent, ["/auth/refresh"]);
+    await context.close();
+  }
+});
+
+// S3: the session became B's without a sign-in in this browser's pages. A page
+// finds it on its next check, and shows B only after A's hidden tab closed.
+const adopted = {
+  drafts: "/training",
+  timerHistory: "/drafts",
+  attachment: "/training",
+};
+const opened = {
+  "/training": "!!document.querySelector('[data-timer-pad]')",
+  "/drafts": hasText("No drafts yet"),
+};
+for (const [name, path] of Object.entries(adopted))
+  await scenario("adoption-presentation-" + name, async (seen) => {
+    const a = await seed.actor("ia", nextSource());
+    const b = await seed.actor("ib", nextSource());
+    const chrome = await plainChrome(out);
+    try {
+      const { peer } = await openInPlainChrome(chrome, a, {
+        ...privateViews[name],
+        init: [busyReturn],
+      });
+      const page = await chrome.tab();
+      await page.goto(app + "/login");
+      await isHidden(peer);
+      await sessionInPlainChrome(chrome, b);
+      if (name === "timerHistory") {
+        // A's tab cannot run. B stays closed, and opens by itself afterwards.
+        await stopTab(peer);
+        await page.goto(app + path);
+        await page.until(hasText("has not confirmed that it closed"));
+        assert.equal(await page.evaluate(opened[path]), false);
+        assert.equal((await gateIn(page)).member, null);
+        seen.refusedWhileStopped = true;
+        await peer.call("Debugger.disable");
+      } else await page.goto(app + path);
+      await page.until(opened[path]);
+      assert.equal((await gateIn(page)).member, b.id);
+      await isHidden(peer);
+      await markBlue(page);
+      const first = await sample(chrome, () => peer.front());
+      Object.assign(seen, first);
+      assert.equal(shows(first), false, "A's frame was presented");
+      assert.ok(first.colours.length > 1, "The tab must have been shown");
+    } finally {
+      await chrome.close();
+    }
+  });
+
+// S9 for a check instead of a sign-in: a real older build stays open when the
+// session becomes B's. This version shows nothing of B until that page is gone,
+// also when the older page itself opened the device for B.
+const refusedTabs = /has not confirmed that it closed the previous account/u;
+for (const old of ["none", "locks"])
+  await scenario("mixed-adoption-" + old, async (seen) => {
+    const text = "Older draft " + randomUUID().slice(0, 4);
+    for (const state of ["running", "stopped", "offlineTimer"]) {
+      await deployOf(old);
+      const a = await seed.actor("na", nextSource());
+      const b = await seed.actor("nb", nextSource());
+      const context = await enrolledDraft(a, text);
+      let tab;
+      if (state === "offlineTimer") {
+        // The older Timer from its own offline copy.
+        const page = await context.newPage();
+        await context.setOffline(true);
+        await page.goto(app + "/training");
+        await page.locator("[data-timer-pad]").waitFor();
+        tab = { page };
+      } else tab = await observedTab(context, text);
+      await deployOf("new");
+      await replaceSession(context, b);
+      const stopped =
+        state === "stopped"
+          ? await pauseTab(tab.page, { text }, { idle: true })
+          : null;
+      await context.setOffline(false);
+      const pages = {};
+      for (const path of ["/training", "/drafts"]) {
+        const page = await context.newPage();
+        const insertions = await watchText(page, text);
+        await page.goto(app + path);
+        await page.getByText(refusedTabs).waitFor();
+        pages[path] = { page, insertions };
+      }
+      const record = (seen[state] = {});
+      const closed = async () => {
+        for (const { page, insertions } of Object.values(pages)) {
+          assert.ok(await page.getByText(refusedTabs).count());
+          assert.equal(await page.locator("[data-timer-pad]").count(), 0);
+          assert.equal(await page.getByText("No drafts yet").count(), 0);
+          assert.equal(await insertions(), 0);
+        }
+      };
+      await closed();
+      if (state === "running")
+        await shot(pages["/training"].page, "refused-" + old);
+      await stopped?.resume();
+      // The older page checks too, and opens the device for B by its own rule.
+      await settle(async () => {
+        await recheck(tab.page);
+        assert.equal(await deviceOwner(tab.page, a, b), "b");
+      });
+      record.olderPageOpened = "b";
+      await tab.page.waitForTimeout(6000);
+      await closed();
+      record.thisVersion = "closed";
+      // Nobody presses anything. The next attempt finds the older page gone.
+      await tab.page.close();
+      await pages["/training"].page.locator("[data-timer-pad]").waitFor();
+      await pages["/drafts"].page.getByText("No drafts yet").waitFor();
+      record.solvesOfB = await attempts(pages["/training"].page);
+      assert.equal(record.solvesOfB, 0);
+      record.insertions = [];
+      for (const { insertions } of Object.values(pages))
+        record.insertions.push(await insertions());
+      assert.deepEqual(record.insertions, [0, 0]);
+      // The older offline copy that a restart may open obeys the same gate.
+      await context.setOffline(true);
+      const cold = await context.newPage();
+      const coldInsertions = await watchText(cold, text);
+      await cold.goto(app + "/training#drafts");
+      await cold.getByText("Training locked").waitFor();
+      assert.equal(await coldInsertions(), 0);
+      await context.close();
+    }
+
+    // The older page is only an entry in a tab's history. The browser does not
+    // list it, so what Back presents is read from the window.
+    for (const name of ["drafts", "timerHistory"]) {
+      await deployOf(old);
+      const a = await seed.actor("na", nextSource());
+      const b = await seed.actor("nb", nextSource());
+      const chrome = await plainChrome(out);
+      try {
+        const view = privateViews[name];
+        const { peer } = await openInPlainChrome(chrome, a, {
+          ...view,
+          init: [
+            `addEventListener("pageshow", ({ persisted }) => (globalThis.restored = persisted));`,
+          ],
+        });
+        await deployOf("new");
+        await peer.goto(app + "/login");
+        await peer.until("location.pathname === '/login'");
+        const page = await chrome.tab();
+        await page.goto(app + "/login");
+        await sessionInPlainChrome(chrome, b);
+        await page.goto(app + "/training");
+        await page.until(opened["/training"]);
+        await peer.front();
+        await live.sleep(500);
+        const first = await sample(chrome, () =>
+          peer.evaluate("history.back()"),
+        );
+        await peer.until(`location.pathname === ${JSON.stringify(view.path)}`);
+        seen["back to " + name] = {
+          fromPageCache: await peer.evaluate("globalThis.restored"),
+          ...first,
+        };
+        assert.equal(shows(first), false, "A's frame was presented");
+      } finally {
+        await chrome.close();
+      }
     }
   });
 

@@ -2,6 +2,7 @@ import type { Installation } from "./enrollment.ts";
 import type { Access, Gate } from "./access.ts";
 import type { AccountRecords } from "./records.ts";
 import { emptyRecords } from "./records.ts";
+import type { Deadline } from "../web2/open-views.ts";
 
 const gateKey = "current";
 const gateWriteLock = "cubecore-training-gate-write-v1";
@@ -39,22 +40,21 @@ export function withGateWriteFence<T>(
 }
 
 /**
- * Send a request only while the gate is still the closed one of `generation`.
- * No sign-out or other transition can commit until the request has left. The
- * reply is awaited outside the fence.
+ * Send a request only while the gate is still the one of `generation`, or still
+ * absent for null, with no sign-out stored. No sign-out or other transition can
+ * commit until the request has left. The reply is awaited outside the fence.
  */
-export async function sendWhileRetired<T>(
+export async function sendWhileGate<T>(
   db: IDBDatabase,
-  generation: string,
-  signal: AbortSignal,
+  generation: string | null,
+  signal: AbortSignal | undefined,
   send: () => Promise<T>,
 ) {
   if (!navigator.locks) throw new Error("ACCESS_LOCKED");
   const { reply } = await writeGate(async () => {
     const gate = await readGate(db);
-    if (!gate || gate.generation !== generation || gate.member !== null)
+    if ((gate?.generation ?? null) !== generation || gate?.logoutPending)
       throw new Error("GATE_CHANGED");
-    if (gate.logoutPending) throw new Error("GATE_CHANGED");
     const reply = send();
     // Its failure belongs to the caller, who only sees it after the fence.
     reply.catch(() => {});
@@ -129,19 +129,22 @@ export function changeGate(
   logoutPending = false,
   expectedGeneration?: string | null,
   signal?: AbortSignal,
+  // Opens the gate only if closure was confirmed and its time has not passed.
+  closing?: Deadline,
 ) {
-  const gate = {
+  const gate: Gate = {
     member,
     installation,
     generation: crypto.randomUUID(),
     observedAt: now,
     logoutPending,
+    ...(closing ? { closureConfirmed: true } : {}),
   };
   const commit = () =>
     transact<Gate | null>(
       db,
       ["gate"],
-      (tx, finish) => {
+      (tx, finish, fail) => {
         const gates = tx.objectStore("gate");
         const read = gates.get(gateKey);
         read.onsuccess = () => {
@@ -153,6 +156,10 @@ export function changeGate(
             finish(null);
             return;
           }
+          if (closing?.passed()) {
+            fail(new Error("VIEWS_OPEN"));
+            return;
+          }
           gates.put(gate, gateKey);
           finish(gate);
         };
@@ -160,6 +167,43 @@ export function changeGate(
       logoutPending ? { durability: "strict" } : undefined,
     );
   return writeGate(commit, signal);
+}
+
+/**
+ * Record that closure was confirmed for a gate that an older version opened.
+ * Its generation stays, and the offline permission with it.
+ */
+export function confirmGate(
+  db: IDBDatabase,
+  generation: string,
+  closing: Deadline,
+) {
+  return writeGate(
+    () =>
+      transact<Gate | null>(db, ["gate"], (tx, finish, fail) => {
+        const gates = tx.objectStore("gate");
+        const read = gates.get(gateKey);
+        read.onsuccess = () => {
+          const current: Gate | undefined = read.result;
+          if (
+            !current?.member ||
+            current.logoutPending ||
+            current.generation !== generation
+          ) {
+            finish(null);
+            return;
+          }
+          if (closing.passed()) {
+            fail(new Error("VIEWS_OPEN"));
+            return;
+          }
+          const confirmed: Gate = { ...current, closureConfirmed: true };
+          gates.put(confirmed, gateKey);
+          finish(confirmed);
+        };
+      }),
+    closing.signal,
+  );
 }
 
 export function invalidateGate(db: IDBDatabase, access: Access) {

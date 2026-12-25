@@ -48,6 +48,7 @@ function mockSession(t, social, options = {}) {
   const client = createSocialClient({
     getSession: () => session,
     uploadOrigin: "https://upload.example.test:8443",
+    renewal: options.renewal,
   });
   t.mock.method(globalThis, "fetch", async (url, init) => {
     init.signal?.throwIfAborted();
@@ -545,4 +546,40 @@ test("upload requires a current client grant, exact type, length and origin", as
   stop.abort();
   await assert.rejects(interrupted, { name: "AbortError" });
   assert.deepEqual(progress.at(-1), [0, 3]);
+});
+
+test("a renewal does not leave once the device's account has changed", async (t) => {
+  let open = true;
+  const renewal = async (send) => {
+    if (!open) throw new Error("ACCESS_LOCKED");
+    return send();
+  };
+  let refuse = true;
+  const { client, state } = mockSession(
+    t,
+    (name, variables, init, state) => {
+      if (!refuse) return json({ data: { postFeed: page } });
+      refuse = false;
+      state.expired = true;
+      return json(issue("UNAUTHENTICATED"), 401);
+    },
+    { renewal },
+  );
+  const read = () => client.postFeed({ kind: "SAVED" });
+  // The control: an expired access is renewed once.
+  state.expired = true;
+  refuse = false;
+  await read();
+  assert.equal(state.refreshes, 1);
+
+  open = false;
+  state.expired = true;
+  await assert.rejects(read(), isError("SESSION_CHANGED"));
+  // The access can also expire between the read and the operation.
+  state.expired = false;
+  refuse = true;
+  const requests = state.requests;
+  await assert.rejects(read(), isError("SESSION_CHANGED"));
+  assert.equal(state.requests, requests + 1);
+  assert.equal(state.refreshes, 1);
 });

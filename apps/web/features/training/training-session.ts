@@ -3,11 +3,17 @@ import {
   viewerUnderLock,
   withSessionLock,
 } from "../web2/session.ts";
-import { closureLimitMs, deadlineIn, viewsClosed } from "../web2/open-views.ts";
+import type { Dispatch } from "../web2/session.ts";
+import {
+  closureConfirmed,
+  closureLimitMs,
+  deadlineIn,
+} from "../web2/open-views.ts";
+import type { Deadline } from "../web2/open-views.ts";
 import type { Access, Gate } from "./access.ts";
 import { localAccess } from "./access.ts";
 import { transitionAccess } from "./browser-access.ts";
-import { checkGate, readGate } from "./database.ts";
+import { checkGate, confirmGate, readGate, sendWhileGate } from "./database.ts";
 import {
   enrollInstallation,
   installationFor,
@@ -32,9 +38,40 @@ export async function settleTrainingLogout(db: IDBDatabase) {
   );
 }
 
-export async function logoutTraining(db: IDBDatabase) {
+/**
+ * A renewal writes cookies. It leaves only while the gate is the one this check
+ * started with and no sign-out was stored.
+ */
+export function renewalUnder(
+  db: IDBDatabase,
+  generation: string | null,
+  signal?: AbortSignal,
+): Dispatch {
+  return (send) =>
+    sendWhileGate(db, generation, signal, send).catch((error: unknown) => {
+      if (error instanceof Error && error.message === "GATE_CHANGED")
+        throw new Error("ACCESS_LOCKED");
+      throw error;
+    });
+}
+
+/** Ask again who the session belongs to, for an access this device opened. */
+export function viewerFor(
+  db: IDBDatabase,
+  access: Access,
+  signal?: AbortSignal,
+) {
+  return withSessionLock(async () => {
+    await checkGate(db, access, Date.now);
+    return viewerUnderLock(signal, renewalUnder(db, access.generation, signal));
+  });
+}
+
+/** `stored` runs once this device has recorded the sign-out. */
+export async function logoutTraining(db: IDBDatabase, stored?: () => void) {
   // Retire local access before joining the queue for network session operations.
   await transitionAccess(db, null, "", Date.now(), true);
+  stored?.();
   return withSessionLock(async () => {
     if ((await settleTrainingLogout(db))?.logoutPending)
       throw new Error("ACCESS_LOCKED");
@@ -44,7 +81,10 @@ export async function logoutTraining(db: IDBDatabase) {
 export function enrollTraining(db: IDBDatabase, access: Access) {
   return withSessionLock(async () => {
     await checkGate(db, access, Date.now);
-    const result = await viewerUnderLock();
+    const result = await viewerUnderLock(
+      undefined,
+      renewalUnder(db, access.generation),
+    );
     if (result.kind !== "ready" || result.viewer.id !== access.member)
       throw new Error("ACCESS_LOCKED");
     await enrollInstallation(db, access);
@@ -52,9 +92,11 @@ export function enrollTraining(db: IDBDatabase, access: Access) {
 }
 
 /**
- * Open the gate for a member the server just named. When it was another
- * member's, it closes first, and their views confirm before the new generation
- * exists. Views of the same member may stay: they show that member's own data.
+ * Open the gate for a member the server just named, which this device did not
+ * expect. When it was another member's, it closes first. Their views confirm,
+ * and every open document takes part, before the new generation exists. Views
+ * of the same member may stay: they show that member's own data. The time is
+ * checked again in the transaction that opens the gate.
  */
 async function adopt(
   db: IDBDatabase,
@@ -64,15 +106,52 @@ async function adopt(
   now: number,
 ) {
   const closing = deadlineIn(closureLimitMs);
-  const move = (next: string | null, id: string, from: Gate | null) =>
-    transitionAccess(db, next, id, now, false, from?.generation ?? null);
   let prior = existing;
   if (existing?.member) {
-    prior = await move(null, "", existing);
+    prior = await transitionAccess(
+      db,
+      null,
+      "",
+      now,
+      false,
+      existing.generation,
+    );
     if (!prior) return null;
   }
-  if (!(await viewsClosed(closing, member))) throw new Error("VIEWS_OPEN");
-  return move(member, installation, prior);
+  if (!(await closureConfirmed(closing, member))) throw new Error("VIEWS_OPEN");
+  return beforeDeadline(
+    closing,
+    transitionAccess(
+      db,
+      member,
+      installation,
+      now,
+      false,
+      prior?.generation ?? null,
+      closing.signal,
+      closing,
+    ),
+  );
+}
+
+/**
+ * The gate already names this member, but a version that asks nobody opened it.
+ * Confirm closure now, or show nothing. The offline permission stays as it is.
+ */
+async function confirmOlder(db: IDBDatabase, gate: Gate, member: string) {
+  const closing = deadlineIn(closureLimitMs);
+  if (!(await closureConfirmed(closing, member))) throw new Error("VIEWS_OPEN");
+  return beforeDeadline(closing, confirmGate(db, gate.generation, closing));
+}
+
+/** The gate itself was not free in time, so it did not open. */
+async function beforeDeadline<T>(closing: Deadline, opening: Promise<T>) {
+  try {
+    return await opening;
+  } catch (error) {
+    if (error === closing.signal.reason) throw new Error("VIEWS_OPEN");
+    throw error;
+  }
 }
 
 async function restoreLocal(db: IDBDatabase, gate: Gate | null) {
@@ -104,7 +183,10 @@ function onlineTrainingSession(db: IDBDatabase, signal: AbortSignal) {
     if (existing?.logoutPending) return null;
     let result;
     try {
-      result = await viewerUnderLock(signal);
+      result = await viewerUnderLock(
+        signal,
+        renewalUnder(db, existing?.generation ?? null, signal),
+      );
     } catch (error) {
       signal.throwIfAborted();
       // A transport failure cannot establish online identity.
@@ -136,9 +218,11 @@ function onlineTrainingSession(db: IDBDatabase, signal: AbortSignal) {
     const member = result.viewer.id;
     const { id } = await installationFor(db, member);
     const gate =
-      existing?.member === member && existing.installation === id
-        ? existing
-        : await adopt(db, existing, member, id, now);
+      existing?.member !== member || existing.installation !== id
+        ? await adopt(db, existing, member, id, now)
+        : existing.closureConfirmed
+          ? existing
+          : await confirmOlder(db, existing, member);
     if (!gate) return null;
     const previouslyEnrolled = await restoreEnrollment(db, gate);
     if (previouslyEnrolled) await updateVerificationKeys(db, gate);

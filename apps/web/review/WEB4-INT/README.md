@@ -1,6 +1,6 @@
 # WEB4-INT · Social integration
 
-Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verified identity and connects them to the Timer. R1 answers the review at `e8cccbc`. R2 fixes the connection reset that the coordinator found on Windows, and its media correction was accepted. R3 fixes the Drafts finding that kept R2 on hold, and its connectivity correction was accepted. R4 fixes the account boundary that kept R3 on hold, and its retest kept the hold for the transitions it had not shown. R5 covers every client transition and fixes one more case. One synthetic state stays **unmet** and depends on the shared session contract, so R5 does not declare the P1 resolved. R6 closes private views before an account change. R7 proves that closure before a session is issued, and hides drafts until the account is confirmed online. This record does not declare G2 complete.
+Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verified identity and connects them to the Timer. R1 answers the review at `e8cccbc`. R2 fixes the connection reset that the coordinator found on Windows, and its media correction was accepted. R3 fixes the Drafts finding that kept R2 on hold, and its connectivity correction was accepted. R4 fixes the account boundary that kept R3 on hold, and its retest kept the hold for the transitions it had not shown. R5 covers every client transition and fixes one more case. One synthetic state stays **unmet** and depends on the shared session contract, so R5 does not declare the P1 resolved. R6 closes private views before an account change. R7 proves that closure before a session is issued, and hides drafts until the account is confirmed online. R8 requires the same proof after a sign-out alone and when a check finds another account. This record does not declare G2 complete.
 
 | Item                    | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -12,6 +12,125 @@ Mounts the accepted WEB4 modules (DATA, feed, composer, community) behind verifi
 | Combination tested      | The same code with main `f0aca83259307758ca22a7bf52a93de529a10227`, merged without conflicts in a disposable copy, tree `d1ace325f277bd241e3f77933e97d7e23a119959`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Contracts               | be4-posts-1, be3-training-2, BE2 session contract, unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Accepted modules        | No change under `features/social/{data,feed,composer,community}`, `packages`, `services` or `docs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+## R8 · Sign-out and account checks also wait for every tab
+
+**Held candidate for review. It claims no G2 and does not accept itself.** Sign-in stays disabled in production: the deployed page has no provider.
+
+| Item            | Value                                                                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Answers         | [R7 retest](https://github.com/RenzoGT/cubecore/blob/6c8b779/docs/harness/reviews/herdr-11-retest-r7.md), both P1 and the I3 question, under the rules at `e846554` |
+| Branch and base | `fix/social-integration-r6` on `bc7330f`. Every R7 decision below stays                                                                                             |
+| Raw results     | [r8-matrix.json](data/r8-matrix.json), every run, failures included                                                                                                 |
+
+### What changed
+
+**Sign-out alone.** The device still locks at once, before any network request, and a pending sign-out still survives a restart. New is what happens to the other tabs:
+
+- A background tab that loses its account now replaces its own document. R7 did this only when a later sign-in asked for it. It needs nothing from the tab where the person signed out, which may already be closed. Without a connection it opens the Timer's offline page, since no other page can load.
+- A tab that had hidden its drafts earlier, for example when the connection dropped, does the same when the sign-out arrives.
+- A tab first finishes a session request it has in progress, because the reply can carry new cookies.
+- The sign-out goes to the sign-in page only after every private view and every open document confirmed. Until then the page shows "Training locked". After 2 s without a confirmation it adds: "Another CubeCore tab has not confirmed that it closed and may still show your data. Close that tab before you leave this device." It keeps asking and continues by itself.
+
+**Another account found by a check.** The server names B while this device was open for A, or closed. Before the device opens for B:
+
+1. A's permission closes.
+2. Every private view confirms, and every open document must be of this version, as for a sign-in. The limit is 2 s.
+3. The time and the permission are checked again inside the transaction that opens the device.
+
+If any step fails the device stays closed, the page says that another tab has not confirmed, and it tries again every 4 s without a click.
+
+An older page can also open the device for B by its own rule. This version therefore marks the permissions it opened after a confirmation (`closureConfirmed`, an optional field in the gate record). A permission without the mark is confirmed before anything is shown online. It keeps its generation, so existing offline training stays enabled. An older version ignores the field.
+
+**I3, renewals.** The retest was right: the second read could renew the session without looking at the gate. Every renewal now leaves while the gate write lock is held, only if the gate is the one its check started with and no sign-out is stored. This covers the first and the second read, enabling offline training, training sync and all social requests.
+
+### Findings
+
+| Finding                          | Result                                                                                                                                                                                                                                                                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| P1, frame after a sign-out alone | `sign-out-presentation-*`, below                                                                                                                                                                                                                                                                                                           |
+| P1, adoption with older pages    | `mixed-adoption-none` (`762b7fa`) and `mixed-adoption-locks` (R6 with 10b): the older page runs, is stopped, or is the older Timer from its offline copy. Both `/training` and `/drafts` stay closed for B, also after the older page opened the device for B itself. They open by themselves once it is closed. 0 insertions of A's draft |
+| P1, deadline at adoption         | `adoption-boundary.test.mjs`: a gate that is not free in time, and a page that stops between the confirmation and the write, open nothing                                                                                                                                                                                                  |
+| I3, second read                  | `sign-out-during-second-read`: the page sends no renewal, only the sign-out leaves. The same schedule without a sign-out renews once. `adoption-boundary.test.mjs` covers the first read and enabling offline training, the DATA client's units cover social requests                                                                      |
+
+### First presentation after a sign-out or an account check
+
+Measured as in R7: plain Chrome, a tab that is really hidden, the window read by another process, magenta while A's content is in the document. Every returning tab is busy for 600 ms.
+
+| Case                                                                  | R7 build            | R8                                                                                                                                                                      |
+| --------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-out, then Drafts                                                 | **Seen for 594 ms** | Not seen                                                                                                                                                                |
+| Sign-out, then a draft with a video                                   | **Seen for 591 ms** | Not seen                                                                                                                                                                |
+| Sign-out, then Timer history, or drafts in the Timer                  | Not run             | Not seen                                                                                                                                                                |
+| The tab that signed out closes at "Training locked"                   | Not run             | Not seen, and the other tabs finish the sign-out                                                                                                                        |
+| Sign-out without a connection, Drafts and Timer history               | Not run             | Not seen. The sign-out finishes after reconnecting                                                                                                                      |
+| Tab stopped during the sign-out                                       | Not run             | Refused: locked after 40 ms, the missing tab named after 2.0 s. Not seen once it could run                                                                              |
+| Tab opened at the same moment as the sign-out                         | Not run             | Not seen on the last build. On the build before it, twice in three runs, for up to 0.6 s while the tab was busy. The sign-out was not complete until the tab had closed |
+| Account found by a check: Drafts, Timer history, a draft with a video | Not run             | Not seen. While the tab was stopped, B stayed closed                                                                                                                    |
+| Back to an older `/drafts` or `/training` after B opened              | Not run             | Not seen. Chrome loaded the page again                                                                                                                                  |
+
+**What is not promised.** A tab that is opened before it could close shows what it had until it can run. No page can take that frame back. The sign-out is not called complete by then.
+
+### Changed expectations
+
+| Test                             | R7                                        | R8                                                                   |
+| -------------------------------- | ----------------------------------------- | -------------------------------------------------------------------- |
+| Sign-out in the Timer            | Goes to `/login` when the server answered | Also waits for the other tabs. The existing checks pass unchanged    |
+| Another account found by a check | Waited for views that hold a lock         | Also refuses documents that do not take part                         |
+| `issuing-boundary.test.mjs`      | Own setup                                 | The setup moved to `boundary-fixture.mjs`. The 11 tests are the same |
+
+![Signed out on this device, while a tab that was stopped has not confirmed](screens/r8-sign-out-waiting.webp)
+
+### Checks
+
+All on the last build of this tree.
+
+| Check                                                                                                                                                                    | Result                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Matrix, one complete run, fresh databases                                                                                                                                | **51 of 51 scenarios**: the 38 of R7 and 13 new ones                                                                                                                         |
+| New scenarios, runs in all                                                                                                                                               | Each new scenario passed at least 3 times over the R8 builds. On the last build the 11 that need no older build passed twice, and so did `account-switch-first-presentation` |
+| `offline-logout.test.mjs` (F1, F2 and F4 included), `issuing-boundary.test.mjs` (the three ways to issue a session are also in the matrix), `adoption-boundary.test.mjs` | 9, 11, 8 passed                                                                                                                                                              |
+| `ui.mjs`                                                                                                                                                                 | 512 checks, no finding. The report is identical to [r7-ui.json](data/r7-ui.json)                                                                                             |
+| `login-preferences`, WEB2-UI, WEB2, WEB1, `media-proxy`                                                                                                                  | 33, 9, 12, 6, 17 passed                                                                                                                                                      |
+| Timer browser, post drafts twice, DATA browser, motion                                                                                                                   | 7, 5 and 5, 1, 23 passed. One motion test first failed because my setup gave it a port in use, and passed alone                                                              |
+| BE2 browser on a read-only build of this tree                                                                                                                            | 2 passed                                                                                                                                                                     |
+| Units: integration, `test:training`, DATA client, motion                                                                                                                 | 14, 59, 15, 10 passed                                                                                                                                                        |
+| `check:specs`, `test:harness`, `lint`, `check-types`                                                                                                                     | exit 0                                                                                                                                                                       |
+| Inventory test at `e846554`                                                                                                                                              | Fails on the same one line as in R7: `identity-flow.ts /auth/logout` is still listed. It belongs to its owner                                                                |
+
+`pnpm verify` was not run as one command. Its API tests and the Go tests were not run: nothing changed there.
+
+**Failures on the way, all in the raw results.**
+
+- `sign-out-presentation-interrupted` first waited for the wrong page, a fault of the test. On the build before the last one its second run showed A's last frame 13 ms after the view had counted as closed. Two frame callbacks prove that a frame was drawn, not that it is on the screen. A view now waits 100 ms more, and the test accepts no difference.
+- `sign-out-presentation-offline` found a real fault: a sign-out during a check left the claim of the tab itself open for up to a minute, so the sign-out never completed. That tab now closes its own view as soon as the sign-out is stored.
+- `mixed-adoption-none` and `sign-out-presentation-offline` failed once each before their subject began. Another test window took the focus, and the Timer drops a solve when that happens. The test repeats the solve now.
+
+### Which release paths this covers
+
+| Path                                                                                                 | State                                                                                                            |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Sign-in code, sign-up and the Google exchange, sent by this version                                  | Covered: every tab of this version, and older pages refuse it                                                    |
+| Another account found by a check of this version                                                     | Covered, the same way                                                                                            |
+| Older pages open or stopped, the older Timer from its offline copy, an older page in a tab's history | Covered on Chrome for Windows                                                                                    |
+| An older page that signs in or opens the device by itself                                            | **Not covered.** This version stays closed until that page is gone, but the older page makes no check of its own |
+| A redirect or a provider's SDK that writes the session cookies                                       | **Not covered.** Must stay disabled                                                                              |
+| A page that the browser restores from its page cache                                                 | **Not proven.** Chrome loaded every page again                                                                   |
+| Safari, Firefox, phones, a system suspension, real providers                                         | **Not tested**                                                                                                   |
+
+No older or unproven way to sign in was enabled.
+
+### Limits
+
+- **Sign-in must stay disabled until older versions are gone.** The rows marked "not covered" say why.
+- A tab that is opened before it could close shows what it had until it can run. The sign-out is not called complete by then.
+- A browser without Web Locks or service workers cannot confirm. Signing in is refused, a device that is closed stays closed, and a sign-out keeps saying that a tab may be open. Offline training that was enabled stays on.
+- After an update, an older page that is still open keeps this version closed online, for the same member too. The page says so and opens by itself once the older one is gone.
+- Any page of this origin that does not take part counts as an older one, for example a picture opened in its own tab.
+- A background tab that is signed out without a connection moves to `/training`.
+- Offline, the Timer still opens for the member it was enabled for, without asking the other tabs. That is the decision kept from R7.
+
+**Rollback:** keep sign-in disabled, then revert the R8 commits. There is no API or cookie change, and no migration. The optional field in the gate record is ignored by R7 and can stay. Drafts, solves, offline permissions and pending sign-outs stay. Both P1 of the R7 retest are open again.
 
 ## R7 · Closure proven before a session is issued, drafts hidden until confirmed
 
@@ -118,9 +237,9 @@ To repeat: `mixed-versions-*` needs older builds behind `deploy-proxy.mjs` and `
 
 - **Sign-in must stay disabled until older versions are gone.** This version refuses while an older page is open. An older page that signs in by itself makes no such check.
 - A provider redirect or SDK that sets the session cookies by itself skips this boundary and must stay disabled.
-- When a check finds another member without a sign-in here, it waits for views that hold a lock. It does not count older documents.
+- When a check finds another member without a sign-in here, it waits for views that hold a lock. It does not count older documents. Resolved in R8.
 - Signing in needs Web Locks and a service worker. Where the browser blocks them it is refused, and offline training stays on.
-- After a sign-out alone, a busy background tab can still show its last frame when it returns. The next sign-in waits for that tab.
+- After a sign-out alone, a busy background tab can still show its last frame when it returns. The next sign-in waits for that tab. Resolved in R8.
 - With B's cookies put in place by hand, the Timer still opens A's solves offline. That is the enrolled offline training kept by decision. No drafts are shown.
 - Views of the same member from before a new sign-in do not block it.
 - Chrome did not restore any page from its page cache, so a real restore stays unproven. The synthetic events remain as a control.
@@ -678,10 +797,10 @@ G2 stays pending on these limits, on the items above and on the lesson-to-practi
 - Live identity providers, object storage and real network conditions. Latency was emulated.
 - Social routes other than drafts offline. They have no offline shell.
 - The deployed sign-in page with a real provider. It has none yet, so the return was tested with a synthetic one.
-- The R5 acceptance and interface matrices on Windows. The R6 and R7 ones ran only there.
+- The R5 acceptance and interface matrices on Windows. The R6 to R8 ones ran only there.
 
 Versions: Node 24.24.0, pnpm 9.11.0, Go 1.27.5, PostgreSQL 17.12 (`postgres:17-alpine`), Playwright 1.63.0 with Chromium 159.0.8154.112, esbuild 0.25.12, axe-core 4.11.1, Linux x64.
 
 ## Rollback
 
-To undo a single round, see the end of R7, R6, R5, R4, R3 and R2. Reverting the R1 commits restores the reviewed head, including the URL in proxy diagnostics. Drafts made offline stay in the same store and open at `/drafts`. To remove the integration, close the entry points first: remove `share` and the Home link from `training-app.tsx`, then the `app/(social)` pages. The catch-all route sends those addresses to sign-in again. Do not delete IndexedDB: drafts and pending publications live there and the Timer uses the same database. Published posts are not affected.
+To undo a single round, see the end of R8, R7, R6, R5, R4, R3 and R2. Reverting the R1 commits restores the reviewed head, including the URL in proxy diagnostics. Drafts made offline stay in the same store and open at `/drafts`. To remove the integration, close the entry points first: remove `share` and the Home link from `training-app.tsx`, then the `app/(social)` pages. The catch-all route sends those addresses to sign-in again. Do not delete IndexedDB: drafts and pending publications live there and the Timer uses the same database. Published posts are not affected.

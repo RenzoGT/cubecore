@@ -58,7 +58,10 @@ func checker(t *testing.T, url string, expected int64) database.SchemaChecker {
 		required = append(required, social.RequiredSchema...)
 	}
 	if expected >= 6 {
-		required = append(required, learn.RequiredSchema...)
+		required = append(required, learn.CatalogSchema...)
+	}
+	if expected >= 7 {
+		required = append(required, learn.ProgressSchema...)
 	}
 	return database.SchemaChecker{Pool: pool, ExpectedVersion: expected, Required: required}
 }
@@ -83,8 +86,8 @@ func TestEmbeddedMigrationsLatestVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v != 6 {
-		t.Fatalf("latest version = %d, want 6", v)
+	if v != 7 {
+		t.Fatalf("latest version = %d, want 7", v)
 	}
 }
 
@@ -99,8 +102,8 @@ func TestMigrationsCleanRepeatedAndReversible(t *testing.T) {
 	if err != nil {
 		t.Fatalf("first Up: %v", err)
 	}
-	if len(applied) != 6 {
-		t.Fatalf("first Up applied %d migrations, want 6", len(applied))
+	if len(applied) != 7 {
+		t.Fatalf("first Up applied %d migrations, want 7", len(applied))
 	}
 	if !tableExists(t, db, "members") {
 		t.Fatal("members table missing after Up")
@@ -117,9 +120,9 @@ func TestMigrationsCleanRepeatedAndReversible(t *testing.T) {
 		t.Fatalf("readiness after migrations = %+v, want ready", got)
 	}
 
-	// Down rolls back one migration at a time: social, training sync, follows, then
+	// Down rolls back one migration at a time: Learn progress, Learn catalog, social, training, follows, then
 	// the BE2 identity tables and columns, then members.
-	for _, gone := range []string{"learn_lessons", "social_posts", "training_changes", "follows", "session_families", "members"} {
+	for _, gone := range []string{"learn_receipts", "learn_lessons", "social_posts", "training_changes", "follows", "session_families", "members"} {
 		if _, err := m.Down(ctx); err != nil {
 			t.Fatalf("Down: %v", err)
 		}
@@ -209,7 +212,7 @@ func TestReadinessFailsDuringDatabaseOutage(t *testing.T) {
 	if _, err := newMigrator(t, url, migrations.FS).Up(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	c := checker(t, url, 6)
+	c := checker(t, url, 7)
 	if got := check(c); !got.Ready() {
 		t.Fatalf("readiness before outage = %+v", got)
 	}
@@ -333,7 +336,7 @@ func TestStatusAndDownNeverBootstrapAnEmptySchema(t *testing.T) {
 		t.Fatalf("Up on empty schema: %v", err)
 	}
 	statuses, err := m.Status(ctx)
-	if err != nil || len(statuses) != 6 || statuses[0].AppliedAt.IsZero() {
+	if err != nil || len(statuses) != 7 || statuses[0].AppliedAt.IsZero() {
 		t.Fatalf("Status after Up = %v, %v", statuses, err)
 	}
 }
@@ -429,8 +432,8 @@ func TestRollbackIsConfinedToTheOwnedSchema(t *testing.T) {
 			owned := pgx.Identifier{schema}.Sanitize()
 			history := `SELECT max(version_id) FROM ` + owned + `.` + database.VersionTable
 			foreignRow := `SELECT other_id::bigint FROM public.members WHERE other_id = 87`
-			if v := queryInt(t, url, history); v != 6 {
-				t.Fatalf("history after Up = %d, want 6", v)
+			if v := queryInt(t, url, history); v != 7 {
+				t.Fatalf("history after Up = %d, want 7", v)
 			}
 			db := openSQL(t, url)
 			if !tableExists(t, db, schema+".members") || !tableExists(t, db, "public.members") {
@@ -442,10 +445,10 @@ func TestRollbackIsConfinedToTheOwnedSchema(t *testing.T) {
 				if got := check(checker(t, url, m.LatestVersion())); got.Schema != database.StatusIncompatible {
 					t.Fatalf("readiness with owned table missing = %+v, want incompatible", got)
 				}
-				// 00006 through 00003 do not touch members; 00002 alters it and
+				// 00007 through 00003 do not touch members; 00002 alters it and
 				// must fail inside its transaction without reaching
 				// public.members.
-				for _, v := range []string{"00006", "00005", "00004", "00003"} {
+				for _, v := range []string{"00007", "00006", "00005", "00004", "00003"} {
 					if _, err := m.Down(ctx); err != nil {
 						t.Fatalf("Down of %s: %v", v, err)
 					}
@@ -460,7 +463,7 @@ func TestRollbackIsConfinedToTheOwnedSchema(t *testing.T) {
 					t.Fatal("renamed owned table changed")
 				}
 			} else {
-				for range 6 {
+				for range 7 {
 					if _, err := m.Down(ctx); err != nil {
 						t.Fatalf("Down: %v", err)
 					}

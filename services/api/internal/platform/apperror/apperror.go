@@ -28,6 +28,8 @@ type Error struct {
 	Message string
 	// Reason refines Code for clients, for example CODE_REJECTED. Optional.
 	Reason string
+	// CurrentRevision is set when an optimistic learning write is stale.
+	CurrentRevision *int
 	// RetryAfter is set on RateLimited errors.
 	RetryAfter time.Duration
 	cause      error

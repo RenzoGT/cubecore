@@ -72,6 +72,9 @@ func errorPresenter(logger *slog.Logger) gql.ErrorPresenterFunc {
 			// reason refines code, as on the /auth routes.
 			out.Extensions["reason"] = appErr.Reason
 		}
+		if appErr.CurrentRevision != nil {
+			out.Extensions["currentRevision"] = *appErr.CurrentRevision
+		}
 		if appErr.RetryAfter > 0 {
 			out.Extensions["retryAfterSeconds"] = int(appErr.RetryAfter.Seconds())
 		}

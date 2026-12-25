@@ -126,6 +126,20 @@ type LearnLessonViewer struct {
 	Revision int        `json:"revision"`
 }
 
+type LearnMarkInput struct {
+	OperationID      string `json:"operationId"`
+	LessonID         string `json:"lessonId"`
+	ExpectedRevision int    `json:"expectedRevision"`
+	// Null or omitted clears the mark.
+	Mark *LearnMark `json:"mark,omitempty"`
+}
+
+type LearnMarkWrite struct {
+	OperationID     string             `json:"operationId"`
+	AppliedRevision int                `json:"appliedRevision"`
+	Viewer          *LearnLessonViewer `json:"viewer"`
+}
+
 // An inclusive, 1-based range of moves with its explanation.
 type LearnMoveGroup struct {
 	From  int    `json:"from"`
@@ -142,10 +156,110 @@ type LearnOrientation struct {
 	FrontColor LearnColor `json:"frontColor"`
 }
 
+type LearnPath struct {
+	ID       string          `json:"id"`
+	Slug     string          `json:"slug"`
+	Revision int             `json:"revision"`
+	Locale   LearnLocale     `json:"locale"`
+	Title    string          `json:"title"`
+	Summary  string          `json:"summary"`
+	Steps    []LearnPathStep `json:"steps"`
+	// Null until the first write to this path. Opening a path does not start it.
+	Viewer *LearnPathProgress `json:"viewer,omitempty"`
+}
+
+type LearnPathCard struct {
+	ID         string `json:"id"`
+	Slug       string `json:"slug"`
+	Revision   int    `json:"revision"`
+	Title      string `json:"title"`
+	Summary    string `json:"summary"`
+	TotalSteps int    `json:"totalSteps"`
+	DoneSteps  int    `json:"doneSteps"`
+	Started    bool   `json:"started"`
+}
+
+type LearnPathProgress struct {
+	// Send as expectedRevision in the next write to this path.
+	Revision  int       `json:"revision"`
+	StartedAt time.Time `json:"startedAt"`
+	DoneSteps int       `json:"doneSteps"`
+	Completed bool      `json:"completed"`
+	// First available step not done, in path order.
+	NextStepID *string        `json:"nextStepId,omitempty"`
+	Position   *LearnPosition `json:"position,omitempty"`
+}
+
+type LearnPathStep struct {
+	ID           string            `json:"id"`
+	Position     int               `json:"position"`
+	Title        string            `json:"title"`
+	Minutes      *int              `json:"minutes,omitempty"`
+	LessonID     string            `json:"lessonId"`
+	Kind         LearnLessonKind   `json:"kind"`
+	Availability LearnAvailability `json:"availability"`
+	Done         bool              `json:"done"`
+}
+
+type LearnPathWrite struct {
+	OperationID string `json:"operationId"`
+	// The revision this operation produced. Identical on every replay.
+	AppliedRevision int `json:"appliedRevision"`
+	// Current state, which may be newer than appliedRevision on a replay.
+	Progress *LearnPathProgress `json:"progress"`
+}
+
+// Where to reopen, already resolved against what is published now.
+type LearnPosition struct {
+	StepID       string            `json:"stepId"`
+	LessonID     string            `json:"lessonId"`
+	Availability LearnAvailability `json:"availability"`
+	// Null while the lesson is withdrawn.
+	LessonRevision *int `json:"lessonRevision,omitempty"`
+	// Null for a GUIDE or while the lesson is withdrawn.
+	VariantKey *string `json:"variantKey,omitempty"`
+	// Moves already shown, 0 to moveCount.
+	MoveIndex int `json:"moveIndex"`
+	// The lesson got a new revision after the save, so it reopens at the start.
+	ContentChanged bool      `json:"contentChanged"`
+	SavedAt        time.Time `json:"savedAt"`
+}
+
+// The first accepted write starts the path.
+type LearnPositionInput struct {
+	OperationID string `json:"operationId"`
+	PathID      string `json:"pathId"`
+	StepID      string `json:"stepId"`
+	// 0 before the first write.
+	ExpectedRevision int `json:"expectedRevision"`
+	// Must be the current revision. A pinned older one is refused with LESSON_CHANGED.
+	LessonRevision int `json:"lessonRevision"`
+	// Required for a CASE, null or omitted for a GUIDE.
+	VariantKey *string `json:"variantKey,omitempty"`
+	MoveIndex  int     `json:"moveIndex"`
+}
+
+type LearnResume struct {
+	Path      *LearnPathCard `json:"path"`
+	StepTitle string         `json:"stepTitle"`
+	// Null while the lesson is withdrawn.
+	LessonTitle *string        `json:"lessonTitle,omitempty"`
+	MoveCount   *int           `json:"moveCount,omitempty"`
+	Position    *LearnPosition `json:"position"`
+}
+
 type LearnSection struct {
 	Title     string  `json:"title"`
 	Body      string  `json:"body"`
 	Algorithm *string `json:"algorithm,omitempty"`
+}
+
+type LearnStepDoneInput struct {
+	OperationID      string `json:"operationId"`
+	PathID           string `json:"pathId"`
+	StepID           string `json:"stepId"`
+	ExpectedRevision int    `json:"expectedRevision"`
+	Done             bool   `json:"done"`
 }
 
 type LearnVariant struct {
@@ -542,6 +656,61 @@ func (e *FollowState) UnmarshalJSON(b []byte) error {
 }
 
 func (e FollowState) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type LearnAvailability string
+
+const (
+	LearnAvailabilityAvailable LearnAvailability = "AVAILABLE"
+	LearnAvailabilityWithdrawn LearnAvailability = "WITHDRAWN"
+)
+
+var AllLearnAvailability = []LearnAvailability{
+	LearnAvailabilityAvailable,
+	LearnAvailabilityWithdrawn,
+}
+
+func (e LearnAvailability) IsValid() bool {
+	switch e {
+	case LearnAvailabilityAvailable, LearnAvailabilityWithdrawn:
+		return true
+	}
+	return false
+}
+
+func (e LearnAvailability) String() string {
+	return string(e)
+}
+
+func (e *LearnAvailability) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = LearnAvailability(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid LearnAvailability", str)
+	}
+	return nil
+}
+
+func (e LearnAvailability) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *LearnAvailability) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e LearnAvailability) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

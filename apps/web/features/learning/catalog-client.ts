@@ -1,0 +1,152 @@
+import {
+  graphqlError,
+  isAuthRejection,
+  isObject,
+} from "../social/data/error.ts";
+import {
+  IdentityError,
+  readSessionViewer,
+  viewerUnderLock,
+  withSessionLock,
+} from "../web2/session.ts";
+import { checkCatalog } from "./catalog-case.ts";
+import {
+  LearnAlgorithmsDocument,
+  LearnLessonDocument,
+} from "./generated/catalog.ts";
+import type {
+  LearnAlgorithmsData,
+  LearnAlgorithmsVariables,
+  LearnLessonData,
+  LearnLessonVariables,
+} from "./generated/catalog.ts";
+
+export type LearnFailure =
+  | "offline"
+  | "locked"
+  | "failed"
+  | "invalid-cursor"
+  | "missing"
+  | "changed";
+
+export class LearnReadError extends Error {
+  readonly kind: LearnFailure;
+
+  constructor(kind: LearnFailure) {
+    super(kind);
+    this.kind = kind;
+  }
+}
+
+export function failureKind(error: unknown, online: boolean): LearnFailure {
+  if (!online) return "offline";
+  if (error instanceof LearnReadError) return error.kind;
+  if (error instanceof IdentityError && error.code === "UNAUTHENTICATED")
+    return "locked";
+  return "failed";
+}
+
+export function requireOnline(signal: AbortSignal) {
+  signal.throwIfAborted();
+  if (!navigator.onLine) throw new LearnReadError("offline");
+}
+
+export async function verifiedMember(signal: AbortSignal, renew: boolean) {
+  requireOnline(signal);
+  const result = await (renew
+    ? viewerUnderLock(signal)
+    : readSessionViewer(signal));
+  requireOnline(signal);
+  if (result.kind === "ready") return result.viewer.id;
+  throw new LearnReadError(result.kind === "unavailable" ? "failed" : "locked");
+}
+
+export type LearnSession = {
+  member: string;
+  signal: AbortSignal;
+  writeSignal: AbortSignal;
+};
+
+export async function executeLearn<T>(
+  field: string,
+  query: string,
+  variables: object,
+  session: LearnSession,
+  signal: AbortSignal,
+  refuse?: (body: unknown) => void,
+): Promise<T> {
+  const request = AbortSignal.any([
+    signal,
+    session.signal,
+    AbortSignal.timeout(12_000),
+  ]);
+  requireOnline(request);
+  const result = await withSessionLock(async () => {
+    if ((await verifiedMember(request, true)) !== session.member)
+      throw new LearnReadError("changed");
+    const response = await fetch("/graphql", {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      redirect: "error",
+      headers: { "Content-Type": "application/json", "X-CubeCore-CSRF": "1" },
+      body: JSON.stringify({ query, variables }),
+      signal: request,
+    });
+    const envelope: unknown = await response.json().catch(() => null);
+    requireOnline(request);
+    if (isAuthRejection(response, envelope, field))
+      throw new LearnReadError("locked");
+    // Confirm ownership after a held response as well as before dispatch.
+    if ((await verifiedMember(request, false)) !== session.member)
+      throw new LearnReadError("changed");
+    if (response.ok) refuse?.(envelope);
+    const failure = graphqlError(response, envelope, false);
+    if (
+      field === "learnAlgorithms" &&
+      failure?.code === "BAD_USER_INPUT" &&
+      failure.reason === "INVALID_CURSOR"
+    )
+      throw new LearnReadError("invalid-cursor");
+    if (failure?.code === "NOT_FOUND") throw new LearnReadError("missing");
+    if (
+      failure ||
+      !isObject(envelope) ||
+      !isObject(envelope.data) ||
+      !(field in envelope.data)
+    )
+      throw new LearnReadError("failed");
+    return envelope.data[field] as T;
+  }, request);
+  requireOnline(request);
+  return result;
+}
+
+export async function readAlgorithms(
+  variables: LearnAlgorithmsVariables,
+  session: LearnSession,
+  signal: AbortSignal,
+) {
+  const page = await executeLearn<LearnAlgorithmsData["learnAlgorithms"]>(
+    "learnAlgorithms",
+    LearnAlgorithmsDocument,
+    variables,
+    session,
+    signal,
+  );
+  return checkCatalog(page);
+}
+
+export function readLesson(
+  variables: LearnLessonVariables,
+  session: LearnSession,
+  signal: AbortSignal,
+) {
+  return executeLearn<LearnLessonData["learnLesson"]>(
+    "learnLesson",
+    LearnLessonDocument,
+    variables,
+    session,
+    signal,
+  );
+}

@@ -1,0 +1,60 @@
+{
+  "bytes": {
+    "chunks": {
+      "lesson.js": {
+        "raw": 28668,
+        "gzip": 11490,
+        "brotli": 10162
+      },
+      "cube-renderer.js": {
+        "raw": 6704,
+        "gzip": 3018,
+        "brotli": 2699
+      },
+      "chunk.js": {
+        "raw": 3396,
+        "gzip": 1773,
+        "brotli": 1597
+      },
+      "styles.css": {
+        "raw": 8037,
+        "gzip": 2176,
+        "brotli": 1855
+      }
+    },
+    "alternatives": {
+      "three renderer in @repo/ui (cube-webgl)": {
+        "raw": 481396,
+        "gzip": 122694,
+        "brotli": 101221
+      },
+      "cubing/twisty TwistyPlayer (static graph)": {
+        "raw": 1002894,
+        "gzip": 238473,
+        "brotli": 194992
+      },
+      "cubing/alg + cubing/puzzles 3x3x3": {
+        "raw": 365173,
+        "gzip": 68302,
+        "brotli": 55706
+      }
+    }
+  },
+  "startMs": {
+    "drawingShown": 107.7,
+    "cubeAfterDrawing": 64.2
+  },
+  "frameMs": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "canvas": "568×568",
+    "submit": 0.2,
+    "complete": 75.7
+  },
+  "heapGrowthKB": {
+    "after20": 227,
+    "after40": 289,
+    "after60": 378
+  },
+  "browser": "Chromium 159.0.8154.112",
+  "cpus": 4
+}

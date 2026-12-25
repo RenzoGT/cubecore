@@ -1,6 +1,6 @@
 # Learn catalog · learn-v1
 
-BE5-LEARN-A implements the catalog reads from the [reviewed learn-v1 contract](../../../docs/harness/proposals/learn-v1/README.md) and the [learning acceptance map](../../../specs/learning/README.md). The executable [SDL](../schema/learn.graphql) exposes `learnAlgorithms` and `learnLesson`. Viewer fields report the initial state of `mark: null` and `revision: 0` until BE5-LEARN-B implements marks and path progress.
+BE5-LEARN-A implements the catalog reads from the [reviewed learn-v1 contract](../../../docs/harness/proposals/learn-v1/README.md) and the [learning acceptance map](../../../specs/learning/README.md). The executable [SDL](../schema/learn.graphql) exposes `learnAlgorithms` and `learnLesson`. BE5-LEARN-B supplies the viewer state through [path progress and explicit marks](learn-progress.md).
 
 See the [local test evidence](learn-catalog-evidence.md).
 
@@ -22,7 +22,7 @@ ALTER ROLE learn_lab_api IN DATABASE cubecore_learn_lab SET search_path = learn_
 ALTER ROLE learn_lab_publisher IN DATABASE cubecore_learn_lab SET search_path = learn_lab;
 ```
 
-From `services/api`, run the migration and [grant script](learn-catalog-grants.sql) as the owner, then give the API process its reader and existing app writer role. Neither application role should own the database or schema, inherit the owner, or have elevated role attributes. Reapply the grant script after reapplying 00006. On a disposable PostgreSQL 17 installation with `psql` on PATH:
+From `services/api`, run the migration and [grant script](learn-catalog-grants.sql) as the owner, then give the API process its reader and existing app writer role. Neither application role should own the database or schema, inherit the owner, or have elevated role attributes. Apply the current grant script after 00007 and reapply it whenever 00007 is reapplied. On a disposable PostgreSQL 17 installation with `psql` on PATH:
 
 ```sh
 export CUBECORE_API_DATABASE_URL='postgres://learn_lab_owner@127.0.0.1:55492/cubecore_learn_lab?sslmode=disable'
@@ -66,4 +66,4 @@ GROUP BY lesson_id;
 
 ## Rollback
 
-For the disposable exercise, stop the API, connect as the migration owner, and run `go run ./cmd/migrate down` once at version 6. It removes the Learn catalog tables, their revisions, and functions. Migration 00005, social posts, and training and identity rows remain. Restart the base API only on schema version 5. To repeat the exercise, run `go run ./cmd/migrate up`, apply the grants again, and reload disposable fixtures through the editorial gate. If Learn data has to be kept, export and verify the catalog before considering any down migration. Rolling back 00006 does not restore the prior slug contract to UUID-tagged posts. Confirm client and binary revisions together before using the BE4 fixture workflow again.
+For the catalog rollback exercise, first return to version 6 using the [progress rollback](learn-progress.md#receipt-retention-and-rollback). Stop the API, connect as the migration owner, and run `go run ./cmd/migrate down` once at version 6. It removes the Learn catalog tables, their revisions, and functions. Migration 00005, social posts, and training and identity rows remain. Restart the base API only on schema version 5. To repeat the exercise, run `go run ./cmd/migrate up`, apply the grants again, and reload disposable fixtures through the editorial gate. If Learn data has to be kept, export and verify the catalog before considering any down migration. Rolling back 00006 does not restore the prior slug contract to UUID-tagged posts. Confirm client and binary revisions together before using the BE4 fixture workflow again.

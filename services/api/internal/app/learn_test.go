@@ -122,6 +122,14 @@ func learnCatalogRoles(t *testing.T, dbURL string) (string, *pgxpool.Pool) {
 		sql  string
 	}{
 		{api, "UPDATE learn_lessons SET position = 1"},
+		{api, "UPDATE learn_paths SET position = 1"},
+		{api, "DELETE FROM learn_path_revision_steps WHERE false"},
+		{api, "DELETE FROM learn_marks WHERE false"},
+		{api, "UPDATE learn_receipts SET revision = 1 WHERE false"},
+		{publisher, "SELECT * FROM learn_path_progress LIMIT 1"},
+		{publisher, "SELECT * FROM learn_marks LIMIT 1"},
+		{publisher, "SELECT * FROM learn_steps_done LIMIT 1"},
+		{publisher, "SELECT * FROM learn_receipts LIMIT 1"},
 		{api, "SELECT learn_localized('{}', ARRAY[]::text[])"},
 		{api, "CREATE TABLE forbidden_api (n integer)"},
 		{publisher, "SELECT * FROM members LIMIT 1"},

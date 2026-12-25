@@ -1,0 +1,75 @@
+@import "@repo/ui/styles.css";
+@import "../../app/globals.css";
+@import "../../features/learning/learning.css";
+
+/* Demo-only surfaces. Dashed borders keep them apart from the product. */
+.demo-panel {
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline: 0;
+  z-index: 10;
+  max-block-size: 80svh;
+  overflow: auto;
+  border-block-start: 2px dashed var(--stroke);
+  background: var(--surface);
+}
+.demo-panel summary {
+  min-block-size: 44px;
+  padding: var(--space-12) var(--gutter);
+  font: var(--type-detail);
+  font-weight: 650;
+  cursor: pointer;
+}
+.demo-panel form {
+  display: grid;
+  gap: var(--space-8);
+  padding: 0 var(--gutter) var(--space-16);
+}
+.demo-panel .demo-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-block-size: 44px;
+}
+.demo-panel input[type="checkbox"] {
+  inline-size: 20px;
+  block-size: 20px;
+}
+.demo {
+  padding-block-end: 48px;
+}
+.demo-page {
+  display: grid;
+  gap: var(--space-16);
+  max-inline-size: calc(30rem + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: var(--space-32) var(--gutter);
+}
+.demo-page :is(h1, p, dl) {
+  margin: 0;
+}
+.demo-page h1 {
+  font: var(--type-subtitle);
+}
+.demo-page dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-4) var(--space-16);
+  padding: var(--space-16);
+  border: 2px dashed var(--stroke);
+  border-radius: var(--radius-control);
+}
+.demo-page dt {
+  color: var(--secondary);
+}
+.demo-page dd {
+  margin: 0;
+  font-weight: 600;
+}
+.demo-tag {
+  justify-self: start;
+  padding: var(--space-4) var(--space-8);
+  border: 1px dashed var(--stroke);
+  border-radius: var(--radius-tag);
+  font: var(--type-detail);
+}

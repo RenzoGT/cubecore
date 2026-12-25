@@ -24,7 +24,7 @@ const cta = (name, act, ico = "", cls = "") =>
   `<button class="cta ${cls}" data-a="${act}">${ico ? icon(ico, 19) : ""}${name}</button>`;
 const link = (name, act) =>
   `<button class="link" data-a="${act}">${name}</button>`;
-const brand = `<span class="brand"><img src="../three-faces-small.svg" alt="">CubeCore</span>`;
+const brand = `<span class="brand"><img src="../three-faces.svg" alt="">CubeCore</span>`;
 const bar = (title, right = "", back = "feed") =>
   `<header>${btn("back", back, "Voltar")}<b>${title}</b>${right || "<span></span>"}</header>`;
 const tag = (name, key = "") =>

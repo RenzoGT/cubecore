@@ -359,6 +359,14 @@ Windows amd64, Node 24.13.0, pnpm 9.11.0, GraphQL 16.11.0 and native psql and Po
 | In-memory drift probes | Making a live SDL revision nullable and relaxing the catalog's SQL case-number check each caused the corresponding composition assertion to fail. |
 | `pnpm check:specs` and `pnpm test:harness` | Both exited 0. The checker read 121 files and 43 case IDs. Four harness tests passed. |
 
+### BE5-LEARN-B composition
+
+The suite now compares the two live Learn SDL files with their respective approved definitions and validates and executes against the complete live schema. It compares the Up sections of migrations 00006 and 00007 with the approved DDL after removing Goose annotations. Migration 00007 applies the proposal's shared function rules only to the five functions it installs. The SQL tests apply the live migrations once, then the unchanged proposal grants. The historical controls retain the pre-catalog base and rejected DDL.
+
+For a native Windows run, point `LEARN_PSQL` to an installed PostgreSQL client and a fresh disposable PostgreSQL 17 server on an assigned loopback port. Put the corresponding PostgreSQL binaries directory first on `PATH` if the client needs its DLLs. Use the installed GraphQL 16.11.0 dependency or point `NODE_PATH` to its existing `node_modules` directory. Check that all 74 tests execute, including the historical controls, with zero skips.
+
+On Windows with Node 24.13.0, GraphQL 16.11.0 and native psql and PostgreSQL 17.12, the B composition ran 74 tests with zero failures and zero skips. The earlier A-only composer returned 53 passes and 21 duplicate-definition failures against the same B implementation. In-memory drift probes changed one field or constraint at a time in each live SDL and migration. All four probes failed their corresponding approved-definition comparison.
+
 ### Limits
 
 - The model and the SQL are separate readings of the same rules. No Go service, gqlgen binding, browser, IndexedDB or real Timer ran.

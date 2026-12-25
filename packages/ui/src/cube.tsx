@@ -55,6 +55,7 @@ export function MotionCube({
   className,
   style,
   onRenderer,
+  posterSrc,
 }: {
   director: CubeDirector;
   size: number;
@@ -64,6 +65,7 @@ export function MotionCube({
   className?: string;
   style?: CSSProperties;
   onRenderer?: (kind: CubeRenderer | "poster") => void;
+  posterSrc?: string;
 }) {
   const policy = useContext(CubePolicy);
   const reduced = useReducedMotion();
@@ -96,6 +98,7 @@ export function MotionCube({
     if (kind === "poster") {
       // The still poster is a solved cube; the timeline resets so nothing resumes mid-move.
       director.reset();
+      if (posterSrc) return;
       host.innerHTML = flatCubeMarkup();
       return () => host.replaceChildren();
     }
@@ -150,7 +153,7 @@ export function MotionCube({
       mounted.current = null;
       host.replaceChildren();
     };
-  }, [host, kind, director, framing, policy]);
+  }, [host, kind, director, framing, policy, posterSrc]);
 
   useEffect(() => {
     if (!host) return;
@@ -204,7 +207,14 @@ export function MotionCube({
       ref={setHost}
       className={["cc-cube", className].filter(Boolean).join(" ")}
       data-renderer={kind}
-      style={{ inlineSize: size, blockSize: size, ...style }}
+      style={{
+        inlineSize: size,
+        blockSize: size,
+        background: kind === "poster" && posterSrc
+          ? `url("${posterSrc}") center / contain no-repeat`
+          : undefined,
+        ...style,
+      }}
       aria-hidden="true"
     />
   );

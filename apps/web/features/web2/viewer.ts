@@ -57,8 +57,9 @@ export function readViewer({ status, body }: ViewerResponse): ViewerResult {
 
 const handle = "[a-z0-9_]{1,24}";
 const slug = "[a-z0-9-]{1,48}";
+const lessonSlug = "(?=[a-z0-9-]{1,80}$)[a-z0-9]+(?:-[a-z0-9]+)*";
 const destinationPattern = new RegExp(
-  `^/(?:members|requests|settings/privacy|training|profile/${handle}|post/${slug}|feed|feed/discovery|saved|drafts)$`,
+  `^/(?:members|requests|settings/privacy|training|learn(?:/${lessonSlug})?|profile/${handle}|post/${slug}|feed|feed/discovery|saved|drafts)$`,
 );
 
 export function safeDestination(

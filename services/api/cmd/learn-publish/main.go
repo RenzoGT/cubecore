@@ -32,7 +32,7 @@ func main() {
 	}
 }
 
-const usage = "usage: learn-publish create < identity.json | publish UUID REVISION REVIEWED_AT < content.json | withdraw UUID REVISION"
+const usage = "usage: learn-publish create < identity.json | publish UUID REVISION REVIEWED_AT < content.json | withdraw UUID REVISION | create-path < identity.json | publish-path UUID REVISION < content.json"
 
 func run(ctx context.Context, args []string, input io.Reader) error {
 	if len(args) == 0 {
@@ -86,6 +86,27 @@ func run(ctx context.Context, args []string, input io.Reader) error {
 			return errors.New("invalid revision")
 		}
 		return commandError(p.Withdraw(ctx, args[1], revision, time.Now().UTC()))
+	case len(args) == 1 && args[0] == "create-path":
+		raw, err := readJSON(input)
+		if err != nil {
+			return err
+		}
+		var fields map[string]json.RawMessage
+		var path learn.PathIdentity
+		if json.Unmarshal(raw, &fields) != nil || json.Unmarshal(raw, &path) != nil || len(fields) != 3 {
+			return errors.New("invalid path identity JSON")
+		}
+		return commandError(p.CreatePath(ctx, path))
+	case len(args) == 3 && args[0] == "publish-path":
+		revision, err := strconv.Atoi(args[2])
+		if err != nil {
+			return errors.New("invalid revision")
+		}
+		raw, err := readJSON(input)
+		if err != nil {
+			return err
+		}
+		return commandError(p.PublishPath(ctx, args[1], revision, raw, time.Now().UTC()))
 	default:
 		return errors.New(usage)
 	}

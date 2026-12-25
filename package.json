@@ -6,7 +6,7 @@
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "check:specs": "node scripts/check-specs.mjs",
-    "test:harness": "node --test scripts/check-specs.test.mjs scripts/sune.test.mjs",
+    "test:harness": "node --test scripts/check-specs.test.mjs scripts/sune.test.mjs apps/web/tests/brand.test.mjs",
     "test:api": "pnpm --filter api run test --runInBand && pnpm --filter api run test:e2e --runInBand",
     "verify": "pnpm check:specs && pnpm test:harness && pnpm lint && pnpm check-types && pnpm test:api && pnpm build",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",

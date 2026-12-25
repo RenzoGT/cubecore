@@ -45,7 +45,6 @@ const publicFiles = {
   "/art/cube-banner.svg": ["art/cube-banner.svg", "image/svg+xml"],
   "/art/cube-turn.webp": ["art/cube-turn.webp", "image/webp"],
   "/three-faces.svg": ["three-faces.svg", "image/svg+xml"],
-  "/three-faces-small.svg": ["three-faces-small.svg", "image/svg+xml"],
   "/fonts/inter-latin.woff2": ["fonts/inter-latin.woff2", "font/woff2"],
 };
 
@@ -93,7 +92,7 @@ before(async () => {
     bundle: true,
     write: false,
     jsx: "automatic",
-    external: ["/fonts/*", "/three-faces*.svg", "/art/*"],
+    external: ["/fonts/*", "/three-faces.svg", "/art/*"],
   });
   browser = await chromium.launch({ channel: "chrome" });
   const video = await makeVideoFixture();

@@ -1,0 +1,132 @@
+enum LearnAvailability {
+  AVAILABLE
+  WITHDRAWN
+}
+
+type LearnPathCard {
+  id: ID!
+  slug: String!
+  revision: Int!
+  title: String!
+  summary: String!
+  totalSteps: Int!
+  doneSteps: Int!
+  started: Boolean!
+}
+
+type LearnPathStep {
+  id: ID!
+  position: Int!
+  title: String!
+  minutes: Int
+  lessonId: ID!
+  kind: LearnLessonKind!
+  availability: LearnAvailability!
+  done: Boolean!
+}
+
+"Where to reopen, already resolved against what is published now."
+type LearnPosition {
+  stepId: ID!
+  lessonId: ID!
+  availability: LearnAvailability!
+  "Null while the lesson is withdrawn."
+  lessonRevision: Int
+  "Null for a GUIDE or while the lesson is withdrawn."
+  variantKey: String
+  "Moves already shown, 0 to moveCount."
+  moveIndex: Int!
+  "The lesson got a new revision after the save, so it reopens at the start."
+  contentChanged: Boolean!
+  savedAt: DateTime!
+}
+
+type LearnPathProgress {
+  "Send as expectedRevision in the next write to this path."
+  revision: Int!
+  startedAt: DateTime!
+  doneSteps: Int!
+  completed: Boolean!
+  "First available step not done, in path order."
+  nextStepId: ID
+  position: LearnPosition
+}
+
+type LearnPath {
+  id: ID!
+  slug: String!
+  revision: Int!
+  locale: LearnLocale!
+  title: String!
+  summary: String!
+  steps: [LearnPathStep!]!
+  "Null until the first write to this path. Opening a path does not start it."
+  viewer: LearnPathProgress
+}
+
+type LearnResume {
+  path: LearnPathCard!
+  stepTitle: String!
+  "Null while the lesson is withdrawn."
+  lessonTitle: String
+  moveCount: Int
+  position: LearnPosition!
+}
+
+"The first accepted write starts the path."
+input LearnPositionInput {
+  operationId: ID!
+  pathId: ID!
+  stepId: ID!
+  "0 before the first write."
+  expectedRevision: Int!
+  "Must be the current revision. A pinned older one is refused with LESSON_CHANGED."
+  lessonRevision: Int!
+  "Required for a CASE, null or omitted for a GUIDE."
+  variantKey: String
+  moveIndex: Int!
+}
+
+input LearnStepDoneInput {
+  operationId: ID!
+  pathId: ID!
+  stepId: ID!
+  expectedRevision: Int!
+  done: Boolean!
+}
+
+input LearnMarkInput {
+  operationId: ID!
+  lessonId: ID!
+  expectedRevision: Int!
+  "Null or omitted clears the mark."
+  mark: LearnMark
+}
+
+type LearnPathWrite {
+  operationId: ID!
+  "The revision this operation produced. Identical on every replay."
+  appliedRevision: Int!
+  "Current state, which may be newer than appliedRevision on a replay."
+  progress: LearnPathProgress!
+}
+
+type LearnMarkWrite {
+  operationId: ID!
+  appliedRevision: Int!
+  viewer: LearnLessonViewer!
+}
+
+extend type Query {
+  "Learning paths, in editorial order. At most 20."
+  learnPaths(locale: LearnLocale!): [LearnPathCard!]! @authenticated
+  learnPath(id: ID!, locale: LearnLocale!): LearnPath @authenticated
+  "The most recently saved position in any path. Null when there is none."
+  learnResume(locale: LearnLocale!): LearnResume @authenticated
+}
+
+extend type Mutation {
+  saveLearnPosition(input: LearnPositionInput!): LearnPathWrite! @authenticated
+  setLearnStepDone(input: LearnStepDoneInput!): LearnPathWrite! @authenticated
+  setLearnMark(input: LearnMarkInput!): LearnMarkWrite! @authenticated
+}

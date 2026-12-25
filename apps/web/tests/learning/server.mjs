@@ -10,6 +10,7 @@ import { build } from "esbuild";
 
 const web = fileURLToPath(new URL("../..", import.meta.url));
 const host = "127.0.0.1";
+const brandIcon = "/three-faces.svg";
 const types = {
   js: "text/javascript",
   css: "text/css",
@@ -32,7 +33,19 @@ export function bundle(entryPoints, { mode = "production", ...options } = {}) {
     outdir: "dist",
     chunkNames: "[name]-[hash]",
     define: { "process.env.NODE_ENV": JSON.stringify(mode) },
-    external: ["/fonts/*", "/three-faces*.svg", "/art/*"],
+    external: ["/fonts/*", "/art/*"],
+    plugins: [
+      {
+        name: "learning-brand-icon",
+        setup(builder) {
+          // The shared stylesheet may still use the old small icon URL.
+          builder.onResolve(
+            { filter: /^\/three-faces(-small)?\.svg$/ },
+            () => ({ path: brandIcon, external: true }),
+          );
+        },
+      },
+    ],
     logLevel: "silent",
     ...options,
   });
@@ -46,14 +59,14 @@ export async function startLearningHarness(port = 0, { mode } = {}) {
   const assets = new Map(
     outputFiles.map(({ path, contents }) => ["/" + basename(path), contents]),
   );
-  for (const path of ["/fonts/inter-latin.woff2", "/three-faces-small.svg"])
+  for (const path of ["/fonts/inter-latin.woff2", brandIcon])
     assets.set(path, await readFile(resolve(web, "public" + path)));
   const page = `<!doctype html>
 <html lang="pt-BR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CubeCore · LEARN-3D</title>
-<link rel="icon" href="/three-faces-small.svg">
+<link rel="icon" href="${brandIcon}">
 <link rel="stylesheet" href="/harness.css">
 <div id="root"></div>
 <script type="module" src="/harness.js"></script>

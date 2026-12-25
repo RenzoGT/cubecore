@@ -3,6 +3,71 @@
   "planning": "83e6eaad66f269641bbd23cb2a8d4c6171b1b79b",
   "jobs": [
     {
+      "id": "21-retest-r2",
+      "name": "G2-PRACTICE-CONTRACT-RETEST-R2",
+      "branch": "docs/herdr-21-retest-r2",
+      "scope": "docs/harness/reviews/herdr-21-retest-r2.md",
+      "goal": "Read git show 9e603cc:docs/harness/reviews/herdr-21-retest-r1.md. Review only R2 changes for two P3 test gaps and check previous accepted scope. Node tests only, no builds, installs, external services or product changes. Use lightweight disposable copies for scoped checks above 1 GB free. Both head and combination expected to have the same tree. Review offline proposal only. Use sparse scratch copies, avoid large downloads. Keep fixes with author. Report exact verdict by revision, commands and limits, stop own processes and disposable databases, commit and push only report. No delegation.",
+      "review": {
+        "author": "codex",
+        "pr": 142,
+        "ref": "docs/g2-practice-plan",
+        "sha": "615cc1b31d63fb1cc047a24df1bd362850de8682"
+      }
+    },
+    {
+      "id": "22-retest-r2",
+      "name": "G2-WCA-DATED-RESULT-RETEST-R2",
+      "branch": "docs/herdr-22-retest-r2",
+      "scope": "docs/harness/reviews/herdr-22-retest-r2.md",
+      "goal": "Read git show 67ad0ef:docs/harness/reviews/herdr-22-retest-r1.md. Review R2 changes for F3 projection guard and F4 empty event display and check prior F1 and F2 remain closed on Windows. Node tests only, no builds, installs, external services or product changes. Use lightweight disposable copies for scoped checks above 1 GB free. Both head and combination expected to have the same tree. Review offline proposal only. Use sparse scratch copies, avoid large downloads. Keep fixes with author. Report exact verdict by revision, commands and limits, stop own processes and disposable databases, commit and push only report. No delegation.",
+      "review": {
+        "author": "claude",
+        "pr": 141,
+        "ref": "docs/g2-wca-contract",
+        "sha": "2c9190e6596b853163d889f5fb7c1d222acd5510"
+      }
+    },
+    {
+      "id": "11-screen",
+      "name": "WEB4-INT-R12-SCREEN",
+      "branch": "docs/herdr-11-screen",
+      "scope": "docs/harness/reviews/herdr-11-screen.md",
+      "review": {
+        "author": "claude",
+        "ref": "fix/social-integration-r6",
+        "pr": 103,
+        "sha": "f97be6f207107db0052226f1c2d8d61c2a703106"
+      },
+      "goal": "Independent functional acceptance for #103. Read git show a5f8957:docs/harness/reviews/herdr-11-visual.md and 49d6ce4 review for the first presented frame checklist. Renzo expressly allows foreground use of the screen for this test and excludes legacy browser validation. Use only your own dedicated headed browser window with a fresh isolated disposable test profile and synthetic fixtures, ordinary tab UI and normal app actions. Capture only that window via a window-scoped observer, never desktop capture, other windows, profiles or user input. No global keys or mouse input to unrelated windows, no credential or session manipulation, process suspension, debugging, probes or browser internals. First qualify the observer with a harmless two-tab sample and distinguish actual first presentation from later samples. If qualified, check Learn, Timer and Social on a normal hidden tab return during ordinary logout, and control returns. Keep outputs minimal. Verify combined tree 3ff1e3c with main 4b7dd11. Existing herdr-11 web build may be used read-only if provenance can be verified. Local lightweight tests allowed above 1 GB free. No installs, external services, heavy builds below 3 GB or changes to app code. If additional space or proof is needed, send t12 the specific need. Do not test old browsers. Report verdict per tree, any gaps, checks and next steps. Stop own processes. Push only the report. No delegation."
+    },
+    {
+      "id": "21-retest-r1",
+      "name": "G2-PRACTICE-CONTRACT-RETEST-R1",
+      "branch": "docs/herdr-21-retest-r1",
+      "scope": "docs/harness/reviews/herdr-21-retest-r1.md",
+      "goal": "Read git show 099660a:docs/harness/reviews/herdr-21-review.md. Recheck the P2, five missed rehearsal rules, offline semantics and explicit path limits in G2 practice. Renzo excluded legacy browser validation. The social first displayed frame remains open. Node tests only, no builds, installs, external services or product changes. Use lightweight disposable copies for scoped checks above 1 GB free. Both head and combination expected to have the same tree. Review offline proposal only. Use sparse scratch copies, avoid large downloads. Keep fixes with author. Report exact verdict by revision, commands and limits, stop own processes and disposable databases, commit and push only report. No delegation.",
+      "review": {
+        "author": "codex",
+        "pr": 142,
+        "ref": "docs/g2-practice-plan",
+        "sha": "049f7fdf862789c6a66409dfb226e31bd6438a7e"
+      }
+    },
+    {
+      "id": "22-retest-r1",
+      "name": "G2-WCA-DATED-RESULT-RETEST-R1",
+      "branch": "docs/herdr-22-retest-r1",
+      "scope": "docs/harness/reviews/herdr-22-retest-r1.md",
+      "goal": "Read git show 8b03985:docs/harness/reviews/herdr-22-review.md. Recheck both P2s, F1 clean Windows CRLF and LF generation and F2 outage with prior data, then F3/F4 status on the dated WCA display proposal. Node tests only, no builds, installs, external services or product changes. Use lightweight disposable copies for scoped checks above 1 GB free. Both head and combination expected to have the same tree. Review offline proposal only. Use sparse scratch copies, avoid large downloads. Keep fixes with author. Report exact verdict by revision, commands and limits, stop own processes and disposable databases, commit and push only report. No delegation.",
+      "review": {
+        "author": "claude",
+        "pr": 141,
+        "ref": "docs/g2-wca-contract",
+        "sha": "922a2bc04d1e91475647b6c6775f0a92d664df83"
+      }
+    },
+    {
       "id": "11-visual",
       "name": "WEB4-INT-R12-VISUAL",
       "branch": "docs/herdr-11-visual",

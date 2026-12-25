@@ -9,10 +9,22 @@ Renzo requested completion of social and the start of G2. The queue stays on `4b
 | Job | Owner | Scope |
 | --- | --- | --- |
 | 11-visual | Codex t4v | [#140](https://github.com/RenzoGT/cubecore/pull/140) `a5f8957` confirms the R12 merge tree and lists required device observations. The isolated environment could not produce a genuine first displayed frame or an in-place browser update. Retain #103, #62 and #94 in draft. |
-| 21 | Codex t4x | Executable G2 practice rehearsal and web handoff on `docs/g2-practice-plan`. No synchronized drill writes or product routes. |
-| 22 | Claude t4z | Dated WCA fixture and result display contract on `docs/g2-wca-contract`. No live provider or real account linkage. |
+| 11-screen | Codex t55 | Renzo authorized foreground use of a dedicated synthetic browser window. [#144](https://github.com/RenzoGT/cubecore/pull/144) at `da3fe45` qualified the window observer on the second synthetic run. It captured 1,070 frames at 180 Hz including the single-refresh transition marker. Product verification requires a fresh build tied to the reviewed inputs. |
+| 21 | Codex t4x, Claude t53 and t59 | [#142](https://github.com/RenzoGT/cubecore/pull/142) `049f7fd` on `docs/g2-practice-plan`. [#146](https://github.com/RenzoGT/cubecore/pull/146) `9e603cc` closes [#143](https://github.com/RenzoGT/cubecore/pull/143) for rehearsal and planning. Coordinator repeated 17 Node checks including training. No synchronized drill writes or product routes. Path return needs its own trial. |
+| 22 | Claude t4z, Codex t51 and t57 | [#141](https://github.com/RenzoGT/cubecore/pull/141) `922a2bc` on `docs/g2-wca-contract`. R1 addresses the two P2 findings in [#145](https://github.com/RenzoGT/cubecore/pull/145). Coordinator repeated 21 Node checks. The [display sample](https://github.com/RenzoGT/cubecore/blob/922a2bc04d1e91475647b6c6775f0a92d664df83/docs/harness/proposals/g2-wca-result/sample.html) is synthetic. The freshness interval remains a proposal. |
 
-Require fresh opposite-provider review of each proposal. Real G2 acceptance still requires the connected video, follower, comment, lesson, practice and authorized return journey on desktop and phone. Keep WEB5-C product wiring behind WEB4-INT acceptance. Label every fixture result in the UI and evidence.
+Renzo removed the legacy browser validation requirement for this integration. Incompatible installations and upgrade recovery remain untested. Keep the existing refusal behavior. This decision supersedes that part of the earlier #139 and #140 checklists. The account isolation requirement remains in force. Keep drafts hidden until confirmation, and hold the social integration until the first presented frame is verified.
+
+The [WCA retest #147](https://github.com/RenzoGT/cubecore/pull/147) at `67ad0ef` accepts the offline display proposal. LF and CRLF checkouts produce identical sample bytes. Source outages retain the dated result until a confirmed withdrawal. Before app integration, validate Multi-Blind raw-score consistency and limit empty-event wording to the selected event. The service and real WCA data remain untested.
+
+### G2 follow-up on the same base
+
+* Practice R2 `615cc1b` adds tests for offline playback, comments and reads after the time limit. The coordinator repeated the 19 Node checks for the rehearsal and training.
+* WCA R2 `2c9190e` adds score checks against importer examples and event-specific empty copy. The coordinator repeated the 26 Node checks and opened the [standalone sample](https://github.com/RenzoGT/cubecore/blob/2c9190e6596b853163d889f5fb7c1d222acd5510/docs/harness/proposals/g2-wca-result/sample.html) in an isolated offline Chrome. At widths 360 and 1366, all 12 scenarios loaded in both languages and both themes with no page error or horizontal overflow. The PT-BR outage without a fresh snapshot kept 8.42 s on the first retry and returned to current on the second at both widths. These 96 layout checks use synthetic data and simulated viewport sizes.
+
+The independent R2 verdicts accept both offline proposals. Claude t5c in [#148](https://github.com/RenzoGT/cubecore/pull/148) at `58e0f0a` closed both practice test gaps. Add expiry tests for playback, comments and publication when wiring the product. Codex t5f in [#149](https://github.com/RenzoGT/cubecore/pull/149) at `8fcd8ad` accepted the fixture parity and event wording. Verify the live producer projection and unknown event labels before integration.
+
+Real G2 acceptance still requires the connected video, follower, comment, lesson, practice and authorized return journey on desktop and phone. Keep WEB5-C product wiring behind WEB4-INT acceptance. Label every fixture result in the UI and evidence.
 
 ### Earlier handoff · 25 December 2026 · Contacts and social
 

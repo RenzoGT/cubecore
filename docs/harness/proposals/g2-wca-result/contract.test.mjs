@@ -1,0 +1,279 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import {
+  CONTRACT, ContractError, LOCALES, checkRead, formatValue, initialState,
+  present, reduce, render,
+} from "./contract.mjs";
+import { REVISION, decode, snapshotFromGit } from "./fixtures.mjs";
+import {
+  apply, buildSample, fixtures, options, play, themes,
+} from "./sample.mjs";
+
+const { snapshot, scenarios } = fixtures;
+const scenario = (id) => scenarios.find((s) => s.id === id);
+const view = (id, locale = "en", eventId) =>
+  present(play(scenario(id)), options(scenario(id), locale, eventId));
+const read = (change = () => {}) => {
+  const value = structuredClone({
+    contract: CONTRACT,
+    source: { status: "available", lastCheckedAt: snapshot.importedAt },
+    snapshot,
+  });
+  change(value);
+  return value;
+};
+const loaded = (value = read()) =>
+  reduce(reduce(initialState(), { type: "started" }), {
+    type: "succeeded", request: 1, read: value,
+  });
+const show = (v) => `${v.text} ${v.unit}`.trim();
+
+const hasImporter = (() => {
+  try {
+    execFileSync("git", ["cat-file", "-e", `${REVISION}^{commit}`], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
+test("the fixture matches the reviewed importer data",
+  { skip: !hasImporter && `commit ${REVISION} is not in this clone` }, () => {
+    assert.equal(fixtures.importerRevision, REVISION);
+    assert.deepEqual(snapshotFromGit(snapshot.importedAt), snapshot);
+    const attempts = snapshot.results.flatMap((r) => r.attempts);
+    assert.deepEqual([snapshot.events.length, snapshot.results.length, attempts.length], [4, 6, 18]);
+  });
+
+test("WCA-04 units and statuses in both languages", () => {
+  const expected = {
+    en: {
+      333: [["8.42 s", "9.00 s"], ["8.42 s", "DNF"], ["8.42 s", "No result"]],
+      "333fm": [["28 moves", "28.67 moves"]],
+      "333mbf": [["7/8 cubes · 6:00", "No result"]],
+      "333mbo": [["9/12 cubes · time unknown", "No result"]],
+    },
+    "pt-BR": {
+      333: [["8.42 s", "9.00 s"], ["8.42 s", "DNF"], ["8.42 s", "Sem resultado"]],
+      "333fm": [["28 movimentos", "28.67 movimentos"]],
+      "333mbf": [["7/8 cubos · 6:00", "Sem resultado"]],
+      "333mbo": [["9/12 cubos · tempo desconhecido", "Sem resultado"]],
+    },
+  };
+  for (const locale of LOCALES)
+    for (const [event, rows] of Object.entries(expected[locale]))
+      assert.deepEqual(
+        view("current", locale, event).results.map((r) => [show(r.best), show(r.average)]),
+        rows,
+      );
+  const [, second, third] = view("current").results;
+  assert.deepEqual(second.attempts.map(show), ["8.42 s", "DNF", "DNS", "9.00 s", "9.50 s"]);
+  assert.deepEqual(third.attempts.map((a) => a.status), ["valid", "dnf", "no_result"]);
+  assert.deepEqual([second.attempts[1].label, second.attempts[2].label], ["Did not finish", "Did not start"]);
+  assert.equal(second.place, "Place 2");
+});
+
+test("time boundaries keep every centisecond", () => {
+  const time = (raw) => show(formatValue(decode(raw, "time", false), "pt-BR"));
+  assert.deepEqual([1, 5999, 6000, 6234, 360000].map(time),
+    ["0.01 s", "59.99 s", "1:00.00 min", "1:02.34 min", "1:00:00.00 h"]);
+});
+
+test("each scenario has the expected state, notice and retry", () => {
+  const rows = scenarios.map(({ id }) => {
+    const v = view(id);
+    return [id, v.state, v.stale, v.results.length, Boolean(v.notice), Boolean(v.retry)];
+  });
+  assert.deepEqual(rows, [
+    ["current", "current", false, 3, false, false],
+    ["stale", "stale", true, 3, true, false],
+    ["outage", "outage", false, 3, true, true],
+    ["outage-stale", "outage", true, 3, true, true],
+    ["unavailable", "unavailable", false, 0, false, true],
+    ["recovered", "current", false, 3, true, false],
+    ["empty", "empty", false, 0, false, false],
+    ["loading", "loading", false, 0, false, false],
+  ]);
+});
+
+test("WCA-07 an outage keeps dated rows, then retry fails and recovers", () => {
+  const s = scenario("outage");
+  const see = (state) => present(state, options(s, "en"));
+  let state = play(s);
+  const before = see(state);
+  assert.match(before.notice.text, /2 Jan 2026/);
+  assert.deepEqual(before.results, view("current").results);
+
+  const busy = see(apply(state, "pending"));
+  assert.deepEqual([busy.busy, busy.retry.text, busy.results.length], [true, "Trying again…", 3]);
+
+  state = apply(state, "failure", snapshot, s.now);
+  assert.deepEqual([see(state).state, see(state).results.length], ["outage", 3]);
+
+  state = apply(state, "success", snapshot, s.now);
+  const after = see(state);
+  assert.equal(after.retry, null);
+  assert.match(after.notice.text, /available again/);
+  // A replayed import moves the check, never the data date or the last update.
+  assert.deepEqual(after.source.dataDate, before.source.dataDate);
+  assert.deepEqual(after.source.updated, before.source.updated);
+  assert.equal(after.source.checked.iso, s.now);
+});
+
+test("an outage without prior data shows no value, then recovers", () => {
+  const s = scenario("unavailable");
+  const v = view("unavailable");
+  assert.deepEqual([v.results, v.events, v.source], [[], [], null]);
+  assert.doesNotMatch(render(v), /<article|<time|0\.00/);
+  const back = present(apply(play(s), "success", snapshot, s.now), options(s, "en"));
+  assert.equal(back.results.length, 3);
+  assert.equal(back.source.updated.iso, s.now);
+});
+
+test("recovery of an old export is still stale", () => {
+  const s = scenario("outage-stale");
+  const v = present(apply(play(s), "success", snapshot, s.now), options(s, "en"));
+  assert.deepEqual([v.state, v.stale, v.retry], ["stale", true, null]);
+  assert.match(v.notice.text, /available again, but/);
+});
+
+test("staleness starts exactly at the limit and uses the export date", () => {
+  const at = (now) => present(loaded(), { locale: "en", now, maxAgeMs: 86_400_000 }).stale;
+  assert.equal(at("2026-01-03T03:04:04Z"), false);
+  assert.equal(at("2026-01-03T03:04:05Z"), true);
+});
+
+test("late replies are ignored and a server rollback is shown", () => {
+  let state = reduce(loaded(), { type: "started" });
+  state = reduce(state, { type: "started" });
+  assert.equal(reduce(state, { type: "failed", request: 2 }), state);
+  const older = read((r) => (r.snapshot.exportedAt = "2026-01-01T00:00:00Z"));
+  state = reduce(state, { type: "succeeded", request: 3, read: older });
+  assert.equal(state.read.snapshot.exportedAt, "2026-01-01T00:00:00Z");
+  assert.equal(reduce(state, { type: "failed", request: 3 }), state);
+});
+
+test("the boundary rejects foreign, official or inconsistent data", () => {
+  const bad = {
+    "Timer field": (r) => (r.snapshot.results[0].durationMs = 8420),
+    "video field": (r) => (r.snapshot.results[0].videoId = "v1"),
+    "member field": (r) => (r.source.memberId = "m1"),
+    "training list": (r) => (r.training = []),
+    "attempt note": (r) => (r.snapshot.results[0].attempts[0].note = "x"),
+    "official coverage": (r) => (r.snapshot.coverage = "official"),
+    "other source": (r) => (r.snapshot.sourceUrl = "https://example.test/"),
+    "other version": (r) => (r.snapshot.formatVersion = "v3.0.0"),
+    "other contract": (r) => (r.contract = "g2-wca-result-2"),
+    "impossible date": (r) => (r.snapshot.exportedAt = "2026-02-30T00:00:00Z"),
+    "import before export": (r) => (r.snapshot.importedAt = "2026-01-01T00:00:00Z"),
+    "DNF as a number": (r) => (r.snapshot.results[1].average.status = "valid"),
+    "moves as time": (r) => (r.snapshot.results[3].best.unit = "centiseconds"),
+    "missing event": (r) => (r.snapshot.results[0].eventId = "222"),
+    "duplicate attempt": (r) => (r.snapshot.results[0].attempts[1].number = 1),
+    "missing status": (r) => delete r.snapshot.results[0].best.status,
+  };
+  assert.doesNotThrow(() => checkRead(read()));
+  for (const [name, change] of Object.entries(bad)) {
+    assert.throws(() => checkRead(read(change)), ContractError, name);
+    const state = reduce(loaded(), { type: "started" });
+    const next = reduce(state, { type: "succeeded", request: 2, read: read(change) });
+    assert.equal(next.failed, true, name);
+    assert.equal(next.read, state.read, name);
+  }
+});
+
+test("every view is labelled as an example and never as official", () => {
+  for (const { id } of scenarios)
+    for (const locale of LOCALES) {
+      const v = view(id, locale);
+      assert.deepEqual([v.official, v.evidence], [false, "wca_snapshot"]);
+      const html = render(v);
+      assert.match(html, locale === "en" ? /Example data.*Not official/ : /Dados de exemplo.*Não são oficiais/);
+      assert.doesNotMatch(html, /undefined|\[object|NaN/);
+      if (v.source) assert.match(html, /datetime="2026-01-02T03:04:05Z">2 [Jj]an 2026, 03:04 UTC/);
+    }
+});
+
+test("supplied text is escaped and unknown codes stay visible", () => {
+  const value = read((r) => {
+    r.snapshot.events[0] = { id: "new", name: "<img src=x>", format: "time" };
+    r.snapshot.results = [{ ...r.snapshot.results[0], eventId: "new", roundTypeId: "z", formatId: "9" }];
+  });
+  const html = render(present(loaded(value), { ...options(scenario("current"), "en"), eventId: "new" }));
+  assert.match(html, /&lt;img src=x&gt;/);
+  assert.doesNotMatch(html, /<img/);
+  assert.match(html, /Round z/);
+  assert.match(html, /Format 9/);
+});
+
+test("the saved sample is current, self-contained and cannot connect", () => {
+  const html = readFileSync(new URL("./sample.html", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  assert.equal(html, buildSample());
+  assert.match(html, /default-src 'none'/);
+  assert.doesNotMatch(html, /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage|indexedDB)\b|\bimport\b\s*[({"']|<link|<img|<iframe|\ssrc=|url\(/);
+  // Links wait for a click. The only destination is the export's own page.
+  assert.deepEqual([...new Set([...html.matchAll(/href="(https?:[^"]+)"/g)].map((m) => m[1]))], [snapshot.sourceUrl]);
+  const mark = readFileSync(new URL("../../../design/three-faces.svg", import.meta.url), "utf8");
+  const paths = [...mark.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(paths.length, 3);
+  for (const d of paths) {
+    assert.equal(d.match(/M/g).length, 9);
+    assert.ok(html.includes(d));
+  }
+});
+
+// Drives the embedded page script with a minimal DOM stand-in, not a browser.
+test("the embedded script draws, switches and retries", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const script = buildSample().match(/<script type="module">\n([\s\S]*)<\/script>/)[1];
+  const node = () => ({
+    innerHTML: "", textContent: "", on: {}, contains: () => false,
+    addEventListener(type, handler) { this.on[type] = handler; },
+  });
+  const nodes = { root: node(), live: node(), title: { focus() {} }, review: node() };
+  const document = {
+    documentElement: { dataset: {} },
+    getElementById: (id) => nodes[id] ?? null,
+    querySelector: (q) => (q === ".review" ? nodes.review : { value: "current" }),
+  };
+  new Function("document", "innerWidth", "setTimeout", "clearTimeout", `"use strict";${script}`)(
+    document, 390, setTimeout, clearTimeout);
+  const pick = (name, value) => nodes.review.on.change({ target: { name, value } });
+  const retry = () => nodes.root.on.click({ target: { closest: () => ({}) } });
+  assert.match(nodes.root.innerHTML, /data-state="current"/);
+  pick("locale", "pt-BR");
+  pick("theme", "dark");
+  assert.deepEqual([document.documentElement.lang, document.documentElement.dataset.theme], ["pt-BR", "dark"]);
+  pick("scenario", "unavailable");
+  assert.match(nodes.live.textContent, /indisponíveis/);
+  retry();
+  retry();
+  assert.match(nodes.root.innerHTML, /aria-busy="true"[\s\S]*Tentando de novo/);
+  t.mock.timers.tick(900);
+  assert.match(nodes.root.innerHTML, /data-state="unavailable" aria-busy="false"/);
+  retry();
+  t.mock.timers.tick(900);
+  assert.match(nodes.root.innerHTML, /data-state="current"/);
+  nodes.root.on.change({ target: { name: "event", value: "333fm" } });
+  assert.match(nodes.root.innerHTML, /28\.67<\/b> <small>movimentos/);
+});
+
+test("text colors keep a 4.5 to 1 contrast in both themes", () => {
+  const light = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const pairs = ["ink page", "muted page", "link page", "ink raised", "muted raised",
+    "ink tint", "link tint", "medal gold", "label primary"];
+  for (const [name, theme] of Object.entries(themes))
+    for (const pair of pairs) {
+      const [a, b] = pair.split(" ").map((k) => light(theme[k])).sort((x, y) => y - x);
+      const ratio = (a + 0.05) / (b + 0.05);
+      assert.ok(ratio >= 4.5, `${name} ${pair} ${ratio.toFixed(2)}`);
+    }
+});

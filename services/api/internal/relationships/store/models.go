@@ -70,6 +70,61 @@ type AuthTransaction struct {
 	CompletedAt     *time.Time
 }
 
+type DmBudgetEvent struct {
+	ID         int64
+	MemberID   uuid.UUID
+	Budget     string
+	OccurredAt time.Time
+}
+
+type DmContactPause struct {
+	MemberID    uuid.UUID
+	PausedForID uuid.UUID
+	PausedAt    time.Time
+}
+
+type DmConversation struct {
+	ID           uuid.UUID
+	MemberLow    uuid.UUID
+	MemberHigh   uuid.UUID
+	State        string
+	LastPosition int32
+}
+
+type DmMailbox struct {
+	MemberID      uuid.UUID
+	RequestPolicy string
+	Revision      int64
+}
+
+type DmMessage struct {
+	ConversationID uuid.UUID
+	Position       int32
+	ID             uuid.UUID
+	SenderID       uuid.UUID
+	Body           string
+	SentAt         time.Time
+}
+
+type DmParticipant struct {
+	ConversationID   uuid.UUID
+	MemberLow        uuid.UUID
+	MemberHigh       uuid.UUID
+	MemberID         uuid.UUID
+	LastReadPosition int32
+	LastActivityAt   time.Time
+}
+
+type DmRequest struct {
+	ID         uuid.UUID
+	MemberLow  uuid.UUID
+	MemberHigh uuid.UUID
+	SenderID   uuid.UUID
+	Body       string
+	State      string
+	SentAt     time.Time
+}
+
 type Follow struct {
 	FollowerID  uuid.UUID
 	FollowedID  uuid.UUID

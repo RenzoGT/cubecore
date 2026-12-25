@@ -2,6 +2,11 @@
 SELECT id, visibility, updated_at FROM members
 WHERE id = $1 AND status = 'active' FOR UPDATE;
 
+-- name: LockPair :many
+-- Two members change together, always in ascending order. NO KEY UPDATE
+-- excludes every other writer here without blocking foreign key checks.
+SELECT id FROM members WHERE id = ANY(sqlc.arg(ids)::uuid[]) AND status = 'active' ORDER BY id FOR NO KEY UPDATE;
+
 -- name: LockSession :one
 SELECT f.id FROM session_families f JOIN session_access_secrets a ON a.family_id = f.id
 WHERE f.id = $1 AND f.member_id = $2 AND f.revoked_at IS NULL AND a.revoked_at IS NULL

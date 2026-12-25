@@ -1,0 +1,73 @@
+{
+  "source": "dm-v1 proposal examples.json at 34c4b0192cdecded4b95c61cdb8c7e6af59a976c. Synthetic. Columns this slice does not implement are left out.",
+  "access": [
+    ["WAITING", "A", "REQUEST_SENT", "SENT"],
+    ["WAITING", "B", "REQUEST_RECEIVED", "RECEIVED"],
+    ["DECLINED", "A", "REQUEST_SENT", "SENT"],
+    ["DECLINED", "B", "DIRECT", "NONE"],
+    ["WITHDRAWN", "A", "UNAVAILABLE", "NONE"],
+    ["WITHDRAWN", "B", "REQUEST", "NONE"],
+    ["WITHDRAWN_UNSEEN", "A", "UNAVAILABLE", "NONE"],
+    ["WITHDRAWN_UNSEEN", "B", "REQUEST", "NONE"],
+    ["ACCEPTED", "A", "CONVERSATION", "NONE"],
+    ["ACCEPTED", "B", "CONVERSATION", "NONE"],
+    ["B_BLOCKED_A", "A", "UNAVAILABLE", "NONE"],
+    ["B_BLOCKED_A", "B", "UNAVAILABLE", "NONE"],
+    ["B_UNBLOCKED_A", "A", "REQUEST", "NONE"],
+    ["B_UNBLOCKED_A", "B", "REQUEST", "NONE"]
+  ],
+  "races": [
+    ["B accepts", "B accepts on another device", "OK", "CONVERSATION"],
+    ["B accepts", "B declines", "CONFLICT / REQUEST_ANSWERED", "CONVERSATION"],
+    ["B declines", "B accepts", "CONFLICT / REQUEST_ANSWERED", "REQUEST_SENT"],
+    ["B accepts", "A withdraws", "CONFLICT / REQUEST_ANSWERED", "CONVERSATION"],
+    ["A withdraws", "B accepts", "UNAVAILABLE", "UNAVAILABLE"],
+    ["B declines", "A withdraws", "OK", "UNAVAILABLE"],
+    ["B accepts", "B blocks A", "OK", "UNAVAILABLE"],
+    ["B blocks A", "B accepts", "UNAVAILABLE", "UNAVAILABLE"],
+    ["B blocks A", "A withdraws", "UNAVAILABLE", "UNAVAILABLE"],
+    ["A requests B", "B requests A", "CONFLICT / ROUTE_CHANGED", "REQUEST_SENT"],
+    ["A requests B", "A requests B on another device", "CONFLICT / ROUTE_CHANGED", "REQUEST_SENT"],
+    ["B blocks A", "A requests B", "UNAVAILABLE", "UNAVAILABLE"],
+    ["B sets NOBODY", "A requests B", "UNAVAILABLE", "UNAVAILABLE"],
+    ["A requests B", "B sets NOBODY", "OK", "REQUEST_SENT"],
+    ["B sets NOBODY", "B accepts", "OK", "CONVERSATION"],
+    ["B sets NOBODY", "A withdraws", "OK", "UNAVAILABLE"]
+  ],
+  "pauses": [
+    [["A requests B", "A withdraws"], "UNAVAILABLE", "REQUEST"],
+    [["A requests B", "A withdraws", "B requests A", "B withdraws"], "UNAVAILABLE", "UNAVAILABLE"],
+    [["B requests A", "B withdraws", "A requests B", "A withdraws"], "UNAVAILABLE", "UNAVAILABLE"],
+    [["A requests B", "A withdraws", "B requests A"], "REQUEST_RECEIVED", "REQUEST_SENT"],
+    [["A requests B", "A withdraws", "B requests A", "A declines"], "DIRECT", "REQUEST_SENT"],
+    [["A requests B", "A withdraws", "B requests A", "A declines", "A writes to B"], "CONVERSATION", "CONVERSATION"],
+    [["A requests B", "A withdraws", "B requests A", "A declines", "B withdraws"], "UNAVAILABLE", "UNAVAILABLE"],
+    [["A requests B", "A withdraws", "B blocks A", "B unblocks A"], "UNAVAILABLE", "REQUEST"],
+    [["A requests B", "A withdraws", "A blocks B", "A unblocks B"], "UNAVAILABLE", "REQUEST"],
+    [["A requests B", "A blocks B", "A unblocks B"], "UNAVAILABLE", "REQUEST"],
+    [["A requests B", "B blocks A", "B unblocks A"], "REQUEST_SENT", "DIRECT"],
+    [["A requests B", "A withdraws", "B requests A", "A accepts"], "CONVERSATION", "CONVERSATION"],
+    [["A requests B", "A withdraws", "B requests A", "A accepts", "B blocks A", "B unblocks A"], "REQUEST", "REQUEST"]
+  ],
+  "blockRevisions": [
+    [["A requests B", "A blocks B"], 1, 1, "WITHDRAWN"],
+    [["A requests B", "B blocks A"], 1, 1, "DECLINED"],
+    [["A requests B", "B declines", "A blocks B"], 1, 0, "WITHDRAWN"],
+    [["A requests B", "B declines", "B blocks A"], 1, 0, "DECLINED"],
+    [["A requests B", "B blocks A", "B unblocks A"], 1, 0, "DECLINED"],
+    [["A requests B", "A blocks B", "A unblocks B"], 0, 0, "WITHDRAWN"],
+    [["A requests B", "A blocks B", "A blocks B"], 0, 0, "WITHDRAWN"],
+    [["A requests B", "B accepts", "A blocks B"], 1, 1, "ACCEPTED"],
+    [["A requests B", "B accepts", "A blocks B", "A unblocks B"], 1, 1, "ACCEPTED"]
+  ],
+  "statusRevisions": [
+    [["A requests B"], "A", [1, 1], [1, 1]],
+    [["A requests B"], "B", [1, 1], [1, 1]],
+    [["A requests B", "B declines"], "A", [1, 0], [1, 0]],
+    [["A requests B", "B declines"], "B", [1, 1], [1, 1]],
+    [["A requests B", "A withdraws"], "A", [1, 0], [1, 0]],
+    [["A requests B", "A withdraws"], "B", [0, 1], [0, 1]],
+    [["A requests B", "B accepts"], "A", [1, 1], [1, 1]],
+    [["A requests B", "B accepts"], "B", [1, 1], [1, 1]]
+  ]
+}

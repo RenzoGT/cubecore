@@ -2,7 +2,19 @@
 
 The owner directs one interactive Codex coordinator. Independent workers run in Herdr Core. The coordinator assigns scope, preserves work, reconciles evidence and handles GitHub. Product code belongs to executors. Respond to Renzo in Brazilian Portuguese. Commit repository material in English.
 
-## Active handoff · 25 December 2026 · Contacts and social
+## Active handoff · 25 December 2026 · G2 preparation
+
+Renzo requested completion of social and the start of G2. The queue stays on `4b7dd11`. The independent visual checks and the two G2 proposals have separate worktrees. Keep product acceptance separate from rehearsals. The [Learn library sketch](learn-library.md) records the proposed visual path, shared case reader, collection membership and coverage checks. It does not commit a catalog size or an automatic mastery rule.
+
+| Job | Owner | Scope |
+| --- | --- | --- |
+| 11-visual | Codex t4v | [#140](https://github.com/RenzoGT/cubecore/pull/140) `a5f8957` confirms the R12 merge tree and lists required device observations. The isolated environment could not produce a genuine first displayed frame or an in-place browser update. Retain #103, #62 and #94 in draft. |
+| 21 | Codex t4x | Executable G2 practice rehearsal and web handoff on `docs/g2-practice-plan`. No synchronized drill writes or product routes. |
+| 22 | Claude t4z | Dated WCA fixture and result display contract on `docs/g2-wca-contract`. No live provider or real account linkage. |
+
+Require fresh opposite-provider review of each proposal. Real G2 acceptance still requires the connected video, follower, comment, lesson, practice and authorized return journey on desktop and phone. Keep WEB5-C product wiring behind WEB4-INT acceptance. Label every fixture result in the UI and evidence.
+
+### Earlier handoff · 25 December 2026 · Contacts and social
 
 The coordinator merged [#130](https://github.com/RenzoGT/cubecore/pull/130) through GitHub at `4b7dd11523fae4022bb8f90d1ae1d928985c1968` after Learn. [Main CI](https://github.com/RenzoGT/cubecore/actions/runs/51799946294) passed. Its tree `51b117ad0b4c61a9ae053d59039400dcffdae31d` equals the approved head. Claude t41 resolved the integration in `0511679`. Codex t4q accepted the internal scope in [#138](https://github.com/RenzoGT/cubecore/pull/138) at `daf25cf`. The reviewer ran all 74 Learn cases on each tree, serial Go and race checks, generation, restricted-role and rollback tests. The coordinator repeated the DM and Learn package tests, specs and harness. The owner terminal exited normally. Git removed `herdr-19` and the path and registry entry are absent.
 

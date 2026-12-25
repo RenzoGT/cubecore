@@ -3,6 +3,35 @@
   "planning": "83e6eaad66f269641bbd23cb2a8d4c6171b1b79b",
   "jobs": [
     {
+      "id": "11-visual",
+      "name": "WEB4-INT-R12-VISUAL",
+      "branch": "docs/herdr-11-visual",
+      "scope": "docs/harness/reviews/herdr-11-visual.md",
+      "review": {
+        "author": "claude",
+        "ref": "fix/social-integration-r6",
+        "pr": 103,
+        "sha": "f97be6f207107db0052226f1c2d8d61c2a703106"
+      },
+      "goal": "Independent visual acceptance of the remaining ordinary UI paths from git show 49d6ce4:docs/harness/reviews/herdr-11-retest-r12.md. Focus on the two open acceptance gaps on combined tree 3ff1e3c with main 4b7dd11. First check whether a genuine tab change and first displayed frame can be observed in an isolated test browser with normal browser UI and a harmless two-page visual sample. Standard Playwright headless kept all tabs visible on earlier runs. Use a permitted isolated headed test browser if available and ordinary browser actions with synthetic data only. Never touch the user profile, windows or focus or capture unrelated surfaces. No security probing, cookie or session manipulation, process suspension, debugger, browser internals, bypasses, legacy browser downloads or external providers. Do not run tests involving those actions. If feasible use an app-only visual observer, an ordinary return control and visible feedback during normal sign-out on the known product flows. Distinguish the actual first presentation from later screenshots and visibility events. Confirm if an installed naturally incompatible test browser can qualify normal refusal and recovery without profile changes. For unsupported capabilities do not pretend the fixture suffices. If the environment cannot qualify these paths, stop before redundant full builds and provide precise missing device evidence and an actionable manual visual acceptance checklist in the report, with separate results by surface, browser, network and account confirmation. Include any independent product findings and exact limits. No implementation or weakening. Keep #62 and G2 separate. Local tools and synthetic fixture services only on 45110-45119 and 55511. Keep 3 GB free, preserve evidence and data, stop own services and remove own disposable builds. Commit and push only the report, no delegation or PR."
+    },
+    {
+      "id": "21",
+      "name": "G2-PRACTICE-CONTRACT",
+      "executor": "codex",
+      "branch": "docs/g2-practice-plan",
+      "scope": "docs/harness/proposals/g2-practice/ only. Executable rehearsal, fixtures and handoff for WEB5-C.",
+      "goal": "Start G2 with a runnable offline rehearsal of Post → Sune → Timer practice → return, against approved learn-v1 and training-v1. Read review.md G2, specs/learning, docs/harness/proposals/learn-v1/README.md Practice and return and actual learning/training operations. Inspect #103 at f97be6f via git only. Use the actual reviewed Sune fixture and existing facelet checks through all seven moves including U2, both hands with adjustment and orientation, grip, restart, local practice result and safe authorized return. Model the preconditions for sharing a video, follower playback and comments, a revoked or missing post, withdrawn lesson, lost connectivity and account change with synthetic data only. Never treat drills as full solves, sync them or grant completion implicitly. Make it generic by case/revision/variant, no per-algorithm screens. Include a second distinct synthetic case or model coverage proving generic routing. Use simple Node tests, minimal fixtures, exact run commands, intent vs observed behavior, G2 desktop and phone checklist and remaining product integration decisions. No application changes while social is held, no new policies, accounts, downloads or services. No PR, merge or delegation. Run Node tests, specs, harness and diff. Publish own branch clean with scope, tests, limits and SHA. Keep at least 3 GB free."
+    },
+    {
+      "id": "22",
+      "name": "G2-WCA-DATED-RESULT",
+      "executor": "claude",
+      "branch": "docs/g2-wca-contract",
+      "scope": "docs/harness/proposals/g2-wca-result/ only. Executable display contract, synthetic fixtures and visual sample for G2.",
+      "goal": "Start the dated WCA result slice of G2. Read docs/harness/review.md G2, specs/wca, docs/architecture/wca.md and inspect accepted #90 importer at d0afece and #93 via Git only. Produce a small executable presentation contract and self-contained HTML sample for the app web owner with synthetic data from the importer, English and pt-BR, light/dark approved Studio visual language, 3x3 identity only, usable on phone and desktop. Show event, result, source, dated snapshot, last update and a clear fixture label. Model source outage with and without prior data, retry and recovery, stale dates, DNF/DNS/no result and event units. No live WCA requests or implying real verification. Define mapping and limitations of #90, keep the surface separate from Timer/video evidence. Include Node fixture tests that verify output and the data boundary, screenshots only if cheap using installed tools. No application, schema or global design edits, no production data or policy changes. Run specs, harness, tests and diff. No large copies, installs or external services. Publish clean branch and send t12 the SHA, tests, rollback and gaps. No PR, merge or delegation. Keep 3 GB free."
+    },
+    {
       "id": "11-r9-app",
       "name": "WEB4-INT-R9-ACCEPTANCE",
       "branch": "docs/herdr-11-r9-app",

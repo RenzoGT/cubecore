@@ -2,6 +2,50 @@
   "fixture": "Synthetic data from the #90 importer. No row is a real WCA result.",
   "importerRevision": "d0afece737ccdb3c6be0c7078abf8fc75e041d73",
   "maxAgeDays": 7,
+  "multiBlind": {
+    "accepted": [
+      {
+        "raw": 930036001,
+        "legacy": false,
+        "solved": 7,
+        "attempted": 8,
+        "seconds": 360
+      },
+      {
+        "raw": 1901299999,
+        "legacy": true,
+        "solved": 9,
+        "attempted": 12,
+        "seconds": null
+      },
+      {
+        "raw": 939999901,
+        "legacy": false,
+        "solved": 7,
+        "attempted": 8,
+        "seconds": null
+      },
+      {
+        "raw": 930000001,
+        "legacy": false,
+        "solved": 7,
+        "attempted": 8,
+        "seconds": 0
+      },
+      {
+        "raw": 1901200540,
+        "legacy": true,
+        "solved": 9,
+        "attempted": 12,
+        "seconds": 540
+      }
+    ],
+    "rejected": [
+      2000000000,
+      1900000000,
+      99
+    ]
+  },
   "snapshot": {
     "coverage": "synthetic_fixture",
     "sourceUrl": "https://www.worldcubeassociation.org/export/results",
@@ -358,6 +402,21 @@
         "success"
       ],
       "retry": []
+    },
+    {
+      "id": "event-empty",
+      "name": "Event without rows",
+      "now": "2026-01-03T12:05:00Z",
+      "steps": [
+        "success"
+      ],
+      "retry": [],
+      "eventId": "333oh",
+      "extraEvent": {
+        "id": "333oh",
+        "name": "3x3x3 One-Handed",
+        "format": "time"
+      }
     },
     {
       "id": "stale",

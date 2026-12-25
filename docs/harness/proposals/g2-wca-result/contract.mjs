@@ -41,10 +41,14 @@ function instant(value, path) {
   return valid ? Date.parse(value) : fail(path, "expected a UTC instant");
 }
 
+// Raw integers are int32 in the importer. Packed Multi-Blind scores arrive
+// decoded: the producer owns that step and this contract does not repeat it.
+const MAX_RAW = 2 ** 31 - 1;
 const STATUS = { "-2": "dns", "-1": "dnf", 0: "no_result" };
 function checkValue(value, path, format, average) {
   shape(value, path, ["raw", "status", "unit", "multi"]);
-  integer(value.raw, `${path}.raw`, -2);
+  if (integer(value.raw, `${path}.raw`, -2) > MAX_RAW)
+    fail(`${path}.raw`, "outside the importer range");
   const status = STATUS[value.raw] ?? "valid";
   if (value.status !== status) fail(`${path}.status`, "does not match raw");
   let unit = null;
@@ -235,6 +239,8 @@ const COPY = {
     withdrawn: "This data was withdrawn and is no longer shown.",
     emptyTitle: "No results yet",
     empty: "The source answered, but no results have been imported.",
+    noRowsTitle: "No results for this event",
+    noRows: (d, event) => `The data from ${d} has no results for ${event}.`,
     events: "Event",
     best: "Single",
     average: "Average",
@@ -263,6 +269,7 @@ const COPY = {
     months: "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec",
     names: {
       333: "3×3",
+      "333oh": "3×3 One-Handed",
       "333fm": "3×3 Fewest Moves",
       "333mbf": "3×3 Multi-Blind",
       "333mbo": "3×3 Multi-Blind, old style",
@@ -299,6 +306,8 @@ const COPY = {
     withdrawn: "Estes dados foram retirados e não são mais exibidos.",
     emptyTitle: "Nenhum resultado ainda",
     empty: "A fonte respondeu, mas nenhum resultado foi importado.",
+    noRowsTitle: "Nenhum resultado nesta modalidade",
+    noRows: (d, event) => `Os dados de ${d} não têm resultados para ${event}.`,
     events: "Modalidade",
     best: "Single",
     average: "Média",
@@ -327,6 +336,7 @@ const COPY = {
     months: "jan fev mar abr mai jun jul ago set out nov dez",
     names: {
       333: "3×3",
+      "333oh": "3×3 Com Uma Mão",
       "333fm": "3×3 Menos Movimentos",
       "333mbf": "3×3 Multi-Blind",
       "333mbo": "3×3 Multi-Blind, formato antigo",
@@ -472,8 +482,13 @@ export function present(state, { locale, now, maxAgeMs, eventId = "333" }) {
         ...formatValue(a.value, locale),
       })),
     }));
-  if (!view.results.length)
+  if (!snapshot.results.length)
     view.message = { title: t.emptyTitle, text: t.empty };
+  else if (!view.results.length)
+    view.message = {
+      title: t.noRowsTitle,
+      text: t.noRows(data.day, t.names[chosen.id] ?? chosen.name),
+    };
   const checked = state.read.source.lastCheckedAt;
   view.source = {
     name: t.sourceName,

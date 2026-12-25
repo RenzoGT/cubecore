@@ -67,7 +67,7 @@ aside{margin:0;border:0;padding:0}
 </head>
 <body>
 <details class="review" lang="en" open><summary>Review controls, not part of the product</summary>
-<fieldset class="chips"><legend>Scenario</legend><label><input type="radio" name="scenario" value="current" checked autocomplete="off"><span>Current</span></label><label><input type="radio" name="scenario" value="stale" autocomplete="off"><span>Stale date</span></label><label><input type="radio" name="scenario" value="outage" autocomplete="off"><span>Outage, earlier data</span></label><label><input type="radio" name="scenario" value="outage-absent" autocomplete="off"><span>Outage, snapshot not sent</span></label><label><input type="radio" name="scenario" value="outage-stale" autocomplete="off"><span>Outage, stale data</span></label><label><input type="radio" name="scenario" value="unavailable" autocomplete="off"><span>Outage, no data</span></label><label><input type="radio" name="scenario" value="recovered" autocomplete="off"><span>Recovered</span></label><label><input type="radio" name="scenario" value="withdrawn" autocomplete="off"><span>Withdrawn</span></label><label><input type="radio" name="scenario" value="withdrawn-outage" autocomplete="off"><span>Withdrawn during outage</span></label><label><input type="radio" name="scenario" value="empty" autocomplete="off"><span>No imported rows</span></label><label><input type="radio" name="scenario" value="loading" autocomplete="off"><span>Loading</span></label></fieldset>
+<fieldset class="chips"><legend>Scenario</legend><label><input type="radio" name="scenario" value="current" checked autocomplete="off"><span>Current</span></label><label><input type="radio" name="scenario" value="event-empty" autocomplete="off"><span>Event without rows</span></label><label><input type="radio" name="scenario" value="stale" autocomplete="off"><span>Stale date</span></label><label><input type="radio" name="scenario" value="outage" autocomplete="off"><span>Outage, earlier data</span></label><label><input type="radio" name="scenario" value="outage-absent" autocomplete="off"><span>Outage, snapshot not sent</span></label><label><input type="radio" name="scenario" value="outage-stale" autocomplete="off"><span>Outage, stale data</span></label><label><input type="radio" name="scenario" value="unavailable" autocomplete="off"><span>Outage, no data</span></label><label><input type="radio" name="scenario" value="recovered" autocomplete="off"><span>Recovered</span></label><label><input type="radio" name="scenario" value="withdrawn" autocomplete="off"><span>Withdrawn</span></label><label><input type="radio" name="scenario" value="withdrawn-outage" autocomplete="off"><span>Withdrawn during outage</span></label><label><input type="radio" name="scenario" value="empty" autocomplete="off"><span>No imported rows</span></label><label><input type="radio" name="scenario" value="loading" autocomplete="off"><span>Loading</span></label></fieldset>
 <fieldset class="chips"><legend>Language</legend><label><input type="radio" name="locale" value="en" checked autocomplete="off"><span>English</span></label><label><input type="radio" name="locale" value="pt-BR" autocomplete="off"><span>Português</span></label></fieldset>
 <fieldset class="chips"><legend>Theme</legend><label><input type="radio" name="theme" value="system" checked autocomplete="off"><span>System</span></label><label><input type="radio" name="theme" value="light" autocomplete="off"><span>Light</span></label><label><input type="radio" name="theme" value="dark" autocomplete="off"><span>Dark</span></label></fieldset>
 </details>
@@ -153,10 +153,14 @@ function instant(value, path) {
   return valid ? Date.parse(value) : fail(path, "expected a UTC instant");
 }
 
+// Raw integers are int32 in the importer. Packed Multi-Blind scores arrive
+// decoded: the producer owns that step and this contract does not repeat it.
+const MAX_RAW = 2 ** 31 - 1;
 const STATUS = { "-2": "dns", "-1": "dnf", 0: "no_result" };
 function checkValue(value, path, format, average) {
   shape(value, path, ["raw", "status", "unit", "multi"]);
-  integer(value.raw, `${path}.raw`, -2);
+  if (integer(value.raw, `${path}.raw`, -2) > MAX_RAW)
+    fail(`${path}.raw`, "outside the importer range");
   const status = STATUS[value.raw] ?? "valid";
   if (value.status !== status) fail(`${path}.status`, "does not match raw");
   let unit = null;
@@ -347,6 +351,8 @@ const COPY = {
     withdrawn: "This data was withdrawn and is no longer shown.",
     emptyTitle: "No results yet",
     empty: "The source answered, but no results have been imported.",
+    noRowsTitle: "No results for this event",
+    noRows: (d, event) => `The data from ${d} has no results for ${event}.`,
     events: "Event",
     best: "Single",
     average: "Average",
@@ -375,6 +381,7 @@ const COPY = {
     months: "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec",
     names: {
       333: "3×3",
+      "333oh": "3×3 One-Handed",
       "333fm": "3×3 Fewest Moves",
       "333mbf": "3×3 Multi-Blind",
       "333mbo": "3×3 Multi-Blind, old style",
@@ -411,6 +418,8 @@ const COPY = {
     withdrawn: "Estes dados foram retirados e não são mais exibidos.",
     emptyTitle: "Nenhum resultado ainda",
     empty: "A fonte respondeu, mas nenhum resultado foi importado.",
+    noRowsTitle: "Nenhum resultado nesta modalidade",
+    noRows: (d, event) => `Os dados de ${d} não têm resultados para ${event}.`,
     events: "Modalidade",
     best: "Single",
     average: "Média",
@@ -439,6 +448,7 @@ const COPY = {
     months: "jan fev mar abr mai jun jul ago set out nov dez",
     names: {
       333: "3×3",
+      "333oh": "3×3 Com Uma Mão",
       "333fm": "3×3 Menos Movimentos",
       "333mbf": "3×3 Multi-Blind",
       "333mbo": "3×3 Multi-Blind, formato antigo",
@@ -584,8 +594,13 @@ function present(state, { locale, now, maxAgeMs, eventId = "333" }) {
         ...formatValue(a.value, locale),
       })),
     }));
-  if (!view.results.length)
+  if (!snapshot.results.length)
     view.message = { title: t.emptyTitle, text: t.empty };
+  else if (!view.results.length)
+    view.message = {
+      title: t.noRowsTitle,
+      text: t.noRows(data.day, t.names[chosen.id] ?? chosen.name),
+    };
   const checked = state.read.source.lastCheckedAt;
   view.source = {
     name: t.sourceName,
@@ -648,7 +663,13 @@ ${
 </div>`;
 }
 
-const fixtures = {"fixture":"Synthetic data from the #90 importer. No row is a real WCA result.","importerRevision":"d0afece737ccdb3c6be0c7078abf8fc75e041d73","maxAgeDays":7,"snapshot":{"coverage":"synthetic_fixture","sourceUrl":"https://www.worldcubeassociation.org/export/results","formatVersion":"v2.0.2","exportedAt":"2026-01-02T03:04:05Z","importedAt":"2026-01-03T12:00:00Z","events":[{"id":"333","name":"3x3x3 Cube","format":"time"},{"id":"333fm","name":"3x3x3 Fewest Moves","format":"number"},{"id":"333mbf","name":"3x3x3 Multi-Blind","format":"multi"},{"id":"333mbo","name":"3x3x3 Multi-Blind Old Style","format":"multi"}],"results":[{"id":1,"competitionId":"FIXTURE-OPEN","eventId":"333","roundTypeId":"f","personId":"FIXTURE-A","formatId":"a","position":1,"best":{"raw":842,"status":"valid","unit":"centiseconds","multi":null},"average":{"raw":900,"status":"valid","unit":"centiseconds","multi":null},"attempts":[{"number":1,"value":{"raw":1000,"status":"valid","unit":"centiseconds","multi":null}},{"number":2,"value":{"raw":842,"status":"valid","unit":"centiseconds","multi":null}},{"number":3,"value":{"raw":900,"status":"valid","unit":"centiseconds","multi":null}},{"number":4,"value":{"raw":900,"status":"valid","unit":"centiseconds","multi":null}},{"number":5,"value":{"raw":900,"status":"valid","unit":"centiseconds","multi":null}}]},{"id":2,"competitionId":"FIXTURE-OPEN","eventId":"333","roundTypeId":"f","personId":"FIXTURE-B","formatId":"a","position":2,"best":{"raw":842,"status":"valid","unit":"centiseconds","multi":null},"average":{"raw":-1,"status":"dnf","unit":null,"multi":null},"attempts":[{"number":1,"value":{"raw":842,"status":"valid","unit":"centiseconds","multi":null}},{"number":2,"value":{"raw":-1,"status":"dnf","unit":null,"multi":null}},{"number":3,"value":{"raw":-2,"status":"dns","unit":null,"multi":null}},{"number":4,"value":{"raw":900,"status":"valid","unit":"centiseconds","multi":null}},{"number":5,"value":{"raw":950,"status":"valid","unit":"centiseconds","multi":null}}]},{"id":3,"competitionId":"FIXTURE-OPEN","eventId":"333","roundTypeId":"1","personId":"FIXTURE-A","formatId":"3","position":1,"best":{"raw":842,"status":"valid","unit":"centiseconds","multi":null},"average":{"raw":0,"status":"no_result","unit":null,"multi":null},"attempts":[{"number":1,"value":{"raw":842,"status":"valid","unit":"centiseconds","multi":null}},{"number":2,"value":{"raw":-1,"status":"dnf","unit":null,"multi":null}},{"number":3,"value":{"raw":0,"status":"no_result","unit":null,"multi":null}}]},{"id":4,"competitionId":"FIXTURE-OPEN","eventId":"333fm","roundTypeId":"f","personId":"FIXTURE-A","formatId":"m","position":1,"best":{"raw":28,"status":"valid","unit":"moves","multi":null},"average":{"raw":2867,"status":"valid","unit":"hundredths_of_a_move","multi":null},"attempts":[{"number":1,"value":{"raw":28,"status":"valid","unit":"moves","multi":null}},{"number":2,"value":{"raw":29,"status":"valid","unit":"moves","multi":null}},{"number":3,"value":{"raw":29,"status":"valid","unit":"moves","multi":null}}]},{"id":5,"competitionId":"FIXTURE-OPEN","eventId":"333mbf","roundTypeId":"f","personId":"FIXTURE-A","formatId":"3","position":1,"best":{"raw":930036001,"status":"valid","unit":"multi_blind","multi":{"solved":7,"attempted":8,"seconds":360}},"average":{"raw":0,"status":"no_result","unit":null,"multi":null},"attempts":[{"number":1,"value":{"raw":930036001,"status":"valid","unit":"multi_blind","multi":{"solved":7,"attempted":8,"seconds":360}}}]},{"id":6,"competitionId":"FIXTURE-ARCHIVE","eventId":"333mbo","roundTypeId":"f","personId":"FIXTURE-B","formatId":"1","position":1,"best":{"raw":1901299999,"status":"valid","unit":"multi_blind","multi":{"solved":9,"attempted":12,"seconds":null}},"average":{"raw":0,"status":"no_result","unit":null,"multi":null},"attempts":[{"number":1,"value":{"raw":1901299999,"status":"valid","unit":"multi_blind","multi":{"solved":9,"attempted":12,"seconds":null}}}]}]},"scenarios":[{"id":"current","name":"Current","now":"2026-01-03T12:05:00Z","steps":["success"],"retry":[]},{"id":"stale","name":"Stale date","now":"2026-01-20T09:00:00Z","steps":["success"],"retry":[]},{"id":"outage","name":"Outage, earlier data","now":"2026-01-04T12:05:00Z","steps":["success","source_down"],"retry":["failure","success"]},{"id":"outage-absent","name":"Outage, snapshot not sent","now":"2026-01-04T12:05:00Z","steps":["success","source_down_absent"],"retry":["source_down_absent","success"]},{"id":"outage-stale","name":"Outage, stale data","now":"2026-01-20T09:00:00Z","steps":["success","failure"],"retry":["success"]},{"id":"unavailable","name":"Outage, no data","now":"2026-01-04T12:05:00Z","steps":["source_down_absent"],"retry":["failure","success"]},{"id":"recovered","name":"Recovered","now":"2026-01-04T12:10:00Z","steps":["success","failure","success"],"retry":[]},{"id":"withdrawn","name":"Withdrawn","now":"2026-01-04T12:10:00Z","steps":["success","withdrawn"],"retry":[]},{"id":"withdrawn-outage","name":"Withdrawn during outage","now":"2026-01-04T12:10:00Z","steps":["success","source_down_withdrawn"],"retry":["failure","success"]},{"id":"empty","name":"No imported rows","now":"2026-01-03T12:05:00Z","steps":["empty"],"retry":[]},{"id":"loading","name":"Loading","now":"2026-01-03T12:05:00Z","steps":["pending"],"retry":[]}]};
+const fixtures = {"fixture":"Synthetic data from the #90 importer. No row is a real WCA result.","importerRevision":"d0afece737ccdb3c6be0c7078abf8fc75e041d73","maxAgeDays":7,"multiBlind":{"accepted":[{"raw":930036001,"legacy":false,"solved":7,"attempted":8,"seconds":360},{"raw":1901299999,"legacy":true,"solved":9,"attempted":12,"seconds":null},{"raw":939999901,"legacy":false,"solved":7,"attempted":8,"seconds":null},{"raw":930000001,"legacy":false,"solved":7,"attempted":8,"seconds":0},{"raw":1901200540,"legacy":true,"solved":9,"attempted":12,"seconds":540}],"rejected":[2000000000,1900000000,99]},"snapshot":{"coverage":"synthetic_fixture","sourceUrl":"https://www.worldcubeassociation.org/export/results","formatVersion":"v2.0.2","exportedAt":"2026-01-02T03:04:05Z","importedAt":"2026-01-03T12:00:00Z","events":[{"id":"333","name":"3x3x3 Cube","format":"time"},{"id":"333fm","name":"3x3x3 Fewest Moves","format":"number"},{"id":"333mbf","name":"3x3x3 Multi-Blind","format":"multi"},{"id":"333mbo","name":"3x3x3 Multi-Blind Old Style","format":"multi"}],"results":[{"id":1,"competitionId":"FIXTURE-OPEN","eventId":"333","roundTypeId":"f","personId":"FIXTURE-A","formatId":"a","position":1,"best":{"raw":842,"status":"valid","unit":"centiseconds","multi":null},"average":{"raw":900,"status":"valid","unit":"centiseconds","multi":null},"attempts":[{"number":1,"value":{"raw":1000,"status":"valid","unit":"centiseconds","multi":null}},{"number":2,"value":{"raw":842,"status":"valid","unit":"centiseconds","multi":null}},{"number":3,"value":{"raw":900,"status":"valid","unit":"centiseconds","multi":null}},{"number":4,"value":{"raw":900,"status":"valid","unit":"centiseconds","multi":null}},{"number":5,"value":{"raw":900,"status":"valid","unit":"centiseconds","multi":null}}]},{"id":2,"competitionId":"FIXTURE-OPEN","eventId":"333","roundTypeId":"f","personId":"FIXTURE-B","formatId":"a","position":2,"best":{"raw":842,"status":"valid","unit":"centiseconds","multi":null},"average":{"raw":-1,"status":"dnf","unit":null,"multi":null},"attempts":[{"number":1,"value":{"raw":842,"status":"valid","unit":"centiseconds","multi":null}},{"number":2,"value":{"raw":-1,"status":"dnf","unit":null,"multi":null}},{"number":3,"value":{"raw":-2,"status":"dns","unit":null,"multi":null}},{"number":4,"value":{"raw":900,"status":"valid","unit":"centiseconds","multi":null}},{"number":5,"value":{"raw":950,"status":"valid","unit":"centiseconds","multi":null}}]},{"id":3,"competitionId":"FIXTURE-OPEN","eventId":"333","roundTypeId":"1","personId":"FIXTURE-A","formatId":"3","position":1,"best":{"raw":842,"status":"valid","unit":"centiseconds","multi":null},"average":{"raw":0,"status":"no_result","unit":null,"multi":null},"attempts":[{"number":1,"value":{"raw":842,"status":"valid","unit":"centiseconds","multi":null}},{"number":2,"value":{"raw":-1,"status":"dnf","unit":null,"multi":null}},{"number":3,"value":{"raw":0,"status":"no_result","unit":null,"multi":null}}]},{"id":4,"competitionId":"FIXTURE-OPEN","eventId":"333fm","roundTypeId":"f","personId":"FIXTURE-A","formatId":"m","position":1,"best":{"raw":28,"status":"valid","unit":"moves","multi":null},"average":{"raw":2867,"status":"valid","unit":"hundredths_of_a_move","multi":null},"attempts":[{"number":1,"value":{"raw":28,"status":"valid","unit":"moves","multi":null}},{"number":2,"value":{"raw":29,"status":"valid","unit":"moves","multi":null}},{"number":3,"value":{"raw":29,"status":"valid","unit":"moves","multi":null}}]},{"id":5,"competitionId":"FIXTURE-OPEN","eventId":"333mbf","roundTypeId":"f","personId":"FIXTURE-A","formatId":"3","position":1,"best":{"raw":930036001,"status":"valid","unit":"multi_blind","multi":{"solved":7,"attempted":8,"seconds":360}},"average":{"raw":0,"status":"no_result","unit":null,"multi":null},"attempts":[{"number":1,"value":{"raw":930036001,"status":"valid","unit":"multi_blind","multi":{"solved":7,"attempted":8,"seconds":360}}}]},{"id":6,"competitionId":"FIXTURE-ARCHIVE","eventId":"333mbo","roundTypeId":"f","personId":"FIXTURE-B","formatId":"1","position":1,"best":{"raw":1901299999,"status":"valid","unit":"multi_blind","multi":{"solved":9,"attempted":12,"seconds":null}},"average":{"raw":0,"status":"no_result","unit":null,"multi":null},"attempts":[{"number":1,"value":{"raw":1901299999,"status":"valid","unit":"multi_blind","multi":{"solved":9,"attempted":12,"seconds":null}}}]}]},"scenarios":[{"id":"current","name":"Current","now":"2026-01-03T12:05:00Z","steps":["success"],"retry":[]},{"id":"event-empty","name":"Event without rows","now":"2026-01-03T12:05:00Z","steps":["success"],"retry":[],"eventId":"333oh","extraEvent":{"id":"333oh","name":"3x3x3 One-Handed","format":"time"}},{"id":"stale","name":"Stale date","now":"2026-01-20T09:00:00Z","steps":["success"],"retry":[]},{"id":"outage","name":"Outage, earlier data","now":"2026-01-04T12:05:00Z","steps":["success","source_down"],"retry":["failure","success"]},{"id":"outage-absent","name":"Outage, snapshot not sent","now":"2026-01-04T12:05:00Z","steps":["success","source_down_absent"],"retry":["source_down_absent","success"]},{"id":"outage-stale","name":"Outage, stale data","now":"2026-01-20T09:00:00Z","steps":["success","failure"],"retry":["success"]},{"id":"unavailable","name":"Outage, no data","now":"2026-01-04T12:05:00Z","steps":["source_down_absent"],"retry":["failure","success"]},{"id":"recovered","name":"Recovered","now":"2026-01-04T12:10:00Z","steps":["success","failure","success"],"retry":[]},{"id":"withdrawn","name":"Withdrawn","now":"2026-01-04T12:10:00Z","steps":["success","withdrawn"],"retry":[]},{"id":"withdrawn-outage","name":"Withdrawn during outage","now":"2026-01-04T12:10:00Z","steps":["success","source_down_withdrawn"],"retry":["failure","success"]},{"id":"empty","name":"No imported rows","now":"2026-01-03T12:05:00Z","steps":["empty"],"retry":[]},{"id":"loading","name":"Loading","now":"2026-01-03T12:05:00Z","steps":["pending"],"retry":[]}]};
+function snapshotFor({ extraEvent }) {
+  const { snapshot } = fixtures;
+  return extraEvent
+    ? { ...snapshot, events: [...snapshot.events, extraEvent] }
+    : snapshot;
+}
 function apply(state, step, snapshot, now) {
   let next = reduce(state, { type: "started" });
   if (step === "pending") return next;
@@ -703,9 +724,10 @@ function apply(state, step, snapshot, now) {
     clearTimeout(timer);
     scenario = fixtures.scenarios.find((s) => s.id === id);
     retries = [...scenario.retry];
+    eventId = scenario.eventId ?? "333";
     state = initialState();
     for (const step of scenario.steps)
-      state = apply(state, step, fixtures.snapshot, scenario.now);
+      state = apply(state, step, snapshotFor(scenario), scenario.now);
     draw();
   };
   root.addEventListener("click", (e) => {
@@ -715,7 +737,7 @@ function apply(state, step, snapshot, now) {
     state = apply(before, "pending");
     draw();
     timer = setTimeout(() => {
-      state = apply(before, step, fixtures.snapshot, scenario.now);
+      state = apply(before, step, snapshotFor(scenario), scenario.now);
       draw();
     }, 900);
   });

@@ -9,12 +9,12 @@ import {
   CONTRACT, ContractError, LOCALES, checkRead, formatValue, initialState,
   present, reduce, render,
 } from "./contract.mjs";
-import { REVISION, decode, snapshotFromGit } from "./fixtures.mjs";
+import { REVISION, multiBlindFromGit, project, show as importer, snapshotFromGit } from "./fixtures.mjs";
 import {
   apply, buildSample, fixtures, options, play, themes,
 } from "./sample.mjs";
 
-const { snapshot, scenarios } = fixtures;
+const { snapshot, scenarios, multiBlind } = fixtures;
 const scenario = (id) => scenarios.find((s) => s.id === id);
 const view = (id, locale = "en", eventId) =>
   present(play(scenario(id)), options(scenario(id), locale, eventId));
@@ -67,6 +67,78 @@ test("the fixture matches the reviewed importer data",
     assert.deepEqual([snapshot.events.length, snapshot.results.length, attempts.length], [4, 6, 18]);
   });
 
+test("the packed score vectors match the importer's own tests",
+  { skip: !hasImporter && `commit ${REVISION} is not in this clone` }, () => {
+    assert.deepEqual(multiBlindFromGit(), multiBlind);
+    // The contract's upper limit is the width of the importer's field.
+    assert.match(importer("model.go"), /\n\tRaw +int32\n/);
+  });
+
+// Runs without the importer commit, against the vectors saved in the fixture.
+const checkPacked = (data) => {
+  const seen = [];
+  for (const r of data.results.filter((r) => r.eventId.startsWith("333mb")))
+    for (const v of [r.best, ...r.attempts.map((a) => a.value)]) {
+      const { raw, legacy, ...multi } = multiBlind.accepted.find((m) => m.raw === v.raw);
+      assert.deepEqual(v.multi, multi);
+      assert.equal(legacy, r.eventId === "333mbo");
+      seen.push(raw);
+    }
+  return seen;
+};
+test("fixture scores agree with the importer in both packed formats", () => {
+  assert.deepEqual(checkPacked(snapshot), [930036001, 930036001, 1901299999, 1901299999]);
+  const changed = structuredClone(snapshot);
+  changed.results[4].best.multi = { solved: 1, attempted: 2, seconds: 1 };
+  assert.throws(() => checkPacked(changed), assert.AssertionError);
+  for (const raw of multiBlind.rejected)
+    assert.throws(() => project(raw, "multi", false), /no importer vector/);
+});
+
+test("packed scores show a zero time and an unknown time differently", () => {
+  const shown = (locale) =>
+    multiBlind.accepted.map(({ raw }) => show(formatValue(project(raw, "multi", false), locale)));
+  assert.deepEqual(shown("en"), ["7/8 cubes · 6:00", "9/12 cubes · time unknown",
+    "7/8 cubes · time unknown", "7/8 cubes · 0:00", "9/12 cubes · 9:00"]);
+  assert.deepEqual(shown("pt-BR"), ["7/8 cubos · 6:00", "9/12 cubos · tempo desconhecido",
+    "7/8 cubos · tempo desconhecido", "7/8 cubos · 0:00", "9/12 cubos · 9:00"]);
+});
+
+test("raw values stay inside the importer's signed 32-bit field", () => {
+  const max = 2 ** 31 - 1;
+  const fields = [
+    [0, "best", "time", false], [0, "average", "time", true],
+    [3, "best", "number", false], [3, "average", "number", true],
+  ];
+  for (const [row, field, format, average] of fields) {
+    const set = (raw) => read((r) => (r.snapshot.results[row][field] = project(raw, format, average)));
+    for (const raw of [-2, -1, 0, 1, max]) assert.doesNotThrow(() => checkRead(set(raw)));
+    for (const raw of [-3, max + 1]) assert.throws(() => checkRead(set(raw)), ContractError, `${field} ${raw}`);
+  }
+  const attempt = read((r) => (r.snapshot.results[0].attempts[0].value = project(max + 1, "time", false)));
+  assert.throws(() => checkRead(attempt), ContractError);
+});
+
+test("an event without rows is not described as an empty import", () => {
+  const expected = {
+    en: ["No results for this event", "The data from 2 Jan 2026 has no results for 3×3 One-Handed."],
+    "pt-BR": ["Nenhum resultado nesta modalidade", "Os dados de 2 jan 2026 não têm resultados para 3×3 Com Uma Mão."],
+  };
+  for (const locale of LOCALES) {
+    const v = view("event-empty", locale);
+    assert.deepEqual([v.message.title, v.message.text], expected[locale]);
+    assert.equal(v.source.dataDate.iso, snapshot.exportedAt);
+    assert.equal(view("event-empty", locale, "333").results.length, 3);
+    assert.equal(view("event-empty", locale, "333").message, null);
+    // A first read without data, and an import with no rows at all, differ.
+    const first = view("empty", locale);
+    assert.notEqual(first.message.title, v.message.title);
+    assert.equal(first.source, null);
+    const none = loaded(read((r) => (r.snapshot.results = [])));
+    assert.deepEqual(present(none, options(scenario("current"), locale)).message, first.message);
+  }
+});
+
 test("WCA-04 units and statuses in both languages", () => {
   const expected = {
     en: {
@@ -96,7 +168,7 @@ test("WCA-04 units and statuses in both languages", () => {
 });
 
 test("time boundaries keep every centisecond", () => {
-  const time = (raw) => show(formatValue(decode(raw, "time", false), "pt-BR"));
+  const time = (raw) => show(formatValue(project(raw, "time", false), "pt-BR"));
   assert.deepEqual([1, 5999, 6000, 6234, 360000].map(time),
     ["0.01 s", "59.99 s", "1:00.00 min", "1:02.34 min", "1:00:00.00 h"]);
 });
@@ -108,6 +180,7 @@ test("each scenario has the expected state, notice and retry", () => {
   });
   assert.deepEqual(rows, [
     ["current", "current", false, 3, false, false],
+    ["event-empty", "current", false, 0, false, false],
     ["stale", "stale", true, 3, true, false],
     ["outage", "outage", false, 3, true, true],
     ["outage-absent", "outage", false, 3, true, true],
@@ -369,6 +442,8 @@ test("the embedded script draws, switches and retries", (t) => {
   retry();
   t.mock.timers.tick(900);
   assert.match(nodes.root.innerHTML, /data-state="current"/);
+  pick("scenario", "event-empty");
+  assert.match(nodes.live.textContent, /nesta modalidade/);
   nodes.root.on.change({ target: { name: "event", value: "333fm" } });
   assert.match(nodes.root.innerHTML, /28\.67<\/b> <small>movimentos/);
 });

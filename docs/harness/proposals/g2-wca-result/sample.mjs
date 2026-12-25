@@ -26,6 +26,15 @@ const vars = (theme) =>
   Object.entries(themes[theme]).map(([k, v]) => `--${k}:${v}`).join(";") +
   `;color-scheme:${theme}`;
 
+// The importer fixture has rows for every event. One scenario adds an event
+// without rows, outside the snapshot that is checked against the importer.
+export function snapshotFor({ extraEvent }) {
+  const { snapshot } = fixtures;
+  return extraEvent
+    ? { ...snapshot, events: [...snapshot.events, extraEvent] }
+    : snapshot;
+}
+
 // Synthetic peer. A repeated import keeps the original dates, as in #90.
 export function apply(state, step, snapshot, now) {
   let next = reduce(state, { type: "started" });
@@ -53,10 +62,10 @@ export function apply(state, step, snapshot, now) {
 
 export const play = (scenario) =>
   scenario.steps.reduce(
-    (state, step) => apply(state, step, fixtures.snapshot, scenario.now),
+    (state, step) => apply(state, step, snapshotFor(scenario), scenario.now),
     initialState(),
   );
-export const options = (scenario, locale, eventId) => ({
+export const options = (scenario, locale, eventId = scenario.eventId) => ({
   locale,
   eventId,
   now: scenario.now,
@@ -154,9 +163,10 @@ function page() {
     clearTimeout(timer);
     scenario = fixtures.scenarios.find((s) => s.id === id);
     retries = [...scenario.retry];
+    eventId = scenario.eventId ?? "333";
     state = initialState();
     for (const step of scenario.steps)
-      state = apply(state, step, fixtures.snapshot, scenario.now);
+      state = apply(state, step, snapshotFor(scenario), scenario.now);
     draw();
   };
   root.addEventListener("click", (e) => {
@@ -166,7 +176,7 @@ function page() {
     state = apply(before, "pending");
     draw();
     timer = setTimeout(() => {
-      state = apply(before, step, fixtures.snapshot, scenario.now);
+      state = apply(before, step, snapshotFor(scenario), scenario.now);
       draw();
     }, 900);
   });
@@ -224,6 +234,7 @@ ${choice("theme", "Theme", [["system", "System"], ["light", "Light"], ["dark", "
 <script type="module">
 ${contract}
 const fixtures = ${data};
+${snapshotFor}
 ${apply}
 (${page})();
 </script>

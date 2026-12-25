@@ -323,6 +323,7 @@ function LearnContent({
           foreground={foreground}
           locale={locale}
           onReturn={returnToCatalog}
+          onOpenPaths={() => goTo("/learn")}
           onSessionFailure={onSessionFailure}
           restore={restore}
         />

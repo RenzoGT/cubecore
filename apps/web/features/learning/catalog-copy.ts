@@ -5,9 +5,7 @@ import type { LearnCategory } from "./generated/catalog.ts";
 const pt = {
   paths: "Trilhas",
   algorithms: "Algoritmos",
-  pathsTitle: "Trilhas indisponíveis",
-  pathsDetail:
-    "As trilhas guiadas ainda não estão disponíveis. Consulte os casos na biblioteca de algoritmos.",
+  guideTitle: "Guia de trilha",
   search: "Nome, número do caso ou algoritmo",
   searchAction: "Buscar",
   category: "Categoria",
@@ -34,7 +32,7 @@ const pt = {
   signIn: "Entrar",
   unknown: "Caso não encontrado",
   unknownDetail: "Confira o endereço ou abra outro caso na biblioteca.",
-  guideDetail: "Os guias estarão disponíveis nas trilhas.",
+  guideDetail: "Abra este guia pela sequência de uma trilha.",
   withdrawn: "Aula retirada",
   withdrawnDetail:
     "Esta revisão saiu do ar. Consulte os outros casos na biblioteca.",
@@ -64,9 +62,7 @@ const pt = {
 const en: typeof pt = {
   paths: "Learning paths",
   algorithms: "Algorithms",
-  pathsTitle: "Learning paths are unavailable",
-  pathsDetail:
-    "Guided paths are not available yet. Browse cases in the algorithm library.",
+  guideTitle: "Learning path guide",
   search: "Name, case number or algorithm",
   searchAction: "Search",
   category: "Category",
@@ -93,7 +89,7 @@ const en: typeof pt = {
   signIn: "Sign in",
   unknown: "Case not found",
   unknownDetail: "Check the address or open another case in the library.",
-  guideDetail: "Guides will be available in learning paths.",
+  guideDetail: "Open this guide from a learning path’s step list.",
   withdrawn: "Lesson withdrawn",
   withdrawnDetail:
     "This revision was taken down. Browse other cases in the library.",

@@ -13,6 +13,7 @@ import {
   checkProgressRefusal,
   isPathId,
   matchingPosition,
+  sameSavedPosition,
   pathAddress,
   writeProgress,
 } from "../../features/learning/path-client.ts";
@@ -60,6 +61,32 @@ test("resume requires the available step and its exact lesson identity", () => {
     matchingPosition(saved, { ...step, availability: "WITHDRAWN" }),
     null,
   );
+});
+
+test("a new save at the same move does not reuse an older checkpoint baseline", () => {
+  const position = {
+    stepId: "step",
+    lessonId: "lesson",
+    availability: "AVAILABLE",
+    lessonRevision: 2,
+    variantKey: "right",
+    moveIndex: 5,
+    contentChanged: false,
+    savedAt: "2026-12-25T12:00:00Z",
+  };
+  assert.equal(sameSavedPosition({ ...position }, position), true);
+  assert.equal(
+    sameSavedPosition(
+      { ...position, savedAt: "2026-12-25T12:00:01Z" },
+      position,
+    ),
+    false,
+  );
+  assert.equal(
+    sameSavedPosition({ ...position, lessonRevision: 3 }, position),
+    false,
+  );
+  assert.equal(sameSavedPosition(null, position), false);
 });
 
 test("path routes contain canonical UUIDs and no member or resume payload", () => {
@@ -123,7 +150,7 @@ test("offline progress is refused before using the session or sending a request"
           done: true,
         },
       },
-      { member: "owner", signal },
+      { member: "owner", signal, writeSignal: signal },
       signal,
     ),
     { kind: "offline" },

@@ -21,7 +21,7 @@ import {
   pathAddress,
   readPath,
 } from "./path-client.ts";
-import type { LearningPath, PathStep } from "./path-client.ts";
+import type { LearningPath, PathStep, PositionReceipt } from "./path-client.ts";
 import { CaseMark } from "./path-controls.tsx";
 import { pathCopy } from "./path-copy.ts";
 import { PathLink, PathMeter } from "./path-list.tsx";
@@ -174,27 +174,27 @@ export function PathRoute({
     />
   );
 
-  function save(revision: number, variant: string | null, moveIndex: number) {
+  function save(
+    revision: number,
+    variant: string | null,
+    moveIndex: number,
+    onConfirmed?: (receipt: PositionReceipt) => void,
+  ) {
     if (!step || blocked || lesson?.kind === "withdrawn") return;
-    const saved = matchingPosition(path.viewer?.position, step);
-    if (
-      saved?.lessonRevision === revision &&
-      !saved.contentChanged &&
-      saved.variantKey === variant &&
-      saved.moveIndex === moveIndex
-    )
-      return Promise.resolve(true);
-    return progress.submit({
-      kind: "position",
-      input: {
-        pathId: path.id,
-        stepId: step.id,
-        expectedRevision: path.viewer?.revision ?? 0,
-        lessonRevision: revision,
-        variantKey: variant,
-        moveIndex,
+    return progress.submit(
+      {
+        kind: "position",
+        input: {
+          pathId: path.id,
+          stepId: step.id,
+          expectedRevision: path.viewer?.revision ?? 0,
+          lessonRevision: revision,
+          variantKey: variant,
+          moveIndex,
+        },
       },
-    });
+      onConfirmed,
+    );
   }
 
   return (
@@ -318,6 +318,9 @@ export function PathRoute({
           restore={restore}
           path={{
             position: stepPosition,
+            savedPosition: path.viewer?.position ?? null,
+            progressRevision: path.viewer?.revision ?? 0,
+            clearPositionFeedback: progress.clearPositionFeedback,
             label: copy.step(path.steps.indexOf(step) + 1, path.steps.length),
             blocked,
             save,

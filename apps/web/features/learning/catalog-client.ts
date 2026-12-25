@@ -61,7 +61,11 @@ export async function verifiedMember(signal: AbortSignal, renew: boolean) {
   throw new LearnReadError(result.kind === "unavailable" ? "failed" : "locked");
 }
 
-export type LearnSession = { member: string; signal: AbortSignal };
+export type LearnSession = {
+  member: string;
+  signal: AbortSignal;
+  writeSignal: AbortSignal;
+};
 
 export async function executeLearn<T>(
   field: string,

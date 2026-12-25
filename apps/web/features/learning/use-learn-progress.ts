@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { LearnSession } from "./catalog-client.ts";
 import { failureKind } from "./catalog-client.ts";
 import { ProgressRefusal, writeProgress } from "./path-client.ts";
-import type { ProgressIntent, ProgressWrite } from "./path-client.ts";
+import type {
+  PositionReceipt,
+  ProgressIntent,
+  ProgressWrite,
+} from "./path-client.ts";
 import type { SessionFailure } from "./use-learn-read.ts";
 
 type Message =
@@ -10,8 +14,15 @@ type Message =
   | "saved"
   | "offline"
   | "uncertain"
+  | "positionUpdated"
   | ProgressRefusal["kind"];
-type Pending = { member: string; write: ProgressWrite; running: boolean };
+type Pending = {
+  member: string;
+  write: ProgressWrite;
+  running: boolean;
+  onPositionConfirmed?: (receipt: PositionReceipt) => void;
+};
+type Feedback = { kind: Message; positionId?: string };
 
 export function useLearnProgress(
   session: LearnSession | null,
@@ -19,7 +30,8 @@ export function useLearnProgress(
 ) {
   const lifetime = useRef<AbortController | null>(null);
   const pending = useRef<Pending | null>(null);
-  const [message, setMessage] = useState<Message>();
+  const [feedback, setFeedback] = useState<Feedback>();
+  const message = feedback?.kind;
   const [refresh, setRefresh] = useState(0);
   const [stalePosition, setStalePosition] = useState<{
     pathId: string;
@@ -33,6 +45,17 @@ export function useLearnProgress(
     return () => controller.abort();
   }, []);
 
+  const clearPositionFeedback = useCallback((operationId: string) => {
+    setFeedback((active) =>
+      active?.positionId === operationId ? undefined : active,
+    );
+  }, []);
+
+  function resetPosition(write: Extract<ProgressWrite, { kind: "position" }>) {
+    const { pathId, stepId, operationId } = write.input;
+    setStalePosition({ pathId, stepId, operationId });
+  }
+
   async function send(ticket: Pending, current: LearnSession) {
     const signal = lifetime.current?.signal;
     if (
@@ -43,12 +66,18 @@ export function useLearnProgress(
     )
       return false;
     ticket.running = true;
-    setMessage("saving");
+    setFeedback({ kind: "saving" });
     try {
-      await writeProgress(ticket.write, current, signal);
+      const receipt = await writeProgress(ticket.write, current, signal);
       if (signal.aborted) return false;
       pending.current = null;
-      setMessage("saved");
+      if (ticket.write.kind === "position" && !receipt) {
+        setFeedback({ kind: "positionUpdated" });
+        resetPosition(ticket.write);
+      } else {
+        if (receipt) ticket.onPositionConfirmed?.(receipt);
+        setFeedback({ kind: "saved", positionId: receipt?.operationId });
+      }
       setRefresh((value) => value + 1);
       return true;
     } catch (error) {
@@ -60,26 +89,32 @@ export function useLearnProgress(
         onSessionFailure(kind);
       } else if (error instanceof ProgressRefusal) {
         pending.current = null;
-        setMessage(error.kind);
-        if (error.kind === "stale" && ticket.write.kind === "position") {
-          const { pathId, stepId, operationId } = ticket.write.input;
-          setStalePosition({ pathId, stepId, operationId });
-        }
+        setFeedback({ kind: error.kind });
+        if (error.kind === "stale" && ticket.write.kind === "position")
+          resetPosition(ticket.write);
         setRefresh((value) => value + 1);
       } else {
-        setMessage(kind === "offline" ? "offline" : "uncertain");
+        setFeedback({ kind: kind === "offline" ? "offline" : "uncertain" });
       }
       return false;
     }
   }
 
-  function submit(intent: ProgressIntent) {
+  function submit(
+    intent: ProgressIntent,
+    onPositionConfirmed?: Pending["onPositionConfirmed"],
+  ) {
     if (!session || session.signal.aborted || pending.current) return;
     const write = {
       kind: intent.kind,
       input: { ...intent.input, operationId: crypto.randomUUID() },
     } as ProgressWrite;
-    const ticket = { member: session.member, write, running: false };
+    const ticket = {
+      member: session.member,
+      write,
+      running: false,
+      onPositionConfirmed,
+    };
     pending.current = ticket;
     return send(ticket, session);
   }
@@ -92,7 +127,7 @@ export function useLearnProgress(
   function discard() {
     if (pending.current?.running) return;
     pending.current = null;
-    setMessage(undefined);
+    setFeedback(undefined);
     setRefresh((value) => value + 1);
   }
 
@@ -101,7 +136,16 @@ export function useLearnProgress(
     message === "saving" ||
     message === "offline" ||
     message === "uncertain";
-  return { submit, retry, discard, message, refresh, blocked, stalePosition };
+  return {
+    submit,
+    retry,
+    discard,
+    message,
+    refresh,
+    blocked,
+    stalePosition,
+    clearPositionFeedback,
+  };
 }
 
 export type LearnProgressControls = ReturnType<typeof useLearnProgress>;

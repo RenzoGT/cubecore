@@ -22,6 +22,26 @@ import type {
 
 export type LearningPath = NonNullable<LearnPathData["learnPath"]>;
 export type PathStep = LearningPath["steps"][number];
+
+export type PositionReceipt = {
+  operationId: string;
+  revision: number;
+  position: SavedPosition;
+};
+
+export function sameSavedPosition(a: SavedPosition | null, b: SavedPosition) {
+  return (
+    a !== null &&
+    a.savedAt === b.savedAt &&
+    a.stepId === b.stepId &&
+    a.lessonId === b.lessonId &&
+    a.availability === b.availability &&
+    a.lessonRevision === b.lessonRevision &&
+    a.variantKey === b.variantKey &&
+    a.moveIndex === b.moveIndex &&
+    a.contentChanged === b.contentChanged
+  );
+}
 export type ProgressWrite =
   | { kind: "position"; input: LearnPositionInput }
   | { kind: "done"; input: LearnStepDoneInput }
@@ -165,7 +185,7 @@ export async function writeProgress(
     field,
     document,
     { input: write.input },
-    session,
+    { ...session, signal: session.writeSignal },
     signal,
     checkProgressRefusal,
   );
@@ -175,4 +195,33 @@ export async function writeProgress(
     reply.appliedRevision !== write.input.expectedRevision + 1
   )
     throw new Error("Unconfirmed Learn progress write");
+
+  if (write.kind !== "position") return null;
+  const { progress, appliedRevision } = reply;
+  if (
+    !isObject(progress) ||
+    !Number.isSafeInteger(progress.revision) ||
+    (progress.revision as number) < (appliedRevision as number)
+  )
+    throw new Error("Unconfirmed Learn path revision");
+  // A replay can acknowledge an older write after another device has moved on.
+  if (progress.revision !== appliedRevision) return null;
+  const position = progress.position;
+  if (
+    !isObject(position) ||
+    position.availability !== "AVAILABLE" ||
+    position.contentChanged !== false ||
+    position.stepId !== write.input.stepId ||
+    position.lessonRevision !== write.input.lessonRevision ||
+    position.variantKey !== (write.input.variantKey ?? null) ||
+    position.moveIndex !== write.input.moveIndex ||
+    typeof position.lessonId !== "string" ||
+    typeof position.savedAt !== "string"
+  )
+    return null;
+  return {
+    operationId: write.input.operationId,
+    revision: write.input.expectedRevision + 1,
+    position: position as SavedPosition,
+  } satisfies PositionReceipt;
 }

@@ -10,17 +10,21 @@ import { after, before, test } from "node:test";
 import { LearnLessonDocument } from "../../features/learning/generated/catalog.ts";
 import { antiSune, sune } from "./catalog-fixture.mjs";
 
-const [tools, executable, captureDirectory] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const pathsLab = args.includes("--paths-lab");
+const [tools, executable, captureDirectory] = args.filter(
+  (arg) => arg !== "--paths-lab",
+);
 if (!tools || !executable)
   throw new Error(
     "Pass the browser tools directory and local learn-publish executable.",
   );
-const origin = "http://localhost:45150";
-const control = "http://127.0.0.1:45152";
+const origin = pathsLab ? "http://localhost:45180" : "http://localhost:45150";
+const control = pathsLab ? "http://127.0.0.1:45182" : "http://127.0.0.1:45152";
 // eslint-disable-next-line turbo/no-undeclared-env-vars -- Disposable test launcher input.
 const db = new URL(process.env.CUBECORE_API_PUBLISHER_DATABASE_URL);
 assert.equal(db.hostname, "127.0.0.1");
-assert.equal(db.port, "55515");
+assert.equal(db.port, pathsLab ? "55518" : "55515");
 assert.match(db.pathname, /^\/cubecore_api_test_[a-z0-9]+$/u);
 const requireTools = createRequire(join(resolve(tools), "package.json"));
 const { chromium } = requireTools("playwright");
@@ -236,18 +240,19 @@ for (const theme of ["light", "dark"]) {
       });
 
       await page.goto(origin + "/learn");
-      await settle(
-        page,
-        dark ? "Trilhas indisponíveis" : "Learning paths are unavailable",
-      );
+      await settle(page, dark ? "Trilhas" : "Learning paths");
       assert.equal(
         await page.locator("html").getAttribute("data-theme"),
         theme,
       );
       assert.equal(await page.locator("html").getAttribute("lang"), locale);
-      assert.equal(
-        operations.some(({ name }) => name !== "Me"),
-        false,
+      assert.deepEqual(
+        [
+          ...new Set(
+            operations.map(({ name }) => name).filter((name) => name !== "Me"),
+          ),
+        ],
+        ["LearnPaths", "LearnResume"],
       );
       const paths = page.getByRole("tab", {
         name: dark ? "Trilhas" : "Learning paths",

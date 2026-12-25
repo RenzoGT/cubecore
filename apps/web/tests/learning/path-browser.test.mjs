@@ -283,6 +283,13 @@ test(
         [guideStep.id, 0, null],
       );
       assert.equal((await getPath(context)).viewer.doneSteps, 0);
+      await page.goto(origin + "/learn/" + fixtures.lessons[2].slug);
+      await heading(
+        page,
+        key === "EN" ? "Learning path guide" : "Guia de trilha",
+      ).waitFor();
+      await button(page, paths).click();
+      await heading(page, paths).waitFor();
     }
   },
 );
@@ -358,10 +365,35 @@ test(
     assert.equal((await getPath(context)).viewer.revision, 3);
     assert.equal((await getPath(context, cfop.id)).viewer, null);
     await button(page, "Learned").click();
-    await page
+    const learned = page
       .locator("button[aria-pressed=true]")
-      .filter({ hasText: /^Learned$/ })
-      .waitFor();
+      .filter({ hasText: /^Learned$/ });
+    await learned.waitFor();
+    const contrast = await learned.evaluate((node) => {
+      const style = window.getComputedStyle(node);
+      const luminance = (color) =>
+        color
+          .match(/\d+/gu)
+          .map(Number)
+          .reduce((sum, value, index) => {
+            const channel = value / 255;
+            const linear =
+              channel <= 0.04045
+                ? channel / 12.92
+                : ((channel + 0.055) / 1.055) ** 2.4;
+            return sum + linear * [0.2126, 0.7152, 0.0722][index];
+          }, 0);
+      const values = [luminance(style.color), luminance(style.backgroundColor)];
+      return {
+        opacity: style.opacity,
+        ratio: (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05),
+      };
+    });
+    assert.equal(contrast.opacity, "1");
+    assert.ok(
+      contrast.ratio >= 4.5,
+      `Selected mark contrast was ${contrast.ratio}`,
+    );
     assert.equal(
       (await gql(context, LearnLessonDocument, { id: sune.id, ...language }))
         .learnLesson.viewer.mark,
@@ -373,6 +405,7 @@ test(
     assert.equal((await getPath(context)).viewer.doneSteps, 0);
 
     await button(page, "Save position").click();
+    await writeStatus(page, "Progress saved.");
     await move(page, 5).click();
     await page.getByRole("link", { name: /Next step.*Second layer/ }).click();
     await heading(
@@ -387,7 +420,7 @@ test(
         checkpoint.position.moveIndex,
         checkpoint.doneSteps,
       ],
-      [5, 5, 0],
+      [6, 5, 0],
     );
   },
 );
@@ -471,6 +504,188 @@ test(
     assert.equal(await button(page, "Retry pending save").count(), 0);
     assert.equal((await getPath(other)).viewer, null);
     assert.equal(writes, 1);
+  },
+);
+
+const savedNotice = (page) =>
+  page.locator(".learn-progress-feedback [role=status]");
+const positionMutation = (request) => {
+  if (new URL(request.url()).pathname !== "/graphql") return;
+  const data = request.postDataJSON();
+  if (data?.query.startsWith("mutation SaveLearnPosition("))
+    return data.variables.input;
+};
+const remoteCasePosition = (context, moveIndex, expectedRevision) =>
+  gql(context, SaveLearnPositionDocument, {
+    input: {
+      operationId: crypto.randomUUID(),
+      pathId: beginner.id,
+      stepId: caseStep.id,
+      expectedRevision,
+      lessonRevision: 1,
+      moveIndex,
+      variantKey: sune.revisions[0].content.variants[0].key,
+    },
+  });
+
+for (const refreshBy of ["focus", "stale completion"]) {
+  test(
+    `a ${refreshBy} refresh cannot overwrite another device’s newer position`,
+    { timeout: 75_000 },
+    async (t) => {
+      const { context, page } = await open(t, refreshBy);
+      const writes = [];
+      page.on("request", (request) => {
+        const position = positionMutation(request);
+        if (position) writes.push(position);
+      });
+      await page.goto(origin + caseUrl);
+      await heading(page, "Sune").waitFor();
+      await button(page, "View step by step").click();
+      await move(page, 3).click();
+      const save = button(page, "Save position");
+      await save.click();
+      await writeStatus(page, "Progress saved.");
+      await save.waitFor();
+      assert.equal(
+        await save.evaluate((node) => node === document.activeElement),
+        true,
+      );
+      await move(page, 4).click();
+      await savedNotice(page)
+        .filter({ hasText: "Progress saved." })
+        .waitFor({ state: "hidden" });
+      await remoteCasePosition(context, 6, 1);
+
+      if (refreshBy === "focus") {
+        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      } else {
+        await button(page, "Mark step as done").click();
+        await writeStatus(page, "Your progress changed on another device.");
+      }
+      await page
+        .locator(".learn-case-view [role=status]")
+        .filter({ hasText: "Your saved position changed on another device." })
+        .waitFor();
+      assert.equal(await move(page, 6).getAttribute("aria-current"), "step");
+      await button(page, "Back to the case").click();
+      await button(page, "View step by step").waitFor();
+
+      const remote = (await getPath(context)).viewer;
+      assert.deepEqual(
+        [remote.revision, remote.position.moveIndex, remote.doneSteps],
+        [2, 6, 0],
+      );
+      assert.equal(writes.length, 1);
+      await button(page, "View step by step").click();
+      await move(page, 4).click();
+      await button(page, "Save position").click();
+      await writeStatus(page, "Progress saved.");
+      assert.deepEqual(
+        writes.map((write) => [write.expectedRevision, write.moveIndex]),
+        [
+          [0, 3],
+          [2, 4],
+        ],
+      );
+      assert.equal((await getPath(context)).viewer.position.moveIndex, 4);
+    },
+  );
+}
+
+test(
+  "a retried first save arms checkpoints through focus and a same-position save updates resume",
+  { timeout: 75_000 },
+  async (t) => {
+    const { context, page } = await open(t, "checkpoint");
+    const reached = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    t.after(() => release.resolve());
+    const writes = [];
+    await page.route("**/graphql", async (route) => {
+      const input = positionMutation(route.request());
+      if (!input) return route.continue();
+      writes.push(input);
+      if (writes.length === 1) {
+        const committed = await route.fetch();
+        assert.ok((await committed.json()).data.saveLearnPosition);
+        return route.abort();
+      }
+      if (writes.length === 3) {
+        const committed = await route.fetch();
+        assert.ok((await committed.json()).data.saveLearnPosition);
+        reached.resolve();
+        await release.promise;
+        return route.fulfill({ response: committed });
+      }
+      return route.continue();
+    });
+    await page.goto(origin + caseUrl);
+    await heading(page, "Sune").waitFor();
+    await button(page, "View step by step").click();
+    await move(page, 2).click();
+    await button(page, "Save position").click();
+    await writeStatus(page, "We couldn’t confirm the save.");
+    await button(page, "Retry pending save").click();
+    await writeStatus(page, "Progress saved.");
+    assert.deepEqual(writes[0], writes[1]);
+    assert.equal(
+      await savedNotice(page).evaluate(
+        (node) => node === document.activeElement,
+      ),
+      true,
+    );
+
+    // A done-only write by this visit advances the shared path revision but keeps its saved position.
+    await button(page, "Mark step as done").click();
+    await button(page, "Undo completion").waitFor();
+    await move(page, 5).click();
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value: "hidden",
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await reached.promise;
+    await page.evaluate(() => {
+      Reflect.deleteProperty(document, "visibilityState");
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("focus"));
+    });
+    release.resolve();
+    await writeStatus(page, "Progress saved.");
+    await button(page, "Undo completion").waitFor();
+    const checkpoint = (await getPath(context)).viewer;
+    assert.deepEqual(
+      [
+        checkpoint.revision,
+        checkpoint.position.moveIndex,
+        checkpoint.doneSteps,
+      ],
+      [3, 5, 1],
+    );
+    assert.equal(writes.length, 3);
+    assert.equal(writes[2].expectedRevision, 2);
+    assert.equal(await button(page, "Retry pending save").count(), 0);
+
+    await gql(context, SaveLearnPositionDocument, {
+      input: {
+        operationId: crypto.randomUUID(),
+        pathId: cfop.id,
+        stepId: cfop.steps[0].id,
+        expectedRevision: 0,
+        lessonRevision: 1,
+        variantKey: null,
+        moveIndex: 0,
+      },
+    });
+    assert.equal((await getResume(context)).path.id, cfop.id);
+    await button(page, "Save position").click();
+    await writeStatus(page, "Progress saved.");
+    assert.equal(writes.length, 4);
+    assert.deepEqual([writes[3].expectedRevision, writes[3].moveIndex], [3, 5]);
+    assert.equal((await getResume(context)).path.id, beginner.id);
   },
 );
 

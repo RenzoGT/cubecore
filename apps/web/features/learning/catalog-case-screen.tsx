@@ -27,6 +27,8 @@ import {
 import type { RestoreFocus } from "./catalog-state.tsx";
 import type { LessonLocale } from "./contract.ts";
 import type { SavedPosition } from "./generated/catalog.ts";
+import { sameSavedPosition } from "./path-client.ts";
+import type { PositionReceipt } from "./path-client.ts";
 import { CaseMark } from "./path-controls.tsx";
 import { pathCopy } from "./path-copy.ts";
 import type { LearnProgressControls } from "./use-learn-progress.ts";
@@ -53,6 +55,7 @@ export function CatalogCaseScreen({
   session,
   foreground,
   onReturn,
+  onOpenPaths,
   onSessionFailure,
   restore,
 }: {
@@ -64,6 +67,7 @@ export function CatalogCaseScreen({
   session: LearnSession | null;
   foreground: boolean;
   onReturn: () => void;
+  onOpenPaths: () => void;
   onSessionFailure: SessionFailure;
   restore: RestoreFocus;
 }) {
@@ -134,7 +138,7 @@ export function CatalogCaseScreen({
     return (
       <EndedCase
         resume={resume}
-        title={withdrawn ? copy.withdrawn : copy.pathsTitle}
+        title={withdrawn ? copy.withdrawn : copy.guideTitle}
         detail={withdrawn ? copy.withdrawnDetail : copy.guideDetail}
         action={
           withdrawn ? (
@@ -149,7 +153,7 @@ export function CatalogCaseScreen({
               />
             </>
           ) : (
-            back
+            <Button onClick={onOpenPaths}>{copy.paths}</Button>
           )
         }
         restore={restore}
@@ -194,12 +198,16 @@ function EndedCase({
 
 type PathPlayer = {
   position: SavedPosition | null;
+  savedPosition: SavedPosition | null;
+  progressRevision: number;
+  clearPositionFeedback: (operationId: string) => void;
   label: string;
   blocked: boolean;
   save: (
     revision: number,
     variant: string,
     index: number,
+    onConfirmed: (receipt: PositionReceipt) => void,
   ) => Promise<boolean> | undefined;
 };
 
@@ -268,23 +276,60 @@ export function CaseContent({
   const openButton = useRef<HTMLButtonElement>(null);
   const moveFocus = useRef(false);
   const { variant, lesson, playable } = selected;
-  const checkpoint = useRef<string | null>(null);
+  const checkpoint = useRef<PositionReceipt | null>(null);
+  const clearPositionFeedback = path?.clearPositionFeedback;
+  const [positionUpdated, setPositionUpdated] = useState(false);
+
+  useLayoutEffect(() => {
+    const baseline = checkpoint.current;
+    if (
+      !path ||
+      rechecking ||
+      !baseline ||
+      path.progressRevision < baseline.revision ||
+      sameSavedPosition(path.savedPosition, baseline.position)
+    )
+      return;
+
+    checkpoint.current = null;
+    path.clearPositionFeedback(baseline.operationId);
+    setPositionUpdated(true);
+    const saved = path.position;
+    const available =
+      saved?.lessonRevision === revision
+        ? data.variants.find((entry) => entry.variant.key === saved.variantKey)
+        : undefined;
+    const next = available ?? data.variants[0]!;
+    const index = saved && available ? saved.moveIndex : 0;
+    if (next.variant.key === variant.key) player.seek(index);
+    else {
+      const nextPlayer = createPlayer(next.playable);
+      nextPlayer.seek(index);
+      setSelected(next);
+      setPlayer(nextPlayer);
+    }
+  }, [path, rechecking, data.variants, revision, variant.key, player]);
+
   const checkpointPosition = useCallback(
     (explicit = false) => {
       if (!path || rechecking || path.blocked) return;
       const index = player.getState().index;
-      const position = `${variant.key}:${index}`;
+      const baseline = checkpoint.current;
       if (
         !explicit &&
-        (checkpoint.current === null || checkpoint.current === position)
+        (!baseline ||
+          path.progressRevision < baseline.revision ||
+          !sameSavedPosition(path.savedPosition, baseline.position) ||
+          (variant.key === baseline.position.variantKey &&
+            index === baseline.position.moveIndex))
       )
         return;
-      const saving = path.save(revision, variant.key, index);
-      if (!saving) return;
-      checkpoint.current = null;
-      void saving.then((saved) => {
-        if (saved) checkpoint.current = position;
+
+      const saving = path.save(revision, variant.key, index, (receipt) => {
+        checkpoint.current = receipt;
+        setPositionUpdated(false);
       });
+      if (saving) checkpoint.current = null;
     },
     [path, player, rechecking, revision, variant.key],
   );
@@ -348,17 +393,33 @@ export function CaseContent({
 
   useLayoutEffect(() => {
     const remember = () => {
+      const index = player.getState().index;
+      const baseline = checkpoint.current;
+      if (
+        baseline &&
+        (baseline.position.variantKey !== variant.key ||
+          baseline.position.moveIndex !== index)
+      )
+        clearPositionFeedback?.(baseline.operationId);
       resume.current = {
         id,
         revision,
         variant: variant.key,
-        step: player.getState().index,
+        step: index,
         playerOpen: showPlayer,
       };
     };
     remember();
     return player.subscribe(remember);
-  }, [resume, id, revision, variant.key, player, showPlayer]);
+  }, [
+    resume,
+    id,
+    revision,
+    variant.key,
+    player,
+    showPlayer,
+    clearPositionFeedback,
+  ]);
 
   useLayoutEffect(() => () => player.release(), [player]);
 
@@ -368,7 +429,7 @@ export function CaseContent({
       moveFocus.current = false;
       (showPlayer ? heading.current : openButton.current)?.focus();
     } else restore(heading.current);
-  }, [showPlayer, restore]);
+  }, [showPlayer, restore, variant.key]);
 
   function togglePlayer(open: boolean) {
     player.pause();
@@ -423,6 +484,11 @@ export function CaseContent({
         <p>{showPlayer ? copy.player : summary}</p>
         {path && <p className="learn-muted">{path.label}</p>}
       </div>
+      {positionUpdated && (
+        <p role="status" className="learn-notice">
+          {pathCopy(locale).positionUpdated}
+        </p>
+      )}
       {path?.position &&
         (path.position.contentChanged ||
           path.position.lessonRevision !== revision) &&

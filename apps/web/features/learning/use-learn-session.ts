@@ -21,6 +21,7 @@ export function useLearnSession() {
   useEffect(() => {
     const events = new AbortController();
     let pending: AbortController | undefined;
+    let owner: AbortController | undefined;
     let member: string | undefined;
     let generation = 0;
     let checking = false;
@@ -28,6 +29,7 @@ export function useLearnSession() {
 
     function lock() {
       pending?.abort();
+      owner?.abort();
       member = undefined;
       ready = false;
       checking = false;
@@ -41,10 +43,12 @@ export function useLearnSession() {
       checking = false;
       pending?.abort();
       if (retire) {
+        owner?.abort();
         member = undefined;
         generation++;
       }
       if (!navigator.onLine) {
+        owner?.abort();
         setState({ kind: "offline", generation });
         return;
       }
@@ -61,12 +65,16 @@ export function useLearnSession() {
           checking = false;
           if (!navigator.onLine) return check();
           const sameMember = member === id;
-          if (member && !sameMember) generation++;
+          if (member && !sameMember) {
+            owner?.abort();
+            generation++;
+          }
+          if (!owner || owner.signal.aborted) owner = new AbortController();
           member = id;
           ready = true;
           setState({
             kind: "ready",
-            session: { member: id, signal },
+            session: { member: id, signal, writeSignal: owner.signal },
             generation,
             foreground: foreground && sameMember,
           });
@@ -76,11 +84,13 @@ export function useLearnSession() {
           checking = false;
           const kind = failureKind(error, navigator.onLine);
           if (kind === "locked") lock();
-          else
+          else {
+            owner?.abort();
             setState({
               kind: kind === "offline" ? "offline" : "failed",
               generation,
             });
+          }
         });
     }
 
@@ -110,6 +120,7 @@ export function useLearnSession() {
     return () => {
       events.abort();
       pending?.abort();
+      owner?.abort();
       channel?.close();
     };
   }, []);

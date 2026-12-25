@@ -23,6 +23,8 @@ const en = {
   withdrawnDetail: "This lesson was taken down. Your progress is still saved.",
   changed:
     "This lesson was updated. You’re starting at the beginning of the current revision.",
+  positionUpdated:
+    "Your saved position changed on another device. Select Save position to save this step again.",
   save: "Save position",
   saving: "Saving progress…",
   saved: "Progress saved.",
@@ -70,6 +72,8 @@ const pt: typeof en = {
   withdrawnDetail: "Esta lição saiu do ar. Seu progresso continua salvo.",
   changed:
     "Esta lição foi atualizada. Você vai começar do início da revisão atual.",
+  positionUpdated:
+    "Sua posição salva mudou em outro aparelho. Selecione Salvar posição para salvar esta etapa novamente.",
   save: "Salvar posição",
   saving: "Salvando progresso…",
   saved: "Progresso salvo.",

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const limits = Object.freeze({ bytes: 256 * 1024, rows: 500 });
+export const limits = Object.freeze({ fileBytes: 256 * 1024, commandBytes: 256 * 1024, rows: 500 });
 export const events = new Set([
   "222", "333", "444", "555", "666", "777", "333bf", "333oh", "clock",
   "minx", "pyram", "skewb", "sq1", "444bf", "555bf", "fto",
@@ -177,7 +177,7 @@ function csv(text, map) {
 }
 
 export function readImport(bytes, format, mapping = null) {
-  check(bytes instanceof Uint8Array && bytes.length > 0 && bytes.length <= limits.bytes, "FILE_LIMIT");
+  check(bytes instanceof Uint8Array && bytes.length > 0 && bytes.length <= limits.fileBytes, "FILE_LIMIT");
   check(format === "CSTIMER_JSON" || format === "MAPPED_CSV", "UNSUPPORTED_FORMAT");
   const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   let rows;
@@ -189,5 +189,9 @@ export function readImport(bytes, format, mapping = null) {
   }
   check(rows.length > 0, "EMPTY_IMPORT");
   const profile = format === "CSTIMER_JSON" ? format : format + ":" + mapping.delimiter;
-  return { digest: createHash("sha256").update(bytes).digest("hex"), profile, rows, mapping };
+  const mappedFields = ["delimiter", "decimal", "unit", "duration", "dateMode", "zone", "time", "penalty", "date", "scramble"];
+  const provenance = format === "MAPPED_CSV"
+    ? Object.fromEntries(mappedFields.map((field) => [field, mapping[field]]))
+    : null;
+  return { digest: createHash("sha256").update(bytes).digest("hex"), profile, rows, mapping: provenance };
 }

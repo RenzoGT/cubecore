@@ -23,3 +23,26 @@ The preview was reviewed via Git. The local execution environment stalled while 
 | `git diff --check` and `git diff --cached --check` | Exit 0. The staged paths were confined to this proposal. |
 
 C: had 9.19 GiB free at start and 8.48 GiB after validation. No disposable test outputs were created in the worktree.
+
+## R1 at the reviewed base
+
+R1 starts at `7c155a4a76ad21f99a60a8f4f10bbd7d33c210ad` and addresses the [independent findings](https://github.com/RenzoGT/cubecore/blob/406647e/docs/harness/reviews/herdr-20-review.md). The model and data remain synthetic and in memory.
+
+| Review finding | R1 observation |
+| --- | --- |
+| Final vs. uncertain | A retired version rejects a new command with an operation-bound final refusal. Local rollback, reopen and fresh import recover. Receipts still replay after retirement. A transport failure carrying an identical-looking code keeps the journal until receipt reconciliation. |
+| Untimed DNFs | The dated and undated cross-export fixtures require separate choices. Unix-second and matching-scramble candidates remain distinct from a timed DNF. The shifted-zone case and its missing-scramble limit are both covered. |
+| Late changes | UPDATE and DELETE send revision-checked commands and replay receipts. Pending creation blocks edits. A stale deletion rolls back, a confirmed deletion reserves its source key, and undo rejects an edited or deleted target. A stale acknowledgement leaves the next command queued. |
+| Batch, provenance and undo disclosure | Preflight reports command bytes before the candidate screen. An oversized re-export with 80 rows is blocked by candidate bytes. Explicit exclusions retain row markers. A later skip is disclosed before undo, stale disclosure requires renewed review, and reopening the later file can recover the skipped row. Conflicting structural profiles for the same bytes are refused before and after undo. |
+| Mixed queues | Existing v1 operation bytes, cursor and regular history survive a lost import reply and owner switch. A fixture v1 acknowledgement during import replay removes only its v1 entry. Import undo leaves v1 Ao5 at 10,000 ms. |
+
+The first R1 contract run passed 23 of 25 cases. The timezone fixture needed a deliberate choice for its newly matched untimed DNF. The oversized-command test needed more explicit exclusions to fit the measured envelope. The corrected run also adds the same-generation late-acknowledgement case.
+
+| R1 command | Observed result |
+| --- | --- |
+| `node --test docs/harness/proposals/training-v2-import/contract.test.mjs docs/harness/training-v1/contract.test.mjs` | Exit 0. 26 proposal and 4 v1 tests passed. |
+| `pnpm check:specs` | Exit 0. 130 files and 43 acceptance IDs. |
+| `pnpm test:harness` | Exit 0. Eight tests passed with the existing module-type warning. |
+| `git diff --check` and `git diff --cached --check` | Exit 0. Git emitted working-copy line ending conversion notices. |
+
+C: had 6.94 GiB free at the start of R1 and 8.44 GiB after validation. No disposable outputs were created. Persistent storage, authorized real exports, device and browser behavior, and production API and SQL integration remain adoption gates.

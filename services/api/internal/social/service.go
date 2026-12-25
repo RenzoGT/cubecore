@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -47,10 +48,27 @@ type Service struct {
 	key       []byte
 	processor MediaProcessor
 	lessons   Lessons
+	blockStep BlockStep
 }
 
-func New(db DB, key []byte, clock func() time.Time, processor MediaProcessor, lessons Lessons) *Service {
-	return &Service{db: db, q: store.New(), clock: clock, key: key, processor: processor, lessons: lessons}
+// BlockStep runs inside the block transaction, after both members are locked
+// in ascending order. It must call apply once, which writes the block.
+type BlockStep func(ctx context.Context, tx pgx.Tx, actor, target uuid.UUID, blocked bool, apply func() error) error
+
+// Option configures an optional collaborator.
+type Option func(*Service)
+
+// WithBlockStep commits another owner's step together with each block.
+func WithBlockStep(step BlockStep) Option {
+	return func(s *Service) { s.blockStep = step }
+}
+
+func New(db DB, key []byte, clock func() time.Time, processor MediaProcessor, lessons Lessons, opts ...Option) *Service {
+	s := &Service{db: db, q: store.New(), clock: clock, key: key, processor: processor, lessons: lessons}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 func (s *Service) now() time.Time { return s.clock().UTC().Truncate(time.Microsecond) }
@@ -163,6 +181,34 @@ func (s *Service) write(ctx context.Context, run func(pgx.Tx, identity.Principal
 			return err
 		}
 		return run(tx, actor, member)
+	})
+}
+
+// writePair is write for a change between the actor and one other member. Both
+// rows are locked in ascending order, so opposite changes cannot deadlock.
+func (s *Service) writePair(ctx context.Context, target uuid.UUID, run func(pgx.Tx, identity.Principal) error) error {
+	actor, err := s.actor(ctx)
+	if err != nil {
+		return err
+	}
+	return s.tx(ctx, pgx.TxOptions{}, func(tx pgx.Tx) error {
+		active, err := s.q.LockPair(ctx, tx, []uuid.UUID{actor.MemberID, target})
+		if err != nil {
+			return err
+		}
+		if !slices.Contains(active, actor.MemberID) {
+			return identity.ErrUnauthenticated
+		}
+		if err := s.checkSession(ctx, tx, actor); err != nil {
+			return err
+		}
+		if target == actor.MemberID {
+			return invalid("SELF_BLOCK", "select another member")
+		}
+		if !slices.Contains(active, target) {
+			return errUnavailable
+		}
+		return run(tx, actor)
 	})
 }
 

@@ -188,13 +188,7 @@ func (s *Service) Block(ctx context.Context, memberID string, blocked bool, key 
 	if err != nil {
 		return false, err
 	}
-	err = s.write(ctx, func(tx pgx.Tx, p identity.Principal, _ store.LockMemberRow) error {
-		if target == p.MemberID {
-			return invalid("SELF_BLOCK", "select another member")
-		}
-		if _, err := s.q.LockMember(ctx, tx, target); err != nil {
-			return err
-		}
+	err = s.writePair(ctx, target, func(tx pgx.Tx, p identity.Principal) error {
 		old, err := s.replay(ctx, tx, p.MemberID, op)
 		if err != nil || old != nil {
 			return err
@@ -202,14 +196,21 @@ func (s *Service) Block(ctx context.Context, memberID string, blocked bool, key 
 		if err := s.limit(ctx, tx, p.MemberID, op.name, 30); err != nil {
 			return err
 		}
-		if blocked {
+		apply := func() error {
+			if !blocked {
+				return s.q.DeleteBlock(ctx, tx, store.DeleteBlockParams{BlockerID: p.MemberID, BlockedID: target})
+			}
 			if err := s.q.InsertBlock(ctx, tx, store.InsertBlockParams{BlockerID: p.MemberID, BlockedID: target}); err != nil {
 				return err
 			}
-			if err := s.q.DeletePairFollows(ctx, tx, store.DeletePairFollowsParams{FollowerID: p.MemberID, FollowedID: target}); err != nil {
-				return err
-			}
-		} else if err := s.q.DeleteBlock(ctx, tx, store.DeleteBlockParams{BlockerID: p.MemberID, BlockedID: target}); err != nil {
+			return s.q.DeletePairFollows(ctx, tx, store.DeletePairFollowsParams{FollowerID: p.MemberID, FollowedID: target})
+		}
+		if s.blockStep != nil {
+			err = s.blockStep(ctx, tx, p.MemberID, target, blocked, apply)
+		} else {
+			err = apply()
+		}
+		if err != nil {
 			return err
 		}
 		return s.record(ctx, tx, p.MemberID, op, target, 0)

@@ -551,6 +551,14 @@ func TestLearnProgressLimitsAndRollback(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer migrator.Close()
+	// 00008 is on top. Its rollback must not touch any learning data.
+	if _, err := migrator.Down(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if e.count("SELECT count(*) FROM learn_receipts") != 1 || e.count("SELECT count(*) FROM learn_steps_done") != 1 ||
+		e.count("SELECT revision FROM learn_path_progress") != 1 {
+		t.Fatal("the rollback of private contact changed learning data")
+	}
 	if _, err := migrator.Down(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -564,7 +572,7 @@ func TestLearnProgressLimitsAndRollback(t *testing.T) {
 	if got := e.count("SELECT count(*) FROM members WHERE id = $1::uuid", owner); got != 1 {
 		t.Fatal("rollback lost the member")
 	}
-	if applied, err := migrator.Up(ctx); err != nil || len(applied) != 1 {
+	if applied, err := migrator.Up(ctx); err != nil || len(applied) != 2 {
 		t.Fatalf("reapply B: %v, %v", applied, err)
 	}
 	if e.count("SELECT count(*) FROM learn_path_progress") != 0 || e.count("SELECT count(*) FROM learn_marks") != 0 {

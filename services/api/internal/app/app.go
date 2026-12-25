@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/RenzoGT/cubecore/services/api/internal/dm"
 	"github.com/RenzoGT/cubecore/services/api/internal/identity"
 	"github.com/RenzoGT/cubecore/services/api/internal/identity/offlinegrant"
 	"github.com/RenzoGT/cubecore/services/api/internal/learn"
@@ -99,7 +100,10 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger, opts Optio
 	if lessons == nil {
 		lessons = catalog
 	}
-	a.social = social.New(pool, socialKey, now, opts.MediaProcessor, lessons)
+	// Private contact stays closed: no policy, no limits and no route. Only its
+	// step inside the block transaction runs.
+	contacts := dm.New(pool, now, nil, dm.Limits{})
+	a.social = social.New(pool, socialKey, now, opts.MediaProcessor, lessons, social.WithBlockStep(contacts.BlockStep))
 	resolver := &graphql.Resolver{
 		Learn:         catalog,
 		Social:        a.social,
@@ -112,7 +116,7 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger, opts Optio
 		Readiness: database.SchemaChecker{
 			Pool:            pool,
 			ExpectedVersion: expected,
-			Required:        slices.Concat(identity.RequiredSchema, relationships.RequiredSchema, training.RequiredSchema, social.RequiredSchema, learn.CatalogSchema, learn.ProgressSchema),
+			Required:        slices.Concat(identity.RequiredSchema, relationships.RequiredSchema, training.RequiredSchema, social.RequiredSchema, learn.CatalogSchema, learn.ProgressSchema, dm.RequiredSchema),
 		},
 		ReadyTimeout:   cfg.ReadyTimeout,
 		RequestTimeout: cfg.RequestTimeout,

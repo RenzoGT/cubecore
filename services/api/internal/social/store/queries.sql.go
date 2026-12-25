@@ -924,6 +924,32 @@ func (q *Queries) LockOwnedMedia(ctx context.Context, db DBTX, arg LockOwnedMedi
 	return i, err
 }
 
+const lockPair = `-- name: LockPair :many
+SELECT id FROM members WHERE id = ANY($1::uuid[]) AND status = 'active' ORDER BY id FOR NO KEY UPDATE
+`
+
+// Two members change together, always in ascending order. NO KEY UPDATE
+// excludes every other writer here without blocking foreign key checks.
+func (q *Queries) LockPair(ctx context.Context, db DBTX, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := db.Query(ctx, lockPair, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockPost = `-- name: LockPost :one
 SELECT id, author_id, revision, published_at, edited_at, deleted_at, caption, audience, request_feedback, media_id, snapshot, lesson_id, lesson_revision FROM social_posts WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 `

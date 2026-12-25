@@ -83,8 +83,17 @@ export function createRehearsal({ disk } = {}) {
     );
   }
 
+  function readFailure(field) {
+    // Status zero stands for a transport failure without an HTTP response.
+    if (session.mode === "LOCAL_ONLY") return { status: 0, body: null };
+    if (!network() || !session.memberId) return denied(field, { code: "UNAUTHENTICATED" });
+    return null;
+  }
+
   function readPost(id) {
     reads.push(["post", id]);
+    const failure = readFailure("post");
+    if (failure) return failure;
     if (!canView(id)) return unavailable("post");
     const post = structuredClone(state.post);
     if (!learn.reviewed(post.lesson.lessonId, post.lesson.revision)) post.lesson = null;
@@ -93,7 +102,8 @@ export function createRehearsal({ disk } = {}) {
 
   function lesson(id, revision, locale) {
     reads.push(["learnLesson", id, revision, locale]);
-    if (!network()) return denied("learnLesson", { code: "UNAUTHENTICATED" });
+    const failure = readFailure("learnLesson");
+    if (failure) return failure;
     try {
       return ok("learnLesson", learn.as(session.memberId).learnLesson({ id, revision, locale }));
     } catch (error) {

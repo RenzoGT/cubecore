@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FACES, facelets, HANDOFF_MS, parseMoves, reaches } from "../learn-v1/reference.mjs";
+import { FACES, facelets, HANDOFF_MS, parseMoves, reaches, readAnswer } from "../learn-v1/reference.mjs";
 import {
   antiSune, createRehearsal, denied, fullSolveSnapshot, handoffs, player,
   regularSetup, repeat, shareAndFollow, sune, suneFacelets, taggedPost,
@@ -36,7 +36,9 @@ test("the synthetic Solve needs owner, online confirmation, eligible attempt, re
   assert.equal(publish(), null);
   rig.session.mode = "ONLINE";
   assert.equal(publish({ confirmed: false }), null);
-  for (const video of [null, { ...rig.media, state: "PROCESSING" }, { ...rig.media, owner: rig.follower }]) {
+  for (const video of [
+    null, { ...rig.media, state: "PROCESSING" }, { ...rig.media, owner: rig.follower }, { ...rig.media, kind: "PHOTO" },
+  ]) {
     assert.equal(publish({ video }), null);
   }
   for (const candidate of [
@@ -44,7 +46,12 @@ test("the synthetic Solve needs owner, online confirmation, eligible attempt, re
     { ...rig.draft, attempt: { ...rig.draft.attempt, revision: 2 } },
     { ...rig.draft, lesson: { ...rig.draft.lesson, revision: 2 } },
   ]) assert.equal(publish({ candidate }), null);
-  const { payload } = rig.training.base[`ATTEMPT/${rig.draft.attempt.attemptId}`];
+  const record = rig.training.base[`ATTEMPT/${rig.draft.attempt.attemptId}`];
+  // Keep the matching revision and stale result to exercise the deletion guard itself.
+  record.deletedAt = "2026-12-23T12:00:00.000Z";
+  assert.equal(publish(), null);
+  record.deletedAt = null;
+  const { payload } = record;
   for (const invalid of [{ event: null }, { rawMs: null }, { mode: "REPEAT" }]) {
     const original = { ...payload };
     Object.assign(payload, invalid);
@@ -251,6 +258,29 @@ test("revoked and missing posts give the same neutral return while an outage is 
   assert.deepEqual(results[0], results[1]);
 });
 
+test("post reads deny other IDs and local-only reads fail at transport instead of reporting gone or auth", () => {
+  const { rig, context, lesson } = published();
+  const missingPost = "50000000-0000-4000-8000-000000000099";
+  const missing = rig.readPost(missingPost);
+  assert.deepEqual(missing, denied("post", { code: "UNAVAILABLE" }));
+  assert.deepEqual(readAnswer("post", missingPost, missing), { state: "GONE" });
+  assert.equal(readAnswer("post", context.postId, rig.readPost(context.postId)).state, "OK");
+
+  const readBoth = () => [
+    ["post", context.postId, rig.readPost(context.postId)],
+    ["learnLesson", lesson.id, rig.lesson(lesson.id, lesson.revision, "EN")],
+  ];
+  rig.session.mode = "LOCAL_ONLY";
+  for (const [field, id, response] of readBoth()) {
+    assert.deepEqual(response, { status: 0, body: null });
+    assert.deepEqual(readAnswer(field, id, response), { state: "FAILED" });
+  }
+  rig.session.mode = "LOCKED";
+  for (const [field, id, response] of readBoth()) {
+    assert.deepEqual(readAnswer(field, id, response), { state: "AUTH" });
+  }
+});
+
 test("an accepted offline drill survives withdrawal, while return and a new start respect withdrawal", async () => {
   const run = published();
   const { rig, lesson, context } = run;
@@ -260,6 +290,9 @@ test("an accepted offline drill survives withdrawal, while return and a new star
   const row = await repeat(rig, handoff.intent, 1800);
   closed(await rig.back(handoff, "EN"), "OFFLINE");
   rig.session.mode = "ONLINE";
+  const visiblePost = readAnswer("post", context.postId, rig.readPost(context.postId));
+  assert.equal(visiblePost.state, "OK");
+  assert.equal(visiblePost.value.lesson, null);
   assert.equal(rig.openPost(context.postId, "EN"), null);
   assert.equal((await rig.start(lesson, player(lesson), context)).outcome, "WITHDRAWN");
   const restored = await rig.back(handoff, "EN");

@@ -1,0 +1,183 @@
+.learn-path-stack,
+.learn-path-actions,
+.learn-path-cards,
+.learn-path-guide,
+.learn-path-resume,
+.learn-path-card {
+  display: grid;
+  gap: var(--space-12);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.learn-path-stack {
+  gap: var(--space-16);
+}
+
+.learn-path-resume,
+.learn-path-card,
+.learn-path-guide {
+  background: var(--raised);
+  border-radius: var(--radius-card);
+  padding: var(--space-16);
+}
+
+.learn-path-resume-body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+
+.learn-path-resume-body > div {
+  min-inline-size: 0;
+}
+
+.learn-path-resume-body .learn-path-symbol {
+  inline-size: 3.75rem;
+  block-size: 3.75rem;
+  border-radius: var(--radius-control);
+}
+
+.learn-path-resume-body .learn-path-symbol svg {
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+
+.learn-path-guide p {
+  white-space: pre-line;
+}
+
+.learn-path-meter {
+  display: block;
+  appearance: none;
+  inline-size: 100%;
+  block-size: 0.5rem;
+  border: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--divider);
+  color: var(--link);
+}
+
+.learn-path-meter::-webkit-progress-bar {
+  background: var(--divider);
+}
+
+.learn-path-meter::-webkit-progress-value {
+  background: var(--link);
+  border-radius: 1rem;
+}
+
+.learn-path-meter::-moz-progress-bar {
+  background: var(--link);
+  border-radius: 1rem;
+}
+
+.learn-path-rows,
+.learn-path-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.learn-path-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-12);
+  min-block-size: var(--target-min);
+  padding: var(--space-8) var(--space-4);
+}
+
+.learn-path-row,
+.learn-path-card {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.learn-path-row:hover strong,
+.learn-path-card:hover strong {
+  text-decoration: underline;
+}
+
+.learn-path-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.learn-path-card .learn-path-label {
+  flex-flow: row wrap;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.learn-path-label small {
+  color: var(--secondary);
+  font: var(--type-detail);
+}
+
+.learn-path-symbol {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--link);
+  font-weight: 650;
+}
+
+.learn-path-symbol[data-done="true"] {
+  background: var(--success-surface);
+  color: var(--success);
+}
+
+.learn-path-link {
+  gap: var(--space-8);
+  justify-self: start;
+}
+
+.learn-path-cta {
+  text-align: center;
+  text-decoration: none;
+}
+
+.learn-mark {
+  min-inline-size: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.learn-mark legend {
+  font-weight: 650;
+  margin-block-end: var(--space-8);
+}
+
+.learn-mark button[aria-pressed="true"] {
+  border-color: var(--link);
+  color: var(--link);
+}
+
+.learn-path-stack button[aria-disabled="true"],
+.learn-progress-feedback button[aria-disabled="true"] {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.learn-progress-feedback:not(.learn-notice) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.learn-progress-feedback {
+  display: grid;
+  gap: var(--space-8);
+}

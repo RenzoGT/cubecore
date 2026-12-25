@@ -30,8 +30,11 @@ export type LearnFailure =
   | "changed";
 
 export class LearnReadError extends Error {
-  constructor(readonly kind: LearnFailure) {
+  readonly kind: LearnFailure;
+
+  constructor(kind: LearnFailure) {
     super(kind);
+    this.kind = kind;
   }
 }
 
@@ -60,18 +63,20 @@ export async function verifiedMember(signal: AbortSignal, renew: boolean) {
 
 export type LearnSession = { member: string; signal: AbortSignal };
 
-async function execute<T>(
+export async function executeLearn<T>(
   field: string,
   query: string,
   variables: object,
   session: LearnSession,
   signal: AbortSignal,
+  refuse?: (body: unknown) => void,
 ): Promise<T> {
   const request = AbortSignal.any([
     signal,
     session.signal,
     AbortSignal.timeout(12_000),
   ]);
+  requireOnline(request);
   const result = await withSessionLock(async () => {
     if ((await verifiedMember(request, true)) !== session.member)
       throw new LearnReadError("changed");
@@ -91,6 +96,7 @@ async function execute<T>(
     // Confirm ownership after a held response as well as before dispatch.
     if ((await verifiedMember(request, false)) !== session.member)
       throw new LearnReadError("changed");
+    if (response.ok) refuse?.(envelope);
     const failure = graphqlError(response, envelope, false);
     if (
       field === "learnAlgorithms" &&
@@ -117,7 +123,7 @@ export async function readAlgorithms(
   session: LearnSession,
   signal: AbortSignal,
 ) {
-  const page = await execute<LearnAlgorithmsData["learnAlgorithms"]>(
+  const page = await executeLearn<LearnAlgorithmsData["learnAlgorithms"]>(
     "learnAlgorithms",
     LearnAlgorithmsDocument,
     variables,
@@ -132,7 +138,7 @@ export function readLesson(
   session: LearnSession,
   signal: AbortSignal,
 ) {
-  return execute<LearnLessonData["learnLesson"]>(
+  return executeLearn<LearnLessonData["learnLesson"]>(
     "learnLesson",
     LearnLessonDocument,
     variables,

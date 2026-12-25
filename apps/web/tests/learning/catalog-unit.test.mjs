@@ -96,14 +96,18 @@ test("WEB5-LEARN-A: withdrawal carries no playable case and guides remain path-o
     kind: "withdrawn",
     result: reply,
   });
-  assert.deepEqual(
-    prepareCatalogLesson(
-      { ...lessonReply(), kind: "GUIDE", case: null },
-      sune.slug,
-      "en",
-    ),
-    { kind: "guide" },
-  );
+  const guide = {
+    ...lessonReply(),
+    kind: "GUIDE",
+    case: null,
+    sections: [
+      { title: "Guide section", body: "Guide fixture", algorithm: null },
+    ],
+  };
+  assert.deepEqual(prepareCatalogLesson(guide, sune.slug, "en"), {
+    kind: "guide",
+    result: guide,
+  });
 });
 
 test("WEB5-LEARN-A: a search-matched left variant keeps its card UUID and adjustment", () => {

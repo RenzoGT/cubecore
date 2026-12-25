@@ -208,7 +208,7 @@
   color: var(--secondary);
   font: var(--type-detail);
 }
-.learn-case-footer .cc-button {
+.learn-case-footer > .cc-button {
   width: 100%;
 }
 @media (max-width: 54.99rem) {

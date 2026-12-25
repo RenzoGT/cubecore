@@ -32,14 +32,18 @@ query LearnAlgorithms(
   }
 }
 
-query LearnLesson($slug: String!, $locale: LearnLocale!) {
-  learnLesson(slug: $slug, locale: $locale) {
+query LearnLesson($slug: String, $id: ID, $locale: LearnLocale!) {
+  learnLesson(slug: $slug, id: $id, locale: $locale) {
     __typename
     ... on LearnLesson {
       id
       slug
       kind
       revision
+      currentRevision
+      viewer {
+        ...LessonViewer
+      }
       locale
       title
       summary
@@ -47,6 +51,11 @@ query LearnLesson($slug: String!, $locale: LearnLocale!) {
       credit {
         author
         license
+      }
+      sections {
+        title
+        body
+        algorithm
       }
       case {
         event
@@ -87,7 +96,122 @@ query LearnLesson($slug: String!, $locale: LearnLocale!) {
       revision
       currentRevision
       category
+      viewer {
+        ...LessonViewer
+      }
     }
+  }
+}
+
+query LearnPaths($locale: LearnLocale!) {
+  learnPaths(locale: $locale) {
+    ...PathCard
+  }
+}
+
+query LearnPath($id: ID!, $locale: LearnLocale!) {
+  learnPath(id: $id, locale: $locale) {
+    id
+    slug
+    revision
+    locale
+    title
+    summary
+    steps {
+      id
+      position
+      title
+      minutes
+      lessonId
+      kind
+      availability
+      done
+    }
+    viewer {
+      ...PathProgress
+    }
+  }
+}
+
+query LearnResume($locale: LearnLocale!) {
+  learnResume(locale: $locale) {
+    path {
+      ...PathCard
+    }
+    stepTitle
+    lessonTitle
+    moveCount
+    position {
+      ...SavedPosition
+    }
+  }
+}
+
+mutation SaveLearnPosition($input: LearnPositionInput!) {
+  saveLearnPosition(input: $input) {
+    ...PathWrite
+  }
+}
+
+mutation SetLearnStepDone($input: LearnStepDoneInput!) {
+  setLearnStepDone(input: $input) {
+    ...PathWrite
+  }
+}
+
+mutation SetLearnMark($input: LearnMarkInput!) {
+  setLearnMark(input: $input) {
+    operationId
+    appliedRevision
+    viewer {
+      ...LessonViewer
+    }
+  }
+}
+
+fragment LessonViewer on LearnLessonViewer {
+  mark
+  revision
+}
+
+fragment PathCard on LearnPathCard {
+  id
+  slug
+  revision
+  title
+  summary
+  totalSteps
+  doneSteps
+  started
+}
+
+fragment SavedPosition on LearnPosition {
+  stepId
+  lessonId
+  availability
+  lessonRevision
+  variantKey
+  moveIndex
+  contentChanged
+  savedAt
+}
+
+fragment PathProgress on LearnPathProgress {
+  revision
+  startedAt
+  doneSteps
+  completed
+  nextStepId
+  position {
+    ...SavedPosition
+  }
+}
+
+fragment PathWrite on LearnPathWrite {
+  operationId
+  appliedRevision
+  progress {
+    ...PathProgress
   }
 }
 

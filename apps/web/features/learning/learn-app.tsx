@@ -20,9 +20,15 @@ import {
   emptyFilters,
 } from "./catalog-library.tsx";
 import { CatalogLoading, CatalogState } from "./catalog-state.tsx";
+import { PathIndex } from "./path-list.tsx";
+import { PathRoute } from "./path-route.tsx";
+import { pathCopy } from "./path-copy.ts";
+import { ProgressFeedback } from "./path-controls.tsx";
+import { useLearnProgress } from "./use-learn-progress.ts";
 import { useLearnSession } from "./use-learn-session.ts";
 import "./learning.css";
 import "./catalog.css";
+import "./paths.css";
 
 type Tab = "paths" | "algorithms";
 const tabs = ["paths", "algorithms"] as const;
@@ -42,7 +48,12 @@ export function LearnApp({
   const access = useLearnSession();
   const pathname = usePathname();
   const parameters = useSearchParams();
-  const slug = pathname === "/learn" ? null : pathname.slice("/learn/".length);
+  const parts = pathname.split("/").slice(2);
+  const overview = parts.length === 1 && parts[0] === "progress";
+  const pathRoute = parts.length > 1 && parts[0] === "paths";
+  const pathId = pathRoute ? parts[1]! : undefined;
+  const stepId = pathRoute ? (parts.length > 3 ? "" : parts[2]) : undefined;
+  const slug = overview || pathRoute ? null : parts.join("/") || null;
 
   return (
     <div className="learn-screen learn-catalog" lang={preferences.locale}>
@@ -58,6 +69,9 @@ export function LearnApp({
         locale={preferences.locale}
         access={access}
         slug={slug}
+        pathId={pathId}
+        stepId={stepId}
+        overview={overview}
         requestedVariant={parameters.get("variant")}
         tab={parameters.get("tab") === "algorithms" ? "algorithms" : "paths"}
       />
@@ -71,12 +85,18 @@ function LearnContent({
   slug,
   requestedVariant,
   tab,
+  pathId,
+  stepId,
+  overview,
 }: {
   locale: Locale;
   access: Access;
   slug: string | null;
   requestedVariant: string | null;
   tab: Tab;
+  pathId?: string;
+  stepId?: string;
+  overview: boolean;
 }) {
   const { state, recheck, refuse } = access;
   const router = useRouter();
@@ -94,6 +114,8 @@ function LearnContent({
   const algorithms = useRef<HTMLButtonElement>(null);
   const session = state.kind === "ready" ? state.session : null;
   const foreground = state.foreground === true;
+  const inPath = pathId !== undefined || overview;
+  const secondary = Boolean(slug) || inPath;
   const restore = useCallback((heading: HTMLElement, allowCard = false) => {
     const active = document.activeElement;
     const previous = lastFocused.current;
@@ -163,6 +185,33 @@ function LearnContent({
     [recheck, refuse],
   );
 
+  const progress = useLearnProgress(session, onSessionFailure);
+  function goTo(href: string) {
+    focusNext.current = true;
+    router.push(href, { scroll: false });
+    window.scrollTo(0, 0);
+  }
+  function navigatePath(
+    event: MouseEvent<HTMLAnchorElement>,
+    href: string,
+    beforeNavigate?: () => void,
+  ) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+      return;
+    event.preventDefault();
+    beforeNavigate?.();
+    goTo(href);
+  }
+  const pathAccess = {
+    session,
+    foreground,
+    locale,
+    onNavigate: navigatePath,
+    onSessionFailure,
+    restore,
+    refresh: progress.refresh,
+  };
+
   const retry = (
     <div className="learn-pagination">
       <Button onClick={() => recheck.current()}>{copy.retry}</Button>
@@ -171,21 +220,42 @@ function LearnContent({
           {copy.backToCatalog}
         </Button>
       )}
+      {inPath && (
+        <Button variant="secondary" onClick={() => goTo("/learn")}>
+          {pathCopy(locale).back}
+        </Button>
+      )}
     </div>
   );
   const pageAfterSignIn =
     slug && isLessonSlug(slug) ? `/learn/${slug}` : "/learn";
+  const stale = progress.stalePosition;
+  const reset =
+    stale && stale.pathId === pathId && stale.stepId === stepId
+      ? stale.operationId
+      : "";
 
   return (
     <main
       id="learn-content"
-      className={slug ? "learn-main learn-route-case" : "learn-main"}
+      className={
+        slug || stepId !== undefined
+          ? "learn-main learn-route-case"
+          : "learn-main"
+      }
       tabIndex={-1}
       onFocusCapture={(event) => {
         lastFocused.current = event.target;
       }}
     >
-      {!slug && <h1>{copy.learn}</h1>}
+      {!secondary && <h1>{copy.learn}</h1>}
+      {(session || state.kind === "offline" || foreground) && (
+        <ProgressFeedback
+          progress={progress}
+          locale={locale}
+          online={!!session}
+        />
+      )}
       {state.kind === "checking" && !foreground && (
         <CatalogLoading>{copy.loading}</CatalogLoading>
       )}
@@ -196,7 +266,7 @@ function LearnContent({
           action={retry}
           icon="offline"
           restore={restore}
-          primary={Boolean(slug)}
+          primary={secondary}
           announce
         />
       )}
@@ -207,7 +277,7 @@ function LearnContent({
           action={retry}
           icon="error"
           restore={restore}
-          primary={Boolean(slug)}
+          primary={secondary}
           announce
         />
       )}
@@ -217,7 +287,7 @@ function LearnContent({
           detail={copy.lockedDetail}
           icon="lock"
           restore={restore}
-          primary={Boolean(slug)}
+          primary={secondary}
           announce
           action={
             <Link
@@ -229,7 +299,18 @@ function LearnContent({
           }
         />
       )}
-      {slug ? (
+      {pathId !== undefined ? (
+        <PathRoute
+          key={`${pathId}/${stepId ?? ""}/${reset}`}
+          pathId={pathId}
+          stepId={stepId}
+          progress={progress}
+          goTo={goTo}
+          {...pathAccess}
+        />
+      ) : overview ? (
+        <PathIndex overview {...pathAccess} />
+      ) : slug ? (
         <CatalogCaseScreen
           key={slug}
           slug={slug}
@@ -237,6 +318,7 @@ function LearnContent({
             source.current?.slug === slug ? source.current.id : undefined
           }
           requestedVariant={requestedVariant}
+          progress={progress}
           session={session}
           foreground={foreground}
           locale={locale}
@@ -266,18 +348,7 @@ function LearnContent({
               ))}
             </div>
             <TabPanel name="paths" active={tab} tabRef={paths}>
-              {tab === "paths" && (
-                <CatalogState
-                  title={copy.pathsTitle}
-                  detail={copy.pathsDetail}
-                  restore={restore}
-                  action={
-                    <Button onClick={() => selectTab("algorithms", true)}>
-                      {copy.algorithms}
-                    </Button>
-                  }
-                />
-              )}
+              {tab === "paths" && <PathIndex {...pathAccess} />}
             </TabPanel>
             <TabPanel name="algorithms" active={tab} tabRef={algorithms}>
               {tab === "algorithms" && (

@@ -1,5 +1,11 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import type { ReactNode, RefObject } from "react";
 import { Button } from "@repo/ui/button";
 import { Choice } from "@repo/ui/choice";
 import { Icon } from "@repo/ui/icon";
@@ -20,13 +26,17 @@ import {
 } from "./catalog-state.tsx";
 import type { RestoreFocus } from "./catalog-state.tsx";
 import type { LessonLocale } from "./contract.ts";
+import type { SavedPosition } from "./generated/catalog.ts";
+import { CaseMark } from "./path-controls.tsx";
+import { pathCopy } from "./path-copy.ts";
+import type { LearnProgressControls } from "./use-learn-progress.ts";
 import { LessonPlayer } from "./lesson-player.tsx";
 import { createPlayer } from "./player.ts";
 import { RecognitionDiagram } from "./recognition-diagram.tsx";
 import { useLearnRead } from "./use-learn-read.ts";
 import type { SessionFailure } from "./use-learn-read.ts";
 
-type Resume = {
+export type CaseResume = {
   id: string;
   revision: number;
   variant: string;
@@ -37,6 +47,7 @@ type Resume = {
 export function CatalogCaseScreen({
   slug,
   expectedId,
+  progress,
   requestedVariant,
   locale,
   session,
@@ -47,6 +58,7 @@ export function CatalogCaseScreen({
 }: {
   slug: string;
   expectedId?: string;
+  progress: LearnProgressControls;
   requestedVariant: string | null;
   locale: LessonLocale;
   session: LearnSession | null;
@@ -56,7 +68,7 @@ export function CatalogCaseScreen({
   restore: RestoreFocus;
 }) {
   const copy = catalogCopy(locale);
-  const resume = useRef<Resume | null>(null);
+  const resume = useRef<CaseResume | null>(null);
   const read = useCallback(
     async (current: LearnSession, signal: AbortSignal) => {
       if (!isLessonSlug(slug)) throw new LearnReadError("missing");
@@ -77,6 +89,7 @@ export function CatalogCaseScreen({
     foreground,
     read,
     onSessionFailure,
+    progress.refresh,
   );
   const back = (
     <Button variant="secondary" onClick={onReturn}>
@@ -123,7 +136,22 @@ export function CatalogCaseScreen({
         resume={resume}
         title={withdrawn ? copy.withdrawn : copy.pathsTitle}
         detail={withdrawn ? copy.withdrawnDetail : copy.guideDetail}
-        action={back}
+        action={
+          withdrawn ? (
+            <>
+              {back}
+              <CaseMark
+                lessonId={state.value.result.id}
+                viewer={state.value.result.viewer}
+                available={false}
+                progress={progress}
+                locale={locale}
+              />
+            </>
+          ) : (
+            back
+          )
+        }
         restore={restore}
       />
     );
@@ -139,6 +167,15 @@ export function CatalogCaseScreen({
       resume={resume}
       onReturn={onReturn}
       restore={restore}
+      extra={() => (
+        <CaseMark
+          lessonId={data.result.id}
+          viewer={data.result.viewer}
+          available={true}
+          progress={progress}
+          locale={locale}
+        />
+      )}
     />
   );
 }
@@ -146,14 +183,27 @@ export function CatalogCaseScreen({
 function EndedCase({
   resume,
   ...props
-}: Parameters<typeof CatalogState>[0] & { resume: RefObject<Resume | null> }) {
+}: Parameters<typeof CatalogState>[0] & {
+  resume: RefObject<CaseResume | null>;
+}) {
   useLayoutEffect(() => {
     resume.current = null;
   }, [resume]);
   return <CatalogState {...props} primary announce />;
 }
 
-function CaseContent({
+type PathPlayer = {
+  position: SavedPosition | null;
+  label: string;
+  blocked: boolean;
+  save: (
+    revision: number,
+    variant: string,
+    index: number,
+  ) => Promise<boolean> | undefined;
+};
+
+export function CaseContent({
   data,
   locale,
   requestedVariant,
@@ -161,12 +211,16 @@ function CaseContent({
   resume,
   onReturn,
   restore,
+  path,
+  extra,
 }: {
   data: PreparedCase;
   locale: LessonLocale;
   requestedVariant: string | null;
   rechecking: boolean;
-  resume: RefObject<Resume | null>;
+  path?: PathPlayer;
+  extra?: (onLeave?: () => void) => ReactNode;
+  resume: RefObject<CaseResume | null>;
   onReturn: () => void;
   restore: RestoreFocus;
 }) {
@@ -176,7 +230,17 @@ function CaseContent({
     const last = resume.current;
     const sameLesson = last?.id === id;
     const sameRevision = sameLesson && last.revision === revision;
-    const wanted = sameLesson ? last.variant : requestedVariant;
+    const saved = path?.position;
+    const savedMatch = saved?.lessonRevision === revision;
+    const wanted = sameRevision
+      ? last.variant
+      : path
+        ? savedMatch
+          ? saved.variantKey
+          : null
+        : sameLesson
+          ? last.variant
+          : requestedVariant;
     const match = data.variants.find((item) => item.variant.key === wanted);
     const variant = match ?? data.variants[0]!;
     return {
@@ -184,8 +248,12 @@ function CaseContent({
       changed: sameLesson && !sameRevision,
       variantRemoved: sameLesson && !match,
       step:
-        sameRevision && last.variant === variant.variant.key ? last.step : 0,
-      open: sameLesson && last.playerOpen,
+        sameRevision && last.variant === variant.variant.key
+          ? last.step
+          : savedMatch && match && saved.moveIndex <= match.variant.moveCount
+            ? saved.moveIndex
+            : 0,
+      open: sameLesson ? last.playerOpen : savedMatch && !!match,
     };
   });
   const [selected, setSelected] = useState(initial.variant);
@@ -200,7 +268,40 @@ function CaseContent({
   const openButton = useRef<HTMLButtonElement>(null);
   const moveFocus = useRef(false);
   const { variant, lesson, playable } = selected;
-  useRevalidationLocation(region, rechecking, !rechecking);
+  const checkpoint = useRef<string | null>(null);
+  const checkpointPosition = useCallback(
+    (explicit = false) => {
+      if (!path || rechecking || path.blocked) return;
+      const index = player.getState().index;
+      const position = `${variant.key}:${index}`;
+      if (
+        !explicit &&
+        (checkpoint.current === null || checkpoint.current === position)
+      )
+        return;
+      const saving = path.save(revision, variant.key, index);
+      if (!saving) return;
+      checkpoint.current = null;
+      void saving.then((saved) => {
+        if (saved) checkpoint.current = position;
+      });
+    },
+    [path, player, rechecking, revision, variant.key],
+  );
+  useEffect(() => {
+    if (!path) return;
+    const hide = () => {
+      if (document.visibilityState === "hidden") checkpointPosition();
+    };
+    const leave = () => checkpointPosition();
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("popstate", leave);
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("popstate", leave);
+    };
+  }, [path, checkpointPosition]);
+  useRevalidationLocation(region, !path && rechecking, !rechecking);
   useLayoutEffect(() => {
     if (rechecking) player.pause();
   }, [player, rechecking]);
@@ -271,9 +372,23 @@ function CaseContent({
 
   function togglePlayer(open: boolean) {
     player.pause();
+    if (!open) checkpointPosition();
     moveFocus.current = true;
     setShowPlayer(open);
   }
+
+  const pathActions = path && (
+    <div className="learn-path-actions">
+      <Button
+        variant="secondary"
+        aria-disabled={path.blocked}
+        onClick={() => checkpointPosition(true)}
+      >
+        {pathCopy(locale).save}
+      </Button>
+      {extra?.(() => checkpointPosition())}
+    </div>
+  );
 
   return (
     <article
@@ -285,10 +400,20 @@ function CaseContent({
       <Button
         className="learn-back"
         variant="quiet"
-        onClick={showPlayer ? () => togglePlayer(false) : onReturn}
+        onClick={() => {
+          if (showPlayer) togglePlayer(false);
+          else {
+            checkpointPosition();
+            onReturn();
+          }
+        }}
       >
         <Icon name="back" />
-        {showPlayer ? copy.returnToCase : copy.backToCatalog}
+        {showPlayer
+          ? copy.returnToCase
+          : path
+            ? pathCopy(locale).backToPath
+            : copy.backToCatalog}
       </Button>
       <div className="learn-intro">
         <p className="learn-category">{label}</p>
@@ -296,7 +421,16 @@ function CaseContent({
           {title}
         </h1>
         <p>{showPlayer ? copy.player : summary}</p>
+        {path && <p className="learn-muted">{path.label}</p>}
       </div>
+      {path?.position &&
+        (path.position.contentChanged ||
+          path.position.lessonRevision !== revision) &&
+        !initial.changed && (
+          <p role="status" className="learn-notice">
+            {pathCopy(locale).changed}
+          </p>
+        )}
       {initial.changed && (
         <p className="learn-notice" role="status">
           {copy.changed}
@@ -337,6 +471,8 @@ function CaseContent({
             playable={playable}
             player={player}
             prelude={adjustment}
+            action={pathActions}
+            onPause={path ? () => checkpointPosition() : undefined}
           />
           {preparation}
         </>
@@ -355,9 +491,11 @@ function CaseContent({
           <Button ref={openButton} onClick={() => togglePlayer(true)}>
             {copy.openPlayer}
           </Button>
+          {pathActions}
         </>
       )}
       <footer className="learn-case-footer">
+        {!path && extra?.()}
         <p className="learn-muted">
           {copy.revision(date, revision)} · {credit.author} · {credit.license}
         </p>

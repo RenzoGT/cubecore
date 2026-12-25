@@ -14,12 +14,14 @@ export function useLearnRead<T>(
   foreground: boolean,
   read: (session: LearnSession, signal: AbortSignal) => Promise<T>,
   onFailure: SessionFailure,
+  refresh = 0,
 ): [ReadState<T>, () => void] {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<{
     session: LearnSession;
     read: typeof read;
     attempt: number;
+    refresh: number;
     result: Result<T>;
   }>();
   useEffect(() => {
@@ -42,16 +44,19 @@ export function useLearnRead<T>(
         }
         result = { kind };
       }
-      if (active()) setLoaded({ session, read, attempt, result });
+      if (active()) setLoaded({ session, read, attempt, refresh, result });
     })();
     return () => pending.abort();
-  }, [session, read, attempt, onFailure]);
+  }, [session, read, attempt, onFailure, refresh]);
 
   const retry = () => setAttempt((count) => count + 1);
   if (loaded?.read !== read || loaded.attempt !== attempt)
     return [{ kind: "checking" }, retry];
-  if (session && !session.signal.aborted && loaded.session === session)
-    return [loaded.result, retry];
+  if (session && !session.signal.aborted && loaded.session === session) {
+    if (loaded.refresh === refresh) return [loaded.result, retry];
+    if (loaded.result.kind === "ready")
+      return [{ kind: "rechecking", value: loaded.result.value }, retry];
+  }
   // Keep the DOM for this exact read while its replacement is checked. The
   // host hides and disables it until the new read confirms access.
   if (

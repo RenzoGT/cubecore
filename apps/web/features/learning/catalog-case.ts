@@ -152,7 +152,18 @@ export function prepareCatalogLesson(
     result.locale !== wireLocale(locale)
   )
     throw new LessonError("catalog address or locale");
-  if (result.kind === "GUIDE") return { kind: "guide" as const };
+  if (result.kind === "GUIDE") {
+    if (
+      !text(result.title) ||
+      !text(result.summary) ||
+      !text(result.credit.author) ||
+      !text(result.credit.license) ||
+      !Number.isFinite(Date.parse(result.reviewedAt)) ||
+      !result.sections.length
+    )
+      throw new LessonError("catalog guide");
+    return { kind: "guide" as const, result };
+  }
   const data = result.case;
   if (
     result.kind !== "CASE" ||

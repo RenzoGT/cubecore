@@ -41,6 +41,7 @@ export function LessonPlayer({
   onStage,
   prelude,
   action,
+  onPause,
 }: PlayerOptions & {
   lesson: Lesson;
   playable: PlayableCase;
@@ -49,6 +50,7 @@ export function LessonPlayer({
   prelude?: ReactNode;
   /** Main action, right below the current move. */
   action?: ReactNode;
+  onPause?: () => void;
 }) {
   const copy = learningCopy[lesson.text.locale];
   const endpoint = lesson.goal === "last-layer-oriented" ? copy.oriented : copy.complete;
@@ -104,9 +106,11 @@ export function LessonPlayer({
   }, [index]);
 
   const togglePlay = useCallback(() => {
-    if (player.getState().playing) player.pause();
-    else player.play();
-  }, [player]);
+    if (player.getState().playing) {
+      player.pause();
+      onPause?.();
+    } else player.play();
+  }, [player, onPause]);
 
   const playLabel = state.playing
     ? copy.pause

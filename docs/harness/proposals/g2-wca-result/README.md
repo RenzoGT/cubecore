@@ -1,10 +1,12 @@
 # g2-wca-result-1 · Dated WCA result
 
-**Proposal for the web owner · 25 December 2026** · Task G2-WCA-DATED-RESULT · Base `4b7dd11` · [Contract](contract.mjs) · [Fixture](fixtures.json) · [Sample](sample.html) · [Tests](contract.test.mjs)
+**Proposal for the web owner, revision R1 · 25 December 2026** · Task G2-WCA-DATED-RESULT · Base `4b7dd11` · [Contract](contract.mjs) · [Fixture](fixtures.json) · [Sample](sample.html) · [Tests](contract.test.mjs)
+
+R1 answers F1 and F2 of the [independent review](https://github.com/RenzoGT/cubecore/blob/8b03985/docs/harness/reviews/herdr-22-review.md) that held `0b90a08`.
 
 This directory covers the last check of [G2](../../review.md): show the WCA label and source date while the provider is down. It is a display contract with invented data. Nothing here is served, imported by the app or connected to the WCA. It proves no live integration and completes no acceptance ID.
 
-Open `sample.html` directly in a browser. It is one file and its content policy blocks every connection. The review controls switch eight scenarios, English or Portuguese, and system, light or dark. The product surface starts below them.
+Open `sample.html` directly in a browser. It is one file and its content policy blocks every connection. The review controls switch eleven scenarios, English or Portuguese, and system, light or dark. The product surface starts below them.
 
 ## What the screen always says
 
@@ -28,12 +30,24 @@ Dates are in UTC and say so, which keeps the day the same for every viewer.
 | `stale` | Rows with a dated warning | No |
 | `outage` with earlier data | Same rows, dated warning. Adds "may be out of date" past the age limit | Yes |
 | `unavailable`, no earlier data | Message only. No zero, dash or placeholder result | Yes |
+| `withdrawn` | Says the results were removed. No rows or dates | Only during an outage |
 | `empty` | The source answered and nothing was imported | No |
 
 - `reduce` holds the client state. A failed or invalid read keeps the last good one. Replies to superseded requests are ignored.
 - Retry repeats the CubeCore read. It must never start a WCA download.
 - Recovery and freshness are separate. If the source returns with the same old export, the warning stays.
-- A successful read replaces what is on screen, even with an older date or no snapshot. Otherwise a server rollback or withdrawal would never reach the member.
+
+### When a reply has no snapshot
+
+A null snapshot does not say why it is missing, so every read also carries `snapshotStatus`. A null snapshot without it is refused, which counts as a failed read.
+
+| `snapshotStatus` | Meaning | Effect on earlier rows |
+| --- | --- | --- |
+| `active` | The snapshot is attached | Replaced, even by an older date, so a server rollback reaches the member |
+| `absent` | This reply has no snapshot to send. It is not an instruction to remove | Kept with their dates. The outage notice and Retry appear, even if the source claims to be available |
+| `withdrawn` | The data was deliberately removed | Cleared, including during an outage. Later failures or `absent` replies never bring them back |
+
+The server should send `active` whenever it holds a snapshot, including during an outage. It must keep answering `withdrawn` until a new snapshot is activated, because a member may miss the first reply. The client protects rows it already has. After a page reload it has none, so retention across reloads belongs to the server.
 
 ## Mapping from #90
 
@@ -56,7 +70,7 @@ Both languages use a period in results, matching the [timer rule](../../../desig
 
 ### What #90 cannot supply
 
-- **Refresh health.** `source.status` and `source.lastCheckedAt` must come from a future refresh job.
+- **Refresh health and withdrawal.** `source.status`, `source.lastCheckedAt` and `snapshotStatus` must come from a future refresh job and store.
 - **Names and dates.** The projection has no competitor name, competition name, competition date or country. The sample shows raw fixture IDs, and the data date must not be read as a competition date.
 - **Labels.** Round and format names are a small table here. Unknown codes stay visible. Event names in Portuguese are proposed copy.
 - **Official status.** #90 accepts only synthetic archives, has no durable store and cannot prove that rows are the right ones (F3 in #93). Real data needs a new contract version, trusted ingestion and the WCA notice word for word.
@@ -72,7 +86,11 @@ Both languages use a period in results, matching the [timer rule](../../../desig
 3. Use the [Studio roles](../../../design/studio/frontend.md#shared-implementation-values), the canonical [3×3 mark](../../../design/three-faces.svg) and the app's Inter file. The sample falls back to Arial where Inter is not installed.
 4. Keep focus on Retry while it is busy, and keep the status message in a persistent live region.
 
-**Open:** the seven-day age limit is a placeholder. Renzo needs to choose it with the refresh cadence.
+**Open**
+
+- **Freshness is provisional.** Seven days is a value in the sample fixture only. The contract has no default and refuses to run without a limit. Renzo needs to choose it with the refresh cadence.
+- **F3, before an adapter is built.** `checkRead` does not compare a Multi-Blind raw score with its decoded fields, or cap raw values at 32 bits. It trusts the importer's projection.
+- **F4, before app use.** An event with no rows shows the message for an empty import. The fixture has no such event.
 
 ## Evidence
 
@@ -85,9 +103,12 @@ node --test docs/harness/proposals/g2-wca-result/contract.test.mjs
 
 | Check | Observed |
 | --- | --- |
-| Contract tests | 15 passed. They cover units and statuses in both languages, every scenario, retry and recovery, the age limit, late replies, 16 refused inputs, escaping and color contrast |
+| Contract tests | 21 passed. They cover units and statuses in both languages, every scenario, retry and recovery, the age limit, late replies, 20 refused inputs, escaping and color contrast |
+| F1, Windows line endings | Function source text carried CRLF into the build. The new test failed before the fix. It builds from LF and CRLF copies and requires identical output |
+| F1, fresh checkouts | The full suite passed in a new sparse clone with `core.autocrlf=true`, where all seven files had CRLF, and in one with LF. Both builds had the same SHA-256 |
+| F2, missing snapshot | Separate tests for a first outage, an outage after data, a withdrawal with the source up and down, a null snapshot without a reason, and recovery with stale data |
 | Fixture provenance | The fixture equals the #90 test files read from Git at `d0afece`: 4 events, 6 results, 18 attempts. This test is skipped in a clone without that commit |
-| Saved sample | Identical to a fresh build. No network API, remote asset or browser storage |
+| Saved sample | Matches a fresh build after newline normalization. No network API, remote asset or browser storage |
 | Page script | Runs in Node against a small DOM stand-in, not a real browser |
 | `pnpm check:specs`, `pnpm test:harness` | Both passed. 125 files, 43 acceptance IDs and 8 harness tests |
 
@@ -95,4 +116,4 @@ node --test docs/harness/proposals/g2-wca-result/contract.test.mjs
 
 ## Rollback
 
-Revert the commit that adds this directory. Nothing imports it, and there is no schema, stored data or configuration to restore.
+Revert the R1 commit to return to `0b90a08`, which reopens F1 and F2. Revert both commits to remove the proposal. Nothing imports it, and there is no schema, stored data or configuration to restore.

@@ -74,7 +74,7 @@ function checkValue(value, path, format, average) {
 }
 
 export function checkRead(read) {
-  shape(read, "read", ["contract", "source", "snapshot"]);
+  shape(read, "read", ["contract", "source", "snapshotStatus", "snapshot"]);
   if (read.contract !== CONTRACT) fail("read.contract", "unsupported version");
   const { source, snapshot } = read;
   shape(source, "source", ["status", "lastCheckedAt"]);
@@ -82,6 +82,12 @@ export function checkRead(read) {
     fail("source.status", "unknown status");
   if (source.lastCheckedAt !== null)
     instant(source.lastCheckedAt, "source.lastCheckedAt");
+  // A null snapshot alone would not say whether the server removed the data or
+  // just could not send it, so every read states which one it means.
+  if (!["active", "absent", "withdrawn"].includes(read.snapshotStatus))
+    fail("read.snapshotStatus", "unknown status");
+  if ((read.snapshotStatus === "active") !== (snapshot !== null))
+    fail("read.snapshot", "does not match snapshotStatus");
   if (snapshot === null) return read;
 
   shape(snapshot, "snapshot", [
@@ -156,8 +162,9 @@ export function checkRead(read) {
   return read;
 }
 
-// Client state. A failure keeps the last good read. A successful read replaces
-// it even with an older date, so a server rollback reaches the screen.
+// Client state. A failure or an "absent" reply keeps the last known data.
+// "active" replaces it even with an older date, so a server rollback reaches the
+// screen. Only "withdrawn" removes it, including during an outage.
 export const initialState = () => ({
   request: 0,
   busy: false,
@@ -186,7 +193,23 @@ export function reduce(state, event) {
     if (error instanceof ContractError) return failed;
     throw error;
   }
-  const next = { ...state, busy: false, failed: false, read: event.read };
+  let { read } = event;
+  let incomplete = false;
+  if (read.snapshotStatus === "absent" && state.read) {
+    const { snapshotStatus, snapshot, source } = state.read;
+    // A healthy source with nothing to send contradicts the rows on screen.
+    incomplete = snapshot !== null && read.source.status === "available";
+    read = {
+      ...read,
+      source: {
+        ...read.source,
+        lastCheckedAt: read.source.lastCheckedAt ?? source.lastCheckedAt,
+      },
+      snapshotStatus,
+      snapshot,
+    };
+  }
+  const next = { ...state, busy: false, failed: incomplete, read };
   return { ...next, recovered: isOutage(state) && !isOutage(next) };
 }
 
@@ -208,6 +231,8 @@ const COPY = {
       `The source is available again, but this data is still from ${d} and may be out of date.`,
     noneTitle: "Results are unavailable right now",
     none: "We could not reach the source and there is no earlier data to show.",
+    withdrawnTitle: "These results were removed",
+    withdrawn: "This data was withdrawn and is no longer shown.",
     emptyTitle: "No results yet",
     empty: "The source answered, but no results have been imported.",
     events: "Event",
@@ -270,6 +295,8 @@ const COPY = {
       `A fonte voltou a responder, mas estes dados ainda são de ${d} e podem estar desatualizados.`,
     noneTitle: "Resultados indisponíveis no momento",
     none: "Não conseguimos acessar a fonte e não há dados anteriores para mostrar.",
+    withdrawnTitle: "Estes resultados foram removidos",
+    withdrawn: "Estes dados foram retirados e não são mais exibidos.",
     emptyTitle: "Nenhum resultado ainda",
     empty: "A fonte respondeu, mas nenhum resultado foi importado.",
     events: "Modalidade",
@@ -382,12 +409,20 @@ export function present(state, { locale, now, maxAgeMs, eventId = "333" }) {
     text: t,
   };
   if (!snapshot) {
-    view.state = outage ? "unavailable" : state.read ? "empty" : "loading";
-    view.message = outage
-      ? { title: t.noneTitle, text: t.none }
-      : state.read
-        ? { title: t.emptyTitle, text: t.empty }
-        : { title: t.loading, text: "" };
+    const withdrawn = state.read?.snapshotStatus === "withdrawn";
+    view.state = withdrawn
+      ? "withdrawn"
+      : outage
+        ? "unavailable"
+        : state.read
+          ? "empty"
+          : "loading";
+    view.message = {
+      withdrawn: { title: t.withdrawnTitle, text: t.withdrawn },
+      unavailable: { title: t.noneTitle, text: t.none },
+      empty: { title: t.emptyTitle, text: t.empty },
+      loading: { title: t.loading, text: "" },
+    }[view.state];
     return view;
   }
 

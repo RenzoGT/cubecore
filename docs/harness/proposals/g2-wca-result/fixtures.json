@@ -382,6 +382,19 @@
       ]
     },
     {
+      "id": "outage-absent",
+      "name": "Outage, snapshot not sent",
+      "now": "2026-01-04T12:05:00Z",
+      "steps": [
+        "success",
+        "source_down_absent"
+      ],
+      "retry": [
+        "source_down_absent",
+        "success"
+      ]
+    },
+    {
       "id": "outage-stale",
       "name": "Outage, stale data",
       "now": "2026-01-20T09:00:00Z",
@@ -398,7 +411,7 @@
       "name": "Outage, no data",
       "now": "2026-01-04T12:05:00Z",
       "steps": [
-        "source_down_empty"
+        "source_down_absent"
       ],
       "retry": [
         "failure",
@@ -415,6 +428,29 @@
         "success"
       ],
       "retry": []
+    },
+    {
+      "id": "withdrawn",
+      "name": "Withdrawn",
+      "now": "2026-01-04T12:10:00Z",
+      "steps": [
+        "success",
+        "withdrawn"
+      ],
+      "retry": []
+    },
+    {
+      "id": "withdrawn-outage",
+      "name": "Withdrawn during outage",
+      "now": "2026-01-04T12:10:00Z",
+      "steps": [
+        "success",
+        "source_down_withdrawn"
+      ],
+      "retry": [
+        "failure",
+        "success"
+      ]
     },
     {
       "id": "empty",

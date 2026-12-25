@@ -37,15 +37,17 @@ export function apply(state, step, snapshot, now) {
   const read = {
     contract: "g2-wca-result-1",
     source: { status: "available", lastCheckedAt: at },
+    snapshotStatus: "active",
     snapshot: prior ?? { ...snapshot, importedAt: at },
   };
-  if (step === "empty") read.snapshot = null;
   if (step === "source_down")
     read.source = { ...state.read.source, status: "unavailable" };
-  if (step === "source_down_empty") {
+  if (step === "source_down_absent" || step === "source_down_withdrawn")
     read.source = { status: "unavailable", lastCheckedAt: null };
-    read.snapshot = null;
-  }
+  if (step === "empty" || step === "source_down_absent")
+    Object.assign(read, { snapshotStatus: "absent", snapshot: null });
+  if (step === "withdrawn" || step === "source_down_withdrawn")
+    Object.assign(read, { snapshotStatus: "withdrawn", snapshot: null });
   return reduce(next, { type: "succeeded", request, read });
 }
 
@@ -200,7 +202,7 @@ export function buildSample() {
   const first = fixtures.scenarios[0];
   const contract = text("./contract.mjs").replaceAll(/^export /gm, "");
   const data = JSON.stringify(fixtures).replaceAll("<", "\\u003c");
-  return `<!doctype html>
+  const html = `<!doctype html>
 <html lang="en" data-theme="system">
 <head>
 <meta charset="utf-8">
@@ -228,6 +230,8 @@ ${apply}
 </body>
 </html>
 `;
+  // Function source text keeps the checkout's CRLF, so normalize the result.
+  return html.replaceAll("\r\n", "\n");
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

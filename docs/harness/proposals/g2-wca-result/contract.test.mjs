@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   CONTRACT, ContractError, LOCALES, checkRead, formatValue, initialState,
   present, reduce, render,
@@ -19,6 +22,7 @@ const read = (change = () => {}) => {
   const value = structuredClone({
     contract: CONTRACT,
     source: { status: "available", lastCheckedAt: snapshot.importedAt },
+    snapshotStatus: "active",
     snapshot,
   });
   change(value);
@@ -28,6 +32,22 @@ const loaded = (value = read()) =>
   reduce(reduce(initialState(), { type: "started" }), {
     type: "succeeded", request: 1, read: value,
   });
+// A reply without a snapshot, sent after the given state.
+const reply = (state, source, snapshotStatus) => {
+  const next = reduce(state, { type: "started" });
+  return reduce(next, {
+    type: "succeeded",
+    request: next.request,
+    read: {
+      contract: CONTRACT,
+      source: { status: source, lastCheckedAt: null },
+      snapshotStatus,
+      snapshot: null,
+    },
+  });
+};
+const see = (state, now = "2026-01-04T12:05:00Z") =>
+  present(state, { locale: "en", now, maxAgeMs: fixtures.maxAgeDays * 86_400_000 });
 const show = (v) => `${v.text} ${v.unit}`.trim();
 
 const hasImporter = (() => {
@@ -90,9 +110,12 @@ test("each scenario has the expected state, notice and retry", () => {
     ["current", "current", false, 3, false, false],
     ["stale", "stale", true, 3, true, false],
     ["outage", "outage", false, 3, true, true],
+    ["outage-absent", "outage", false, 3, true, true],
     ["outage-stale", "outage", true, 3, true, true],
     ["unavailable", "unavailable", false, 0, false, true],
     ["recovered", "current", false, 3, true, false],
+    ["withdrawn", "withdrawn", false, 0, false, false],
+    ["withdrawn-outage", "withdrawn", false, 0, false, true],
     ["empty", "empty", false, 0, false, false],
     ["loading", "loading", false, 0, false, false],
   ]);
@@ -132,6 +155,65 @@ test("an outage without prior data shows no value, then recovers", () => {
   assert.equal(back.source.updated.iso, s.now);
 });
 
+test("an outage reply without the snapshot keeps the dated rows", () => {
+  const before = see(loaded());
+  let state = reply(loaded(), "unavailable", "absent");
+  for (let i = 0; i < 2; i++) {
+    const v = see(state);
+    assert.deepEqual([v.state, v.results], ["outage", before.results]);
+    assert.match(v.notice.text, /could not check.*2 Jan 2026/);
+    assert.deepEqual(v.source, before.source);
+    assert.ok(v.retry);
+    state = reply(state, "unavailable", "absent");
+  }
+  // Recovery with the same old export brings the source back, not freshness.
+  const now = "2026-01-20T09:00:00Z";
+  const back = see(apply(state, "success", snapshot, now), now);
+  assert.deepEqual([back.state, back.stale, back.results.length, back.retry], ["stale", true, 3, null]);
+  assert.match(back.notice.text, /available again, but/);
+});
+
+test("the same outage reply on a first read shows no value", () => {
+  const v = see(reply(initialState(), "unavailable", "absent"));
+  assert.deepEqual([v.state, v.results, v.source], ["unavailable", [], null]);
+  assert.ok(v.retry);
+});
+
+test("a healthy source that sends nothing does not erase the rows", () => {
+  const v = see(reply(loaded(), "available", "absent"));
+  assert.deepEqual([v.state, v.results.length], ["outage", 3]);
+  assert.equal(see(reply(initialState(), "available", "absent")).state, "empty");
+});
+
+test("only a withdrawal removes the rows, and no failure restores them", () => {
+  for (const source of ["available", "unavailable"]) {
+    let state = reply(loaded(), source, "withdrawn");
+    const steps = [
+      (s) => s,
+      (s) => apply(s, "failure"),
+      (s) => reply(s, "unavailable", "absent"),
+      (s) => reply(s, "available", "absent"),
+    ];
+    for (const step of steps) {
+      state = step(state);
+      const v = see(state);
+      assert.deepEqual([v.state, v.results, v.source], ["withdrawn", [], null]);
+      assert.doesNotMatch(render(v), /<article|<time|8\.42/);
+    }
+    assert.equal(see(apply(state, "success", snapshot, "2026-01-04T12:05:00Z")).results.length, 3);
+  }
+});
+
+test("a null snapshot without a reason is refused and keeps the rows", () => {
+  const old = read((r) => {
+    r.source.status = "unavailable";
+    r.snapshot = null;
+    delete r.snapshotStatus;
+  });
+  const state = reduce(reduce(loaded(), { type: "started" }), { type: "succeeded", request: 2, read: old });
+  assert.deepEqual([see(state).state, see(state).results.length], ["outage", 3]);
+});
+
 test("recovery of an old export is still stale", () => {
   const s = scenario("outage-stale");
   const v = present(apply(play(s), "success", snapshot, s.now), options(s, "en"));
@@ -143,6 +225,8 @@ test("staleness starts exactly at the limit and uses the export date", () => {
   const at = (now) => present(loaded(), { locale: "en", now, maxAgeMs: 86_400_000 }).stale;
   assert.equal(at("2026-01-03T03:04:04Z"), false);
   assert.equal(at("2026-01-03T03:04:05Z"), true);
+  // The limit is undecided, so the contract has no default to fall back on.
+  assert.throws(() => present(loaded(), { locale: "en", now: snapshot.importedAt }), /maxAgeMs/);
 });
 
 test("late replies are ignored and a server rollback is shown", () => {
@@ -172,6 +256,10 @@ test("the boundary rejects foreign, official or inconsistent data", () => {
     "moves as time": (r) => (r.snapshot.results[3].best.unit = "centiseconds"),
     "missing event": (r) => (r.snapshot.results[0].eventId = "222"),
     "duplicate attempt": (r) => (r.snapshot.results[0].attempts[1].number = 1),
+    "active without snapshot": (r) => (r.snapshot = null),
+    "withdrawn with snapshot": (r) => (r.snapshotStatus = "withdrawn"),
+    "absent with snapshot": (r) => (r.snapshotStatus = "absent"),
+    "unknown snapshot status": (r) => (r.snapshotStatus = "gone"),
     "missing status": (r) => delete r.snapshot.results[0].best.status,
   };
   assert.doesNotThrow(() => checkRead(read()));
@@ -221,6 +309,31 @@ test("the saved sample is current, self-contained and cannot connect", () => {
   for (const d of paths) {
     assert.equal(d.match(/M/g).length, 9);
     assert.ok(html.includes(d));
+  }
+});
+
+// Function source text keeps the checkout's line endings, so a Windows
+// checkout must still build the same bytes as an LF one.
+test("LF and CRLF checkouts build the same sample", async () => {
+  const root = mkdtempSync(join(tmpdir(), "g2-wca-"));
+  try {
+    const built = [];
+    for (const [name, end] of [["lf", "\n"], ["crlf", "\r\n"]]) {
+      const dir = join(root, name, "docs/harness/proposals/g2-wca-result");
+      mkdirSync(dir, { recursive: true });
+      mkdirSync(join(root, name, "docs/design"), { recursive: true });
+      for (const file of ["contract.mjs", "sample.mjs", "fixtures.json", "../../../design/three-faces.svg"]) {
+        const source = readFileSync(new URL(file, import.meta.url), "utf8");
+        writeFileSync(join(dir, file), source.replace(/\r?\n/g, end));
+      }
+      const copy = await import(pathToFileURL(join(dir, "sample.mjs")).href);
+      built.push(copy.buildSample());
+    }
+    assert.ok(!built[1].includes("\r"), "CRLF leaked into the sample");
+    assert.equal(built[1], built[0]);
+    assert.equal(built[0], buildSample());
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
 

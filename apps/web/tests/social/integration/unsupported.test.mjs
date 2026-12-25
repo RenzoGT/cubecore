@@ -8,7 +8,7 @@
 // the feature check, which takes the page's word for the browser version, and
 // Next's router. The server knows one synthetic member and nothing else.
 import assert from "node:assert/strict";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, readdir } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
@@ -29,6 +29,7 @@ const axePath = requireTools.resolve("axe-core/axe.min.js");
 const web = fileURLToPath(new URL("../../..", import.meta.url));
 const port = 45110;
 const url = "http://127.0.0.1:" + port;
+const mark = "/three-faces.svg";
 
 const replaced = {
   "cover-support": `export const coverSupported = () =>
@@ -87,15 +88,20 @@ before(async () => {
   });
   for (const { path, contents } of outputFiles)
     assets.set("/" + path.split(/[\\/]/u).at(-1), contents);
+  // The images at the root too: the shell's own style names its brand mark.
+  const images = (await readdir(join(web, "public")))
+    .filter((name) => name.endsWith(".svg"))
+    .map((name) => "/" + name);
+  assert.ok(images.includes(mark));
   for (const path of [
     "/fonts/inter-latin.woff2",
-    "/three-faces-small.svg",
     "/session-documents.js",
+    ...images,
   ])
     assets.set(path, await readFile(join(web, "public", path)));
   const page = `<!doctype html><html><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CubeCore</title><link rel="icon" href="/three-faces-small.svg">
+<title>CubeCore</title><link rel="icon" href="${mark}">
 <link rel="stylesheet" href="/harness.css"><div id="root"></div>
 <script type="module" src="/harness.js"></script></html>`;
   const me = {
@@ -223,6 +229,10 @@ test("the guidance is readable in both languages, themes and at every size", asy
       const page = await context.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
+      // Also the brand mark and the icon.
+      page.on("response", (response) => {
+        if (!response.ok()) errors.push(response.url());
+      });
       for (const path of ["/training", "/drafts"]) {
         const at = [path, locale, theme, width, text].join(" ");
         await page.goto(old(path, `&locale=${locale}&theme=${theme}`));

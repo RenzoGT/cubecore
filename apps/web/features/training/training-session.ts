@@ -88,13 +88,11 @@ export async function logoutTraining(db: IDBDatabase, stored?: () => void) {
 export function enrollTraining(db: IDBDatabase, access: Access) {
   return withSessionLock(async () => {
     await checkGate(db, access, Date.now);
-    const result = await viewerUnderLock(
-      undefined,
-      whileGate(db, access.generation),
-    );
+    const dispatch = whileGate(db, access.generation);
+    const result = await viewerUnderLock(undefined, dispatch);
     if (result.kind !== "ready" || result.viewer.id !== access.member)
       throw new Error("ACCESS_LOCKED");
-    await enrollInstallation(db, access);
+    await enrollInstallation(db, access, dispatch);
   });
 }
 
@@ -241,7 +239,12 @@ function onlineTrainingSession(
           : await confirmOlder(db, existing, member);
     if (!gate) return null;
     const previouslyEnrolled = await restoreEnrollment(db, gate);
-    if (previouslyEnrolled) await updateVerificationKeys(db, gate);
+    if (previouslyEnrolled)
+      await updateVerificationKeys(
+        db,
+        gate,
+        whileGate(db, gate.generation, signal),
+      );
     const checked =
       previouslyEnrolled &&
       localAccess(gate, await restoreEnrollment(db, gate), Date.now());

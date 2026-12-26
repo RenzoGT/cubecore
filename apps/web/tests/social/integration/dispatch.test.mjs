@@ -1,7 +1,8 @@
 /* global setImmediate */
-// What Learn, the social client and the Timer send while this device signs out. The gate,
-// its fence, the session lock and the sign-out are the real ones. The server,
-// the viewer it names and the storage under the gate are synthetic.
+// What Learn, the social client and the Timer send while this device signs out,
+// also while offline training is turned on. The gate, its fence, the session
+// lock and the sign-out are the real ones. The server, the viewer it names, its
+// signing key and the storage under the gate are synthetic.
 //   node --test apps/web/tests/social/integration/dispatch.test.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -12,7 +13,20 @@ import {
 } from "../../../features/learning/path-client.ts";
 import { createSocialClient } from "../../../features/social/data/index.ts";
 import { transitionAccess } from "../../../features/training/browser-access.ts";
-import { accountStore, readGate } from "../../../features/training/database.ts";
+import {
+  encodeBytes,
+  signProof,
+  thumbprint,
+} from "../../../features/training/be2-grant.ts";
+import {
+  accountStore,
+  installationRecord,
+  readGate,
+} from "../../../features/training/database.ts";
+import {
+  installationFor,
+  restoreEnrollment,
+} from "../../../features/training/enrollment.ts";
 import {
   graphqlTrainingTransport,
   verifiedTrainingBoundary,
@@ -20,11 +34,16 @@ import {
 import { emptyRecords } from "../../../features/training/records.ts";
 import { syncTraining } from "../../../features/training/sync.ts";
 import {
+  enrollTraining,
   logoutAcknowledged,
   logoutTraining,
   trainingSession,
   whileGate,
 } from "../../../features/training/training-session.ts";
+import {
+  closureLimitMs,
+  deadlineIn,
+} from "../../../features/web2/open-views.ts";
 
 /** The part of IndexedDB that the gate uses. A transaction ends when idle. */
 function memoryDatabase() {
@@ -57,6 +76,10 @@ function memoryDatabase() {
             return request;
           },
           put: (value, key) => void store.set(key, structuredClone(value)),
+          add(value, key) {
+            assert.equal(store.has(key), false);
+            store.set(key, structuredClone(value));
+          },
         };
       };
       return tx;
@@ -225,7 +248,76 @@ function named(url, { body }) {
   return fields[0] ?? "viewer";
 }
 
+const offline = {
+  nonce: "/auth/offline/nonce",
+  enroll: "/auth/offline/enroll",
+  keys: "/auth/offline/keys",
+};
+const signer = await crypto.subtle.generateKey(
+  { name: "ECDSA", namedCurve: "P-256" },
+  false,
+  ["sign", "verify"],
+);
+const kid = "synthetic";
+/** The server's side of offline training, for member A. */
+const authority = {
+  [offline.nonce]: () => ({ data: { nonce: "n".repeat(43) } }),
+  async [offline.enroll]({ body }) {
+    const { installationId, publicKey } = JSON.parse(body);
+    const iat = Math.floor(Date.now() / 1000);
+    const exp = iat + 86_400;
+    const encode = (value) =>
+      encodeBytes(new TextEncoder().encode(JSON.stringify(value)));
+    const message = [
+      { alg: "ES256", typ: "cubecore-offline+jwt", kid },
+      {
+        v: "training-v1",
+        iss: "cubecore-api",
+        aud: "cubecore-offline",
+        scope: "training:local",
+        sub: "A",
+        ins: installationId,
+        cnf: { jkt: await thumbprint(publicKey) },
+        jti: crypto.randomUUID(),
+        iat,
+        exp,
+      },
+    ]
+      .map(encode)
+      .join(".");
+    const signature = encodeBytes(await signProof(signer.privateKey, message));
+    return {
+      data: {
+        grant: message + "." + signature,
+        keyId: kid,
+        expiresAt: new Date(exp * 1000).toISOString(),
+      },
+    };
+  },
+  async [offline.keys]() {
+    const { x, y } = await crypto.subtle.exportKey("jwk", signer.publicKey);
+    const key = { kty: "EC", crv: "P-256", x, y, kid, alg: "ES256" };
+    return { keys: [{ ...key, use: "sig" }] };
+  },
+};
+
 const session = { viewerId: "A", generation: "generation", signal: never };
+
+/** Opens the gate for member A, as a sign-in does once other views closed. */
+async function signedIn(db) {
+  const { id } = await installationFor(db, "A");
+  const closing = deadlineIn(closureLimitMs);
+  return transitionAccess(
+    db,
+    "A",
+    id,
+    Date.now(),
+    false,
+    undefined,
+    undefined,
+    closing,
+  );
+}
 
 /**
  * Member A on this device, with an open gate. `log` lists what leaves, in
@@ -235,7 +327,7 @@ async function device(t, hold = {}) {
   const locks = navigator.locks;
   t.mock.getter(globalThis, "navigator", () => ({ onLine: true, locks }));
   const db = memoryDatabase();
-  const gate = await transitionAccess(db, "A", "installation", Date.now());
+  const gate = await signedIn(db);
   const log = [];
   t.mock.method(globalThis, "fetch", async (url, init) => {
     init.signal?.throwIfAborted();
@@ -243,7 +335,9 @@ async function device(t, hold = {}) {
     log.push(name);
     await hold[name]?.pass();
     if (name === "upload") return new Response(null, { status: 204 });
-    return Response.json({ data: answers[name] ?? {} });
+    return Response.json(
+      (await authority[name]?.(init)) ?? { data: answers[name] ?? {} },
+    );
   });
   const whileOpen = (signal) => whileGate(db, gate.generation, signal);
   return {
@@ -322,7 +416,7 @@ for (const [name, { sends, run, unsent, unused }] of Object.entries(clients)) {
     const on = await device(t, { viewer });
     const request = run(on);
     await viewer.reached;
-    await transitionAccess(on.db, "A", "installation", Date.now());
+    await signedIn(on.db);
     viewer.go();
     await assert.rejects(request, unsent);
     assert.equal(on.log.includes(sends), false);
@@ -398,7 +492,7 @@ for (const [when, request] of [
     const before = sends();
 
     // The same member signs in again on this device.
-    const gate = await transitionAccess(on.db, "A", "installation", Date.now());
+    const gate = await signedIn(on.db);
     const { timer, store } = timerOf(on.db, gate);
     assert.deepEqual((await store.read()).queue, [operation]);
     const records = await syncTraining(store, timer, never);
@@ -451,4 +545,133 @@ test("a sign-out counts as acknowledged only after the server's answer", async (
   assert.equal(await trainingSession(on.db, never), null);
   assert.equal(await logoutAcknowledged(on.db), true);
   assert.equal((await readGate(on.db)).member, null);
+});
+
+const enrollment = Object.values(offline);
+const sentOffline = (log) => log.filter((name) => enrollment.includes(name));
+
+/**
+ * Stores a sign-out after the request in `held` was answered, and only once the
+ * next one, `next`, waits to leave. Every earlier check has passed by then. A
+ * request that does not wait has left, and ends this too.
+ */
+async function signOutBefore(on, held, next) {
+  const gateLock = "cubecore-training-gate-write-v1";
+  await held.reached;
+  const busy = moment();
+  void navigator.locks.request(gateLock, busy.pass);
+  await busy.reached;
+  // Waits for the gate, and so nothing is stored yet.
+  const leaving = signOut(on.db);
+  held.go();
+  const waiting = async () =>
+    (await navigator.locks.query()).pending.filter(
+      ({ name }) => name === gateLock,
+    ).length;
+  while ((await waiting()) < 2 && !on.log.includes(next))
+    await new Promise((resolve) => setImmediate(resolve));
+  assert.equal((await readGate(on.db)).member, "A");
+  busy.go();
+  await leaving.stored;
+  return leaving;
+}
+
+test("offline training is turned on while the account is open", async (t) => {
+  const on = await device(t);
+  await enrollTraining(on.db, on.access);
+  assert.deepEqual(on.log, ["viewer", ...enrollment]);
+  const gate = await readGate(on.db);
+  assert.equal((await restoreEnrollment(on.db, gate)).subject, "A");
+
+  // The next check online asks for the keys again and keeps the permission.
+  const online = await trainingSession(on.db, never);
+  assert.equal(online.mode, "ONLINE");
+  assert.ok(online.grantUntil > Date.now());
+  assert.deepEqual(on.log.slice(4), ["viewer", offline.keys]);
+
+  // Without a connection it opens the Timer, and nothing is sent.
+  const { locks } = navigator;
+  t.mock.getter(globalThis, "navigator", () => ({ onLine: false, locks }));
+  assert.equal((await trainingSession(on.db, never)).mode, "LOCAL_ONLY");
+  assert.equal(on.log.length, 6);
+});
+
+for (const [index, next] of enrollment.entries()) {
+  const before = ["viewer", ...enrollment][index];
+
+  test(`${next}: does not leave when the sign-out follows the last check`, async (t) => {
+    const held = moment();
+    const on = await device(t, { [before]: held });
+    const enrolling = enrollTraining(on.db, on.access);
+    const refusal = assert.rejects(enrolling, locked);
+    const leaving = await signOutBefore(on, held, next);
+    await refusal;
+    await leaving.done;
+    assert.deepEqual(on.log, [
+      "viewer",
+      ...enrollment.slice(0, index),
+      "/auth/logout",
+    ]);
+    assert.equal((await installationRecord(on.db, "A")).enrollment, undefined);
+  });
+
+  test(`${next}: does not leave under a newer gate`, async (t) => {
+    const held = moment();
+    const on = await device(t, { [before]: held });
+    const enrolling = enrollTraining(on.db, on.access);
+    await held.reached;
+    await signedIn(on.db);
+    held.go();
+    await assert.rejects(enrolling, locked);
+    assert.deepEqual(sentOffline(on.log), enrollment.slice(0, index));
+    assert.equal((await installationRecord(on.db, "A")).enrollment, undefined);
+  });
+
+  test(`${next}: a reply after a stored sign-out is not used, and work stays`, async (t) => {
+    const reply = moment();
+    const hold = { [next]: reply };
+    const on = await device(t, hold);
+    await on.store.update((records) =>
+      Object.assign(records, emptyRecords(), { queue: [operation] }),
+    );
+    const { id } = await installationRecord(on.db, "A");
+    const enrolling = enrollTraining(on.db, on.access);
+    await reply.reached;
+    // Stored while the reply is pending: a sign-out does not wait for it.
+    const leaving = signOut(on.db);
+    await leaving.stored;
+    reply.go();
+    await assert.rejects(enrolling, locked);
+    await leaving.done;
+    assert.deepEqual(sentOffline(on.log), enrollment.slice(0, index + 1));
+    const stored = await installationRecord(on.db, "A");
+    assert.equal(stored.enrollment, undefined);
+
+    // The same member signs in again, finds the queue and turns it on.
+    delete hold[next];
+    const gate = await signedIn(on.db);
+    const { store, access } = timerOf(on.db, gate);
+    assert.deepEqual((await store.read()).queue, [operation]);
+    await enrollTraining(on.db, access);
+    assert.equal((await restoreEnrollment(on.db, gate)).installation, id);
+    assert.deepEqual((await store.read()).queue, [operation]);
+  });
+}
+
+test("the keys of an enrolled device are not asked for after a sign-out", async (t) => {
+  const hold = {};
+  const on = await device(t, hold);
+  await enrollTraining(on.db, on.access);
+  const stored = await installationRecord(on.db, "A");
+  on.log.length = 0;
+  hold.viewer = moment();
+  const checking = trainingSession(on.db, never);
+  const leaving = await signOutBefore(on, hold.viewer, offline.keys);
+  assert.equal(await checking, null);
+  await leaving.done;
+  assert.deepEqual(on.log, ["viewer", "/auth/logout"]);
+  // The record stays. Its permission belongs to the gate that ended.
+  const { enrollment: kept } = await installationRecord(on.db, "A");
+  assert.deepEqual(kept, stored.enrollment);
+  assert.equal(await restoreEnrollment(on.db, await signedIn(on.db)), null);
 });

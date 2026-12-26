@@ -414,6 +414,69 @@ test(
 );
 
 test(
+  "a sign-out in another tab stops offline training from being turned on, and work stays",
+  { timeout: 60_000 },
+  async () => {
+    const browser = await chromium.launch({
+      channel: chrome.channel,
+      args: chrome.args,
+    });
+    const context = await browser.newContext(chrome);
+    let held;
+    try {
+      const fixture = await syntheticIdentity(context);
+      const page = await context.newPage();
+      await page.goto(route);
+      await ready(page).waitFor();
+      await saveSolve(page);
+      await openProbe(page);
+      const own = await readPartition(page);
+      assert.equal(own.operations.length, 2);
+      const peer = await context.newPage();
+      await peer.goto(route);
+      await solves(peer).first().waitFor({ state: "attached" });
+
+      const sent = [];
+      context.on("request", (request) => {
+        const { pathname } = new URL(request.url());
+        if (pathname.startsWith("/auth/")) sent.push(pathname);
+      });
+      held = await heldResponse(page, "/auth/offline/nonce");
+      await page
+        .getByRole("button", { name: "Enable offline training" })
+        .click();
+      await held.arrived;
+      await peer.getByRole("button", { name: "Sign out" }).click();
+      // Both lock at once. The server hears of it after the held request.
+      await Promise.all([locked(peer).waitFor(), locked(page).waitFor()]);
+      await assertPending(page);
+      assert.equal(fixture.logouts(), 0);
+      const told = peer.waitForResponse(app.url + "/auth/logout");
+      await held.reply({ data: { nonce: "n".repeat(43) } });
+      await told;
+      assert.deepEqual(sent, ["/auth/offline/nonce", "/auth/logout"]);
+      assert.equal(fixture.installation(memberA), undefined);
+      await locked(page).waitFor();
+      assert.equal(await solves(page).count(), 0);
+
+      // The same member finds the solve and its queue, and can turn it on.
+      await peer.close();
+      await verifyAs(page, fixture, memberA);
+      await solves(page).first().waitFor({ state: "attached" });
+      assert.deepEqual(await readPartition(page), own);
+      await enroll(page);
+      await context.setOffline(true);
+      assert.equal((await page.goto(route)).fromServiceWorker(), true);
+      await solves(page).first().waitFor({ state: "attached" });
+      assert.equal(await solves(page).count(), 1);
+    } finally {
+      held?.cancel();
+      await browser.close();
+    }
+  },
+);
+
+test(
   "the pending notice ends with the server's answer, the open-tab warning with the tab",
   { timeout: 60_000 },
   async () => {

@@ -37,14 +37,36 @@ export function LiveEntry({
   >("login");
   const [pending, setPending] = useState<PendingChallenge>();
   const [issue, setIssue] = useState("");
+  // The last attempt closed this device's offline access before it failed.
+  const [retired, setRetired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [time, setTime] = useState(() => Date.now());
   const [retryAt, setRetryAt] = useState(0);
   const active = useRef(false);
+  const cancelled = useRef<AbortSignal>(undefined);
   const heading = useRef<HTMLHeadingElement>(null);
   const code = useRef<HTMLInputElement>(null);
   const focusAfterResend = useRef(false);
   const first = useRef(true);
+
+  // Leaving the page cancels a sign-in that is still waiting, for example for
+  // the provider. Its late answer must not start a session.
+  useEffect(() => {
+    let lifetime: AbortController;
+    const enter = () => {
+      lifetime = new AbortController();
+      cancelled.current = lifetime.signal;
+    };
+    const leave = () => lifetime.abort();
+    enter();
+    window.addEventListener("pagehide", leave);
+    window.addEventListener("pageshow", enter);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      window.removeEventListener("pageshow", enter);
+      leave();
+    };
+  }, []);
 
   useEffect(() => {
     if (first.current) first.current = false;
@@ -65,6 +87,7 @@ export function LiveEntry({
 
   function move(next: typeof stage) {
     setIssue("");
+    setRetired(false);
     setStage(next);
   }
 
@@ -93,6 +116,7 @@ export function LiveEntry({
     active.current = true;
     setBusy(true);
     setIssue("");
+    setRetired(false);
     try {
       await operation();
     } catch (error) {
@@ -100,6 +124,7 @@ export function LiveEntry({
       if (error instanceof IdentityError && error.retryAfter)
         setRetryAt(Date.now() + error.retryAfter * 1000);
       setIssue(reason);
+      setRetired(error instanceof IdentityError && error.retired);
     } finally {
       active.current = false;
       setBusy(false);
@@ -127,6 +152,7 @@ export function LiveEntry({
               create: stage === "signup",
             },
             new URLSearchParams(location.search).get("returnTo") ?? undefined,
+            cancelled.current,
           ),
         );
       } else if (stage === "code" && pending?.challenge.id) {
@@ -135,15 +161,19 @@ export function LiveEntry({
             pending.step,
             pending.challenge.id,
             field("code"),
+            cancelled.current,
           ),
         );
       } else if (stage === "handle") {
         accept(
-          await completeIdentity({
-            handle: field("handle"),
-            displayName: field("displayName"),
-            ageConfirmed: form.has("age"),
-          }),
+          await completeIdentity(
+            {
+              handle: field("handle"),
+              displayName: field("displayName"),
+              ageConfirmed: form.has("age"),
+            },
+            cancelled.current,
+          ),
         );
       }
     });
@@ -158,6 +188,9 @@ export function LiveEntry({
     CODE_REJECTED: copy.codeInvalid,
     LOGIN_EXPIRED: copy.codeExpired,
     NETWORK: copy.network,
+    VIEWS_OPEN: copy.viewsOpen,
+    SESSION_BUSY: copy.sessionBusy,
+    SIGNED_OUT: copy.signedOutMeanwhile,
   };
   const challenge = pending?.challenge;
   const resendAt = Math.max(
@@ -282,6 +315,7 @@ export function LiveEntry({
                   { method: "GOOGLE" },
                   new URLSearchParams(location.search).get("returnTo") ??
                     undefined,
+                  cancelled.current,
                 ),
               );
             })
@@ -296,7 +330,7 @@ export function LiveEntry({
           disabled={busy || remaining > 0}
           onClick={() =>
             void run(async () => {
-              const reply = await resendIdentity();
+              const reply = await resendIdentity(cancelled.current);
               if (
                 reply.step === "SIGN_IN_CODE" ||
                 reply.step === "VERIFY_EMAIL"
@@ -341,7 +375,12 @@ export function LiveEntry({
           {copy.backLogin}
         </Button>
       )}
-      {issue && <p role="alert">{issues[issue] ?? copy.unavailable}</p>}
+      {issue && (
+        <div role="alert">
+          <p>{issues[issue] ?? copy.unavailable}</p>
+          {retired && <p>{copy.offlineRetired}</p>}
+        </div>
+      )}
     </>
   );
 }

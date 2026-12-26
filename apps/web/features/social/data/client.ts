@@ -4,6 +4,7 @@ import {
   viewerUnderLock,
   withSessionLock,
 } from "../../web2/session.ts";
+import type { Dispatch } from "../../web2/session.ts";
 import {
   graphqlError,
   isAuthRejection,
@@ -26,6 +27,12 @@ export type SocialClientOptions = {
   getSession: () => SocialSession | null;
   /** Exact approved origin for BE4 media capabilities, including any port. */
   uploadOrigin: string;
+  /**
+   * Guards every request at the moment it leaves, and its reply before it is
+   * used. Rejects with ACCESS_LOCKED once this device's account changed or a
+   * sign-out was stored. The signal ends the wait for that decision.
+   */
+  whileOpen?: (signal: AbortSignal) => Dispatch;
 };
 
 export type SocialClient = ReturnType<typeof createSocialClient>;
@@ -45,6 +52,7 @@ export function createSocialClient(options: SocialClientOptions) {
     throw new SocialError("UNAUTHENTICATED");
   const { viewerId, generation, signal: sessionSignal } = initial;
   const origin = uploadOrigin(options.uploadOrigin);
+  const whileOpen = options.whileOpen ?? ((): Dispatch => (send) => send());
   const uploadBytes = new WeakMap<Wire.UploadCapabilityFields, number>();
 
   function check(
@@ -90,6 +98,7 @@ export function createSocialClient(options: SocialClientOptions) {
         }
         if (new TextEncoder().encode(body).length > 256 * 1024)
           throw new SocialError("PAYLOAD_TOO_LARGE");
+        const dispatch = whileOpen(requestSignal);
         let sent = false;
         const outcome = () =>
           sent && operation.mutation ? "unknown" : "rejected";
@@ -100,24 +109,29 @@ export function createSocialClient(options: SocialClientOptions) {
             let viewer = await readSessionViewer(requestSignal);
             let usedRenewal = viewer.kind === "expired";
             check(signal);
-            if (usedRenewal) viewer = await viewerUnderLock(requestSignal);
+            if (usedRenewal)
+              viewer = await viewerUnderLock(requestSignal, dispatch);
             verifyViewer(viewer);
 
             for (;;) {
-              check(signal);
-              requestSignal.throwIfAborted();
-              sent = true;
-              const response = await fetch("/graphql", {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  "X-CubeCore-CSRF": "1",
-                },
-                body,
-                credentials: "same-origin",
-                cache: "no-store",
-                redirect: "error",
-                signal: requestSignal,
+              // A sign-out closes the device gate first and then waits for the
+              // session lock, so the server can still name this member.
+              const response = await dispatch(async () => {
+                check(signal);
+                requestSignal.throwIfAborted();
+                sent = true;
+                return fetch("/graphql", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "X-CubeCore-CSRF": "1",
+                  },
+                  body,
+                  credentials: "same-origin",
+                  cache: "no-store",
+                  redirect: "error",
+                  signal: requestSignal,
+                });
               });
               const envelope: unknown =
                 response.status === 401
@@ -133,11 +147,13 @@ export function createSocialClient(options: SocialClientOptions) {
                 check(signal);
                 if (usedRenewal) throw new SocialError("UNAUTHENTICATED");
                 usedRenewal = true;
-                viewer = await viewerUnderLock(requestSignal);
+                viewer = await viewerUnderLock(requestSignal, dispatch);
                 verifyViewer(viewer);
                 continue;
               }
 
+              // The gate may have closed since. The reply is not used then.
+              await dispatch(async () => {});
               check(signal, outcome());
               requestSignal.throwIfAborted();
               const failure = graphqlError(
@@ -163,6 +179,8 @@ export function createSocialClient(options: SocialClientOptions) {
         } catch (error) {
           check(signal, outcome());
           if (error instanceof SocialError) throw error;
+          if (error instanceof Error && error.message === "ACCESS_LOCKED")
+            throw new SocialError("SESSION_CHANGED", { outcome: outcome() });
           if (error instanceof IdentityError) {
             if (error.code === "UNAUTHENTICATED")
               throw new SocialError("UNAUTHENTICATED");
@@ -257,13 +275,23 @@ export function createSocialClient(options: SocialClientOptions) {
       ]);
       onProgress?.(0, total);
       check(signal);
+      const dispatch = whileOpen(requestSignal);
+      let sent = false;
       try {
-        await transferUpload(url, transfer, requestSignal);
+        await dispatch(async () => {
+          check(signal);
+          sent = true;
+          return transferUpload(url, transfer, requestSignal);
+        });
+        await dispatch(async () => {});
         check(signal, "unknown");
         requestSignal.throwIfAborted();
       } catch (error) {
-        check(signal, "unknown");
+        const outcome = sent ? "unknown" : "rejected";
+        check(signal, outcome);
         if (error instanceof SocialError) throw error;
+        if (error instanceof Error && error.message === "ACCESS_LOCKED")
+          throw new SocialError("SESSION_CHANGED", { outcome });
         throw new SocialError("TRANSPORT", { outcome: "unknown" });
       }
       onProgress?.(total, total);

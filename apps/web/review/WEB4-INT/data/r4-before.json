@@ -1,0 +1,35 @@
+[
+  {
+    "name": "drafts-access-fences",
+    "observations": {
+      "notEnrolled": "closed offline, open after reconnecting",
+      "ownerInsertions": 1,
+      "mixedInsertions": {
+        "firstReadAnswered": {
+          "whileHeld": 1,
+          "total": 1,
+          "settled": true
+        },
+        "firstReadLost": {
+          "whileHeld": 1,
+          "total": 1,
+          "settled": false
+        },
+        "secondReadAnswered": {
+          "whileHeld": 0,
+          "total": 0,
+          "settled": true
+        },
+        "secondReadLost": {
+          "whileHeld": 0,
+          "total": 0,
+          "settled": true
+        }
+      },
+      "returnOfA": "draft kept, online and after a cold offline start"
+    },
+    "result": "fail",
+    "error": "A's caption entered B's page, or B's list did not open",
+    "seconds": 32.2
+  }
+]

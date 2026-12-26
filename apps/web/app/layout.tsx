@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { messages } from "../lib/i18n";
 import { readPreferences } from "../lib/preferences";
+import { OpenDocument } from "../features/web2/open-document.tsx";
 import "@repo/ui/styles.css";
 import "./globals.css";
 
@@ -26,7 +27,10 @@ export default async function RootLayout({
 
   return (
     <html lang={locale} data-theme={theme === "system" ? undefined : theme}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <OpenDocument />
+      </body>
     </html>
   );
 }

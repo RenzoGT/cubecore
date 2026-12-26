@@ -1,15 +1,40 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { withSessionLock } from "../web2/session.ts";
-import { failureKind, verifiedMember } from "./catalog-client.ts";
+import { flushSync } from "react-dom";
+import { watchAccess } from "../training/browser-access.ts";
+import {
+  checkGate,
+  openTrainingDatabase,
+  withGateWriteFence,
+} from "../training/database.ts";
+import { trainingSession, whileGate } from "../training/training-session.ts";
+import { openView } from "../web2/open-views.ts";
+import type { OpenView } from "../web2/open-views.ts";
+import { failureKind, LearnReadError } from "./catalog-client.ts";
 import type { LearnSession } from "./catalog-client.ts";
 
 type State = { generation: number; foreground?: boolean } & (
-  | { kind: "checking" | "offline" | "locked" | "failed" }
+  | {
+      /**
+       * `tabs`: another CubeCore tab did not confirm that it closed.
+       * `unsupported`: this browser cannot cover private content (cover.ts).
+       */
+      kind:
+        "checking" | "offline" | "locked" | "failed" | "tabs" | "unsupported";
+    }
   | { kind: "ready"; session: LearnSession }
 );
 
+/** Another tab usually closes soon after it was asked. */
+const tabsRetryMs = 4000;
+
+/**
+ * Learn shows a member's own progress, so it follows the rules of the Timer and
+ * the social shell: the same verified access and device gate, a claim that
+ * other tabs can see for as long as content is in the document (open-views),
+ * and the cover while this tab is in the background. Learn has no offline mode.
+ */
 export function useLearnSession() {
   const [state, setState] = useState<State>({
     kind: "checking",
@@ -20,12 +45,28 @@ export function useLearnSession() {
 
   useEffect(() => {
     const events = new AbortController();
+    const database = openTrainingDatabase();
     let pending: AbortController | undefined;
     let owner: AbortController | undefined;
     let member: string | undefined;
     let generation = 0;
     let checking = false;
     let ready = false;
+    let watching = () => {};
+    let view: OpenView | null = null;
+    // The device gate that the content in the document belongs to.
+    let gate: string | undefined;
+
+    // The content leaves the document before this tab gives up its claim.
+    function close(next: State, ended = false) {
+      watching();
+      watching = () => {};
+      const open = view;
+      view = null;
+      if (!open) return setState(next);
+      flushSync(() => setState(next));
+      open.release(ended);
+    }
 
     function lock() {
       pending?.abort();
@@ -33,7 +74,7 @@ export function useLearnSession() {
       member = undefined;
       ready = false;
       checking = false;
-      setState({ kind: "locked", generation: ++generation });
+      close({ kind: "locked", generation: ++generation }, true);
     }
 
     function check(retire = false, revisit = false) {
@@ -49,7 +90,7 @@ export function useLearnSession() {
       }
       if (!navigator.onLine) {
         owner?.abort();
-        setState({ kind: "offline", generation });
+        close({ kind: "offline", generation });
         return;
       }
       const { signal } = (pending = new AbortController());
@@ -58,40 +99,83 @@ export function useLearnSession() {
         AbortSignal.timeout(12_000),
       ]);
       checking = true;
-      setState({ kind: "checking", generation, foreground });
-      void withSessionLock(() => verifiedMember(checkSignal, true), checkSignal)
-        .then((id) => {
-          if (signal.aborted) return;
-          checking = false;
-          if (!navigator.onLine) return check();
-          const sameMember = member === id;
-          if (member && !sameMember) {
-            owner?.abort();
-            generation++;
-          }
-          if (!owner || owner.signal.aborted) owner = new AbortController();
-          member = id;
-          ready = true;
-          setState({
-            kind: "ready",
-            session: { member: id, signal, writeSignal: owner.signal },
-            generation,
-            foreground: foreground && sameMember,
-          });
-        })
-        .catch((error: unknown) => {
-          if (signal.aborted) return;
-          checking = false;
-          const kind = failureKind(error, navigator.onLine);
-          if (kind === "locked") lock();
-          else {
-            owner?.abort();
-            setState({
-              kind: kind === "offline" ? "offline" : "failed",
-              generation,
-            });
-          }
+      // A check on return keeps the claim, with the content hidden under it.
+      // Hidden at once: the cover of this tab goes away after the local check.
+      if (foreground)
+        flushSync(() => setState({ kind: "checking", generation, foreground }));
+      else close({ kind: "checking", generation }, retire);
+      void (async () => {
+        const db = await database;
+        const access = await trainingSession(db, checkSignal, () => {
+          throw new LearnReadError("failed");
         });
+        if (signal.aborted) return;
+        if (!access) return lock();
+        const same =
+          member === access.member && (!gate || gate === access.generation);
+        if (member && !same) {
+          owner?.abort();
+          generation++;
+          close({ kind: "checking", generation }, true);
+        }
+        // Learn asks the server on every read. Its content stays for as long
+        // as the device gate does, without the Timer's limit on one check.
+        const shown = { ...access, until: Infinity };
+        watching();
+        watching = watchAccess(db, shown, Date.now, () => check(true));
+        if (!view) {
+          const opened = await openView(access.member, checkSignal, () =>
+            checkGate(db, shown, Date.now),
+          );
+          if (signal.aborted) return opened.release();
+          view = opened;
+        }
+        // The gate is checked and cannot close until the session is in use,
+        // where a sign-in elsewhere waits for the claim above.
+        await withGateWriteFence(db, access, Date.now, async () => {
+          if (signal.aborted) return;
+          if (!navigator.onLine) return check();
+          if (!owner || owner.signal.aborted) owner = new AbortController();
+          member = access.member;
+          gate = access.generation;
+          checking = false;
+          ready = true;
+          const session: LearnSession = {
+            member,
+            signal,
+            writeSignal: owner.signal,
+            whileOpen: (signal) => whileGate(db, access.generation, signal),
+          };
+          flushSync(() =>
+            setState({
+              kind: "ready",
+              session,
+              generation,
+              foreground: foreground && same,
+            }),
+          );
+        });
+      })().catch((error: unknown) => {
+        if (signal.aborted) return;
+        checking = false;
+        const code = error instanceof Error ? error.message : "";
+        const kind = failureKind(error, navigator.onLine);
+        if (kind === "locked") return lock();
+        owner?.abort();
+        const tabs = code === "VIEWS_OPEN";
+        close({
+          kind:
+            kind === "offline"
+              ? "offline"
+              : tabs
+                ? "tabs"
+                : code === "COVER_UNSUPPORTED"
+                  ? "unsupported"
+                  : "failed",
+          generation,
+        });
+        if (tabs) setTimeout(() => !signal.aborted && check(), tabsRetryMs);
+      });
     }
 
     recheck.current = check;
@@ -100,14 +184,21 @@ export function useLearnSession() {
       if (document.visibilityState === "visible") check(false, true);
     };
     const options = { signal: events.signal };
-    const channel =
-      typeof BroadcastChannel === "function"
-        ? new BroadcastChannel("cubecore-training-access-v1")
-        : null;
-    if (channel) channel.onmessage = () => check(true);
     addEventListener("online", () => check(), options);
     addEventListener("offline", () => check(), options);
     addEventListener("focus", revisit, options);
+    // A page kept for Back holds no content, and verifies again on its return.
+    addEventListener(
+      "pagehide",
+      ({ persisted }) => {
+        if (!persisted) return;
+        pending?.abort();
+        ready = false;
+        checking = false;
+        close({ kind: "checking", generation });
+      },
+      options,
+    );
     addEventListener(
       "pageshow",
       (event) => {
@@ -121,7 +212,12 @@ export function useLearnSession() {
       events.abort();
       pending?.abort();
       owner?.abort();
-      channel?.close();
+      watching();
+      view?.release();
+      void database.then(
+        (db) => db.close(),
+        () => {},
+      );
     };
   }, []);
 

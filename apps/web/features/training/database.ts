@@ -2,14 +2,18 @@ import type { Installation } from "./enrollment.ts";
 import type { Access, Gate } from "./access.ts";
 import type { AccountRecords } from "./records.ts";
 import { emptyRecords } from "./records.ts";
+import type { Deadline } from "../web2/open-views.ts";
 
 const gateKey = "current";
 const gateWriteLock = "cubecore-training-gate-write-v1";
 export const databaseName = "cubecore-training-v1";
 
-async function writeGate<T>(run: () => Promise<T>): Promise<T> {
+async function writeGate<T>(
+  run: () => Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
   const locks = navigator.locks;
-  return locks ? locks.request(gateWriteLock, run) : run();
+  return locks ? locks.request(gateWriteLock, { signal }, run) : run();
 }
 
 // Keep a gate transition from committing between authorization and a write
@@ -22,8 +26,10 @@ export function withGateWriteFence<T>(
 ) {
   if (!navigator.locks) return Promise.reject(new Error("ACCESS_LOCKED"));
   return writeGate(async () => {
-    const checkedAt = clock();
-    await checkGate(db, access, () => checkedAt);
+    // Read inside the transaction. Another check may store a later time while
+    // this one waits, and an earlier reading would look like a clock rollback.
+    let checkedAt = 0;
+    await checkGate(db, access, () => (checkedAt = clock()));
     return run(() => {
       const now = clock();
       if (!Number.isFinite(now) || now < checkedAt || now >= access.until)
@@ -31,6 +37,30 @@ export function withGateWriteFence<T>(
       return now;
     });
   });
+}
+
+/**
+ * Send a request only while the gate is still the one of `generation`, or still
+ * absent for null, with no sign-out stored. No sign-out or other transition can
+ * commit until the request has left. The reply is awaited outside the fence.
+ */
+export async function sendWhileGate<T>(
+  db: IDBDatabase,
+  generation: string | null,
+  signal: AbortSignal | undefined,
+  send: () => Promise<T>,
+) {
+  if (!navigator.locks) throw new Error("ACCESS_LOCKED");
+  const { reply } = await writeGate(async () => {
+    const gate = await readGate(db);
+    if ((gate?.generation ?? null) !== generation || gate?.logoutPending)
+      throw new Error("GATE_CHANGED");
+    const reply = send();
+    // Its failure belongs to the caller, who only sees it after the fence.
+    reply.catch(() => {});
+    return { reply };
+  }, signal);
+  return reply;
 }
 
 export function openTrainingDatabase() {
@@ -60,9 +90,10 @@ function transact<T>(
     finish: (value: T) => void,
     fail: (error: unknown) => void,
   ) => void,
+  options?: IDBTransactionOptions,
 ) {
   return new Promise<T>((resolve, reject) => {
-    const transaction = db.transaction(stores, "readwrite");
+    const transaction = db.transaction(stores, "readwrite", options);
     let result: T;
     let failure: unknown;
     const fail = (error: unknown) => {
@@ -96,19 +127,82 @@ export function changeGate(
   installation: string,
   now: number,
   logoutPending = false,
+  expectedGeneration?: string | null,
+  signal?: AbortSignal,
+  // Opens the gate only if closure was confirmed and its time has not passed.
+  closing?: Deadline,
 ) {
-  const gate = {
+  const gate: Gate = {
     member,
     installation,
     generation: crypto.randomUUID(),
     observedAt: now,
     logoutPending,
+    ...(closing ? { closureConfirmed: true } : {}),
   };
-  return writeGate(() =>
-    transact<Gate>(db, ["gate"], (tx, finish) => {
-      tx.objectStore("gate").put(gate, gateKey);
-      finish(gate);
-    }),
+  const commit = () =>
+    transact<Gate | null>(
+      db,
+      ["gate"],
+      (tx, finish, fail) => {
+        const gates = tx.objectStore("gate");
+        const read = gates.get(gateKey);
+        read.onsuccess = () => {
+          const current: Gate | undefined = read.result;
+          if (
+            expectedGeneration !== undefined &&
+            (current?.generation ?? null) !== expectedGeneration
+          ) {
+            finish(null);
+            return;
+          }
+          if (closing?.passed()) {
+            fail(new Error("VIEWS_OPEN"));
+            return;
+          }
+          gates.put(gate, gateKey);
+          finish(gate);
+        };
+      },
+      logoutPending ? { durability: "strict" } : undefined,
+    );
+  return writeGate(commit, signal);
+}
+
+/**
+ * Record that closure was confirmed for a gate that an older version opened.
+ * Its generation stays, and the offline permission with it.
+ */
+export function confirmGate(
+  db: IDBDatabase,
+  generation: string,
+  closing: Deadline,
+) {
+  return writeGate(
+    () =>
+      transact<Gate | null>(db, ["gate"], (tx, finish, fail) => {
+        const gates = tx.objectStore("gate");
+        const read = gates.get(gateKey);
+        read.onsuccess = () => {
+          const current: Gate | undefined = read.result;
+          if (
+            !current?.member ||
+            current.logoutPending ||
+            current.generation !== generation
+          ) {
+            finish(null);
+            return;
+          }
+          if (closing.passed()) {
+            fail(new Error("VIEWS_OPEN"));
+            return;
+          }
+          const confirmed: Gate = { ...current, closureConfirmed: true };
+          gates.put(confirmed, gateKey);
+          finish(confirmed);
+        };
+      }),
+    closing.signal,
   );
 }
 
@@ -230,19 +324,31 @@ export function accountStore(
   return { read: () => run(), update: (write) => run(write) };
 }
 
-export function installationRecord(db: IDBDatabase, member: string, proposed?: Installation) {
-  return transact<Installation | undefined>(db, ["installations"], (tx, finish) => {
-    const installations = tx.objectStore("installations");
-    const request = installations.get(member);
-    request.onsuccess = () => {
-      const current: Installation | undefined = request.result;
-      if (!current && proposed) installations.add(proposed, member);
-      finish(current ?? proposed);
-    };
-  });
+export function installationRecord(
+  db: IDBDatabase,
+  member: string,
+  proposed?: Installation,
+) {
+  return transact<Installation | undefined>(
+    db,
+    ["installations"],
+    (tx, finish) => {
+      const installations = tx.objectStore("installations");
+      const request = installations.get(member);
+      request.onsuccess = () => {
+        const current: Installation | undefined = request.result;
+        if (!current && proposed) installations.add(proposed, member);
+        finish(current ?? proposed);
+      };
+    },
+  );
 }
 
-export function setInstallationGrant(db: IDBDatabase, gate: Gate, enrollment: Installation["enrollment"]) {
+export function setInstallationGrant(
+  db: IDBDatabase,
+  gate: Gate,
+  enrollment: Installation["enrollment"],
+) {
   return transact<void>(db, ["gate", "installations"], (tx, finish, fail) => {
     const current = tx.objectStore("gate").get(gateKey);
     const installations = tx.objectStore("installations");

@@ -1,0 +1,46 @@
+[
+  {
+    "latencyMs": 0,
+    "posts": 21,
+    "posterGrants": 20,
+    "posterResponses": 20,
+    "wallMsTo20thGrant": 652,
+    "wallMsTo20thPoster": 662,
+    "graphqlByOperation": {
+      "Me": 24,
+      "PostFeed": 2,
+      "PostMediaGrant": 20
+    },
+    "mePreflights": 24,
+    "maxGraphqlInFlight": 1,
+    "lockAcquisitions": 24,
+    "lockWaitMs": {
+      "median": 150.30000000004657,
+      "p90": 291,
+      "max": 324.10000000009313,
+      "total": 3501.700000000419
+    }
+  },
+  {
+    "latencyMs": 150,
+    "posts": 21,
+    "posterGrants": 20,
+    "posterResponses": 20,
+    "wallMsTo20thGrant": 7980,
+    "wallMsTo20thPoster": 8134,
+    "graphqlByOperation": {
+      "Me": 24,
+      "PostFeed": 2,
+      "PostMediaGrant": 20
+    },
+    "mePreflights": 24,
+    "maxGraphqlInFlight": 1,
+    "lockAcquisitions": 24,
+    "lockWaitMs": {
+      "median": 2680.100000000093,
+      "p90": 5496.300000000047,
+      "max": 6121.300000000047,
+      "total": 63008.90000000037
+    }
+  }
+]

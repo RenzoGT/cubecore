@@ -1,5 +1,6 @@
 import type { Access } from "./access.ts";
 import { checkGate } from "./database.ts";
+import { whileGate } from "./training-session.ts";
 import {
   SyncTrainingDocument,
   TrainingChangesDocument,
@@ -21,6 +22,7 @@ import {
   viewerUnderLock,
   withSessionLock,
 } from "../web2/session.ts";
+import type { Dispatch } from "../web2/session.ts";
 import type { ViewerResult } from "../web2/viewer.ts";
 
 type SessionBoundary = {
@@ -29,6 +31,11 @@ type SessionBoundary = {
   check: () => Promise<void>;
   viewer: (signal: AbortSignal) => Promise<ViewerResult>;
   renew: (signal: AbortSignal) => Promise<ViewerResult>;
+  /**
+   * Lets a request leave only while the device gate is this access's and no
+   * sign-out is stored. Rejects with ACCESS_LOCKED otherwise.
+   */
+  whileOpen: (signal: AbortSignal) => Dispatch;
 };
 
 const retries = 2;
@@ -62,7 +69,9 @@ export function verifiedTrainingBoundary(
       return checkGate(db, access, Date.now);
     },
     viewer: readSessionViewer,
-    renew: viewerUnderLock,
+    renew: (signal) =>
+      viewerUnderLock(signal, whileGate(db, access.generation, signal)),
+    whileOpen: (signal) => whileGate(db, access.generation, signal),
   };
 }
 
@@ -235,6 +244,7 @@ export function graphqlTrainingTransport(
     for (let attempt = 0; ; ) {
       const timeout = AbortSignal.timeout(12_000);
       const requestSignal = AbortSignal.any([signal, timeout]);
+      const dispatch = session.whileOpen(requestSignal);
       try {
         const response = await session.lock(async () => {
           signal.throwIfAborted();
@@ -249,20 +259,25 @@ export function graphqlTrainingTransport(
           if (viewer.kind !== "ready" || viewer.viewer.id !== session.member)
             throw new Error("ACCESS_LOCKED");
           await session.check();
-          signal.throwIfAborted();
+          // A sign-out closes the gate first and then waits for the session
+          // lock, so it can be stored after that check. The gate decides again
+          // as the request leaves.
           // Hold the lock through the response headers so the browser captures the same member's cookies.
           // Fetch supplies the Origin header for a browser POST.
-          return request("/graphql", {
-            method: "POST",
-            credentials: "same-origin",
-            cache: "no-store",
-            redirect: "error",
-            headers: {
-              "Content-Type": "application/json",
-              "X-CubeCore-CSRF": "1",
-            },
-            body,
-            signal: requestSignal,
+          return dispatch(async () => {
+            signal.throwIfAborted();
+            return request("/graphql", {
+              method: "POST",
+              credentials: "same-origin",
+              cache: "no-store",
+              redirect: "error",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CubeCore-CSRF": "1",
+              },
+              body,
+              signal: requestSignal,
+            });
           });
         }, requestSignal);
         const envelope = (await response.json().catch((error: unknown) => {
@@ -270,6 +285,9 @@ export function graphqlTrainingTransport(
           return null;
         })) as { data?: T; errors?: unknown } | null;
         requestSignal.throwIfAborted();
+        // The gate may have closed since. The reply is not used then, and what
+        // was sent stays in the queue with its operation ID.
+        await dispatch(async () => {});
         const failure = responseError(response.status, envelope?.errors);
         if (failure === "UNAUTHENTICATED" && !retriedAuth) {
           retriedAuth = true;

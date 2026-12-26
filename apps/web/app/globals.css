@@ -200,3 +200,33 @@ a {
   }
   .login-artwork .login-cube-camera { visibility: hidden; }
 }
+
+/* Drawn by a worker, above everything (features/web2/cover.ts). */
+.presentation-cover {
+  background: none;
+  block-size: 100%;
+  border: 0;
+  inline-size: 100%;
+  inset: 0;
+  margin: 0;
+  max-block-size: none;
+  max-inline-size: none;
+  padding: 0;
+  pointer-events: none;
+  position: fixed;
+  z-index: 2147483647;
+}
+.presentation-notice {
+  background: none;
+  border: 0;
+  color: inherit;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  pointer-events: none;
+  position: fixed;
+  text-align: center;
+}
+@media print {
+  .presentation-cover { display: none; }
+}

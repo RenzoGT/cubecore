@@ -72,6 +72,14 @@ const en = {
   cancel: "Cancel",
   unavailable: "Service temporarily unavailable",
   network: "Couldn’t connect. Check your connection and try again.",
+  viewsOpen:
+    "Another CubeCore tab is still open with the previous account or did not respond. Close or reload it, then try again.",
+  sessionBusy:
+    "Another CubeCore tab is still using your session. Open or close it, then try again.",
+  signedOutMeanwhile:
+    "A sign-out started on this device, so this sign-in was not sent. Try again.",
+  offlineRetired:
+    "Offline training is now off on this device. Your solves and drafts are kept. Sign in, then enable offline training again.",
   retry: "Try again",
   expired: "Your session expired. Sign in again to continue.",
   signedOut: "You signed out.",
@@ -237,6 +245,14 @@ const ptBR: typeof en = {
   googleCancelled: "A autenticação com Google foi cancelada.",
   cancel: "Cancelar",
   unavailable: "Serviço temporariamente indisponível",
+  viewsOpen:
+    "Outra aba do CubeCore ainda está aberta com a conta anterior ou não respondeu. Feche ou recarregue essa aba e tente de novo.",
+  sessionBusy:
+    "Outra aba do CubeCore ainda está usando sua sessão. Abra ou feche essa aba e tente de novo.",
+  signedOutMeanwhile:
+    "Uma saída da conta começou neste dispositivo, então esta entrada não foi enviada. Tente de novo.",
+  offlineRetired:
+    "O treino offline foi desativado neste dispositivo. Seus solves e rascunhos foram mantidos. Entre e ative o treino offline de novo.",
   network:
     "Não foi possível conectar. Verifique sua conexão e tente novamente.",
   retry: "Tentar novamente",

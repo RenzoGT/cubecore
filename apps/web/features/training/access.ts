@@ -18,6 +18,11 @@ export type Gate = {
   generation: string;
   observedAt: number;
   logoutPending?: boolean;
+  /**
+   * Set when a version that confirms closure opened this gate. An older version
+   * writes gates without it, and drops it.
+   */
+  closureConfirmed?: true;
 };
 export type Access = Gate & {
   member: string;

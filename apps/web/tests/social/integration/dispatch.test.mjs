@@ -20,7 +20,9 @@ import {
 import { emptyRecords } from "../../../features/training/records.ts";
 import { syncTraining } from "../../../features/training/sync.ts";
 import {
+  logoutAcknowledged,
   logoutTraining,
+  trainingSession,
   whileGate,
 } from "../../../features/training/training-session.ts";
 
@@ -426,4 +428,27 @@ test("a snapshot asks for no further page after a stored sign-out", async (t) =>
     on.log.filter((entry) => entry === "trainingSnapshot").length,
     1,
   );
+});
+
+test("a sign-out counts as acknowledged only after the server's answer", async (t) => {
+  const failing = {
+    pass: async () => {
+      throw new TypeError("Failed to fetch");
+    },
+  };
+  const hold = { "/auth/logout": failing, viewer: failing };
+  const on = await device(t, hold);
+  assert.equal(await logoutAcknowledged(on.db), false);
+  await assert.rejects(signOut(on.db).done, TypeError);
+  assert.equal(await logoutAcknowledged(on.db), false);
+
+  // Trying again without the connection changes nothing.
+  await assert.rejects(trainingSession(on.db, never), TypeError);
+  assert.equal(await logoutAcknowledged(on.db), false);
+
+  // The sign-out gets through, and the check after it does not.
+  delete hold["/auth/logout"];
+  assert.equal(await trainingSession(on.db, never), null);
+  assert.equal(await logoutAcknowledged(on.db), true);
+  assert.equal((await readGate(on.db)).member, null);
 });

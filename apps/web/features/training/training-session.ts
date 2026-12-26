@@ -38,6 +38,12 @@ export async function settleTrainingLogout(db: IDBDatabase) {
   );
 }
 
+/** This device is signed out, and the server has confirmed it. */
+export async function logoutAcknowledged(db: IDBDatabase) {
+  const gate = await readGate(db);
+  return !!gate && !gate.member && !gate.logoutPending;
+}
+
 /**
  * For a request that acts for the member, such as a renewal, which writes
  * cookies. It leaves only while the gate is the one the caller started with and

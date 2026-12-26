@@ -414,6 +414,70 @@ test(
 );
 
 test(
+  "the pending notice ends with the server's answer, the open-tab warning with the tab",
+  { timeout: 60_000 },
+  async () => {
+    const browser = await chromium.launch({
+      channel: chrome.channel,
+      args: chrome.args,
+    });
+    const context = await browser.newContext(chrome);
+    try {
+      const fixture = await syntheticIdentity(context);
+      const leaving = await context.newPage();
+      await leaving.goto(route);
+      await ready(leaving).waitFor();
+      await saveSolve(leaving);
+      // A document of this origin that cannot confirm what it shows.
+      const other = await context.newPage();
+      await other.goto(app.url + "/three-faces.svg");
+
+      const lost = (request) => request.abort();
+      await leaving.route(app.url + "/auth/logout", lost);
+      await leaving.getByRole("button", { name: "Sign out" }).click();
+      const pending = leaving.getByText("Sign-out will finish when", {
+        exact: false,
+      });
+      const warning = leaving.getByRole("alert").filter({
+        hasText: "Another CubeCore tab has not confirmed that it closed",
+      });
+      const retry = leaving.getByRole("button", { name: "Try again" });
+      await pending.waitFor();
+      await warning.waitFor();
+
+      // Still no answer from the server: both stay.
+      const refused = leaving.waitForEvent("requestfailed");
+      await retry.click();
+      await refused;
+      await leaving.waitForTimeout(500);
+      assert.equal(await pending.isVisible(), true);
+      assert.equal(await warning.isVisible(), true);
+      assert.equal(fixture.logouts(), 0);
+
+      await leaving.unroute(app.url + "/auth/logout", lost);
+      await retry.click();
+      await pending.waitFor({ state: "detached", timeout: 5_000 });
+      assert.equal(fixture.logouts(), 1);
+      await locked(leaving).waitFor();
+      await leaving.waitForTimeout(3_000);
+      assert.equal(await warning.isVisible(), true);
+      assert.equal(await solves(leaving).count(), 0);
+
+      await other.close();
+      await warning.waitFor({ state: "detached", timeout: 10_000 });
+      assert.equal(await locked(leaving).isVisible(), true);
+
+      await openProbe(leaving);
+      await verifyAs(leaving, fixture, memberA);
+      await solves(leaving).first().waitFor({ state: "attached" });
+      assert.equal(await solves(leaving).count(), 1);
+    } finally {
+      await browser.close();
+    }
+  },
+);
+
+test(
   "pending provider input and abandoned password sign-in preserve offline access",
   { timeout: 35_000 },
   async () => {

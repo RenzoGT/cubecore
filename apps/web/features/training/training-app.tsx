@@ -41,6 +41,7 @@ import { addSession } from "./records.ts";
 import type { AccountRecords } from "./records.ts";
 import {
   enrollTraining,
+  logoutAcknowledged,
   logoutTraining,
   trainingSession,
 } from "./training-session.ts";
@@ -201,7 +202,15 @@ export function TrainingApp({
           const current = await database;
           signal.throwIfAborted();
           db.current = current;
-          const access = await trainingSession(current, signal);
+          const access = await trainingSession(current, signal).finally(
+            async () => {
+              // It finishes a stored sign-out first, and may fail after that.
+              if (await logoutAcknowledged(current).catch(() => false))
+                setLogoutIssue((issue) =>
+                  issue === "pending" ? undefined : issue,
+                );
+            },
+          );
           if (!isCurrent()) return;
           if (!access) {
             close("locked");

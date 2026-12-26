@@ -4379,6 +4379,87 @@ await scenario("sign-out-presentation-offline", async (seen) => {
     );
 });
 
+// The API cannot be reached during a sign-out with other tabs open, and the
+// person tries again once it can. The notice about the server ends with its
+// answer. The warning about a tab stays until that tab confirms or closes.
+await scenario("sign-out-recovery", async (seen) => {
+  const a = await seed.actor("sr", nextSource());
+  const chrome = await plainChrome(out, ["--headless=new"]);
+  const pending = hasText("Sign-out will finish when the connection returns");
+  const warned = hasText("tab has not confirmed that it closed");
+  const wait = (milliseconds) =>
+    new Promise((resolve) => setTimeout(resolve, milliseconds));
+  try {
+    const { peer: drafts } = await openInPlainChrome(
+      chrome,
+      a,
+      privateViews.drafts,
+    );
+    const peers = [drafts];
+    for (const [path, selector] of [
+      ["/learn", ".learn-path-stack"],
+      ["/training", "[data-timer-pad]"],
+      ["/compose", "textarea"],
+    ]) {
+      const tab = await chrome.tab();
+      await tab.goto(app + path);
+      await tab.until(`!!document.querySelector("${selector}")`);
+      peers.push(tab);
+    }
+    // A file of this site takes no part in the closure, so it stays unknown.
+    const unknown = await chrome.tab();
+    await unknown.goto(app + "/three-faces.svg");
+    const timer = await chrome.tab();
+    await timer.goto(app + "/training");
+    await timer.until("!!document.querySelector('[data-timer-pad]')");
+    const unreachable = async (urls) => {
+      for (const tab of [timer, ...peers]) {
+        await tab.call("Network.enable");
+        await tab.call("Network.setBlockedURLs", { urls });
+      }
+    };
+    await unreachable(["*/auth/*", "*/graphql"]);
+    await timer.evaluate(button("Sign out") + ".click()");
+    await timer.until(`${pending} && ${warned}`);
+    await timer.evaluate(button("Try again") + ".click()");
+    await wait(1500);
+    assert.ok(await timer.evaluate(`${pending} && ${warned}`));
+
+    await unreachable([]);
+    const retried = Date.now();
+    await timer.evaluate(button("Try again") + ".click()");
+    await timer.until(`!${pending}`, 10_000);
+    seen.noticeEndedAfterMs = Date.now() - retried;
+    await wait(3000);
+    seen.whileUnknown = {
+      warned: await timer.evaluate(warned),
+      locked: await timer.evaluate(hasText("Training locked")),
+    };
+    assert.deepEqual(seen.whileUnknown, { warned: true, locked: true });
+
+    await unknown.close();
+    await timer.until(`!${warned}`, 10_000);
+    for (const [index, tab] of peers.entries()) {
+      await tab.front();
+      await tab.call("Page.reload");
+      await tab.until(
+        `location.pathname === "/login" || ${hasText("Training locked")} || ${hasText("Sign in to Learn")}`,
+      );
+      assert.equal(
+        await tab.evaluate(hasText("Presented draft")),
+        false,
+        index,
+      );
+    }
+    await timer.front();
+    await wait(1500);
+    assert.equal(await timer.evaluate(`${pending} || ${warned}`), false);
+    assert.ok(await timer.evaluate(hasText("Training locked")));
+  } finally {
+    await chrome.close();
+  }
+});
+
 // I3: the social shell asks twice who is signed in. A sign-out during the second
 // answer stops the renewal that this answer would start.
 await scenario("sign-out-during-second-read", async (seen) => {

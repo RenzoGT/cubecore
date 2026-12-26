@@ -15,6 +15,7 @@ Use `<type>/<short-description>` in lowercase with hyphens. Choose the prefix by
 5. The coordinator reviews the diff against the assigned IDs, reruns relevant checks from the submitted revision and tests interactions with accepted changes. Send concrete failures back to the owner with reproduction steps. Review corrections on the same task branch. Record the resulting commit and remaining risks on the board.
 6. After the coordinator approves the submitted scope, mark the PR ready. Check the latest base and head, required GitHub approvals, open review findings and CI. Passing CI alone cannot clear a product or database blocker. If the head changes, review the new changes and repeat the relevant checks. Respect repository protections. Never bypass a required reviewer.
 7. Merge approved changes one PR at a time against the reviewed head SHA. Verify the merge commit, resulting tree and main workflow. Keep deployment separate. For overlapping work integrate the contract producer first, regenerate the consumer and rerun tests. If a regression appears, revert the offending change through a PR. Schema and data recovery require their own tested procedures.
+8. [Retire the merged worktree](herdr.md#after-every-merge) as part of closing each PR. Record the removed path or the specific blocker in the handoff.
 
 ## Executor report
 

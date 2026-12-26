@@ -4,6 +4,8 @@
 
 ## Start here
 
+For coordinated CLI work see [Herdr startup and provider routing](herdr.md). Use its pinned queue and current remote evidence for active assignments.
+
 | Role | First action | Responsibility |
 | --- | --- | --- |
 | Coordinator | Read the [review procedure](review.md) and confirm each executor's base revision | Own planning, scope, contracts, reviews, evidence, Git integration and release decisions with Renzo. Route implementation and fixes to the executors |

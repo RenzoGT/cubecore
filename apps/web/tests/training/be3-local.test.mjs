@@ -351,8 +351,19 @@ test(
       // Inject one expiry envelope without manipulating an authenticated cursor.
       // The subsequent snapshot and change pull cross the real Go endpoint.
       expired = true;
+      const snapshot = page.waitForRequest(
+        (request) =>
+          request.url() === app + "/graphql" &&
+          request.postDataJSON().query === TrainingSnapshotDocument,
+      );
       await sync();
-      await page.getByText("Sync complete", { exact: true }).waitFor();
+      await snapshot;
+      // The refused penalty stays queued, so this sync ends with the conflict.
+      await page
+        .getByText("0 of 1 confirmed. 1 in conflict, kept for review.", {
+          exact: true,
+        })
+        .waitFor();
       assert.equal(recovery, true);
       assert.equal(await (await history(page)).count(), 5);
       assert.deepEqual(await count(Client, sql, memberA), [1, 5, 0, 8, 8, 8]);

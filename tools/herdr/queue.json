@@ -1,7 +1,80 @@
 {
-  "base": "4b7dd11523fae4022bb8f90d1ae1d928985c1968",
+  "base": "4225b724bb5233752dfbcc42718b28c7b86d7f53",
   "planning": "83e6eaad66f269641bbd23cb2a8d4c6171b1b79b",
   "jobs": [
+    {
+      "id": "23",
+      "name": "WEB-TIMER-OFFLINE-DISPATCH",
+      "executor": "claude",
+      "branch": "fix/timer-offline-dispatch",
+      "scope": "Timer account-bound dispatch in apps/web/features/training, corresponding web tests and apps/web/review/WEB4-INT/README.md evidence only.",
+      "goal": "Renzo explicitly authorized protecting Activate offline training and the other owner-bound Timer sends under the same account retirement rule. Start from merged R14 main 4225b72. Read git show ed1db80:docs/harness/reviews/herdr-11-retest-r14.md finding 4, R14 author evidence and accepted T1/S7 in e846554. Apply the existing dispatch guard to both enrollment requests and any other in-scope Timer sends that require it. Preserve pending operations, saved attempts, grants, offline behavior, local lock and revocation, logout recovery and R14 visuals. Avoid changing login, GraphQL schema, product policy or unrelated features. Add deterministic benign unit regressions and verify the normal enrollment, sync and retention flow with synthetic fixtures as feasible. Use only installed/offline local tools and dependencies. Do not use the obsolete herdr-11 directory. No external providers, network installs, probes, credential or session manipulation, suspension, desktop interference or delegation. Run relevant scoped tests, build/types, specs, harness, diff checks. Maintain 3 GB free before heavy builds. Record changes, observed checks and gaps in English. Stop own test services. Commit and push only your branch, return clean SHA to t12. No PR, merge or deploy."
+    },
+    {
+      "id": "11-retest-r14",
+      "name": "WEB4-INT-RETEST-R14",
+      "branch": "docs/herdr-11-retest-r14",
+      "scope": "docs/harness/reviews/herdr-11-retest-r14.md",
+      "goal": "Cumulative R14 decision for #103 including #62 and #94. Read git show e627880:docs/harness/reviews/herdr-11-retest-r13.md, eb2e52b:docs/harness/reviews/herdr-11-r13-visual.md and author R14 evidence in apps/web/review/WEB4-INT/README.md. Review changes from efeb962 and cumulative scope on both exact head and combination with 4b7dd11. Confirm Timer sync dispatch guard, preservation of attempts and pending work, correct logout recovery notices and test expectations. Reproduce deterministic unit and functional checks for both trees. Distinguish findings from tests, integration under T3c with conflicting login, legacy issuance and deployment disabled, G2 and production release. Make explicit whether the main integration may proceed with unsupported paths disabled, what additional conditions apply, and remaining blockers. Separate worker owns native R14 visual evidence. Do not repeat screen work. Only benign local tests with synthetic data and preinstalled tools. No service probes, credentials, session manipulation, process suspension, debugger, external providers, builds in author worktree or product edits. Keep 3 GB before builds. Renzo waived old browser validation. No changes to offline activation authorized. Note its scope separately. Use sparse scratch copies, avoid large downloads. Keep fixes with author. Report exact verdict by revision, commands and limits, stop own processes and disposable databases, commit and push only report. No delegation.",
+      "review": {
+        "author": "claude",
+        "pr": 103,
+        "ref": "fix/social-integration-r6",
+        "sha": "5f0a136fe6920d36281f70db55f85925443a4646"
+      }
+    },
+    {
+      "id": "11-r14-visual",
+      "name": "WEB4-INT-R14-VISUAL",
+      "branch": "docs/herdr-11-r14-visual",
+      "scope": "docs/harness/reviews/herdr-11-r14-visual.md",
+      "goal": "Independent native acceptance for the new #103 candidate. Read eb2e52b:docs/harness/reviews/herdr-11-r13-visual.md and e627880:docs/harness/reviews/herdr-11-retest-r13.md plus author evidence. Reuse the t5n tools read-only from ../herdr-11-r13-visual/.next/r13-visual/tools and history-tools or prior ../herdr-11-screen/.next/screen-product in own isolated scratch. Rebuild pinned web once if both web trees identical, verify provenance of API binaries and use own synthetic fixtures for both current and combined revisions. Recheck #152 pending-server feedback after ordinary loss/retry and recovery, unconfirmed-tab warning and protected first frames of Timer/Learn/Social on return and ordinary native history. Report scope and limitations for T3c with conflicting issuance and deployment disabled. Normal local user workflows only. Renzo permits using foreground to capture only the dedicated test window with qualified WGC. Test profiles and synthetic accounts only. No desktop capture, unrelated windows or inputs, probes, credential/session manipulation, suspension, debugger, old browser validation, live providers or installs. Keep 3 GB before builds and 1 GB through tests. Keep evidence and stop own services. Independent unit and source review runs separately. The author also has a recorded build in C:/Users/renzo/AppData/Local/Temp/claude/s/896651762614/scratchpad/r14b with ../r14-build-record.txt if the inputs match. Verify hashes. Renzo authorized foreground testing of the dedicated synthetic window. Publish only this report and send t12 the remote SHA. No delegation.",
+      "review": {
+        "author": "claude",
+        "pr": 103,
+        "ref": "fix/social-integration-r6",
+        "sha": "5f0a136fe6920d36281f70db55f85925443a4646"
+      }
+    },
+    {
+      "id": "11-retest-r13",
+      "name": "WEB4-INT-RETEST-R13",
+      "branch": "docs/herdr-11-retest-r13",
+      "scope": "docs/harness/reviews/herdr-11-retest-r13.md",
+      "goal": "Final cumulative review of the corrected Claude social integration in #103 (including #62 and #94) for main with conflicting sign-in, old issuers and deployment disabled. Read #150 git show 86e791c:docs/harness/reviews/herdr-11-final.md and #144 at 0c0e306. Review actual R13 diff from f97be6f and the current main combination. Verify the P1 fixes at dispatch and presentation, drafts until confirmation, preserving pending local work, local lock and warnings. Reproduce normal deterministic regression, route and functional unit tests on both trees with the installed herdr-11 dependencies read-only. Check owner matrix coverage. Separate integration on main with issuers disabled from unsupported paths, production release and G2. Renzo excluded old-browser validation. A different worker owns native first-frame captures on the same two revisions. State any evidence required from that worker and give a clear integration decision conditional on those results or explain remaining blockers. No probing, session manipulation, debugging, process suspension, live providers, background interference, downloads or application edits. No screen use in this review. Keep 3 GB free. Specifically assess the author-noted residual Timer sync check and online latency against the accepted scope. Distinguish merge blockers from follow-ups. Use sparse scratch copies, avoid large downloads. Keep fixes with author. Report exact verdict by revision, commands and limits, stop own processes and disposable databases, commit and push only report. No delegation.",
+      "review": {
+        "author": "claude",
+        "pr": 103,
+        "ref": "fix/social-integration-r6",
+        "sha": "efeb962bcb7235268f9bc081f33a4fdd10d36ef2"
+      }
+    },
+    {
+      "id": "11-r13-visual",
+      "name": "WEB4-INT-R13-VISUAL",
+      "branch": "docs/herdr-11-r13-visual",
+      "scope": "docs/harness/reviews/herdr-11-r13-visual.md",
+      "goal": "Independent R13 product visual acceptance. Read 0c0e306:docs/harness/reviews/herdr-11-screen.md, 86e791c:docs/harness/reviews/herdr-11-final.md and R13 author evidence. Native screen work only, separate reviewer handles unit and source integration. Reuse the prior review tools read-only from ../herdr-11-screen/.next/screen-product/tools and history-tools in your own scratch, rebuild the pinned web inputs once with attestation and installed herdr-11 dependencies. Reuse verified API binaries if inputs exactly match. Verify both trees with dedicated local synthetic data, new databases and ordinary signed-in tab returns and native history, pending logout and offline pending or open-tab warnings when naturally reachable. Verify first presentation stays covered until fresh confirmation for the same owner, even during delayed confirmation, and no private content during logout. Capture only your own dedicated test Chrome window using qualified WGC, no desktop or unrelated inputs. Renzo authorized foreground use for this test. No probing, credential or session manipulation, debugger, suspension, download or live services. Exclude legacy browsers. Assess T3c outcomes for supported return paths, distinguishing reloads and genuine restoration, and remaining limits with conflicting sign-in disabled. Keep at least 3 GB free before builds and 1 GB through tests. Stop test services, clean own disposable profiles and preserve evidence. The clean web build and provenance file from the author are at ../herdr-11/apps/web/.next and C:/Users/renzo/AppData/Local/Temp/claude/s/896651762614/scratchpad/r13-build-record.txt. You may reuse it read-only if exact provenance checks pass. Use sparse scratch copies, avoid large downloads. Keep fixes with author. Report exact verdict by revision, commands and limits, stop own processes and disposable databases, commit and push only report. No delegation.",
+      "review": {
+        "author": "claude",
+        "pr": 103,
+        "ref": "fix/social-integration-r6",
+        "sha": "efeb962bcb7235268f9bc081f33a4fdd10d36ef2"
+      }
+    },
+    {
+      "id": "11-final",
+      "name": "WEB4-INT-R12-FINAL",
+      "branch": "docs/herdr-11-final",
+      "scope": "docs/harness/reviews/herdr-11-final.md",
+      "review": {
+        "author": "claude",
+        "ref": "fix/social-integration-r6",
+        "pr": 103,
+        "sha": "f97be6f207107db0052226f1c2d8d61c2a703106"
+      },
+      "goal": "Final independent integration review of the Claude R12 delivery in #103 including #62 and #94 as ancestors, candidate f97be6f and combination 3ff1e3c with main 4b7dd11. Decide if the cumulative change is acceptable for integration on main with production sign-in, old issuers and deployment disabled. Separate product integration, G2 and release. Read git show 38d50ce:docs/harness/herdr.md (first handoffs), #139 at 49d6ce4, #140 and latest #144 on origin/docs/herdr-11-screen (98774e6 closes all six ordinary pending logout frames). Renzo excluded legacy browser validation. t55 alone is doing native history and warning observations now. Do not duplicate or interfere. Incorporate that report if published before your decision, otherwise specify exactly which history or warning outcomes remain conditional. Check the prior findings, accepted criteria and revision evidence including actual owner matrix scope. Review the actual diff and reproduce feasible normal unit and functional checks offline on both trees, with read-only reuse of installed dependencies. No probing, manipulating credentials or sessions, suspending processes, testing failure with adversarial actions, live services, screen use, network downloads, product edits or delegation. Clearly distinguish author evidence and independent checks, remaining blockers and permitted disabled paths under T3c. Publish only your scoped review report. Report verdict, SHA and limitations to t12. Keep 3 GB free."
+    },
     {
       "id": "21-retest-r2",
       "name": "G2-PRACTICE-CONTRACT-RETEST-R2",

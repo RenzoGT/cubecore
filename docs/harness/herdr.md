@@ -2,7 +2,18 @@
 
 The owner directs one interactive Codex coordinator. Independent workers run in Herdr Core. The coordinator assigns scope, preserves work, reconciles evidence and handles GitHub. Product code belongs to executors. Respond to Renzo in Brazilian Portuguese. Commit repository material in English.
 
-## Active handoff · 25 December 2026 · G2 preparation
+## Active handoff · 25 December 2026 · Social integrated and Timer follow-up
+
+The coordinator merged [#103](https://github.com/RenzoGT/cubecore/pull/103) through GitHub at [`4225b72`](https://github.com/RenzoGT/cubecore/commit/4225b724bb5233752dfbcc42718b28c7b86d7f53). The parents are `4b7dd11` and `5f0a136`. The resulting tree `22edf62afe21e4e30def49470b9a1537bc1e22c6` exactly matches the reviewed combination. [Main CI passed](https://github.com/RenzoGT/cubecore/actions/runs/51872946959). GitHub also records [#62](https://github.com/RenzoGT/cubecore/pull/62) `9601171` and [#94](https://github.com/RenzoGT/cubecore/pull/94) `75d77e5` as merged. Their work entered once through the cumulative candidate.
+
+- [#153](https://github.com/RenzoGT/cubecore/pull/153) `ed1db80` closed Timer sync and pending feedback findings. Codex t5q passed 191 unit and 17 route checks per tree and confirmed preservation of queued work. [#154](https://github.com/RenzoGT/cubecore/pull/154) `be0fb3f` from t5s passed native responsive Windows Chrome presentations, fresh Back and Forward entries and recovery on both trees. After acknowledgement the pending notice cleared and the separate peer warning stayed until closure.
+- Restricted integration under T3c only. The repository login entry supplies no live primary proof. The merged diff is web-only. The workflow verifies the code and has no deployment step. Keep conflicting issuers and adopters, incompatible versions, independent cookie setters, callbacks and recovery continuations disabled where qualification is missing. Genuine restored private documents remain unqualified. No production rollout, external providers, legacy browser approval or G2 acceptance. Track latency, foreground notice delay after peer recovery and intermittent locale-change title failure separately.
+- Cleanup verified. #62 had no separate registered checkout. `herdr-10b` and `herdr-11` are absent on disk and in Git. Git on Windows left an unregistered directory on the first removal attempts. The coordinator verified remaining source against Git, repaired the registration, removed isolated generated dependencies and completed normal Git removal. Earlier completed report copies were retired after checking remote SHAs. Preserve their published reports, local branches and receipts.
+- Renzo authorized the separate offline activation and related Timer request protection after integration. Job 23, Claude t5v, owns `fix/timer-offline-dispatch` on `4225b72`. Keep saved attempts, pending operations and existing offline grants. Require a new Codex review. The two accepted G2 rehearsals remain proposals. Their integration tests on the new base are still open.
+
+The entries below record the earlier state on `4b7dd11`. Their holds are superseded only for the paths accepted above.
+
+## Earlier handoff · 25 December 2026 · G2 preparation
 
 Renzo requested completion of social and the start of G2. The queue stays on `4b7dd11`. The independent visual checks and the two G2 proposals have separate worktrees. Keep product acceptance separate from rehearsals. The [Learn library sketch](learn-library.md) records the proposed visual path, shared case reader, collection membership and coverage checks. It does not commit a catalog size or an automatic mastery rule.
 
@@ -16,6 +27,22 @@ Renzo requested completion of social and the start of G2. The queue stays on `4b
 Renzo removed the legacy browser validation requirement for this integration. Incompatible installations and upgrade recovery remain untested. Keep the existing refusal behavior. This decision supersedes that part of the earlier #139 and #140 checklists. The account isolation requirement remains in force. Keep drafts hidden until confirmation, and hold the social integration until the first presented frame is verified.
 
 The [WCA retest #147](https://github.com/RenzoGT/cubecore/pull/147) at `67ad0ef` accepts the offline display proposal. LF and CRLF checkouts produce identical sample bytes. Source outages retain the dated result until a confirmed withdrawal. Before app integration, validate Multi-Blind raw-score consistency and limit empty-event wording to the selected event. The service and real WCA data remain untested.
+
+### Social after the visual review
+
+The [screen follow-up #144](https://github.com/RenzoGT/cubecore/pull/144) `0c0e306` used a new verified web build and two local APIs on schema 7 and 8. The coordinator inspected the first captured frames of all six hidden-tab returns. The independent report also passed the six native Back returns with fresh documents. All twelve first presentations during pending sign-out were neutral or checking access. Chrome did not restore a retained private document or produce an open-tab warning on these runs. Do not infer those outcomes from fresh navigation. Production sign-in, conflicting issuers and deployment remain disabled.
+
+The [cumulative review #150](https://github.com/RenzoGT/cubecore/pull/150) at `86e791c` from Codex t5h holds integration on `f97be6f` and `3ff1e3c`. The R12 author matrix has 32 selected scenarios. The reviewer passed 84 unit tests, local route checks and two migration checks per tree. A source finding on Learn requires a final account check before sending a request. No late write was observed. Check fresh owner confirmation for normal returns, the remaining restoration paths, pending revocation and the open-tab warning. Claude t1t owns R13 on the same #103 branch. Keep #62, #94 and #103 in draft pending independent acceptance on the corrected revision and combination.
+
+### Social R13
+
+Claude t1t published [#103](https://github.com/RenzoGT/cubecore/pull/103) at `efeb962bcb7235268f9bc081f33a4fdd10d36ef2`. This combines with `4b7dd11` as tree `82c3929875ef68600c7360eb25707c7b441c944b`. The author added the device check at dispatch in Learn and Social and kept private content covered during online confirmation. The author reports 17 request checks, 34 selected integration scenarios, 9 catalog and 7 path checks, two connected social client cases and 512 interface checks. The media suite passed 17/17 after the port conflict was cleared. Verify the current revision separately from R12. Codex t5k owns cumulative review and Codex t5n owns the first-frame check. The online delay on Timer return and the remaining Timer synchronization check need explicit assessment.
+
+[#151](https://github.com/RenzoGT/cubecore/pull/151) `e627880` closed the Learn and Social dispatch finding on R13. Both trees passed 172 unit and 17 route checks. Timer synchronization still required the same protection. [#152](https://github.com/RenzoGT/cubecore/pull/152) `eb2e52b` verified responsive private returns and fresh navigation with a pending logout. It also found that the server-pending message persisted after acknowledgement. A truly retained private history entry remains unqualified. Keep conflicting issuance and adoption disabled wherever that applies.
+
+### Social R14
+
+Claude t1t published `5f0a136fe6920d36281f70db55f85925443a4646`. Its combination with main `4b7dd11` is `22edf62afe21e4e30def49470b9a1537bc1e22c6`. R14 changes Timer sync dispatch, preserves pending operations, corrects the conflict expectation in the Timer test and clears the pending-server notice separately from the unconfirmed-tab warning. The author reports 34 integration scenarios plus logout recovery, 512 UI checks, and local Timer tests. The coordinator repeated 91 Node checks on the clean head. The separate offline training activation flow is outside the authorized change. Renzo's decision is pending. Codex t5q reviews the cumulative submission and Codex t5s checks first presentation and logout recovery.
 
 ### G2 follow-up on the same base
 
